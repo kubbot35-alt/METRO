@@ -75,6 +75,8 @@ export class MetroCabMotionController implements ICabMotionController {
     this.leverAngle = THREE.MathUtils.damp(this.leverAngle, -snapshot.leverTarget * MAX_LEVER_ANGLE_RAD, 9.5, dt);
     const targetLight = snapshot.headlightMode === 'high' ? HEADLIGHT_HIGH_INTENSITY : snapshot.headlightMode === 'low' ? HEADLIGHT_LOW_INTENSITY : 0;
     this.headlightIntensity = THREE.MathUtils.damp(this.headlightIntensity, targetLight, 14, dt);
-    this.cabDomeIntensity = THREE.MathUtils.damp(this.cabDomeIntensity, snapshot.cabLightOn ? 3.2 : 0.55, 12, dt);
+    const emergencyDim = snapshot.powerOutage?.emergencyLightingActive === true;
+    const desiredCabDome = emergencyDim ? 0.26 : snapshot.cabLightOn ? 3.2 : 0.55;
+    this.cabDomeIntensity = THREE.MathUtils.damp(this.cabDomeIntensity, desiredCabDome, 12, dt);
   }
 }

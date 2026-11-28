@@ -24,7 +24,8 @@ interface IConditionsAndModeSectionProps {
 }
 
 const MODE_OPTIONS: ReadonlyArray<{ readonly id: GameModeId; readonly titlePl: string; readonly titleEn: string; readonly badgePl: string; readonly badgeEn: string; readonly descPl: string; readonly descEn: string }> = [
-  { id: 'duty', titlePl: 'Tryb Służbowy', titleEn: 'Duty Mode', badgePl: 'REKORDY', badgeEn: 'RECORDS', descPl: 'Rozkład jazdy, punktacja, czuwak, losowe awarie i zapis w TOP 5.', descEn: 'Timetable, scoring, Czuwak vigilance, random faults, and TOP 5 records.' },
+  { id: 'duty', titlePl: 'Tryb Służbowy', titleEn: 'Duty Mode', badgePl: 'REKORDY', badgeEn: 'RECORDS', descPl: 'Rozkład jazdy, punktacja, czuwak, roboty torowe 25 km/h i zapis w TOP 5.', descEn: 'Timetable, scoring, Czuwak vigilance, 25 km/h trackwork, and TOP 5 records.' },
+  { id: 'full_shift', titlePl: 'Pełna Służba', titleEn: 'Full Shift', badgePl: '3 ETAPY · +150% XP', badgeEn: '3 STAGES · +150% XP', descPl: 'Etap 1: Wyjazd z hali STP i myjnia · Etap 2: Kurs z pasażerami · Etap 3: Obrót [T] i powrót.', descEn: 'Stage 1: STP hall exit & wash · Stage 2: Passenger leg · Stage 3: Siding turnaround [T] & return.' },
   { id: 'sandbox', titlePl: 'Wolna Jazda', titleEn: 'Sandbox', badgePl: 'BEZ KAR · ATO', badgeEn: 'NO PENALTY · ATO', descPl: 'Swobodna jazda bez kar, sterowanie semaforami i opcjonalny Autopilot [A].', descEn: 'Free driving without penalties, signal control, and optional ATO Autopilot [A].' },
   { id: 'challenge', titlePl: 'Wyzwania', titleEn: 'Challenges', badgePl: '4 SCENARIUSZE', badgeEn: '4 SCENARIOS', descPl: 'Scenariusze specjalne z osobnymi odznakami w Osiągnięciach.', descEn: 'Special scenarios with dedicated badges in Achievements.' },
   { id: 'passenger', titlePl: 'Pasażer / Spotting', titleEn: 'Passenger / Spotting', badgePl: 'ATO · PERON', badgeEn: 'ATO · PLATFORM', descPl: 'Jazda w 6-wagonowym składzie lub obserwacja pociągów AI na peronie.', descEn: 'Ride inside the 6-car train or watch live AI trains from any station platform.' },
@@ -94,12 +95,16 @@ function TimeAndWeatherGrid({ selectedTimeOfDayId, selectedWeatherMode, onSelect
 
 function GameModeOptionCard({ opt, selected, onSelect }: { readonly opt: (typeof MODE_OPTIONS)[number]; readonly selected: boolean; readonly onSelect: () => void }) {
   const { tr } = useI18n();
-  const style = selected ? (opt.id === 'challenge' ? 'border-fuchsia-400 bg-[#22122b]/95 shadow-lg' : opt.id === 'sandbox' ? 'border-cyan-400 bg-[#0d1c26]/95 shadow-lg' : 'border-emerald-400 bg-[#0e1f1a]/95 shadow-lg') : 'border-slate-700/80 bg-[#0d1118]/90 hover:border-slate-500';
-  const badge = selected ? (opt.id === 'challenge' ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/50' : opt.id === 'sandbox' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50' : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/50') : 'bg-slate-800 text-slate-300';
+  const style = selected
+    ? (opt.id === 'full_shift' ? 'border-amber-400 bg-[#23190b]/95 shadow-lg' : opt.id === 'challenge' ? 'border-fuchsia-400 bg-[#22122b]/95 shadow-lg' : opt.id === 'sandbox' ? 'border-cyan-400 bg-[#0d1c26]/95 shadow-lg' : 'border-emerald-400 bg-[#0e1f1a]/95 shadow-lg')
+    : 'border-slate-700/80 bg-[#0d1118]/90 hover:border-slate-500';
+  const badge = selected
+    ? (opt.id === 'full_shift' ? 'bg-amber-500/25 text-amber-200 border border-amber-400/60' : opt.id === 'challenge' ? 'bg-fuchsia-500/20 text-fuchsia-200 border border-fuchsia-400/50' : opt.id === 'sandbox' ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50' : 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/50')
+    : 'bg-slate-800 text-slate-300';
   return (
     <button type="button" data-testid={`select-mode-${opt.id}`} aria-pressed={selected} onClick={(e) => { e.currentTarget.blur(); onSelect(); }} className={`text-left rounded-lg border-2 p-2 transition-colors cursor-pointer flex flex-col gap-0.5 ${style}`}>
-      <div className="flex items-center justify-between gap-1.5"><span className="font-display text-sm font-bold text-slate-50">{tr(opt.titlePl, opt.titleEn)}</span><span className={`text-[9px] font-mono-tabular font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${badge}`}>{tr(opt.badgePl, opt.badgeEn)}</span></div>
-      <p className="text-[11px] text-slate-300 leading-snug">{tr(opt.descPl, opt.descEn)}</p>
+      <div className="flex items-center justify-between gap-1.5"><span className="font-display text-xs xl:text-sm font-bold text-slate-50 truncate">{tr(opt.titlePl, opt.titleEn)}</span><span className={`text-[9px] font-mono-tabular font-bold px-1.5 py-0.5 rounded whitespace-nowrap ${badge}`}>{tr(opt.badgePl, opt.badgeEn)}</span></div>
+      <p className="text-[10.5px] text-slate-300 leading-snug line-clamp-2">{tr(opt.descPl, opt.descEn)}</p>
     </button>
   );
 }
@@ -110,7 +115,7 @@ function GameModeSelectorBlock({ activeLine, selectedGameMode, selectedChallenge
   return (
     <div className="mb-2.5">
       <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-slate-400 mb-1">{tr('4. Tryb gry', '4. Game Mode')}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
         {MODE_OPTIONS.map((opt) => (
           <GameModeOptionCard key={opt.id} opt={opt} selected={opt.id === selectedGameMode || (opt.id === 'passenger' && isObserver)} onSelect={() => onSelectGameMode(opt.id)} />
         ))}
@@ -153,11 +158,13 @@ export function ConditionsAndModeSection(props: IConditionsAndModeSectionProps) 
     ? tr(`Start Trainspotting: ${spot?.namePl ?? activeBadge}`, `Start Trainspotting: ${spot?.nameEn ?? activeBadge}`)
     : props.selectedGameMode === 'passenger'
       ? tr(`Jedź jako Pasażer (${activeBadge})`, `Ride as Passenger (${activeBadge})`)
-      : props.selectedGameMode === 'sandbox'
-        ? tr(`Uruchom Wolną Jazdę (${activeBadge})`, `Start Sandbox (${activeBadge})`)
-        : props.selectedGameMode === 'challenge'
-          ? tr(`Start wyzwania: ${activeChallenge.title} (${activeBadge})`, `Start Challenge: ${activeChallenge.title} (${activeBadge})`)
-          : tr(`Rozpocznij kurs (${activeBadge})`, `Start Course (${activeBadge})`);
+      : props.selectedGameMode === 'full_shift'
+        ? tr(`Rozpocznij Pełną Służbę 3-etapową (${activeBadge})`, `Start 3-Stage Full Shift (${activeBadge})`)
+        : props.selectedGameMode === 'sandbox'
+          ? tr(`Uruchom Wolną Jazdę (${activeBadge})`, `Start Sandbox (${activeBadge})`)
+          : props.selectedGameMode === 'challenge'
+            ? tr(`Start wyzwania: ${activeChallenge.title} (${activeBadge})`, `Start Challenge: ${activeChallenge.title} (${activeBadge})`)
+            : tr(`Rozpocznij kurs (${activeBadge})`, `Start Course (${activeBadge})`);
   return (
     <>
       <TimeAndWeatherGrid selectedTimeOfDayId={props.selectedTimeOfDayId} selectedWeatherMode={props.selectedWeatherMode} onSelectTimeOfDay={props.onSelectTimeOfDay} onSelectWeatherMode={props.onSelectWeatherMode} />

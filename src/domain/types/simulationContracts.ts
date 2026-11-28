@@ -47,8 +47,10 @@ import type {
   ITrainModelSpec,
 } from './trainAndPhysicsTypes';
 import type { IDepotZoneState } from '../depotHallSystem';
+import type { IFullShiftState } from '../fullShiftSystem';
 import type { IPassengerViewState } from '../passengerViewModel';
 import type { ITrainspottingState } from '../trainspottingSystem';
+import type { IPowerOutageState } from '../tunnelTechnicalEvents';
 
 export interface IStopEvaluation {
   readonly points: number;
@@ -111,6 +113,9 @@ export interface IAudioEvents {
   readonly turnoutThud?: boolean;
   readonly sop2WarningBeep?: boolean;
   readonly sop2InterventionTriggered?: boolean;
+  readonly powerOutageTriggered?: boolean;
+  readonly powerRestoredClick?: boolean;
+  readonly trackworkBhpChime?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -188,4 +193,6 @@ export interface ISimulationSnapshot {
   readonly depotZone: IDepotZoneState;
   readonly passengerView: IPassengerViewState;
   readonly trainspotting: ITrainspottingState;
+  readonly powerOutage: IPowerOutageState;
+  readonly fullShift: IFullShiftState;
 }

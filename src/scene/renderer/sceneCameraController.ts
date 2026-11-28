@@ -91,9 +91,10 @@ export class SceneCameraController implements ISceneCameraController {
     ctx.playerTrainRig!.group.visible = false;
     if (ctx.passengerInteriorRig) ctx.passengerInteriorRig.group.visible = false;
     if (ctx.cabFillLight) {
+      const emergencyDim = snapshot.powerOutage?.emergencyLightingActive === true;
       ctx.cabFillLight.intensity = state.cabDomeIntensity;
-      ctx.cabFillLight.distance = snapshot.cabLightOn ? 4.2 : 2.0;
-      ctx.cabFillLight.color.setHex(snapshot.cabLightOn ? 0xfff0d4 : 0xcbd5e1);
+      ctx.cabFillLight.distance = emergencyDim ? 2.6 : snapshot.cabLightOn ? 4.2 : 2.0;
+      ctx.cabFillLight.color.setHex(emergencyDim ? 0x38bdf8 : snapshot.cabLightOn ? 0xfff0d4 : 0xcbd5e1);
       ctx.cabFillLight.position.set(snapshot.cabLightOn ? 0 : -0.22, snapshot.cabLightOn ? 0.34 : 0.12, snapshot.cabLightOn ? -0.54 : -0.58);
     }
     const camPt = ctx.alignment.toWorldPoint(posM - state.offsetZ, state.offsetX, 2.15 + state.offsetY, true);

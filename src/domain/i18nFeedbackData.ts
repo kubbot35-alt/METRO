@@ -70,6 +70,12 @@ export const FEEDBACK_EXACT_EN: ReadonlyArray<readonly [string, string]> = [
   ['INTERWENCJA SOP-2: Przekroczono limit — hamowanie awaryjne!', 'SOP-2 INTERVENTION: Speed limit exceeded — emergency braking!'],
   ['SOP-2: Prędkość poniżej limitu — hamowanie zwolnione', 'SOP-2: Speed below limit — intervention released'],
   ['Przedwczesne zamknięcie drzwi — wymiana pasażerów nieukończona! (-12% komfortu)', 'Premature door close — passenger exchange incomplete! (-12% comfort)'],
+  ['Bonus BHP: Sygnał Baczność [H] i bezpieczny przejazd przy robotach torowych', 'BHP Safety Bonus: Warning horn [H] & safe 25 km/h pass through trackwork zone'],
+  ['ZANIK NAPIĘCIA 750V w 3. szynie! Oświetlenie awaryjne — jazda z rozpędu', '750V THIRD-RAIL POWER OUTAGE! Emergency lighting — coasting on inertia'],
+  ['Zasilanie 750V przywrócone — potwierdź radio [R] i kontynuuj jazdę', '750V power restored — confirm radio [R] and continue driving'],
+  ['Etap 1 zaliczony: Wyjazd na szlak ukończony — Etap 2/3: Kurs pasażerski', 'Stage 1 complete: Depot exit finished — Stage 2/3: Passenger service'],
+  ['Etap 2 zaliczony! Etap 3/3: Wjedź na tor odstawczy (max 20 km/h) i zmień kabinę [T]', 'Stage 2 complete! Stage 3/3: Enter turnaround siding (max 20 km/h) & switch cab [T]'],
+  ['Pełna Służba ukończona! Wszystkie 3 etapy zaliczone (+150% XP)', 'Full Shift complete! All 3 stages cleared (+150% XP)'],
 ];
 
 export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, string]> = [

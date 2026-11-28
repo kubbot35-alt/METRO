@@ -113,7 +113,7 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
   ): number {
     const speedRatio = clamp(speedMs / (this.config.maxSpeedKmh / MS_TO_KMH), 0, 1);
     const tractionCurve = 1 - 0.35 * speedRatio;
-    const tractionN = throttle * this.config.maxTractionForceN * tractionCurve * clamp(tractionMultiplier, 0.1, 1.5);
+    const tractionN = throttle * this.config.maxTractionForceN * tractionCurve * clamp(tractionMultiplier, 0, 1.5);
     const brakeScale = clamp(brakeGripMultiplier, 0.5, 1.2);
     const brakeN = emergencyBrake
       ? this.config.emergencyBrakeForceN * brakeScale

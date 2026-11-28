@@ -1,4 +1,6 @@
 import type { IDepotZoneState } from '../../domain/depotHallSystem';
+import type { IFullShiftState } from '../../domain/fullShiftSystem';
+import type { IPowerOutageState } from '../../domain/tunnelTechnicalEvents';
 import type { IMetroGameController } from '../../hooks/useMetroGame';
 import { useI18n } from '../../i18n/LanguageContext';
 import { AcademyGuidePanel } from '../AcademyGuidePanel';
@@ -27,6 +29,31 @@ function DepotZoneBanner({ depotZone }: { readonly depotZone: IDepotZoneState })
   return (
     <div data-testid="depot-zone-banner" className={`fixed top-[82px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3 py-1 rounded border text-[11px] font-mono-tabular font-bold tracking-wide shadow-lg ${style}`}>
       {label}
+    </div>
+  );
+}
+
+function PowerOutageBanner({ powerOutage }: { readonly powerOutage: IPowerOutageState }) {
+  const { tr } = useI18n();
+  if (!powerOutage.active) return null;
+  return (
+    <div data-testid="power-outage-banner" className="fixed top-[112px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3.5 py-1 rounded border-2 border-rose-400 bg-rose-950/95 text-rose-100 text-[11px] font-mono-tabular font-bold tracking-wide shadow-lg animate-pulse">
+      {tr(
+        `ZANIK NAPIĘCIA 750V W 3. SZYNIE (0V) · OŚWIETLENIE AWARYJNE · JAZDA Z ROZPĘDU (${powerOutage.remainingSec.toFixed(1)} s)`,
+        `750V THIRD-RAIL POWER OUTAGE (0V) · EMERGENCY LIGHTING · COASTING (${powerOutage.remainingSec.toFixed(1)} s)`,
+      )}
+    </div>
+  );
+}
+
+function FullShiftStageBanner({ fullShift }: { readonly fullShift: IFullShiftState }) {
+  const { tr } = useI18n();
+  if (!fullShift.active) return null;
+  return (
+    <div data-testid="full-shift-stage-banner" className="fixed top-[82px] left-3 z-20 pointer-events-none px-2.5 py-1 rounded border border-amber-400/75 bg-[#161209]/92 text-amber-100 text-[10px] font-mono-tabular shadow-md flex items-center gap-2">
+      <span className="font-bold text-amber-300">{tr('PEŁNA SŁUŻBA', 'FULL SHIFT')}</span>
+      <span className="text-slate-100 font-bold">{tr(fullShift.stageTitlePl, fullShift.stageTitleEn)}</span>
+      <span className="hidden xl:inline text-slate-300">· {tr(fullShift.stageObjectivePl, fullShift.stageObjectiveEn)}</span>
     </div>
   );
 }
@@ -70,7 +97,9 @@ export function PlayingHudLayer({ game }: { readonly game: IMetroGameController 
   return (
     <>
       <TopHudBar snapshot={snapshot} ghostDelta={game.ghostDelta} muted={game.muted} cctvPreviewOpen={game.cctvPreviewOpen} dispatchMapOpen={game.dispatchMapOpen} onToggleMute={game.toggleMute} onToggleCctvPreview={game.toggleCctvPreview} onToggleDispatchMap={game.toggleDispatchMap} onCycleCamera={game.cycleCamera} onToggleHelp={game.toggleHelp} onPause={game.pauseGame} onRestart={game.restartGame} onAcknowledgeRadio={game.acknowledgeRadio} onSandboxSpawnTrain={game.triggerSandboxOncomingTrain} onSandboxCycleSignal={game.cycleSandboxNextSignal} />
+      <FullShiftStageBanner fullShift={snapshot.fullShift} />
       <DepotZoneBanner depotZone={snapshot.depotZone} />
+      <PowerOutageBanner powerOutage={snapshot.powerOutage} />
       <ActiveOverlaysAndControls game={game} />
       <TurnaroundOverlay turnaround={snapshot.turnaround} speedKmh={snapshot.kinematics.speedKmh} onSwitchCab={game.triggerCabSwitch} />
       {snapshot.cameraMode === 'cab' && <CabControlTooltip tooltip={game.cabHoverTooltip} />}

@@ -60,11 +60,14 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
   public dispose(): void { this.scene.remove(this.group); this.led.dispose(); this.disposables.forEach((d) => d.dispose()); }
 
   private syncThemeAndDoors(snapshot: ISimulationSnapshot, theme: TrainVisualTheme, dtSec: number): void {
+    const emergencyDim = snapshot.powerOutage?.emergencyLightingActive === true;
     if (this.appliedTheme !== theme) {
       this.appliedTheme = theme;
       applyInteriorThemePalette(this.mats, this.interiorLights, theme);
       this.led.setWidescreenMode(theme === 'varsovia');
     }
+    this.mats.ceilingLamp.emissiveIntensity = emergencyDim ? 0.32 : 1.75;
+    this.interiorLights.forEach((light) => { light.intensity = emergencyDim ? 0.65 : 2.8; });
     const step = Math.min(1, dtSec * 3.8);
     this.leftDoorOpen += ((snapshot.openDoorSide === 'left' ? 1 : 0) - this.leftDoorOpen) * step;
     this.rightDoorOpen += ((snapshot.openDoorSide === 'right' ? 1 : 0) - this.rightDoorOpen) * step;

@@ -41,6 +41,7 @@ export interface IMetroSimulation {
   setPassengerCarIndex?(carIndex: number): void;
   setTrainspottingSpotIndex?(spotIndex: number): void;
   stepTrainspottingWalk?(deltaM: number): void;
+  forceTriggerPowerOutage?(durationSec?: number): boolean;
   start(): void;
   pause(): void;
   resume(): void;

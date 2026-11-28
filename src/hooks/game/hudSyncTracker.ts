@@ -32,6 +32,8 @@ interface ITrackedHudFields {
   readonly comfortPct: number;
   readonly paMessageId: number;
   readonly turnaroundPhase: string;
+  readonly powerOutageActive: boolean;
+  readonly fullShiftStage: number;
 }
 
 function extractCabAndRouteFields(snap: ISimulationSnapshot) {
@@ -72,6 +74,8 @@ function extractSafetyAndModeFields(snap: ISimulationSnapshot) {
     comfortPct: snap.comfort.currentPercent,
     paMessageId: snap.paIntercom.activeMessage?.id ?? -1,
     turnaroundPhase: snap.turnaround.phase,
+    powerOutageActive: snap.powerOutage.active,
+    fullShiftStage: snap.fullShift.currentStage,
   };
 }
 

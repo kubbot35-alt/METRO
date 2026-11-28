@@ -1,8 +1,17 @@
 import * as THREE from 'three';
+import {
+  buildWorkerMesh,
+  createHazardStripeTexture,
+  createSharedCrewAssets,
+  type ISharedCrewAssets,
+} from './nightCrewAssets';
 
 export interface ITrackworkSlot {
   readonly startGroup: THREE.Group;
   readonly endGroup: THREE.Group;
+  readonly crewGroup: THREE.Group;
+  readonly wallBeacons: readonly THREE.Group[];
+  readonly waveArmPivot: THREE.Group;
   readonly beaconMat: THREE.MeshStandardMaterial;
   readonly haloMat: THREE.MeshBasicMaterial;
 }
@@ -12,10 +21,13 @@ export interface ITrackworkSharedAssets {
   readonly signGeo: THREE.PlaneGeometry;
   readonly beaconGeo: THREE.SphereGeometry;
   readonly haloGeo: THREE.PlaneGeometry;
+  readonly recessGeo: THREE.BoxGeometry;
   readonly postMat: THREE.MeshStandardMaterial;
+  readonly recessMat: THREE.MeshStandardMaterial;
   readonly startSignMat: THREE.MeshStandardMaterial;
   readonly endSignMat: THREE.MeshStandardMaterial;
   readonly haloTex: THREE.CanvasTexture;
+  readonly crewAssets: ISharedCrewAssets;
 }
 
 export function createTrackworkSignTexture(label: string, sublabel: string, maxAnisotropy: number): THREE.CanvasTexture {
@@ -69,11 +81,14 @@ export function createTrackworkSharedAssets(maxAnisotropy: number, disposables: 
   const signGeo = new THREE.PlaneGeometry(0.95, 0.72);
   const beaconGeo = new THREE.SphereGeometry(0.14, 10, 10);
   const haloGeo = new THREE.PlaneGeometry(1.25, 1.25);
+  const recessGeo = new THREE.BoxGeometry(0.75, 2.35, 4.4);
   const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.65 });
+  const recessMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, metalness: 0.25 });
   const startSignMat = new THREE.MeshStandardMaterial({ map: startTex, emissiveMap: startTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.3 });
   const endSignMat = new THREE.MeshStandardMaterial({ map: endTex, emissiveMap: endTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.3 });
-  disposables.push(startTex, endTex, haloTex, postGeo, signGeo, beaconGeo, haloGeo, postMat, startSignMat, endSignMat);
-  return { postGeo, signGeo, beaconGeo, haloGeo, postMat, startSignMat, endSignMat, haloTex };
+  const crewAssets = createSharedCrewAssets(createHazardStripeTexture(), disposables);
+  disposables.push(startTex, endTex, haloTex, postGeo, signGeo, beaconGeo, haloGeo, recessGeo, postMat, recessMat, startSignMat, endSignMat);
+  return { postGeo, signGeo, beaconGeo, haloGeo, recessGeo, postMat, recessMat, startSignMat, endSignMat, haloTex, crewAssets };
 }
 
 export function createTrackworkSlot(
@@ -84,10 +99,59 @@ export function createTrackworkSlot(
   disposables.push(beaconMat, haloMat);
   const startGroup = createSignPostGroup(assets, assets.startSignMat, beaconMat, haloMat);
   const endGroup = createSignPostGroup(assets, assets.endSignMat);
+  const { crewGroup, waveArmPivot } = createSafeRecessCrewGroup(assets, beaconMat, haloMat);
+  const wallBeacons = [0, 1, 2].map(() => createWallBeaconGroup(assets, beaconMat, haloMat));
   startGroup.visible = false;
   endGroup.visible = false;
-  root.add(startGroup, endGroup);
-  return { startGroup, endGroup, beaconMat, haloMat };
+  crewGroup.visible = false;
+  wallBeacons.forEach((b) => { b.visible = false; root.add(b); });
+  root.add(startGroup, endGroup, crewGroup);
+  return { startGroup, endGroup, crewGroup, wallBeacons, waveArmPivot, beaconMat, haloMat };
+}
+
+function createWallBeaconGroup(
+  assets: ITrackworkSharedAssets, beaconMat: THREE.MeshStandardMaterial, haloMat: THREE.MeshBasicMaterial,
+): THREE.Group {
+  const g = new THREE.Group();
+  const bracket = new THREE.Mesh(assets.crewAssets.wandGeo, assets.postMat);
+  bracket.rotation.z = Math.PI / 2;
+  bracket.position.set(0.18, 2.35, 0);
+  const beacon = new THREE.Mesh(assets.beaconGeo, beaconMat);
+  beacon.position.set(0, 2.35, 0);
+  const halo = new THREE.Mesh(assets.haloGeo, haloMat);
+  halo.position.set(-0.08, 2.35, 0.08);
+  g.add(bracket, beacon, halo);
+  return g;
+}
+
+function createSafeRecessCrewGroup(
+  assets: ITrackworkSharedAssets, beaconMat: THREE.MeshStandardMaterial, haloMat: THREE.MeshBasicMaterial,
+): { readonly crewGroup: THREE.Group; readonly waveArmPivot: THREE.Group } {
+  const crewGroup = new THREE.Group();
+  const recessAlcove = new THREE.Mesh(assets.recessGeo, assets.recessMat);
+  recessAlcove.position.set(0.55, 1.18, 0);
+  crewGroup.add(recessAlcove);
+  [-1.2, 1.2].forEach((zOff) => {
+    const bar = new THREE.Mesh(assets.crewAssets.barrierGeo, assets.crewAssets.barrierMat);
+    bar.position.set(-0.22, 0.86, zOff);
+    bar.rotation.y = Math.PI / 2;
+    const beacon = new THREE.Mesh(assets.beaconGeo, beaconMat);
+    beacon.position.set(-0.22, 1.14, zOff);
+    const halo = new THREE.Mesh(assets.haloGeo, haloMat);
+    halo.position.set(-0.26, 1.14, zOff + 0.08);
+    crewGroup.add(bar, beacon, halo);
+  });
+  const w1 = buildWorkerMesh(assets.crewAssets, true);
+  w1.group.position.set(0.16, 0, -1.05);
+  w1.group.rotation.y = -0.35;
+  const w2 = buildWorkerMesh(assets.crewAssets, false);
+  w2.group.position.set(0.28, 0, 0.05);
+  w2.group.rotation.y = -0.5;
+  const w3 = buildWorkerMesh(assets.crewAssets, false);
+  w3.group.position.set(0.22, 0, 1.15);
+  w3.group.rotation.y = -0.25;
+  crewGroup.add(w1.group, w2.group, w3.group);
+  return { crewGroup, waveArmPivot: w1.wandPivot };
 }
 
 function createSignPostGroup(

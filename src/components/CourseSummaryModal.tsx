@@ -1,6 +1,7 @@
 import { getLocalizedGradeTitle, getLocalizedTimeOfDay } from '../domain/i18nCatalog';
 import type { DriverGrade, ICourseXpReward, IDriverProfileStats, ISimulationSnapshot } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
+import { FullShiftReportPanel } from './modals/FullShiftReportPanel';
 import { SummaryBanners, SummaryXpCard } from './modals/SummaryBannersAndXp';
 import { SummaryMetricsGrid } from './modals/SummaryMetricsGrid';
 import { ModalDialogShell } from './shared/ModalDialogShell';
@@ -64,21 +65,25 @@ export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProf
   const gradeTitle = getLocalizedGradeTitle(lang, snapshot.driverGrade, GRADE_STYLES[snapshot.driverGrade].title);
   const localizedTime = getLocalizedTimeOfDay(lang, snapshot.timeOfDay.id, { name: snapshot.timeOfDay.name, description: snapshot.timeOfDay.description });
   const terminus = snapshot.stations[snapshot.stations.length - 1]?.name ?? tr('Koniec', 'Terminus');
+  const modalTitle = snapshot.gameMode === 'full_shift'
+    ? tr('Zbiorczy Raport ze Służby', 'Comprehensive Shift Report')
+    : tr('Podsumowanie kursu', 'Run Summary');
   return (
     <ModalDialogShell
       titleId="course-summary-title" testId="course-summary-modal" zIndexClassName="z-30" backdropClassName="bg-[#07090e]/85"
       panelClassName="max-h-[92vh] overflow-y-auto bg-[#111620] border border-slate-700 rounded-lg p-4 sm:p-6 shadow-2xl"
       eyebrow={`${snapshot.line.name} · ${terminus} · ${snapshot.trainModel.name} · ${localizedTime.name}`}
       eyebrowClassName="text-xs font-mono-tabular uppercase tracking-widest text-amber-400"
-      title={tr('Podsumowanie kursu', 'Run Summary')}
+      title={modalTitle}
       headerRight={<GradeBadgeBox grade={snapshot.driverGrade} />}
     >
+      <FullShiftReportPanel snapshot={snapshot} xpReward={xpReward} />
       <SummaryBanners snapshot={snapshot} isNewRecord={isNewRecord} />
       <p className="text-sm text-slate-300 -mt-2 mb-4">{gradeTitle}</p>
       <SummaryMetricsGrid snapshot={snapshot} />
       <TachographChart tachograph={snapshot.tachograph} />
       <SummaryXpCard snapshot={snapshot} xpReward={xpReward} driverProfile={driverProfile} />
-      <SummaryActionButtons canEnterSiding={snapshot.turnaround.canEnterSiding} onEnterTurnaroundSiding={onEnterTurnaroundSiding} onRestart={onRestart} onTitle={onTitle} />
+      <SummaryActionButtons canEnterSiding={snapshot.turnaround.canEnterSiding && snapshot.gameMode !== 'full_shift'} onEnterTurnaroundSiding={onEnterTurnaroundSiding} onRestart={onRestart} onTitle={onTitle} />
     </ModalDialogShell>
   );
 }

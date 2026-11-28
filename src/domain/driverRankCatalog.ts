@@ -113,11 +113,14 @@ export function getPunctualityPercent(profile: IDriverProfileStats): number | nu
 }
 
 function resolveModeXpMultiplier(snapshot: ISimulationSnapshot, isAcademyCompleted: boolean): number {
-  if (snapshot.gameMode === 'passenger' || snapshot.atoEnabled) {
+  if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) {
     return 0;
   }
   if (isAcademyCompleted) {
     return 1.0;
+  }
+  if (snapshot.gameMode === 'full_shift') {
+    return 2.5;
   }
   if (snapshot.gameMode === 'sandbox') {
     return 0.55;
@@ -129,7 +132,10 @@ function resolveModeXpMultiplier(snapshot: ISimulationSnapshot, isAcademyComplet
 }
 
 export function calculateCourseXp(snapshot: ISimulationSnapshot, currentXp: number): ICourseXpReward {
-  const totalDistM = (snapshot.turnaround?.cumulativeDistanceM ?? 0) + snapshot.kinematics.positionM;
+  const totalDistM =
+    (snapshot.turnaround?.cumulativeDistanceM ?? 0) +
+    Math.max(0, snapshot.kinematics.positionM) +
+    (snapshot.depotZone?.depotHallStartEnabled ? 132 : 0);
   const routeKm = Math.max(0.4, totalDistM / 1000);
   const isAcademy = snapshot.gameMode === 'academy' && snapshot.academy?.completed === true;
   const baseXp = isAcademy ? 250 : 80;

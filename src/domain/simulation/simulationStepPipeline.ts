@@ -1,4 +1,6 @@
+import { FULL_SHIFT_STAGE1_BONUS_PTS } from '../fullShiftSystem';
 import { getStationPlatformSide } from '../trackGeometry';
+import { TRACKWORK_BHP_BONUS_PTS, type ITunnelTechnicalStepResult } from '../tunnelTechnicalEvents';
 import type { IAudioEvents, IControlInput } from '../types';
 import type { ISimulationCommandHandler } from './simulationCommandHandler';
 import type { IControlStepCoordinator } from './controlStepCoordinator';
@@ -94,6 +96,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
   ): IAudioEvents {
     const step = this.stepPostPhysicsSubsystems(state, sys, eff, dt, prevPosM, emergencyTriggered);
     const brakeStopHiss = (state.kinematics.serviceBrake > 0.08 || state.kinematics.emergencyBrake) && prevSpeedKmh > 0.5 && state.kinematics.speedKmh <= 0.01;
+    const trackworkRadio = Boolean(step.inc.enteredTrackworkWarning) && (state.gameMode === 'duty' || state.gameMode === 'full_shift');
     return {
       hornActive: rawInput.hornActive, doorToggledTo: step.doorRes.toggledTo, boardingCompleteChime: step.boardingDone,
       overspeedWarning: this.controls.evaluateOverspeed(state, sys, dt),
@@ -101,13 +104,18 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       railJointPulse: checkRailJoint(state), brakeStopHiss, atpTriggered: step.atp.violated, signalClearedChime: step.atp.cleared,
       czuwakAlertTriggered: step.inc.czuwakAlertTriggered || step.acad.czuwakTriggered, czuwakAckChime: step.inc.czuwakAckChime,
       doorFaultBeep: step.doorRes.faultBeep, passingTrainWhoosh: step.traffic.passingTrainWhoosh,
-      radioDispatchTriggered: step.radio.dispatchTriggered || step.night.radioTriggered || step.acad.radioTriggered || step.headwayRadio,
+      radioDispatchTriggered: step.radio.dispatchTriggered || step.night.radioTriggered || step.acad.radioTriggered || step.headwayRadio || trackworkRadio || step.tech.powerRestoredNow,
       radioAckChime: step.radio.acknowledgedNow, wiperSweepTick, academyStepCompleted: step.acad.stepCompleted,
       thirdRailSparkCrackle: step.light.sparkTriggeredNow, highBeamDimBonusChime: step.light.dimCourtesyBonusAwarded,
       nightCrewClearedChime: step.night.clearedNow, nightCrewViolationBuzz: step.night.violatedNow,
       paAnnouncementTriggered: paAudioNow, cabSwitchChime: cabSwitchChimeNow,
       sop2WarningBeep: step.sop2.warningBeep, sop2InterventionTriggered: step.sop2.interventionTriggeredNow,
-      ...step.mech,
+      powerOutageTriggered: step.tech.powerOutageTriggeredNow,
+      powerRestoredClick: step.tech.powerRestoredNow,
+      trackworkBhpChime: step.tech.trackworkBhpBonusAwarded,
+      contactorClick: step.mech.contactorClick || step.tech.powerRestoredNow,
+      airReleaseHiss: step.mech.airReleaseHiss,
+      turnoutThud: step.mech.turnoutThud,
     };
   }
 
@@ -123,6 +131,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       && Boolean(sys.radio.forceTriggerDispatch?.('Dyspozytor: Zwolnij, przed tobą opóźniony skład — zachowaj odstęp blokowy!', 15, 'headway'));
     const atp = this.controls.evaluateSignals(state, sys, prevPosM, dt);
     const inc = this.controls.evaluateIncidents(state, sys, Boolean(eff.acknowledgeCzuwakPressed), dt);
+    const tech = this.stepTechnicalAndFullShift(state, sys, inSiding, dt);
     const radio = this.controls.evaluateRadio(state, sys, Boolean(eff.acknowledgeRadioPressed), dt);
     const traffic = sys.traffic.step(state.kinematics.positionM, dt);
     const postSample = state.alignment.sample(state.kinematics.positionM);
@@ -132,7 +141,41 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const { doorRes, boardingDone, acad } = this.stepDoorsAndAcademy(state, sys, eff, dt, inSiding, atp.cleared, inc.czuwakAckChime, radio.acknowledgedNow, inc.doorFaultResolvedClose);
     const sop2 = this.controls.evaluateSop2(state, sys, dt);
     sys.tachograph.recordStep(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, computeEffectiveSpeedLimit(state, sys));
-    return { atp, inc, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio };
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio };
+  }
+
+  private stepTechnicalAndFullShift(
+    state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number,
+  ): ITunnelTechnicalStepResult {
+    if (state.gameMode === 'full_shift' && state.fullShiftStage === 1 && !state.fullShiftDepotDone) {
+      const exitThresholdM = state.alignment.hasSurfaceStart ? 5 : 35;
+      if (state.kinematics.positionM >= exitThresholdM) {
+        state.fullShiftDepotDone = true; state.fullShiftStage = 2; state.score += FULL_SHIFT_STAGE1_BONUS_PTS;
+        sys.feedback.push('Etap 1 zaliczony: Wyjazd na szlak ukończony — Etap 2/3: Kurs pasażerski', FULL_SHIFT_STAGE1_BONUS_PTS, 'success');
+      }
+    }
+    const posM = state.kinematics.positionM;
+    const progress = buildStationProgress(state);
+    const tech = sys.technicalEvents.step({
+      enabled: state.gameMode === 'duty' || state.gameMode === 'full_shift',
+      positionM: posM, speedKmh: state.kinematics.speedKmh,
+      doorsOpen: state.doorState === 'open' || inSiding, hornActive: state.hornActive,
+      outdoorBlend: state.alignment.sample(posM).outdoorBlend, stationIndex: state.stationIndex,
+      distanceToStationM: progress.distanceToTargetM,
+      trackworkZones: sys.incidents.getTrackworkZones(), dtSec: dt,
+    });
+    if (tech.trackworkBhpBonusAwarded) {
+      state.score += TRACKWORK_BHP_BONUS_PTS;
+      sys.feedback.push('Bonus BHP: Sygnał Baczność [H] i bezpieczny przejazd przy robotach torowych', TRACKWORK_BHP_BONUS_PTS, 'success');
+    }
+    if (tech.powerOutageTriggeredNow) {
+      sys.feedback.push('ZANIK NAPIĘCIA 750V w 3. szynie! Oświetlenie awaryjne — jazda z rozpędu', 0, 'warning');
+    }
+    if (tech.powerRestoredNow) {
+      sys.feedback.push('Zasilanie 750V przywrócone — potwierdź radio [R] i kontynuuj jazdę', 0, 'neutral');
+      sys.radio.forceTriggerDispatch?.('Dyspozytor: Zasilanie 750V w 3. szynie przywrócone — potwierdź odbiór [R] i kontynuuj jazdę.', 16, 'inspection');
+    }
+    return tech;
   }
 
   private stepDoorsAndAcademy(

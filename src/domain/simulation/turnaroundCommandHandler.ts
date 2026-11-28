@@ -53,6 +53,8 @@ export function executeCompleteCabSwitch(
   reversedLine: IMetroLineSpec,
 ): boolean {
   const prevClockSec = sys.schedule.getSnapshot(state.stationIndex, state.kinematics.positionM, state.legElapsedTimeSec).currentClockSec;
+  state.priorLegsTotalStations += state.stations.length;
+  state.fullShiftTurnaroundDone = true;
   sys.turnaround.finishLegSwap(state.kinematics.positionM);
   modeRules.applyLineSpec(state, sys, reversedLine, { hasSurfaceStart: false, tunnelPortalDistanceM: null });
   resetTrainLegState(state, prevClockSec);

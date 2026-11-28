@@ -46,7 +46,7 @@ export function applyGamepadRumbleEffect(refs: IGameRuntimeRefs, snap: ISimulati
 }
 
 function recordDutyLeaderboardRun(refs: IGameRuntimeRefs, cb: IFrameRunnerCallbacks, snap: ISimulationSnapshot): void {
-  if (snap.gameMode !== 'duty') {
+  if (snap.gameMode !== 'duty' && snap.gameMode !== 'full_shift') {
     return;
   }
   const saved = refs.services.leaderboard.recordRun({

@@ -103,7 +103,7 @@ export function createCrewVisualUnit(assets: ISharedCrewAssets, disposables: Arr
   return { root, wandPivot: workerA.wandPivot, beaconMat, haloMat, haloMesh };
 }
 
-function buildWorkerMesh(assets: ISharedCrewAssets, withWand: boolean) {
+export function buildWorkerMesh(assets: ISharedCrewAssets, withWand: boolean): { readonly group: THREE.Group; readonly wandPivot: THREE.Group } {
   const group = new THREE.Group();
   const legs = new THREE.Mesh(assets.legsGeo, assets.pantsMat);
   legs.position.y = 0.39;

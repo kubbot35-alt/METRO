@@ -105,6 +105,13 @@ export function updateInverter(nodes: IInverterNodes, snapshot: ISimulationSnaps
     nodes.oscHarm.type = snapshot.trainModel.audio.waveHarm;
     nodes.lastModelId = modelId;
   }
+  if (snapshot.powerOutage?.active) {
+    nodes.oscMain.frequency.setTargetAtTime(48, now, 0.14);
+    nodes.oscHarm.frequency.setTargetAtTime(96, now, 0.14);
+    nodes.gain.gain.setTargetAtTime(0, now, 0.08);
+    nodes.regenWhineGain.gain.setTargetAtTime(0, now, 0.05);
+    return;
+  }
   if (modelId === 'seria81') updateSeria81Inverter(nodes, snapshot, now);
   else if (modelId === 'inspiro') updateInspiroInverter(nodes, snapshot, now);
   else updateVarsoviaInverter(nodes, snapshot, now);

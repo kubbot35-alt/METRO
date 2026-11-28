@@ -81,6 +81,20 @@ export function localizeAnnouncement(
 }
 
 function localizeInspectionRadio(radio: IRadioDispatchState): ILocalizedRadio {
+  if (radio.text.includes('roboty torowe w tunelu')) {
+    return {
+      displayText:
+        'Dispatcher: Caution, tunnel trackwork ahead — temporary 25 km/h limit, sound warning horn [H]!',
+      spokenText: 'Attention from Dispatch. Tunnel trackwork ahead, 25 kilometers per hour limit, sound horn H.',
+    };
+  }
+  if (radio.text.includes('Zasilanie 750V')) {
+    return {
+      displayText:
+        'Dispatcher: 750V third-rail power restored — confirm reception [R] and continue driving.',
+      spokenText: 'Attention from Dispatch. 750 volt power restored. Confirm with R and continue driving.',
+    };
+  }
   const num = radio.text.match(/#(\d+)/)?.[1] ?? '';
   const locPl = radio.text.match(/\(([^)]+)\)/)?.[1] ?? '';
   const locEn = locPl.replace(/^Tunel przed /, 'Tunnel before ').replace(/^Stacja /, 'Station ');

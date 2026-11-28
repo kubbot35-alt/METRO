@@ -24,6 +24,7 @@ import { getTrainModelSpec } from '../trainCatalog';
 import { applyLiveryToTrainSpec } from '../trainLiveryCatalog';
 import { createInitialKinematics } from '../trainPhysics';
 import { buildTrainspottingSpots, pickDefaultTrainspottingSpotIndex } from '../trainspottingSystem';
+import { TunnelTechnicalEventsSystem } from '../tunnelTechnicalEvents';
 import { TerminusTurnaroundSystem } from '../turnaroundSystem';
 import type {
   AtoStatus,
@@ -69,12 +70,14 @@ export function buildDefaultSystems(
     turnaround: overrides.turnaround ?? new TerminusTurnaroundSystem(),
     sop2: overrides.sop2 ?? new Sop2System(),
     leadingTrain: overrides.leadingTrain ?? new LeadingTrainSystem(stations),
+    technicalEvents: overrides.technicalEvents ?? new TunnelTechnicalEventsSystem(),
   };
 }
 
 function createInitialModeAndConfig(stations: readonly IStationSpec[], speedZones: readonly ISpeedLimitZone[]) {
   return {
     line: METRO_LINE_M1,
+    fullShiftBaseLine: null,
     stations,
     speedZones,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, stations),
@@ -113,77 +116,46 @@ export function createInitialSimulationState(
   return {
     ...createInitialModeAndConfig(stations, speedZones),
     ...createInitialTelemetryCounters(),
-    hornActive: false,
-    atpActive: false,
-    activeCautionLimitKmh: null,
-    leverTarget: 0,
-    passengersCarried: 0,
-    currentStationBoardedCount: 0,
-    stationSplits: [],
-    pendingPaAudio: false,
-    pendingCabSwitchChime: false,
-    activeScheduleStartClockSec: null,
-    prevContactorNotch: 0,
-    prevAirBrakeHeld: false,
-    turnoutThudCooldownSec: 0,
-    sop2SettingEnabled: true,
-    sop2SandboxOverride: false,
-    depotHallStart: false,
-    passengerSeatId: 'window_left' as PassengerSeatId,
-    passengerCarIndex: 0,
+    hornActive: false, atpActive: false, activeCautionLimitKmh: null, leverTarget: 0,
+    passengersCarried: 0, currentStationBoardedCount: 0, stationSplits: [],
+    pendingPaAudio: false, pendingCabSwitchChime: false, activeScheduleStartClockSec: null,
+    prevContactorNotch: 0, prevAirBrakeHeld: false, turnoutThudCooldownSec: 0,
+    sop2SettingEnabled: true, sop2SandboxOverride: false, depotHallStart: false,
+    passengerSeatId: 'window_left' as PassengerSeatId, passengerCarIndex: 0,
     trainspottingSpotIndex: pickDefaultTrainspottingSpotIndex(buildTrainspottingSpots(METRO_LINE_M1, stations)),
     trainspottingWalkOffsetM: -18,
+    fullShiftStage: 1, fullShiftDepotDone: false, fullShiftOutboundDone: false,
+    fullShiftTurnaroundDone: false, fullShiftReturnDone: false, priorLegsTotalStations: 0,
   };
 }
 
 export function resolveInitialTrainPositionM(state: ISimulationState): number {
-  const canUseHall = state.depotHallStart && state.line.hasSurfaceStart && state.gameMode !== 'academy' && state.gameMode !== 'trainspotting';
+  const canUseHall = (state.depotHallStart || state.gameMode === 'full_shift') && state.line.hasSurfaceStart && state.gameMode !== 'academy' && state.gameMode !== 'trainspotting';
   return canUseHall ? DEPOT_HALL_START_M : 0;
 }
 
 export function resetRunMetrics(state: ISimulationState): void {
   Object.assign(state, createInitialTelemetryCounters());
+  if (state.gameMode === 'full_shift' && state.line.hasSurfaceStart) state.depotHallStart = true;
   state.kinematics = { ...state.kinematics, positionM: resolveInitialTrainPositionM(state) };
   state.phase = 'playing';
   state.activeScheduleStartClockSec = null;
-  state.hornActive = false;
-  state.atpActive = false;
-  state.activeCautionLimitKmh = null;
-  state.leverTarget = 0;
+  state.hornActive = false; state.atpActive = false; state.activeCautionLimitKmh = null; state.leverTarget = 0;
   state.cameraMode = state.gameMode === 'passenger' ? 'interior' : state.gameMode === 'trainspotting' ? 'station' : 'cab';
-  state.atoEnabled = state.gameMode === 'passenger';
-  state.atoStatus = 'off';
-  state.cameraNotice = null;
-  state.passengersCarried = 0;
-  state.currentStationBoardedCount = 0;
-  state.stationSplits = [];
-  state.pendingPaAudio = false;
-  state.pendingCabSwitchChime = false;
-  state.challengeOutcome = null;
-  state.prevContactorNotch = 0;
-  state.prevAirBrakeHeld = false;
-  state.turnoutThudCooldownSec = 0;
+  state.atoEnabled = state.gameMode === 'passenger'; state.atoStatus = 'off'; state.cameraNotice = null;
+  state.passengersCarried = 0; state.currentStationBoardedCount = 0; state.stationSplits = [];
+  state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.challengeOutcome = null;
+  state.prevContactorNotch = 0; state.prevAirBrakeHeld = false; state.turnoutThudCooldownSec = 0;
   state.trainspottingWalkOffsetM = -18;
+  state.fullShiftStage = 1; state.fullShiftDepotDone = false; state.fullShiftOutboundDone = false;
+  state.fullShiftTurnaroundDone = false; state.fullShiftReturnDone = false; state.priorLegsTotalStations = 0;
 }
 
 export function resetSubsystemControllers(state: ISimulationState, sys: ISimulationSystems): void {
   sys.lighting.reset(state.gameMode === 'academy' ? 'off' : 'low');
-  sys.feedback.reset();
-  sys.signals.reset();
-  sys.announcements.reset();
-  sys.schedule.reset();
-  sys.incidents.reset();
-  sys.traffic.reset();
-  sys.radio.reset();
-  sys.weather.reset();
-  sys.academy.reset();
-  sys.tachograph.reset();
-  sys.ato.reset();
-  sys.nightInspection.reset();
-  sys.comfort.reset();
-  sys.ecoDriving.reset();
-  sys.paIntercom.reset();
-  sys.turnaround.reset();
-  sys.sop2.reset();
-  sys.leadingTrain.reset();
+  sys.feedback.reset(); sys.signals.reset(); sys.announcements.reset(); sys.schedule.reset();
+  sys.incidents.reset(); sys.traffic.reset(); sys.radio.reset(); sys.weather.reset();
+  sys.academy.reset(); sys.tachograph.reset(); sys.ato.reset(); sys.nightInspection.reset();
+  sys.comfort.reset(); sys.ecoDriving.reset(); sys.paIntercom.reset(); sys.turnaround.reset();
+  sys.sop2.reset(); sys.leadingTrain.reset(); sys.technicalEvents.reset();
 }

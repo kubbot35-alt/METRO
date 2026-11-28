@@ -1,5 +1,6 @@
 import { ACADEMY_SEMAPHORE_SPECS } from '../academySystem';
 import { evaluateChallengeOutcome } from '../challengeCatalog';
+import { FULL_SHIFT_STAGE2_BONUS_PTS, FULL_SHIFT_STAGE3_BONUS_PTS } from '../fullShiftSystem';
 import { buildSemaphoreDistances } from '../signalSystem';
 import { getTimeOfDaySpec } from '../timeOfDayCatalog';
 import { getLineTrackAlignment } from '../trackAlignment';
@@ -51,7 +52,7 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
       hasSurfaceStart: surface,
       tunnelPortalDistanceM: alignmentOverride?.tunnelPortalDistanceM ?? nextLine.tunnelPortalDistanceM,
       alignmentIntensity: nextLine.alignmentIntensity,
-      depotHallStart: state.depotHallStart && surface,
+      depotHallStart: (state.depotHallStart || state.gameMode === 'full_shift') && surface,
     });
     state.stationIndex = 0;
     state.trainspottingSpotIndex = pickDefaultTrainspottingSpotIndex(buildTrainspottingSpots(nextLine, nextLine.stations));
@@ -93,7 +94,8 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
       ? (state.sop2SandboxOverride ? state.sop2SettingEnabled : false)
       : state.sop2SettingEnabled;
     sys.sop2.setInterventionEnabled(sop2Enabled);
-    sys.leadingTrain.setEnabled(state.gameMode === 'duty' && state.timeOfDay.id === 'rush');
+    const isDutyOrFullShift = state.gameMode === 'duty' || state.gameMode === 'full_shift';
+    sys.leadingTrain.setEnabled(isDutyOrFullShift && state.timeOfDay.id === 'rush');
     const lead = sys.leadingTrain.getState();
     sys.signals.syncLeadingTrainBlocks?.(lead.active ? lead.positionM : null);
   }
@@ -141,12 +143,38 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
       sys.feedback.push(`Bonus za płynną jazdę (komfort ${sys.comfort.getState().averagePercent}%)`, comfortBonus, 'success');
     }
     const lastDist = state.stations[state.stations.length - 1]?.distanceM ?? 0;
+    const turnaroundState = sys.turnaround.getState(state.kinematics.positionM);
+    if (state.gameMode === 'full_shift' && turnaroundState.legsCompleted === 0) {
+      this.transitionFullShiftToStage3(state, sys);
+      return;
+    }
+    if (state.gameMode === 'full_shift') {
+      state.fullShiftReturnDone = true;
+      state.score += FULL_SHIFT_STAGE3_BONUS_PTS;
+      sys.feedback.push('Pełna Służba ukończona! Wszystkie 3 etapy zaliczone (+150% XP)', FULL_SHIFT_STAGE3_BONUS_PTS, 'success');
+    }
     sys.turnaround.setCanEnterSiding(
       state.gameMode !== 'academy' && !shouldSkipPassengerStations(state) && state.stations.length >= 2 && state.kinematics.positionM <= lastDist + 35,
     );
     this.recordChallengeOutcome(state, sys);
     sys.tachograph.recordFinalSample(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, computeEffectiveSpeedLimit(state, sys));
     state.phase = 'gameover';
+  }
+
+  private transitionFullShiftToStage3(state: ISimulationState, sys: ISimulationSystems): void {
+    state.fullShiftDepotDone = true;
+    state.fullShiftOutboundDone = true;
+    state.fullShiftStage = 3;
+    state.score += FULL_SHIFT_STAGE2_BONUS_PTS;
+    sys.turnaround.setCanEnterSiding(true);
+    sys.turnaround.enterSiding();
+    state.atoEnabled = false;
+    state.atoStatus = 'off';
+    state.atpActive = false;
+    state.doorState = 'closed';
+    state.openDoorSide = null;
+    state.kinematics = { ...state.kinematics, emergencyBrake: false, serviceBrake: 0, throttle: 0 };
+    sys.feedback.push('Etap 2 zaliczony! Etap 3/3: Wjedź na tor odstawczy (max 20 km/h) i zmień kabinę [T]', FULL_SHIFT_STAGE2_BONUS_PTS, 'success');
   }
 
   private recordChallengeOutcome(state: ISimulationState, sys: ISimulationSystems): void {

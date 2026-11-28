@@ -79,7 +79,7 @@ export function generateTrackworkZones(
   const firstPick = candidates[Math.floor(rng() * Math.min(3, candidates.length))];
   if (firstPick !== undefined) picked.add(firstPick);
   for (const idx of candidates) {
-    if (!picked.has(idx) && !picked.has(idx - 1) && picked.size < 3 && rng() < 0.28) {
+    if (!picked.has(idx) && !picked.has(idx - 1) && picked.size < 3 && rng() < 0.25) {
       picked.add(idx);
     }
   }

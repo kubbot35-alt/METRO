@@ -104,8 +104,8 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
   }
 
   private triggerCabAndPaChimes(events: IAudioEvents, buses: IAudioMixerBuses): void {
-    const { ctx, trainGain, alertsBus, sipBus } = buses;
-    if (events.nightCrewClearedChime) {
+    const { ctx, trainBus, trainGain, alertsBus, sipBus } = buses;
+    if (events.nightCrewClearedChime || events.trackworkBhpChime) {
       playTone(ctx, 659.25, 0.1, 0.13, 'triangle', 0, alertsBus);
       playTone(ctx, 880, 0.12, 0.13, 'triangle', 0.09, alertsBus);
       playTone(ctx, 1174.66, 0.2, 0.14, 'sine', 0.18, alertsBus);
@@ -113,6 +113,16 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     if (events.nightCrewViolationBuzz) {
       playTone(ctx, 220, 0.18, 0.18, 'sawtooth', 0, alertsBus);
       playTone(ctx, 185, 0.26, 0.18, 'sawtooth', 0.18, alertsBus);
+    }
+    if (events.powerOutageTriggered) {
+      playContactorClick(ctx, trainBus);
+      playTone(ctx, 260, 0.22, 0.13, 'sawtooth', 0.02, alertsBus);
+      playTone(ctx, 130, 0.35, 0.12, 'sine', 0.12, alertsBus);
+    }
+    if (events.powerRestoredClick) {
+      playContactorClick(ctx, trainBus);
+      playTone(ctx, 520, 0.09, 0.11, 'triangle', 0.05, alertsBus);
+      playTone(ctx, 780, 0.14, 0.12, 'sine', 0.12, alertsBus);
     }
     if (events.paAnnouncementTriggered) playPaChime(ctx, sipBus);
     if (events.cabSwitchChime) {

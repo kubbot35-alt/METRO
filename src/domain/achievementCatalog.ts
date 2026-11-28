@@ -94,7 +94,7 @@ function isNightInspectorPerfect(s: ISimulationSnapshot, totalViolations: number
 
 function evaluateCourseBadges(snapshot: ISimulationSnapshot, check: (id: AchievementId, condition: boolean) => void): void {
   const isFinished = snapshot.phase === 'gameover';
-  const isDuty = snapshot.gameMode === 'duty';
+  const isDuty = snapshot.gameMode === 'duty' || snapshot.gameMode === 'full_shift';
   const totalViolations = snapshot.overspeedViolations + snapshot.redSignalViolations + snapshot.czuwakViolations;
   const challengeOk = isFinished && snapshot.gameMode === 'challenge' && snapshot.challengeOutcome?.passed === true;
   check('punctual_clockwork', isFinished && isDuty && snapshot.schedule.punctualitySamples > 0 && Math.abs(snapshot.schedule.averageDeviationSec) < 5);
@@ -112,13 +112,13 @@ export function evaluateUnlockedAchievementIds(
   snapshot: ISimulationSnapshot,
   alreadyUnlocked: ReadonlySet<AchievementId>,
 ): readonly AchievementId[] {
-  if (snapshot.gameMode === 'passenger' || snapshot.atoEnabled) return [];
+  if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) return [];
   const newlyUnlocked: AchievementId[] = [];
   const check = (id: AchievementId, cond: boolean): void => { if (cond && !alreadyUnlocked.has(id)) newlyUnlocked.push(id); };
   check('first_station_stop', snapshot.stationsServed >= 1);
   check('precision_stop', snapshot.bestStopErrorM !== null && snapshot.bestStopErrorM < 2.0);
   check('passenger_carrier', snapshot.passengersCarried >= 100);
-  check('nerves_of_steel', (snapshot.gameMode === 'duty' || snapshot.gameMode === 'challenge') && snapshot.czuwakAcksCount >= 3 && snapshot.doorFaultsResolvedCount >= 1);
+  check('nerves_of_steel', (snapshot.gameMode === 'duty' || snapshot.gameMode === 'full_shift' || snapshot.gameMode === 'challenge') && snapshot.czuwakAcksCount >= 3 && snapshot.doorFaultsResolvedCount >= 1);
   check('academy_license', snapshot.gameMode === 'academy' && snapshot.academy?.completed === true);
   evaluateCourseBadges(snapshot, check);
   return newlyUnlocked;

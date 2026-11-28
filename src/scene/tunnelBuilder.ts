@@ -3,6 +3,7 @@ import { DEFAULT_SCENE_CULL_RANGE_M, isSpanWithinCullingRange } from '../domain/
 import type { TrackAlignment } from '../domain/trackAlignment';
 import type { ISpeedLimitZone, IStationSpec } from '../domain/types';
 import { createBallastTexture, createTunnelConcreteTexture } from './proceduralTextures';
+import { addChunkedTunnelInfraDetails, addEmergencyExitSigns } from './tunnel/tunnelInfraDetailsBuilder';
 import { addChunkedTunnelRibsAndLamps, addCurvedTunnelShells } from './tunnel/tunnelShellAndRibsBuilder';
 import { addCurveWarningSigns, addMeterMarkerPlaques, addSpeedLimitSigns } from './tunnel/tunnelSignageBuilder';
 import { addChunkedInstancedSleepers, addChunkedTrackBedAndRails } from './tunnel/tunnelTrackBedBuilder';
@@ -51,6 +52,8 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addChunkedInstancedSleepers(this.root, alignment, routeLengthM, stations, this.disposables, register);
     addCurvedTunnelShells(this.root, alignment, routeLengthM, stations, concreteTex, this.disposables, register);
     addChunkedTunnelRibsAndLamps(this.root, alignment, routeLengthM, stations, this.disposables, register);
+    addChunkedTunnelInfraDetails(this.root, alignment, routeLengthM, stations, this.disposables, register);
+    addEmergencyExitSigns(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);
     addSpeedLimitSigns(this.root, alignment, speedZones, maxAnisotropy, this.disposables, register);
     addCurveWarningSigns(this.root, alignment, maxAnisotropy, this.disposables, register);
     addMeterMarkerPlaques(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);

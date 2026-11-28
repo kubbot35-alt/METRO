@@ -16,7 +16,9 @@ import type { ISop2Controller } from '../sop2System';
 import type { ITachographRecorder } from '../tachographSystem';
 import type { TrackAlignment } from '../trackAlignment';
 import type { ITrafficController } from '../trafficSystem';
+import type { FullShiftStageId } from '../fullShiftSystem';
 import type { PassengerSeatId } from '../passengerViewModel';
+import type { ITunnelTechnicalEventsController } from '../tunnelTechnicalEvents';
 import type { ITurnaroundController } from '../turnaroundSystem';
 import type {
   AtoStatus,
@@ -63,10 +65,12 @@ export interface ISimulationSystems {
   readonly turnaround: ITurnaroundController;
   readonly sop2: ISop2Controller;
   readonly leadingTrain: ILeadingTrainController;
+  readonly technicalEvents: ITunnelTechnicalEventsController;
 }
 
 export interface ISimulationState {
   line: IMetroLineSpec;
+  fullShiftBaseLine: IMetroLineSpec | null;
   stations: readonly IStationSpec[];
   speedZones: readonly ISpeedLimitZone[];
   alignment: TrackAlignment;
@@ -125,4 +129,10 @@ export interface ISimulationState {
   passengerCarIndex: number;
   trainspottingSpotIndex: number;
   trainspottingWalkOffsetM: number;
+  fullShiftStage: FullShiftStageId;
+  fullShiftDepotDone: boolean;
+  fullShiftOutboundDone: boolean;
+  fullShiftTurnaroundDone: boolean;
+  fullShiftReturnDone: boolean;
+  priorLegsTotalStations: number;
 }

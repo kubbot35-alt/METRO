@@ -56,6 +56,13 @@ export class SignalIncidentEvaluator implements ISignalIncidentEvaluator {
     const res = sys.incidents.step(state.kinematics.positionM, state.kinematics.speedKmh, state.doorState === 'open', ackCzuwakPressed, dt);
     if (res.enteredTrackworkWarning) {
       sys.feedback.push(`Roboty torowe – max ${res.enteredTrackworkWarning.limitKmh} km/h (200 m)`, 0, 'warning');
+      if (state.gameMode === 'duty' || state.gameMode === 'full_shift') {
+        sys.radio.forceTriggerDispatch?.(
+          'Dyspozytor: Uwaga, roboty torowe w tunelu — ograniczenie 25 km/h, podaj sygnał Baczność [H]!',
+          16,
+          'inspection',
+        );
+      }
     }
     if (res.czuwakAckChime) {
       state.czuwakAcksCount += 1;

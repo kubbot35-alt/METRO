@@ -1,3 +1,4 @@
+import { buildShortReturnLegForFullShift } from '../../domain/fullShiftSystem';
 import { buildReturnLegLineSpec } from '../../domain/turnaroundSystem';
 import type { IPhotoMoveInput, ISimulationSnapshot } from '../../domain/types';
 import { mergeControlInput, stepSimulationWithSubsteps } from './controlMerger';
@@ -118,7 +119,9 @@ export class SimulationFrameRunner {
       return snap;
     }
     this.refs.cabSwitchAppliedRef.current = true;
-    const { spec, nextDirection } = buildReturnLegLineSpec(this.refs.baseLineRef.current, this.refs.routeDirectionRef.current);
+    const { spec, nextDirection } = snap.gameMode === 'full_shift'
+      ? buildShortReturnLegForFullShift(snap.line)
+      : buildReturnLegLineSpec(this.refs.baseLineRef.current, this.refs.routeDirectionRef.current);
     this.refs.routeDirectionRef.current = nextDirection;
     this.refs.startStationIndexRef.current = 0;
     this.cb.setRouteDirection(nextDirection);

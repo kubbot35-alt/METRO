@@ -32,19 +32,32 @@ class TrackworkRig implements ITrackworkRig {
   public dispose(): void { this.scene.remove(this.root); this.disposables.forEach((d) => d.dispose()); }
 
   private syncSlot(slot: ITrackworkSlot, zone: ITrackworkZone | undefined, alignment: TrackAlignment, blinkOn: boolean): void {
-    if (!zone) { slot.startGroup.visible = false; slot.endGroup.visible = false; return; }
+    if (!zone) {
+      slot.startGroup.visible = false;
+      slot.endGroup.visible = false;
+      slot.crewGroup.visible = false;
+      slot.wallBeacons.forEach((b) => { b.visible = false; });
+      return;
+    }
     slot.startGroup.visible = true;
     slot.endGroup.visible = true;
-    placeGroupAlongTrack(slot.startGroup, zone.startM - 12, alignment);
-    placeGroupAlongTrack(slot.endGroup, zone.endM, alignment);
-    slot.beaconMat.emissiveIntensity = blinkOn ? 5.2 : 0.25;
-    slot.haloMat.opacity = blinkOn ? 0.92 : 0.1;
+    slot.crewGroup.visible = true;
+    placeGroupAlongTrack(slot.startGroup, zone.startM - 12, -2.05, alignment);
+    placeGroupAlongTrack(slot.endGroup, zone.endM, -2.05, alignment);
+    placeGroupAlongTrack(slot.crewGroup, zone.startM + 72, 2.68, alignment);
+    slot.wallBeacons.forEach((beaconGroup, idx) => {
+      beaconGroup.visible = true;
+      placeGroupAlongTrack(beaconGroup, zone.startM + 25 + idx * 55, 2.86, alignment);
+    });
+    slot.waveArmPivot.rotation.z = -0.35 + Math.sin(this.flashClock * 4.5) * 0.45;
+    slot.beaconMat.emissiveIntensity = blinkOn ? 5.4 : 0.25;
+    slot.haloMat.opacity = blinkOn ? 0.94 : 0.1;
   }
 }
 
-function placeGroupAlongTrack(group: THREE.Group, distM: number, alignment: TrackAlignment): void {
+function placeGroupAlongTrack(group: THREE.Group, distM: number, lateralM: number, alignment: TrackAlignment): void {
   const frame = alignment.sample(distM);
-  const pt = alignment.toWorldPoint(distM, -2.05, 0, false);
+  const pt = alignment.toWorldPoint(distM, lateralM, 0, false);
   group.position.set(pt.x, pt.y, pt.z);
   group.rotation.set(0, frame.yaw, 0);
 }

@@ -1,4 +1,5 @@
 import { computeDepotZoneState } from '../depotHallSystem';
+import { buildFullShiftState } from '../fullShiftSystem';
 import { SOP2_LOOKAHEAD_M, resolveSop2Target } from '../sop2TargetResolver';
 import { getStationPlatformSide } from '../trackGeometry';
 import { buildTrainspottingSpots, buildTrainspottingState } from '../trainspottingSystem';
@@ -121,12 +122,13 @@ function buildWorldAndIncidentsSnapshot(
 }
 
 function buildRunSummarySnapshot(state: ISimulationState, sys: ISimulationSystems) {
+  const totalStations = state.priorLegsTotalStations + state.stations.length;
   const driverGrade = sys.scoring.evaluateGrade({
-    score: state.score, stationsServed: state.stationsServed, totalStations: state.stations.length,
+    score: state.score, stationsServed: state.stationsServed, totalStations,
     overspeedViolations: state.overspeedViolations, redSignalViolations: state.redSignalViolations, czuwakViolations: state.czuwakViolations,
   });
   return {
-    totalStations: state.stations.length, stationsServed: state.stationsServed, stationsMissed: state.stationsMissed,
+    totalStations, stationsServed: state.stationsServed, stationsMissed: state.stationsMissed,
     score: state.score, penaltiesCount: state.penaltiesCount, overspeedViolations: state.overspeedViolations,
     redSignalViolations: state.redSignalViolations, czuwakViolations: state.czuwakViolations,
     czuwakAcksCount: state.czuwakAcksCount, doorFaultsResolvedCount: state.doorFaultsResolvedCount,
@@ -141,9 +143,21 @@ export class SnapshotAssembler implements ISnapshotAssembler {
     const currentStation = buildStationProgress(state);
     const posM = state.kinematics.positionM;
     const speedLimitKmh = computeEffectiveSpeedLimit(state, sys);
-    const depotZone = computeDepotZoneState(posM, state.kinematics.speedKmh, state.alignment.hasSurfaceStart, state.depotHallStart);
+    const depotEnabled = state.depotHallStart || (state.gameMode === 'full_shift' && state.line.hasSurfaceStart);
+    const depotZone = computeDepotZoneState(posM, state.kinematics.speedKmh, state.alignment.hasSurfaceStart, depotEnabled);
     const spots = buildTrainspottingSpots(state.line, state.stations);
     const trainspotting = buildTrainspottingState(state.gameMode === 'trainspotting', spots, state.trainspottingSpotIndex, state.trainspottingWalkOffsetM);
+    const turnaround = sys.turnaround.getState(posM);
+    const totalDistanceM = turnaround.cumulativeDistanceM + Math.max(0, posM) + (depotEnabled ? 132 : 0);
+    const fullShift = buildFullShiftState({
+      active: state.gameMode === 'full_shift', currentStage: state.fullShiftStage,
+      hasSurfaceDepot: (state.fullShiftBaseLine ?? state.line).hasSurfaceStart,
+      depotWashCompleted: state.fullShiftDepotDone, outboundLegCompleted: state.fullShiftOutboundDone,
+      turnaroundCompleted: state.fullShiftTurnaroundDone, returnLegCompleted: state.fullShiftReturnDone,
+      totalDistanceM, sop2Interventions: sys.sop2.getState().interventionsCount,
+      overspeedViolations: state.overspeedViolations, redSignalViolations: state.redSignalViolations,
+      czuwakViolations: state.czuwakViolations,
+    });
     return {
       phase: state.phase, gameMode: state.gameMode,
       atoEnabled: state.atoEnabled, atoStatus: state.atoEnabled ? state.atoStatus : 'off',
@@ -157,9 +171,8 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       ...buildTrainSubsystemsSnapshot(state, sys, posM),
       ...buildWorldAndIncidentsSnapshot(state, sys, currentStation, posM),
       ...buildRunSummarySnapshot(state, sys),
-      depotZone,
-      passengerView: { seatId: state.passengerSeatId, carIndex: state.passengerCarIndex },
-      trainspotting,
+      depotZone, passengerView: { seatId: state.passengerSeatId, carIndex: state.passengerCarIndex },
+      trainspotting, powerOutage: sys.technicalEvents.getPowerOutageState(), fullShift,
     };
   }
 }

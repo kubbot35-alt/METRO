@@ -99,10 +99,14 @@ export class DriverProfileService implements IDriverProfileService {
   } {
     const prev = this.load();
     const reward = calculateCourseXp(snapshot, prev.xp);
-    if (snapshot.gameMode === 'passenger' || snapshot.atoEnabled) {
+    if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) {
       return { profile: prev, reward };
     }
-    const routeKm = Math.max(0, snapshot.kinematics.positionM / 1000);
+    const totalDistM =
+      (snapshot.turnaround?.cumulativeDistanceM ?? 0) +
+      Math.max(0, snapshot.kinematics.positionM) +
+      (snapshot.depotZone?.depotHallStartEnabled ? 132 : 0);
+    const routeKm = Math.max(0, totalDistM / 1000);
     const next: IDriverProfileStats = {
       totalDistanceKm: Number((prev.totalDistanceKm + routeKm).toFixed(2)),
       totalPassengers: prev.totalPassengers + Math.max(0, snapshot.passengersCarried),
