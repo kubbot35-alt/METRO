@@ -70,6 +70,7 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     trainVolume: roundVol(obj.trainVolume, DEFAULT_GAME_SETTINGS.trainVolume),
     voiceVolume: roundVol(obj.voiceVolume, DEFAULT_GAME_SETTINGS.voiceVolume),
     alertsVolume: roundVol(obj.alertsVolume, DEFAULT_GAME_SETTINGS.alertsVolume),
+    voiceAnnouncerEnabled: parseBool(obj.voiceAnnouncerEnabled, DEFAULT_GAME_SETTINGS.voiceAnnouncerEnabled ?? true),
     graphicsQuality,
     cabFovDeg: Math.round(clampNum(obj.cabFovDeg, 60, 95, DEFAULT_GAME_SETTINGS.cabFovDeg)),
     showFps: parseBool(obj.showFps, DEFAULT_GAME_SETTINGS.showFps),

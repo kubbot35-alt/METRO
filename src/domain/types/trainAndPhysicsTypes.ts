@@ -99,6 +99,7 @@ export interface IControlInput {
   readonly cycleCameraPressed?: boolean;
   readonly toggleAtoPressed?: boolean;
   readonly coupleConsistPressed?: boolean;
+  readonly sanderActive?: boolean;
   readonly manualLeverAxis?: number | null;
   readonly hornActive: boolean;
 }

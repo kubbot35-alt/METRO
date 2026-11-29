@@ -90,7 +90,7 @@ export interface IAnnouncementState {
   readonly spokenText?: string;
   readonly stationName?: string;
   readonly platformSide?: DoorSide;
-  readonly kind: 'next' | 'arrival';
+  readonly kind: 'next' | 'arrival' | 'door_closing';
   readonly remainingSec: number;
 }
 

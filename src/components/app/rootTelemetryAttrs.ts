@@ -50,6 +50,8 @@ function buildSystemAndUiAttrs(game: IMetroGameController): Record<string, strin
   return {
     'data-weather': s.weather.mode, 'data-wipers': s.weather.wipersOn ? 'on' : 'off',
     'data-wet-rails': s.weather.wetRailsActive ? '1' : '0', 'data-wheel-slip': s.weather.wheelSlipActive ? '1' : '0',
+    'data-wheel-slip-kind': s.weather.wheelSlipKind, 'data-sander': s.weather.sanderActive ? '1' : '0',
+    'data-adhesion': s.weather.adhesionCoeff.toFixed(2),
     'data-fov': game.settings.cabFovDeg, 'data-quality': game.settings.graphicsQuality,
     'data-rank': getRankForXp(game.driverProfile.xp).id, 'data-xp': game.driverProfile.xp,
     'data-custom-lines': game.customLines.length, 'data-photo-mode': game.photoModeActive ? '1' : '0',

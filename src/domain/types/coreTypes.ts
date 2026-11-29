@@ -58,6 +58,8 @@ export type OncomingTrainMode =
 
 export type NightCrewStatus = 'upcoming' | 'approaching' | 'passed_ok' | 'violated';
 
+export type WheelSlipKind = 'none' | 'slip' | 'slide';
+
 export interface IWeatherState {
   readonly mode: WeatherModeId;
   readonly wipersOn: boolean;
@@ -67,6 +69,9 @@ export interface IWeatherState {
   readonly frostIntensity: number;
   readonly wetRailsActive: boolean;
   readonly wheelSlipActive: boolean;
+  readonly wheelSlipKind: WheelSlipKind;
+  readonly sanderActive: boolean;
+  readonly adhesionCoeff: number;
 }
 
 export interface ILightingAndSparksState {
@@ -106,6 +111,7 @@ export interface IGameSettings {
   readonly trainVolume: number;
   readonly voiceVolume: number;
   readonly alertsVolume: number;
+  readonly voiceAnnouncerEnabled?: boolean;
   readonly graphicsQuality: GraphicsQualityId;
   readonly cabFovDeg: number;
   readonly showFps: boolean;

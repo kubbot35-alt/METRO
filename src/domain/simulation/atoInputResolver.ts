@@ -55,6 +55,7 @@ function buildAtoContext(state: ISimulationState, sys: ISimulationSystems): IAto
 function buildAtoControlInput(
   cmd: ReturnType<ISimulationSystems['ato']['computeControl']>,
   input: IControlInput,
+  autoSander: boolean,
 ): IControlInput {
   return {
     throttleUp: false, throttleDown: false, serviceBrake: false,
@@ -70,6 +71,7 @@ function buildAtoControlInput(
     acknowledgeRadioPressed: Boolean(input.acknowledgeRadioPressed) || cmd.acknowledgeRadio,
     cycleCameraPressed: input.cycleCameraPressed,
     hornActive: input.hornActive,
+    sanderActive: Boolean(input.sanderActive) || autoSander,
   };
 }
 
@@ -85,6 +87,8 @@ export class AtoInputResolver implements IAtoInputResolver {
     }
     const cmd = sys.ato.computeControl(buildAtoContext(state, sys));
     state.atoStatus = cmd.status;
-    return buildAtoControlInput(cmd, input);
+    const w = sys.weather.getState();
+    const autoSander = w.wheelSlipActive || w.wetRailsActive || sys.radio.getState().slipperyRailsActive;
+    return buildAtoControlInput(cmd, input, autoSander);
   }
 }

@@ -81,32 +81,34 @@ export function drawVarsoviaLeftScreen(ctx: CanvasRenderingContext2D, s: ISimula
   drawMetricBox(ctx, rx, 118, 180, 54, 'SOP-2 CEL', targetVal, sop2.targetLimitKmh !== null ? '#fbbf24' : '#64748b');
   const aspect = s.nextSignal?.signal.aspect ?? 'green';
   drawMetricBox(ctx, rx, 184, 180, 54, 'SEMAFOR', aspect === 'red' ? 'S1 STÓJ' : aspect === 'yellow' ? 'S5 ZWOLNIJ' : 'S2 WOLNA', aspect === 'red' ? '#ef4444' : aspect === 'yellow' ? '#f59e0b' : '#10b981');
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = s.weather.wheelSlipActive ? '#f97316' : s.weather.sanderActive ? '#facc15' : '#94a3b8';
   ctx.font = 'bold 14px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(`WYCIERACZKI: ${s.weather.wipersOn ? 'ON' : 'OFF'}`, rx, 266);
-  ctx.fillText(`ŚWIATŁA: ${s.headlightsOn ? 'LED' : 'OFF'}`, rx, 286);
+  const slipStr = s.weather.wheelSlipActive ? '⚠ POŚLIZG / SLIP!' : s.weather.sanderActive ? 'PIASECZNICA [P]: ON' : `PRZYCZEPNOŚĆ: ${Math.round(s.weather.adhesionCoeff * 100)}%`;
+  ctx.fillText(slipStr, rx, 266);
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillText(`WYCIERACZKI: ${s.weather.wipersOn ? 'ON' : 'OFF'}`, rx, 286);
 }
 
 function drawVarsoviaConsistCards(ctx: CanvasRenderingContext2D, s: ISimulationSnapshot): void {
   const leftColor = s.openDoorSide === 'left' ? '#10b981' : '#334155';
   const rightColor = s.openDoorSide === 'right' ? '#10b981' : '#334155';
-  for (let i = 0; i < 4; i += 1) {
-    const x = 22 + i * 118;
+  for (let i = 0; i < 6; i += 1) {
+    const x = 22 + i * 78;
     const y = 58;
     ctx.fillStyle = '#0f2036';
-    ctx.fillRect(x, y, 108, 48);
+    ctx.fillRect(x, y, 70, 48);
     ctx.strokeStyle = '#38bdf8';
     ctx.lineWidth = 2;
-    ctx.strokeRect(x, y, 108, 48);
+    ctx.strokeRect(x, y, 70, 48);
     ctx.fillStyle = leftColor;
-    ctx.fillRect(x + 12, y - 5, 84, 5);
+    ctx.fillRect(x + 8, y - 5, 54, 5);
     ctx.fillStyle = rightColor;
-    ctx.fillRect(x + 12, y + 48, 84, 5);
+    ctx.fillRect(x + 8, y + 48, 54, 5);
     ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'bold 15px "JetBrains Mono", monospace';
+    ctx.font = 'bold 14px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(`W${i + 1}`, x + 54, y + 29);
+    ctx.fillText(`W${i + 1}`, x + 35, y + 29);
   }
 }
 

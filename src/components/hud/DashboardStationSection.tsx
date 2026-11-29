@@ -28,7 +28,9 @@ function StationHeaderRow({ snapshot }: { readonly snapshot: ISimulationSnapshot
         <span className="text-[11px] font-mono-tabular uppercase tracking-wider text-slate-400 whitespace-nowrap">{snapshot.currentStation.station.code}</span>
         {snapshot.atoEnabled && <span data-testid="hud-ato-status" className="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/75 text-emerald-200 font-mono-tabular text-[9px] font-bold uppercase whitespace-nowrap">{localizeAtoStatus(lang, snapshot.atoStatus)}</span>}
         {snapshot.weather.wheelSlipActive ? (
-          <span data-testid="wheel-slip-indicator" className="px-1 py-0.5 rounded bg-amber-500 text-slate-950 font-mono-tabular text-[9px] font-bold uppercase animate-pulse whitespace-nowrap">{tr('POŚLIZG!', 'SLIP!')}</span>
+          <span data-testid="wheel-slip-indicator" className="px-1.5 py-0.5 rounded bg-orange-500 text-slate-950 font-mono-tabular text-[9px] font-bold uppercase animate-pulse whitespace-nowrap">{tr('POŚLIZG / SLIP!', 'WHEEL SLIP!')}</span>
+        ) : snapshot.weather.sanderActive ? (
+          <span data-testid="sander-active-indicator" className="px-1.5 py-0.5 rounded bg-amber-400 text-slate-950 font-mono-tabular text-[9px] font-bold uppercase whitespace-nowrap">{tr('PIASECZNICA [P]', 'SANDER [P]')}</span>
         ) : (snapshot.weather.wetRailsActive || snapshot.radio.slipperyRailsActive) && (
           <span data-testid="wet-rails-badge" className="px-1 py-0.5 rounded bg-sky-500/20 border border-sky-400/60 text-sky-200 font-mono-tabular text-[9px] font-bold uppercase whitespace-nowrap">{tr('ŚLISKIE SZYNY', 'SLIPPERY RAILS')}</span>
         )}

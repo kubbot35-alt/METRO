@@ -64,6 +64,6 @@ export function dispatchOneShotKey(
     return;
   }
   if (code === 'F1' || key === '?') callbacks?.onHelpToggle();
-  else if (code === 'KeyP' || code === 'Escape') callbacks?.onPauseToggle();
+  else if (code === 'Escape' || (code === 'KeyP' && shiftKey)) callbacks?.onPauseToggle();
   else if (code === 'KeyU') callbacks?.onMuteToggle();
 }

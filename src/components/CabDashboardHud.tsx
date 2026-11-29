@@ -25,6 +25,7 @@ interface ICabDashboardHudProps {
   readonly onCycleCamera: () => void;
   readonly onEmergencyBrake: () => void;
   readonly onHornChange: (active: boolean) => void;
+  readonly onSanderChange?: (active: boolean) => void;
   readonly onLeverChange: (axis: number | null) => void;
 }
 
@@ -47,7 +48,7 @@ export function CabDashboardHud(props: ICabDashboardHudProps) {
         <ScheduleIndicator schedule={snapshot.schedule} />
         <DashboardStationSection snapshot={snapshot} dividerClass={dividerClass} />
         <DashboardDoorsSection snapshot={snapshot} dividerClass={dividerClass} academyHighlight={academyHighlight} onToggleDoorsLeft={props.onToggleDoorsLeft} onToggleDoorsRight={props.onToggleDoorsRight} />
-        <DashboardControllerSection snapshot={snapshot} dividerClass={dividerClass} paPanelOpen={paPanelOpen} academyHighlight={academyHighlight} onTogglePaPanel={props.onTogglePaPanel} onToggleCabLight={props.onToggleCabLight} onToggleWipers={props.onToggleWipers} onToggleHeadlights={props.onToggleHeadlights} onToggleAto={props.onToggleAto} onAcknowledgeCzuwak={props.onAcknowledgeCzuwak} onAcknowledgeRadio={props.onAcknowledgeRadio} onCycleCamera={props.onCycleCamera} onEmergencyBrake={props.onEmergencyBrake} onHornChange={props.onHornChange} onLeverChange={props.onLeverChange} />
+        <DashboardControllerSection snapshot={snapshot} dividerClass={dividerClass} paPanelOpen={paPanelOpen} academyHighlight={academyHighlight} onTogglePaPanel={props.onTogglePaPanel} onToggleCabLight={props.onToggleCabLight} onToggleWipers={props.onToggleWipers} onToggleHeadlights={props.onToggleHeadlights} onToggleAto={props.onToggleAto} onAcknowledgeCzuwak={props.onAcknowledgeCzuwak} onAcknowledgeRadio={props.onAcknowledgeRadio} onCycleCamera={props.onCycleCamera} onEmergencyBrake={props.onEmergencyBrake} onHornChange={props.onHornChange} onSanderChange={props.onSanderChange} onLeverChange={props.onLeverChange} />
       </section>
     </div>
   );

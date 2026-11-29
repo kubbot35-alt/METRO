@@ -54,14 +54,30 @@ function drawInspiroSignalCard(ctx: CanvasRenderingContext2D, snapshot: ISimulat
   const sigColor = aspect === 'red' ? '#ef4444' : aspect === 'yellow' ? '#f59e0b' : '#10b981';
   const sigLabel = aspect === 'red' ? 'STÓJ (ATP)' : aspect === 'yellow' ? 'UWAGA 30' : 'WOLNA DROGA';
   ctx.fillStyle = '#0f172a';
-  ctx.fillRect(306, 128, 188, 68);
+  ctx.fillRect(306, 128, 188, 60);
   ctx.fillStyle = sigColor;
   ctx.beginPath();
-  ctx.arc(328, 162, 11, 0, Math.PI * 2);
+  ctx.arc(328, 158, 10, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#e2e8f0';
-  ctx.font = 'bold 18px "JetBrains Mono", monospace';
-  ctx.fillText(sigLabel, 350, 164);
+  ctx.font = 'bold 17px "JetBrains Mono", monospace';
+  ctx.fillText(sigLabel, 348, 162);
+  drawInspiroAdhesionBadge(ctx, snapshot);
+}
+
+function drawInspiroAdhesionBadge(ctx: CanvasRenderingContext2D, snapshot: ISimulationSnapshot): void {
+  const { wheelSlipActive, sanderActive, adhesionCoeff } = snapshot.weather;
+  const bg = wheelSlipActive ? '#7c2d12' : sanderActive ? '#422006' : '#0f172a';
+  const border = wheelSlipActive ? '#f97316' : sanderActive ? '#facc15' : '#1e293b';
+  ctx.fillStyle = bg;
+  ctx.fillRect(306, 196, 188, 54);
+  ctx.strokeStyle = border;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(306, 196, 188, 54);
+  ctx.fillStyle = wheelSlipActive ? '#fed7aa' : sanderActive ? '#fef08a' : '#94a3b8';
+  ctx.font = 'bold 15px "JetBrains Mono", monospace';
+  const label = wheelSlipActive ? '⚠ POŚLIZG / SLIP!' : sanderActive ? 'PIASECZNICA [P] ON' : `PRZYCZEPNOŚĆ ${Math.round(adhesionCoeff * 100)}%`;
+  ctx.fillText(label, 316, 226);
 }
 
 function drawTractionStrip(
@@ -129,16 +145,16 @@ function drawDoorSchematic(ctx: CanvasRenderingContext2D, doorsOpen: boolean, fa
   ctx.textAlign = 'left';
   ctx.fillStyle = fault ? '#f59e0b' : doorsOpen ? '#10b981' : '#94a3b8';
   ctx.font = 'bold 17px "JetBrains Mono", monospace';
-  const label = fault ? 'DRZWI: AWARIA OBWODU' : doorsOpen ? 'DRZWI: OTWARTE (PERON)' : 'DRZWI: ZAMKNIĘTE · RYGIEL OK';
+  const label = fault ? 'DRZWI: AWARIA OBWODU' : doorsOpen ? 'DRZWI: OTWARTE (6 WAGONÓW)' : 'DRZWI: ZAMKNIĘTE · 6 WAGONÓW OK';
   ctx.fillText(label, 34, 180);
-  for (let car = 0; car < 4; car += 1) {
-    const x = 36 + car * 112;
+  for (let car = 0; car < 6; car += 1) {
+    const x = 32 + car * 75;
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 2;
-    ctx.strokeRect(x, 194, 102, 34);
+    ctx.strokeRect(x, 194, 68, 34);
     ctx.fillStyle = fault ? '#f59e0b' : doorsOpen ? '#22c55e' : '#334155';
     for (let d = 0; d < 4; d += 1) {
-      ctx.fillRect(x + 8 + d * 23, 200, 15, 22);
+      ctx.fillRect(x + 5 + d * 15, 200, 11, 22);
     }
   }
 }

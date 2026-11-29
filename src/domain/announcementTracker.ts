@@ -10,10 +10,12 @@ export interface IAnnouncementTracker {
     dtSec: number,
     platformSide?: DoorSide,
   ): void;
+  triggerDoorClosingWarning?(stationName?: string): void;
   getCurrent(): IAnnouncementState | null;
 }
 
 const ANNOUNCEMENT_DURATION_SEC = 6.5;
+const DOOR_CLOSING_DURATION_SEC = 4.2;
 const DEPARTURE_SPEED_KMH = 2.5;
 const ARRIVAL_TRIGGER_DIST_M = 125;
 
@@ -45,8 +47,23 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
     if (stationIndex !== this.announcedNextIndex && speedKmh >= DEPARTURE_SPEED_KMH && distanceToTargetM > ARRIVAL_TRIGGER_DIST_M) {
       this.announcedNextIndex = stationIndex;
       const text = `Następna stacja: ${stationName}`;
-      this.push(text, 'next', text, stationName, platformSide);
+      const isTransfer = stationName === 'Świętokrzyska';
+      const spoken = isTransfer
+        ? `Następna stacja: ${stationName}. Stacja przesiadkowa do drugiej linii metra.`
+        : text;
+      this.push(text, 'next', spoken, stationName, platformSide, ANNOUNCEMENT_DURATION_SEC);
     }
+  }
+
+  public triggerDoorClosingWarning(stationName?: string): void {
+    this.push(
+      'Uwaga, drzwi się zamykają',
+      'door_closing',
+      'Uwaga, drzwi się zamykają.',
+      stationName,
+      undefined,
+      DOOR_CLOSING_DURATION_SEC,
+    );
   }
 
   private triggerArrivalAnnouncement(stationIndex: number, stationName: string, platformSide?: DoorSide): void {
@@ -56,7 +73,7 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
     const sideSpoken = platformSide === 'right' ? 'Peron po prawej stronie.' : 'Peron po lewej stronie.';
     const displayText = platformSide ? `Stacja: ${stationName} · ${sideLabel}` : `Stacja: ${stationName}`;
     const spokenText = platformSide ? `Stacja: ${stationName}. ${sideSpoken}` : `Stacja: ${stationName}`;
-    this.push(displayText, 'arrival', spokenText, stationName, platformSide);
+    this.push(displayText, 'arrival', spokenText, stationName, platformSide, ANNOUNCEMENT_DURATION_SEC);
   }
 
   public getCurrent(): IAnnouncementState | null {
@@ -73,10 +90,11 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
 
   private push(
     text: string,
-    kind: 'next' | 'arrival',
+    kind: 'next' | 'arrival' | 'door_closing',
     spokenText: string,
     stationName?: string,
     platformSide?: DoorSide,
+    durationSec = ANNOUNCEMENT_DURATION_SEC,
   ): void {
     this.current = {
       id: this.nextId,
@@ -85,7 +103,7 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
       stationName,
       platformSide,
       kind,
-      remainingSec: ANNOUNCEMENT_DURATION_SEC,
+      remainingSec: durationSec,
     };
     this.nextId += 1;
   }

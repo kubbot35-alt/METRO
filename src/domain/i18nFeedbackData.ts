@@ -89,6 +89,8 @@ export const FEEDBACK_EXACT_EN: ReadonlyArray<readonly [string, string]> = [
   ['Uszkodzenie sprzęgu Scharfenberga! Zbyt duża prędkość uderzenia (>6 km/h)', 'Scharfenberg coupler damaged! Impact speed too high (>6 km/h)'],
   ['Sprzęg Scharfenberga zatrzaśnięty! Masa 2x — holuj skład ≤ 30 km/h', 'Scharfenberg coupler locked! 2x Mass — tow consist ≤ 30 km/h'],
   ['Misja holowania ukończona! Uszkodzony skład bezpiecznie odstawiony', 'Rescue towing complete! Disabled consist delivered safely'],
+  ['Uwaga: wjazd na łącznicę techniczną M1 → M2 (limit SOP-2 20 km/h)', 'Caution: entering M1 → M2 technical connector (SOP-2 limit 20 km/h)'],
+  ['Łącznica M1 → M2 pokonana bezpiecznie! Włączono się do ruchu na linii M2 (+250 pkt, bonus XP)', 'M1 → M2 connector traversed safely! Merged onto Line M2 (+250 pts, XP bonus)'],
 ];
 
 export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, string]> = [

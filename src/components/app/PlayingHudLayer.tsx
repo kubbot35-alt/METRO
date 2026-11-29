@@ -72,7 +72,7 @@ function ActiveOverlaysAndControls({ game }: { readonly game: IMetroGameControll
         <AcademyGuidePanel academy={snapshot.academy} gamepadConnected={game.gamepadStatus.connected} />
       )}
       {game.touchControlsActive && snapshot.phase === 'playing' && snapshot.gameMode !== 'passenger' && (
-        <MobileTouchControls snapshot={snapshot} onLeverChange={game.setManualLeverAxis} onToggleDoorsLeft={game.toggleDoorsLeft} onToggleDoorsRight={game.toggleDoorsRight} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onAcknowledgeRadio={game.acknowledgeRadio} onEmergencyBrake={game.triggerEmergencyBrake} onCycleCamera={game.cycleCamera} onToggleHeadlights={game.toggleHeadlights} onToggleCabLight={game.toggleCabLight} onToggleAto={game.toggleAto} onHornChange={game.setHornActive} />
+        <MobileTouchControls snapshot={snapshot} onLeverChange={game.setManualLeverAxis} onToggleDoorsLeft={game.toggleDoorsLeft} onToggleDoorsRight={game.toggleDoorsRight} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onAcknowledgeRadio={game.acknowledgeRadio} onEmergencyBrake={game.triggerEmergencyBrake} onCycleCamera={game.cycleCamera} onToggleHeadlights={game.toggleHeadlights} onToggleCabLight={game.toggleCabLight} onToggleAto={game.toggleAto} onHornChange={game.setHornActive} onSanderChange={game.setSanderActive} />
       )}
       {game.dispatchMapOpen && snapshot.phase === 'playing' && (
         <LiveDispatchMapOverlay snapshot={snapshot} onClose={game.closeDispatchMap} />
@@ -127,7 +127,7 @@ export function PlayingHudLayer({ game }: { readonly game: IMetroGameController 
       {isPassenger ? (
         <PassengerHudOverlay view={snapshot.passengerView} onSelectSeat={game.setPassengerSeat} onSelectCar={game.setPassengerCarIndex} onEnterPhotoMode={game.enterPhotoMode} />
       ) : (
-        <CabDashboardHud snapshot={snapshot} compactTouchMode={game.touchControlsActive} paPanelOpen={game.paPanelOpen} onTogglePaPanel={game.togglePaPanel} onToggleDoorsLeft={game.toggleDoorsLeft} onToggleDoorsRight={game.toggleDoorsRight} onToggleHeadlights={game.toggleHeadlights} onToggleCabLight={game.toggleCabLight} onToggleWipers={game.toggleWipers} onToggleAto={game.toggleAto} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onAcknowledgeRadio={game.acknowledgeRadio} onCycleCamera={game.cycleCamera} onEmergencyBrake={game.triggerEmergencyBrake} onHornChange={game.setHornActive} onLeverChange={game.setManualLeverAxis} />
+        <CabDashboardHud snapshot={snapshot} compactTouchMode={game.touchControlsActive} paPanelOpen={game.paPanelOpen} onTogglePaPanel={game.togglePaPanel} onToggleDoorsLeft={game.toggleDoorsLeft} onToggleDoorsRight={game.toggleDoorsRight} onToggleHeadlights={game.toggleHeadlights} onToggleCabLight={game.toggleCabLight} onToggleWipers={game.toggleWipers} onToggleAto={game.toggleAto} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onAcknowledgeRadio={game.acknowledgeRadio} onCycleCamera={game.cycleCamera} onEmergencyBrake={game.triggerEmergencyBrake} onHornChange={game.setHornActive} onSanderChange={game.setSanderActive} onLeverChange={game.setManualLeverAxis} />
       )}
     </>
   );

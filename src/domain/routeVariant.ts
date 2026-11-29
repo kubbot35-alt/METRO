@@ -28,6 +28,7 @@ function buildStartOption(
   idx: number,
   remaining: number,
   isM1Depot: boolean,
+  isConnectorLine: boolean,
 ): IRouteStartOption {
   if (idx === 0) {
     return {
@@ -37,10 +38,12 @@ function buildStartOption(
       remainingStations: remaining,
     };
   }
+  const connectorTagPl = isConnectorLine && stationName === 'Centrum' ? ' — przed Łącznicą M1→M2' : '';
+  const connectorTagEn = isConnectorLine && stationName === 'Centrum' ? ' — before M1→M2 Connector' : '';
   return {
     startIndex: idx,
-    labelPl: `${idx + 1}. ${stationName} (${remaining} st.)`,
-    labelEn: `${idx + 1}. ${stationName} (${remaining} st.)`,
+    labelPl: `${idx + 1}. ${stationName}${connectorTagPl} (${remaining} st.)`,
+    labelEn: `${idx + 1}. ${stationName}${connectorTagEn} (${remaining} st.)`,
     remainingStations: remaining,
   };
 }
@@ -53,9 +56,10 @@ export function getRouteStartOptions(
   const total = ordered.length;
   const maxStart = Math.max(0, total - 2);
   const isM1Depot = baseLine.hasSurfaceStart && direction === 'normal';
+  const isConnectorLine = baseLine.id === 'M1_M2';
   const options: IRouteStartOption[] = [];
   for (let idx = 0; idx <= maxStart; idx += 1) {
-    options.push(buildStartOption(ordered[idx].name, idx, total - idx, isM1Depot));
+    options.push(buildStartOption(ordered[idx].name, idx, total - idx, isM1Depot, isConnectorLine));
   }
   return options;
 }
@@ -117,6 +121,6 @@ export function compileRouteVariant(
     hasSurfaceStart: keepSurface,
     tunnelPortalDistanceM: keepSurface ? baseLine.tunnelPortalDistanceM : null,
     direction, startStationIndex: clampedStart, fullStationCount: baseLine.stations.length,
-    stations, speedZones: buildSpeedZonesForStations(stations),
+    stations, speedZones: buildSpeedZonesForStations(stations, baseLine.id),
   };
 }

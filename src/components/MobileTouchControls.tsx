@@ -15,6 +15,7 @@ interface IMobileTouchControlsProps {
   readonly onToggleCabLight: () => void;
   readonly onToggleAto: () => void;
   readonly onHornChange: (active: boolean) => void;
+  readonly onSanderChange?: (active: boolean) => void;
 }
 
 const HL_RING = 'ring-2 ring-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.85)] animate-pulse';
@@ -33,7 +34,7 @@ export function MobileTouchControls(props: IMobileTouchControlsProps) {
         onToggleDoorsLeft={props.onToggleDoorsLeft} onToggleDoorsRight={props.onToggleDoorsRight}
         onAcknowledgeCzuwak={props.onAcknowledgeCzuwak} onAcknowledgeRadio={props.onAcknowledgeRadio}
         onEmergencyBrake={props.onEmergencyBrake} onCycleCamera={props.onCycleCamera}
-        onToggleHeadlights={props.onToggleHeadlights} onHornChange={props.onHornChange}
+        onToggleHeadlights={props.onToggleHeadlights} onHornChange={props.onHornChange} onSanderChange={props.onSanderChange}
       />
     </div>
   );

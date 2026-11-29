@@ -102,10 +102,10 @@ export function SettingsCameraSection({ settings, onUpdate }: ISettingsUpdatePro
       </div>
       <div className="flex items-center justify-between pt-2 border-t border-slate-800/90">
         <div>
-          <p className="text-xs font-medium text-slate-200">{tr('Licznik FPS w rogu ekranu', 'On-screen FPS Counter')}</p>
-          <p className="text-[11px] text-slate-400">{tr('Wyświetla aktualną płynność animacji podczas jazdy', 'Displays live frame rate in the top-left corner')}</p>
+          <p className="text-xs font-medium text-slate-200">{tr('Licznik wydajności (FPS / Draw Calls)', 'Performance Counter (FPS / Draw Calls)')}</p>
+          <p className="text-[11px] text-slate-400">{tr('Dyskretny wskaźnik techniczny w rogu ekranu z FPS, czasem klatki (ms) i liczbą Draw Calls', 'Discreet technical corner badge showing FPS, frame time (ms), and WebGL Draw Calls')}</p>
         </div>
-        <ToggleSwitchButton checked={settings.showFps} ariaLabel={tr('Licznik FPS w rogu ekranu', 'On-screen FPS Counter')} testId="toggle-show-fps" onLabel={tr('WŁĄCZONY', 'ON')} offLabel={tr('WYŁĄCZONY', 'OFF')} onToggle={() => onUpdate({ showFps: !settings.showFps })} />
+        <ToggleSwitchButton checked={settings.showFps} ariaLabel={tr('Licznik wydajności (FPS / Draw Calls)', 'Performance Counter (FPS / Draw Calls)')} testId="toggle-show-fps" onLabel={tr('WŁĄCZONY', 'ON')} offLabel={tr('WYŁĄCZONY', 'OFF')} onToggle={() => onUpdate({ showFps: !settings.showFps })} />
       </div>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2.5 border-t border-slate-800/90">
         <div>

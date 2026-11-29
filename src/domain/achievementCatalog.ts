@@ -1,3 +1,4 @@
+import { M1_M2_CONNECTOR_LINE_ID, resolveConnectorZoneSpan } from './connectorRouteSpec';
 import type { AchievementId, IAchievementSpec, ISimulationSnapshot } from './types';
 
 export const ACHIEVEMENT_CATALOG: readonly IAchievementSpec[] = [
@@ -91,11 +92,23 @@ export const ACHIEVEMENT_CATALOG: readonly IAchievementSpec[] = [
     description: 'Połącz płynnie sprzęg Scharfenberga [G] (≤ 5 km/h) i odholuj uszkodzony skład bez uszkodzeń (≤ 30 km/h).',
     category: 'challenge',
   },
+  {
+    id: 'm1_m2_connector',
+    title: 'Łącznik M1/M2',
+    description: 'Przejedź bezpiecznie łącznicą techniczną Świętokrzyska (≤ 20 km/h) i włącz się do ruchu na linii M2.',
+    category: 'course',
+  },
 ];
 
 function isNightInspectorPerfect(s: ISimulationSnapshot, totalViolations: number): boolean {
   const ni = s.nightInspection;
   return s.phase === 'gameover' && ni.active && ni.totalCount > 0 && ni.violatedCount === 0 && ni.passedCount >= ni.totalCount && totalViolations === 0;
+}
+
+function hasClearedConnectorToM2(s: ISimulationSnapshot): boolean {
+  if (s.line.id !== M1_M2_CONNECTOR_LINE_ID) return false;
+  const span = resolveConnectorZoneSpan(s.line.id, s.stations);
+  return span !== null && s.kinematics.positionM >= span.endM && s.overspeedViolations === 0;
 }
 
 function evaluateCourseBadges(snapshot: ISimulationSnapshot, check: (id: AchievementId, condition: boolean) => void): void {
@@ -113,6 +126,7 @@ function evaluateCourseBadges(snapshot: ISimulationSnapshot, check: (id: Achieve
   check('challenge_black_series', challengeOk && snapshot.challenge?.id === 'black_series');
   check('night_inspector', isNightInspectorPerfect(snapshot, totalViolations));
   check('technical_rescue', challengeOk && snapshot.challenge?.id === 'rescue_towing' && snapshot.rescueTowing.damageCount === 0);
+  check('m1_m2_connector', hasClearedConnectorToM2(snapshot));
 }
 
 export function evaluateUnlockedAchievementIds(

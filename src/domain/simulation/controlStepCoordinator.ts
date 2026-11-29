@@ -25,7 +25,7 @@ export interface IMechanicalAudioOutcome {
 
 export interface IControlStepCoordinator {
   resolveEffectiveInput(state: ISimulationState, sys: ISimulationSystems, input: IControlInput): IControlInput;
-  advancePhysics(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dt: number, weatherGrip: number): boolean;
+  advancePhysics(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dt: number, weatherGrip: number, weatherTractionGrip?: number): boolean;
   evaluateSignals(state: ISimulationState, sys: ISimulationSystems, prevPosM: number, dt: number): ISignalEvalOutcome;
   evaluateIncidents(state: ISimulationState, sys: ISimulationSystems, ackPressed: boolean, dt: number): ReturnType<ISimulationSystems['incidents']['step']>;
   evaluateRadio(state: ISimulationState, sys: ISimulationSystems, ackPressed: boolean, dt: number): ReturnType<ISimulationSystems['radio']['step']>;
@@ -51,6 +51,7 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     input: IControlInput,
     dt: number,
     weatherGripMultiplier: number,
+    weatherTractionGrip = 1.0,
   ): boolean {
     const prevEmergency = state.kinematics.emergencyBrake;
     const sop2Intervening = sys.sop2.getState().interventionActive;
@@ -58,9 +59,10 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const gradeFraction = state.alignment.sample(state.kinematics.positionM).gradeFraction;
     const outageActive = sys.technicalEvents.getPowerOutageState().active;
     const massMult = sys.rescueTowing.getState(state.kinematics.positionM).massMultiplier;
-    const baseTraction = (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier;
+    const baseTraction = (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip;
     const tractionMultiplier = outageActive ? 0 : baseTraction / massMult;
-    const brakeGripMultiplier = Math.min(sys.radio.getState().slipperyRailsActive ? 0.82 : 1.0, weatherGripMultiplier) / massMult;
+    const radioSlipFactor = sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0;
+    const brakeGripMultiplier = Math.min(radioSlipFactor, weatherGripMultiplier) / massMult;
     state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open', dt, gradeFraction, tractionMultiplier, brakeGripMultiplier);
     if (state.atpActive && state.kinematics.speedKmh <= STOPPED_SPEED_KMH) {
       state.atpActive = false;

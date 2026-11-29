@@ -96,6 +96,7 @@ function createCabInputActions(refs: IGameRuntimeRefs) {
     cycleCamera: (): void => refs.input.current?.triggerCameraCycle(),
     triggerEmergencyBrake: (): void => refs.input.current?.triggerEmergencyBrake(),
     setHornActive: (active: boolean): void => refs.input.current?.setVirtualHorn(active),
+    setSanderActive: (active: boolean): void => refs.input.current?.setVirtualSander?.(active),
     setManualLeverAxis: (axis: number | null): void => refs.input.current?.setVirtualLeverAxis(axis),
   };
 }
@@ -132,6 +133,7 @@ function createObserverAndDepotActions(deps: IGameplayActionDeps) {
       else if (controlId === 'czuwak') refs.input.current?.triggerCzuwakAck();
       else if (controlId === 'emergency') refs.input.current?.triggerEmergencyBrake();
       else if (controlId === 'intercom') deps.togglePaPanel?.();
+      else if (controlId === 'sander') refs.input.current?.triggerSanderPulse?.();
       else if (controlId === 'horn') {
         refs.input.current?.setVirtualHorn(true);
         window.setTimeout(() => refs.input.current?.setVirtualHorn(false), 420);
@@ -146,8 +148,10 @@ export function createGameplayQuickActions(deps: IGameplayActionDeps) {
   return {
     applyRouteVariant,
     selectMetroLine: (lineId: MetroLineId): void => {
-      const custom = lineId === 'M1' || lineId === 'M2' ? null : refs.customLinesRef.current.find((i) => i.id === lineId);
-      applyRouteVariant(lineId === 'M1' || lineId === 'M2' ? getMetroLineSpec(lineId) : custom ? compileCustomLineSpec(custom) : METRO_LINE_M1, 'normal', 0);
+      const isBuiltIn = lineId === 'M1' || lineId === 'M2' || lineId === 'M1_M2';
+      const custom = isBuiltIn ? null : refs.customLinesRef.current.find((i) => i.id === lineId);
+      const defaultStartIdx = lineId === 'M1_M2' ? 11 : 0;
+      applyRouteVariant(isBuiltIn ? getMetroLineSpec(lineId) : custom ? compileCustomLineSpec(custom) : METRO_LINE_M1, 'normal', defaultStartIdx);
     },
     selectRouteDirection: (dir: RouteDirection): void => applyRouteVariant(refs.baseLineRef.current, dir, 0),
     selectStartStation: (idx: number): void => applyRouteVariant(refs.baseLineRef.current, refs.routeDirectionRef.current, idx),

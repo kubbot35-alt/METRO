@@ -97,6 +97,16 @@ export class SkodaVarsovia extends THREE.Group {
     }
   }
 
+  public setDetailLevel(highDetail: boolean): void {
+    for (const light of this.interiorLights) {
+      light.visible = highDetail;
+    }
+    for (const car of this.cars) {
+      const details = car.getObjectByName('CarInteriorDetails');
+      if (details) details.visible = highDetail;
+    }
+  }
+
   public update(dt: number): void {
     if (!this.doorsDirty) return;
     const speed = 0.85;

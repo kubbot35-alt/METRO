@@ -15,6 +15,7 @@ interface ITouchActionKeypadProps {
   readonly onCycleCamera: () => void;
   readonly onToggleHeadlights: () => void;
   readonly onHornChange: (active: boolean) => void;
+  readonly onSanderChange?: (active: boolean) => void;
 }
 
 interface ITouchDoorRowProps {
@@ -99,12 +100,27 @@ export function TouchActionKeypad(props: ITouchActionKeypadProps) {
   const hlCls = snapshot.headlightMode === 'high' ? 'bg-sky-400/30 border-sky-300 text-sky-100' : snapshot.headlightMode === 'low' ? 'bg-amber-500/25 border-amber-400 text-amber-200' : 'bg-slate-800 border-slate-600 text-slate-300';
   const hlText = snapshot.headlightMode === 'high' ? tr('DŁUGIE', 'HIGH') : snapshot.headlightMode === 'low' ? tr('KRÓTKIE', 'LOW') : tr('ŚWIATŁA', 'LIGHTS');
   const ebrakeCls = snapshot.kinematics.emergencyBrake ? 'bg-red-600 border-red-200 text-white' : 'bg-red-950/90 border-red-500/75 text-red-200 active:bg-red-800';
+  const sanderOn = snapshot.weather.sanderActive;
+  const slipOn = snapshot.weather.wheelSlipActive;
+  const sandCls = sanderOn
+    ? 'bg-amber-400 border-amber-200 text-slate-950'
+    : slipOn
+      ? 'bg-orange-600 border-orange-200 text-white animate-pulse'
+      : 'bg-slate-800 border-slate-600 text-amber-200 active:bg-slate-700';
   return (
     <div className="pointer-events-auto grid grid-cols-2 gap-1.5 w-[178px] sm:w-[190px] bg-[#0a1019]/90 border border-slate-700/85 rounded-xl p-1.5 shadow-2xl touch-none">
       <TouchDoorRow snapshot={snapshot} hl={academyHighlight} hlRing={highlightRing} onLeft={props.onToggleDoorsLeft} onRight={props.onToggleDoorsRight} />
       <TouchSafetyRow snapshot={snapshot} hl={academyHighlight} hlRing={highlightRing} onCzuwak={props.onAcknowledgeCzuwak} onRadio={props.onAcknowledgeRadio} />
       <button type="button" data-testid="touch-headlights" onClick={() => tap(props.onToggleHeadlights)} className={`${KEY_BASE} ${hlCls} ${academyHighlight === 'headlights' ? highlightRing : ''}`}>{hlText}</button>
       <TouchHornButton hornActive={snapshot.hornActive} highlighted={academyHighlight === 'horn'} hlRing={highlightRing} onHornChange={props.onHornChange} />
+      <button
+        type="button" data-testid="touch-sander"
+        onPointerDown={() => { triggerSubtleTouchHaptic(15); props.onSanderChange?.(true); }}
+        onPointerUp={() => props.onSanderChange?.(false)} onPointerLeave={() => props.onSanderChange?.(false)} onPointerCancel={() => props.onSanderChange?.(false)}
+        className={`col-span-2 ${KEY_BASE} ${sandCls}`}
+      >
+        {slipOn ? tr('⚠ POŚLIZG — PIASEK [P]', '⚠ SLIP — SANDER [P]') : tr('PIASECZNICA [P]', 'SANDER [P]')}
+      </button>
       <button type="button" data-testid="touch-camera" onClick={() => tap(props.onCycleCamera)} className={`${KEY_BASE} bg-slate-800 border-slate-600 text-sky-200 active:bg-slate-700`}>{tr('KAMERA', 'CAMERA')}</button>
       <button type="button" data-testid="touch-ebrake" onClick={() => tap(props.onEmergencyBrake)} className={`${KEY_BASE} ${ebrakeCls}`}>{tr('HAM. AWAR.', 'E-BRAKE')}</button>
     </div>

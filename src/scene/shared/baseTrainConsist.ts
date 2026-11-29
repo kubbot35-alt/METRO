@@ -18,6 +18,7 @@ export interface ITrainConsist {
   setDoorsOpen(openSide: DoorSide | null, dtSec: number): void;
   setHeadlights(on: boolean): void;
   setLine(lineId: MetroLineId, destinationLed: string): void;
+  setDetailLevel?(highDetail: boolean): void;
   updateMotion(speedMs: number, dtSec: number): void;
   dispose(): void;
 }

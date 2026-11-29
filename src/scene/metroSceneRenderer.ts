@@ -121,6 +121,10 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     return captureFilteredScreenshotPng(this.ctx, filterId, () => this.render());
   }
 
+  public getDrawCalls(): number {
+    return this.ctx.renderer?.info.render.calls ?? 0;
+  }
+
   public render(): void {
     if (!this.ctx.renderer || !this.ctx.scene || !this.ctx.camera) return;
     if (this.ctx.liveMirrorSystem && this.ctx.cabRig && this.ctx.playerTrainRig) {
@@ -136,6 +140,9 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     }
     if (this.ctx.postProcessing?.isActive()) this.ctx.postProcessing.render();
     else this.ctx.renderer.render(this.ctx.scene, this.ctx.camera);
+    if (typeof document !== 'undefined') {
+      document.body.dataset.drawCalls = String(this.ctx.renderer.info.render.calls);
+    }
   }
 
   public isSoftwareRenderer(): boolean { return this.ctx.isSoftwareGl; }

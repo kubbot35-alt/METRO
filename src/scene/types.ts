@@ -41,6 +41,7 @@ export interface IMetroSceneRenderer {
     keepInteriorVisible?: boolean,
   ): void;
   captureScreenshotPng?(filterId: PhotoFilterId): string | null;
+  getDrawCalls?(): number;
   render(): void;
   isSoftwareRenderer(): boolean;
   scheduleNextFrame(callback: () => void): number;

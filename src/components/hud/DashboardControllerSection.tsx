@@ -14,6 +14,7 @@ interface IControllerTopBarProps {
   readonly paPanelOpen: boolean;
   readonly onToggleCabLight: () => void;
   readonly onTogglePaPanel?: () => void;
+  readonly onSanderChange?: (active: boolean) => void;
 }
 
 interface IWipersHeadlightsAtoProps {
@@ -39,6 +40,7 @@ interface IDashboardControllerSectionProps {
   readonly onCycleCamera: () => void;
   readonly onEmergencyBrake: () => void;
   readonly onHornChange: (active: boolean) => void;
+  readonly onSanderChange?: (active: boolean) => void;
   readonly onLeverChange: (axis: number | null) => void;
 }
 
@@ -49,11 +51,18 @@ function getPowerDisplay(kinematics: ISimulationSnapshot['kinematics'], tr: (p: 
   return { cls, label };
 }
 
-function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaPanel }: IControllerTopBarProps) {
+function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaPanel, onSanderChange }: IControllerTopBarProps) {
   const { tr } = useI18n();
   const power = getPowerDisplay(snapshot.kinematics, tr);
   const cabCls = snapshot.cabLightOn ? 'bg-amber-400/25 border-amber-300 text-amber-200 hover:bg-amber-400/35' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-slate-200';
   const paCls = paPanelOpen || snapshot.paIntercom.activeMessage ? 'bg-cyan-500/30 border-cyan-300 text-cyan-100 hover:bg-cyan-500/40' : 'bg-slate-900 border-slate-700 text-cyan-300 hover:bg-slate-800 hover:border-cyan-500/60';
+  const sanderOn = snapshot.weather.sanderActive;
+  const slipOn = snapshot.weather.wheelSlipActive;
+  const sandCls = sanderOn
+    ? 'bg-amber-400 border-amber-200 text-slate-950 font-bold'
+    : slipOn
+      ? 'bg-orange-600 border-orange-300 text-white font-bold animate-pulse'
+      : 'bg-slate-900 border-slate-700 text-amber-200 hover:bg-slate-800';
   return (
     <div className="flex items-center justify-between text-[11px] font-mono-tabular gap-1.5">
       <div className="flex items-center gap-1">
@@ -66,6 +75,17 @@ function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaP
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${snapshot.paIntercom.activeMessage ? 'bg-cyan-300 animate-pulse' : paPanelOpen ? 'bg-cyan-300' : 'bg-slate-600'}`} aria-hidden="true" /><span>PA [I]</span>
           </button>
         )}
+        <button
+          type="button" data-testid="sander-btn" aria-pressed={sanderOn}
+          title={tr('Piasecznica — przytrzymaj aby sypać piasek pod koła i odzyskać przyczepność [P]', 'Sander — hold to spray sand under wheels and restore rail adhesion [P]')}
+          onPointerDown={() => onSanderChange?.(true)} onPointerUp={() => onSanderChange?.(false)}
+          onPointerLeave={() => onSanderChange?.(false)} onPointerCancel={() => onSanderChange?.(false)}
+          onClick={(e) => e.currentTarget.blur()}
+          className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono-tabular whitespace-nowrap cursor-pointer flex items-center gap-1 border ${sandCls}`}
+        >
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${sanderOn ? 'bg-slate-950' : slipOn ? 'bg-white' : 'bg-amber-400'}`} aria-hidden="true" />
+          <span>{slipOn ? tr('POŚLIZG [P]', 'SLIP [P]') : tr('Piasek [P]', 'Sand [P]')}</span>
+        </button>
         {snapshot.challenge && snapshot.challenge.tractionMultiplier < 1 && <span className="px-1 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-300 text-[9px] font-bold">{tr('MOC', 'PWR')} {Math.round(snapshot.challenge.tractionMultiplier * 100)}%</span>}
       </div>
       <span className={power.cls}>{power.label}</span>
@@ -125,7 +145,7 @@ export function DashboardControllerSection(props: IDashboardControllerSectionPro
     <div className={`border-l ${props.dividerClass} pl-2 flex items-center gap-2 min-w-0`}>
       <MasterControllerSlider leverTarget={snapshot.leverTarget} emergencyBrake={snapshot.kinematics.emergencyBrake} theme={snapshot.trainModel.visual.theme} highlighted={props.academyHighlight === 'throttle'} onLeverChange={props.onLeverChange} />
       <div className="flex-1 flex flex-col gap-1.5 min-w-[294px]">
-        <ControllerTopBar snapshot={snapshot} paPanelOpen={props.paPanelOpen} onToggleCabLight={props.onToggleCabLight} onTogglePaPanel={props.onTogglePaPanel} />
+        <ControllerTopBar snapshot={snapshot} paPanelOpen={props.paPanelOpen} onToggleCabLight={props.onToggleCabLight} onTogglePaPanel={props.onTogglePaPanel} onSanderChange={props.onSanderChange} />
         <div className="grid grid-cols-2 gap-1 h-2 bg-slate-900 rounded p-0.5 border border-slate-800">
           <div className="w-full h-full bg-slate-800 rounded-l overflow-hidden flex justify-end"><div className={`h-full origin-right ${snapshot.kinematics.emergencyBrake ? 'bg-red-500' : 'bg-amber-500'}`} style={{ width: `${brakePct}%` }} /></div>
           <div className="w-full h-full bg-slate-800 rounded-r overflow-hidden"><div className="h-full bg-emerald-400" style={{ width: `${throttlePct}%` }} /></div>

@@ -85,7 +85,7 @@ export function TopHudActionButtons(p: ITopHudActionButtonsProps) {
         <span className="hidden sm:inline">[V]</span>
       </ToolbarActionButton>
       <ToolbarActionButton label={muteLabel} onClick={p.onToggleMute} className={`${SQ_BTN} text-slate-200`}><MuteVolumeIcon muted={p.muted} /></ToolbarActionButton>
-      <ToolbarActionButton label={tr('Pauza [P]', 'Pause [P]')} onClick={p.onPause} className={`${SQ_BTN} text-slate-200`}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg></ToolbarActionButton>
+      <ToolbarActionButton label={tr('Pauza [Esc]', 'Pause [Esc]')} onClick={p.onPause} className={`${SQ_BTN} text-slate-200`}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg></ToolbarActionButton>
       <ToolbarActionButton label={tr('Restartuj kurs [Shift+R]', 'Restart run [Shift+R]')} onClick={p.onRestart} className={`${SQ_BTN} text-slate-200`}><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 12a9 9 0 109-9 9.75 9.75 0 00-6.74 2.74L3 8" /><path d="M3 3v5h5" /></svg></ToolbarActionButton>
     </div>
   );

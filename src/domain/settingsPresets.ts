@@ -7,6 +7,7 @@ export const DEFAULT_GAME_SETTINGS: IGameSettings = {
   trainVolume: 0.9,
   voiceVolume: 0.95,
   alertsVolume: 0.9,
+  voiceAnnouncerEnabled: true,
   graphicsQuality: 'high',
   cabFovDeg: 64,
   showFps: false,

@@ -1,176 +1,190 @@
 import * as THREE from 'three';
-import { INTERIOR_CEIL_Y, INTERIOR_FLOOR_Y, INTERIOR_HALF_W, type IInteriorMaterials } from './interiorMaterials';
+import {
+  INTERIOR_CEIL_Y,
+  INTERIOR_FLOOR_Y,
+  INTERIOR_HALF_W,
+  type IInteriorMaterials,
+} from './interiorMaterials';
 
-export interface IInteriorDoorLeaf {
-  readonly mesh: THREE.Object3D;
+export interface IAnimatedInteriorDoorPair {
+  readonly leftLeaf: THREE.Group;
+  readonly rightLeaf: THREE.Group;
+  readonly baseX: number;
   readonly baseZ: number;
-  readonly slideDir: -1 | 1;
 }
 
-const DOOR_SLIDE_M = 0.66;
+const CAR_LEN = 16.4;
+const CENTER_Z = 9.5;
+const DOOR_Z_POSITIONS = [6.6, 12.3] as const;
+const SEAT_BAYS_Z = [3.8, 9.45, 15.1] as const;
 
-export function buildShellAndWindows(root: THREE.Group, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>): void {
-  const len = 17.6;
-  const centerZ = 10.8;
-  buildFloorCeilingAndBulkheads(root, len, centerZ, mats, disposables);
-  const headerGeo = new THREE.BoxGeometry(0.09, 0.28, len);
-  const mullionGeo = new THREE.BoxGeometry(0.11, INTERIOR_CEIL_Y - INTERIOR_FLOOR_Y, 0.16);
-  const thresholdGeo = new THREE.BoxGeometry(0.18, 0.015, 1.72);
-  disposables.push(headerGeo, mullionGeo, thresholdGeo);
-  [-1, 1].forEach((sideSign) => buildSideWallBayMeshes(root, sideSign, centerZ, headerGeo, mullionGeo, thresholdGeo, mats, disposables));
-}
-
-function buildFloorCeilingAndBulkheads(
-  root: THREE.Group, len: number, centerZ: number, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>,
+export function buildShellAndWindows(
+  root: THREE.Group, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>,
 ): void {
-  const floorGeo = new THREE.BoxGeometry(INTERIOR_HALF_W * 2, 0.08, len);
-  const aisleGeo = new THREE.BoxGeometry(1.18, 0.085, len - 0.4);
-  const ceilGeo = new THREE.BoxGeometry(INTERIOR_HALF_W * 2, 0.1, len);
-  const lampStripGeo = new THREE.BoxGeometry(0.16, 0.05, len - 1.2);
-  const bulkGeo = new THREE.BoxGeometry(INTERIOR_HALF_W * 2, INTERIOR_CEIL_Y - INTERIOR_FLOOR_Y, 0.16);
-  const doorFrameGeo = new THREE.BoxGeometry(0.95, 1.95, 0.19);
-  const cabWinGeo = new THREE.BoxGeometry(0.68, 0.92, 0.21);
-  disposables.push(floorGeo, aisleGeo, ceilGeo, lampStripGeo, bulkGeo, doorFrameGeo, cabWinGeo);
-
-  const floor = new THREE.Mesh(floorGeo, mats.floor); floor.position.set(0, INTERIOR_FLOOR_Y - 0.04, centerZ);
-  const aisle = new THREE.Mesh(aisleGeo, mats.aisleStrip); aisle.position.set(0, INTERIOR_FLOOR_Y - 0.036, centerZ);
-  const ceil = new THREE.Mesh(ceilGeo, mats.ceiling); ceil.position.set(0, INTERIOR_CEIL_Y + 0.05, centerZ);
-  const lampL = new THREE.Mesh(lampStripGeo, mats.ceilingLamp); lampL.position.set(-0.56, INTERIOR_CEIL_Y - 0.02, centerZ);
-  const lampR = new THREE.Mesh(lampStripGeo, mats.ceilingLamp); lampR.position.set(0.56, INTERIOR_CEIL_Y - 0.02, centerZ);
-  const frontWall = new THREE.Mesh(bulkGeo, mats.wall); frontWall.position.set(0, (INTERIOR_FLOOR_Y + INTERIOR_CEIL_Y) * 0.5, 2.0);
-  const cabDoor = new THREE.Mesh(doorFrameGeo, mats.bulkheadDark); cabDoor.position.set(0, INTERIOR_FLOOR_Y + 0.98, 2.01);
-  const cabWin = new THREE.Mesh(cabWinGeo, mats.windowGlass); cabWin.position.set(0, INTERIOR_FLOOR_Y + 1.48, 2.02);
-  const rearWall = new THREE.Mesh(bulkGeo, mats.bulkheadDark); rearWall.position.set(0, (INTERIOR_FLOOR_Y + INTERIOR_CEIL_Y) * 0.5, 19.6);
-  root.add(floor, aisle, ceil, lampL, lampR, frontWall, cabDoor, cabWin, rearWall);
+  const floorGeo = new THREE.BoxGeometry(INTERIOR_HALF_W * 2, 0.08, CAR_LEN);
+  const floor = new THREE.Mesh(floorGeo, mats.floor);
+  floor.position.set(0, INTERIOR_FLOOR_Y - 0.04, CENTER_Z);
+  const ceilGeo = new THREE.BoxGeometry(INTERIOR_HALF_W * 2, 0.08, CAR_LEN);
+  const ceiling = new THREE.Mesh(ceilGeo, mats.ceiling);
+  ceiling.position.set(0, INTERIOR_CEIL_Y + 0.04, CENTER_Z);
+  const lampGeo = new THREE.BoxGeometry(0.16, 0.028, CAR_LEN - 0.8);
+  for (const lx of [-0.54, 0.54] as const) {
+    const strip = new THREE.Mesh(lampGeo, mats.ceilingLamp);
+    strip.position.set(lx, INTERIOR_CEIL_Y - 0.015, CENTER_Z);
+    root.add(strip);
+  }
+  root.add(floor, ceiling);
+  disposables.push(floorGeo, ceilGeo, lampGeo);
+  buildSideWallsAndBulkheads(root, mats, disposables);
 }
 
-function buildSideWallBayMeshes(
-  root: THREE.Group, sideSign: number, centerZ: number, headerGeo: THREE.BoxGeometry, mullionGeo: THREE.BoxGeometry,
-  thresholdGeo: THREE.BoxGeometry, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>,
+function buildSideWallsAndBulkheads(
+  root: THREE.Group, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>,
 ): void {
-  const wallX = sideSign * INTERIOR_HALF_W;
-  const header = new THREE.Mesh(headerGeo, mats.wall);
-  header.position.set(wallX, INTERIOR_CEIL_Y - 0.12, centerZ);
-  root.add(header);
-  ([[2.05, 5.75], [7.45, 11.45], [13.15, 19.55]] as ReadonlyArray<[number, number]>).forEach(([zStart, zEnd]) => {
-    addSideWindowBay(root, wallX, sideSign, zStart, zEnd, mullionGeo, mats, disposables);
-  });
-  [6.6, 12.3].forEach((dz) => {
-    const threshold = new THREE.Mesh(thresholdGeo, mats.yellowEdge);
-    threshold.position.set(wallX - sideSign * 0.12, INTERIOR_FLOOR_Y + 0.008, dz);
-    root.add(threshold);
+  const lowerGeo = new THREE.BoxGeometry(0.07, 0.72, 2.75);
+  const headerGeo = new THREE.BoxGeometry(0.08, 0.34, CAR_LEN);
+  const pillarGeo = new THREE.BoxGeometry(0.08, 1.18, 0.24);
+  const glassGeo = new THREE.PlaneGeometry(2.5, 0.98);
+  for (const s of [-1, 1] as const) {
+    const wx = s * INTERIOR_HALF_W;
+    const header = new THREE.Mesh(headerGeo, mats.wall);
+    header.position.set(wx, INTERIOR_CEIL_Y - 0.17, CENTER_Z);
+    root.add(header);
+    for (const bz of SEAT_BAYS_Z) {
+      const lower = new THREE.Mesh(lowerGeo, mats.wall);
+      lower.position.set(wx, INTERIOR_FLOOR_Y + 0.36, bz);
+      const glass = new THREE.Mesh(glassGeo, mats.glass);
+      glass.rotation.y = s < 0 ? Math.PI / 2 : -Math.PI / 2;
+      glass.position.set(wx - s * 0.038, INTERIOR_FLOOR_Y + 1.18, bz);
+      root.add(lower, glass);
+      for (const pz of [-1.28, 1.28] as const) {
+        const pillar = new THREE.Mesh(pillarGeo, mats.wall);
+        pillar.position.set(wx, INTERIOR_FLOOR_Y + 1.18, bz + pz);
+        root.add(pillar);
+      }
+    }
+  }
+  disposables.push(lowerGeo, headerGeo, pillarGeo, glassGeo);
+}
+
+export function buildSlidingDoors(
+  root: THREE.Group, xPos: number, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>,
+): readonly IAnimatedInteriorDoorPair[] {
+  const frameGeo = new THREE.BoxGeometry(0.055, 1.9, 0.66);
+  const winGeo = new THREE.BoxGeometry(0.064, 0.92, 0.44);
+  disposables.push(frameGeo, winGeo);
+  return DOOR_Z_POSITIONS.map((dz) => {
+    const leftLeaf = createDoorLeaf(xPos, dz - 0.33, frameGeo, winGeo, mats);
+    const rightLeaf = createDoorLeaf(xPos, dz + 0.33, frameGeo, winGeo, mats);
+    root.add(leftLeaf, rightLeaf);
+    return { leftLeaf, rightLeaf, baseX: xPos, baseZ: dz };
   });
 }
 
-function addSideWindowBay(
-  root: THREE.Group, wallX: number, sideSign: number, zStart: number, zEnd: number,
-  mullionGeo: THREE.BoxGeometry, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>,
+function createDoorLeaf(
+  x: number, z: number, fGeo: THREE.BoxGeometry, wGeo: THREE.BoxGeometry, mats: IInteriorMaterials,
+): THREE.Group {
+  const leaf = new THREE.Group();
+  leaf.position.set(x, INTERIOR_FLOOR_Y + 0.95, z);
+  const win = new THREE.Mesh(wGeo, mats.glass);
+  win.position.y = 0.22;
+  leaf.add(new THREE.Mesh(fGeo, mats.doorLeaf), win);
+  return leaf;
+}
+
+export function animateInteriorDoors(
+  pairs: readonly IAnimatedInteriorDoorPair[],
+  openAmount: number,
+  pocketMode = false,
 ): void {
-  const bayLen = zEnd - zStart;
-  const midZ = (zStart + zEnd) * 0.5;
-  const waistGeo = new THREE.BoxGeometry(0.09, 0.9, bayLen);
-  const glassGeo = new THREE.PlaneGeometry(bayLen - 0.14, 1.06);
-  disposables.push(waistGeo, glassGeo);
-  const waist = new THREE.Mesh(waistGeo, mats.wall); waist.position.set(wallX, INTERIOR_FLOOR_Y + 0.45, midZ);
-  const glass = new THREE.Mesh(glassGeo, mats.windowGlass); glass.position.set(wallX - sideSign * 0.02, INTERIOR_FLOOR_Y + 1.43, midZ);
-  glass.rotation.y = sideSign > 0 ? -Math.PI / 2 : Math.PI / 2;
-  const pillarA = new THREE.Mesh(mullionGeo, mats.wall); pillarA.position.set(wallX, (INTERIOR_FLOOR_Y + INTERIOR_CEIL_Y) * 0.5, zStart);
-  const pillarB = new THREE.Mesh(mullionGeo, mats.wall); pillarB.position.set(wallX, (INTERIOR_FLOOR_Y + INTERIOR_CEIL_Y) * 0.5, zEnd);
-  root.add(waist, glass, pillarA, pillarB);
-}
-
-export function buildSlidingDoors(root: THREE.Group, wallX: number, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>): readonly IInteriorDoorLeaf[] {
-  const leaves: IInteriorDoorLeaf[] = [];
-  const lowerGeo = new THREE.BoxGeometry(0.06, 0.98, 0.83);
-  const frameTopGeo = new THREE.BoxGeometry(0.06, 0.16, 0.83);
-  const stileGeo = new THREE.BoxGeometry(0.06, 0.92, 0.1);
-  const glassGeo = new THREE.BoxGeometry(0.025, 0.88, 0.62);
-  disposables.push(lowerGeo, frameTopGeo, stileGeo, glassGeo);
-  [6.6, 12.3].forEach((dz) => {
-    ([-1, 1] as const).forEach((dir) => {
-      const leaf = new THREE.Group();
-      const baseZ = dz + dir * 0.42;
-      leaf.position.set(wallX, INTERIOR_FLOOR_Y, baseZ);
-      const lower = new THREE.Mesh(lowerGeo, mats.doorPanel); lower.position.y = 0.49;
-      const top = new THREE.Mesh(frameTopGeo, mats.doorPanel); top.position.y = 1.9;
-      const stileL = new THREE.Mesh(stileGeo, mats.doorPanel); stileL.position.set(0, 1.42, -0.36);
-      const stileR = new THREE.Mesh(stileGeo, mats.doorPanel); stileR.position.set(0, 1.42, 0.36);
-      const glass = new THREE.Mesh(glassGeo, mats.windowGlass); glass.position.set(0, 1.42, 0);
-      leaf.add(lower, top, stileL, stileR, glass);
-      root.add(leaf);
-      leaves.push({ mesh: leaf, baseZ, slideDir: dir });
-    });
-  });
-  return leaves;
-}
-
-export function animateInteriorDoors(leaves: readonly IInteriorDoorLeaf[], openAmount: number): void {
-  for (let i = 0; i < leaves.length; i += 1) {
-    leaves[i].mesh.position.z = leaves[i].baseZ + leaves[i].slideDir * openAmount * DOOR_SLIDE_M;
+  const pop = pocketMode ? 0 : THREE.MathUtils.smoothstep(openAmount, 0, 0.25) * 0.07;
+  const slide = THREE.MathUtils.smoothstep(openAmount, pocketMode ? 0 : 0.15, 1.0) * 0.62;
+  for (const pair of pairs) {
+    const sideSign = pair.baseX < 0 ? -1 : 1;
+    pair.leftLeaf.position.x = pair.baseX + sideSign * pop;
+    pair.rightLeaf.position.x = pair.baseX + sideSign * pop;
+    pair.leftLeaf.position.z = pair.baseZ - 0.33 - slide;
+    pair.rightLeaf.position.z = pair.baseZ + 0.33 + slide;
   }
 }
 
-export function buildSeatsAndHandrails(root: THREE.Group, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>): void {
-  const vPoleGeo = new THREE.CylinderGeometry(0.022, 0.022, INTERIOR_CEIL_Y - INTERIOR_FLOOR_Y, 8);
-  const hRailGeo = new THREE.CylinderGeometry(0.02, 0.02, 16.4, 8);
-  const bracketGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.44, 6);
-  const strapLoopGeo = new THREE.TorusGeometry(0.055, 0.011, 6, 12);
-  const strapStemGeo = new THREE.BoxGeometry(0.018, 0.16, 0.018);
-  disposables.push(vPoleGeo, hRailGeo, bracketGeo, strapLoopGeo, strapStemGeo);
-  [-1, 1].forEach((sideSign) => buildSideSeatsAndRails(root, sideSign, vPoleGeo, hRailGeo, bracketGeo, strapLoopGeo, strapStemGeo, mats, disposables));
+export function buildSeatsAndHandrails(
+  root: THREE.Group, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>,
+): THREE.Group {
+  const baseGeo = new THREE.BoxGeometry(0.46, 0.12, 2.38);
+  const backGeo = new THREE.BoxGeometry(0.1, 0.48, 2.38);
+  const cushionGeo = new THREE.BoxGeometry(0.38, 0.07, 0.52);
+  for (const s of [-1, 1] as const) {
+    const sx = s * (INTERIOR_HALF_W - 0.26);
+    for (const bz of SEAT_BAYS_Z) {
+      const bench = new THREE.Group();
+      bench.position.set(sx, INTERIOR_FLOOR_Y, bz);
+      const base = new THREE.Mesh(baseGeo, mats.seatShell);
+      base.position.y = 0.36;
+      const back = new THREE.Mesh(backGeo, mats.seatShell);
+      back.position.set(s * 0.18, 0.65, 0);
+      bench.add(base, back);
+      for (let i = -1.5; i <= 1.5; i += 1) {
+        const pad = new THREE.Mesh(cushionGeo, mats.seatFabric);
+        pad.position.set(-s * 0.02, 0.43, i * 0.56);
+        bench.add(pad);
+      }
+      root.add(bench);
+    }
+  }
+  disposables.push(baseGeo, backGeo, cushionGeo);
+  return buildPolesAndTreeHandrails(root, mats, disposables);
 }
 
-function buildSideSeatsAndRails(
-  root: THREE.Group, sideSign: number, vPoleGeo: THREE.CylinderGeometry, hRailGeo: THREE.CylinderGeometry,
-  bracketGeo: THREE.CylinderGeometry, strapLoopGeo: THREE.TorusGeometry, strapStemGeo: THREE.BoxGeometry,
-  mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>,
-): void {
-  ([[2.35, 5.45], [7.75, 11.15], [13.45, 18.8]] as ReadonlyArray<[number, number]>).forEach(([zA, zB]) => {
-    const len = zB - zA;
-    const midZ = (zA + zB) * 0.5;
-    const baseGeo = new THREE.BoxGeometry(0.46, 0.42, len);
-    const cushionGeo = new THREE.BoxGeometry(0.48, 0.08, len - 0.04);
-    const backGeo = new THREE.BoxGeometry(0.08, 0.44, len - 0.04);
-    disposables.push(baseGeo, cushionGeo, backGeo);
-    const base = new THREE.Mesh(baseGeo, mats.seatFrame); base.position.set(sideSign * 1.07, INTERIOR_FLOOR_Y + 0.21, midZ);
-    const cushion = new THREE.Mesh(cushionGeo, mats.seatCushion); cushion.position.set(sideSign * 1.06, INTERIOR_FLOOR_Y + 0.45, midZ);
-    const back = new THREE.Mesh(backGeo, mats.seatBack); back.position.set(sideSign * 1.26, INTERIOR_FLOOR_Y + 0.68, midZ);
-    root.add(base, cushion, back);
-  });
-  attachGrabRailsAndStraps(root, sideSign, vPoleGeo, hRailGeo, bracketGeo, strapLoopGeo, strapStemGeo, mats);
-}
-
-function attachGrabRailsAndStraps(
-  root: THREE.Group, sideSign: number, vPoleGeo: THREE.CylinderGeometry, hRailGeo: THREE.CylinderGeometry,
-  bracketGeo: THREE.CylinderGeometry, strapLoopGeo: THREE.TorusGeometry, strapStemGeo: THREE.BoxGeometry, mats: IInteriorMaterials,
-): void {
-  const hRail = new THREE.Mesh(hRailGeo, mats.handrail);
-  hRail.rotation.x = Math.PI / 2;
-  hRail.position.set(sideSign * 0.66, INTERIOR_FLOOR_Y + 1.84, 10.6);
-  root.add(hRail);
-  for (let z = 3.2; z <= 18.0; z += 3.0) {
-    const hanger = new THREE.Mesh(bracketGeo, mats.handrail);
-    hanger.position.set(sideSign * 0.66, INTERIOR_FLOOR_Y + 2.04, z);
-    root.add(hanger);
+function buildPolesAndTreeHandrails(
+  root: THREE.Group, mats: IInteriorMaterials, disposables: Array<{ dispose(): void }>,
+): THREE.Group {
+  const poleH = INTERIOR_CEIL_Y - INTERIOR_FLOOR_Y;
+  const poleGeo = new THREE.CylinderGeometry(0.018, 0.018, poleH, 10);
+  const barGeo = new THREE.CylinderGeometry(0.015, 0.015, CAR_LEN - 1.2, 10);
+  barGeo.rotateX(Math.PI / 2);
+  for (const pz of [5.2, 8.0, 10.9, 13.7] as const) {
+    for (const px of [-0.52, 0.52] as const) {
+      const pole = new THREE.Mesh(poleGeo, mats.handrail);
+      pole.position.set(px, INTERIOR_FLOOR_Y + poleH * 0.5, pz);
+      root.add(pole);
+    }
   }
-  for (let z = 3.8; z <= 17.5; z += 1.45) {
-    const stem = new THREE.Mesh(strapStemGeo, mats.strap); stem.position.set(sideSign * 0.66, INTERIOR_FLOOR_Y + 1.74, z);
-    const loop = new THREE.Mesh(strapLoopGeo, mats.strap); loop.position.set(sideSign * 0.66, INTERIOR_FLOOR_Y + 1.63, z);
-    loop.rotation.y = Math.PI / 2;
-    root.add(stem, loop);
+  for (const bx of [-0.52, 0.52] as const) {
+    const bar = new THREE.Mesh(barGeo, mats.handrail);
+    bar.position.set(bx, INTERIOR_CEIL_Y - 0.24, CENTER_Z);
+    root.add(bar);
   }
-  [5.6, 7.6, 11.3, 13.3, 16.2].forEach((pz) => {
-    const pole = new THREE.Mesh(vPoleGeo, mats.handrail);
-    pole.position.set(sideSign * 0.78, (INTERIOR_FLOOR_Y + INTERIOR_CEIL_Y) * 0.5, pz);
-    root.add(pole);
-  });
+  const treeGroup = new THREE.Group();
+  treeGroup.name = 'InspiroBranchedTreeHandrails';
+  const stemGeo = new THREE.CylinderGeometry(0.024, 0.024, 1.32, 12);
+  const branchGeo = new THREE.CylinderGeometry(0.017, 0.017, 0.88, 10);
+  const ringGeo = new THREE.TorusGeometry(0.18, 0.014, 8, 20);
+  ringGeo.rotateX(Math.PI / 2);
+  const angles = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
+  for (const dz of DOOR_Z_POSITIONS) {
+    const stem = new THREE.Mesh(stemGeo, mats.treeHandrail);
+    stem.position.set(0, INTERIOR_FLOOR_Y + 0.66, dz);
+    const ring = new THREE.Mesh(ringGeo, mats.treeHandrail);
+    ring.position.set(0, INTERIOR_FLOOR_Y + 1.4, dz);
+    treeGroup.add(stem, ring);
+    for (const yaw of angles) {
+      const br = new THREE.Mesh(branchGeo, mats.treeHandrail);
+      br.position.set(Math.cos(yaw) * 0.13, INTERIOR_FLOOR_Y + 1.72, dz + Math.sin(yaw) * 0.13);
+      br.rotation.set(Math.sin(yaw) * 0.24, 0, -Math.cos(yaw) * 0.24);
+      treeGroup.add(br);
+    }
+  }
+  root.add(treeGroup);
+  disposables.push(poleGeo, barGeo, stemGeo, branchGeo, ringGeo);
+  return treeGroup;
 }
 
 export function buildSaloonLights(root: THREE.Group): readonly THREE.PointLight[] {
-  const lightA = new THREE.PointLight(0xf0f9ff, 12.5, 16, 1.3);
-  lightA.position.set(0, INTERIOR_CEIL_Y - 0.25, 6.2);
-  const lightB = new THREE.PointLight(0xf0f9ff, 12.5, 16, 1.3);
-  lightB.position.set(0, INTERIOR_CEIL_Y - 0.25, 13.8);
-  root.add(lightA, lightB);
-  return [lightA, lightB];
+  const frontLight = new THREE.PointLight(0xf0f9ff, 2.8, 9.5, 1.6);
+  frontLight.position.set(0, INTERIOR_CEIL_Y - 0.18, 5.8);
+  const rearLight = new THREE.PointLight(0xf0f9ff, 2.8, 9.5, 1.6);
+  rearLight.position.set(0, INTERIOR_CEIL_Y - 0.18, 13.2);
+  root.add(frontLight, rearLight);
+  return [frontLight, rearLight];
 }

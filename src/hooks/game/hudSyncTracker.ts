@@ -13,6 +13,7 @@ interface ITrackedHudFields {
   readonly nightApproachId: number;
   readonly wipersOn: boolean;
   readonly wheelSlip: boolean;
+  readonly sanderActive: boolean;
   readonly passengersCarried: number;
   readonly annId: number;
   readonly czuwakActive: boolean;
@@ -47,6 +48,7 @@ function extractCabAndRouteFields(snap: ISimulationSnapshot) {
     dimPrompt: snap.lightingEffects.dimHighBeamPromptActive,
     wipersOn: snap.weather.wipersOn,
     wheelSlip: snap.weather.wheelSlipActive,
+    sanderActive: snap.weather.sanderActive,
     passengersCarried: snap.passengersCarried,
     cameraMode: snap.cameraMode,
     cameraNoticeId: snap.cameraNotice?.id ?? -1,

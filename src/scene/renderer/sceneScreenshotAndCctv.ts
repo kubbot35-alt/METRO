@@ -65,6 +65,8 @@ export function pickCctvMonitorAtPointer(
   if (ch === 'left' || ch === 'right') ctx.onCctvMonitorClick(ch);
 }
 
+const AI_TRAIN_HIGH_DETAIL_DISTANCE_M = 90;
+
 export function updateOncomingTrainPose(
   ctx: ISceneRendererContext,
   snapshot: ISimulationSnapshot,
@@ -74,6 +76,9 @@ export function updateOncomingTrainPose(
   const oncoming = snapshot.oncomingTrain;
   ctx.oncomingTrainRig.group.visible = oncoming.active;
   if (!oncoming.active) { ctx.oncomingLight.intensity = 0; return; }
+  const distM = Math.abs(oncoming.positionM - snapshot.kinematics.positionM);
+  const highDetail = distM <= AI_TRAIN_HIGH_DETAIL_DISTANCE_M;
+  ctx.oncomingTrainRig.setDetailLevel?.(highDetail);
   const oppFrame = ctx.alignment.sample(oncoming.positionM);
   const oncomingX = getOppositeTrackX(oncoming.positionM, snapshot.stations);
   const oncomingYaw = getOppositeTrackYaw(oncoming.positionM, snapshot.stations);
@@ -84,7 +89,7 @@ export function updateOncomingTrainPose(
   ctx.oncomingTrainRig.setDoorsOpen(oncoming.doorsOpen ? oncoming.doorSide : null, dtSec);
   ctx.oncomingTrainRig.setHeadlights(oncoming.headlightsOn);
   ctx.oncomingTrainRig.updateMotion?.(oncoming.speedMs, dtSec);
-  ctx.oncomingLight.intensity = oncoming.headlightsOn ? 56 : 10;
+  ctx.oncomingLight.intensity = highDetail ? (oncoming.headlightsOn ? 56 : 10) : 0;
   const lampPt = ctx.alignment.toWorldPoint(oncoming.positionM - 1.8, oncomingX, 1.65, false);
   ctx.oncomingLight.position.set(lampPt.x, lampPt.y, lampPt.z);
 }
@@ -101,6 +106,7 @@ export function updateLeadingTrainPose(
     const visible = distAhead > -140 && distAhead < 720;
     ctx.leadingTrainRig.group.visible = visible;
     if (!visible) return;
+    ctx.leadingTrainRig.setDetailLevel?.(Math.abs(distAhead) <= AI_TRAIN_HIGH_DETAIL_DISTANCE_M);
     const frame = ctx.alignment.sample(rescuePosM);
     ctx.leadingTrainRig.group.rotation.order = 'YXZ';
     ctx.leadingTrainRig.group.position.set(frame.x, frame.y, frame.z);
@@ -115,6 +121,7 @@ export function updateLeadingTrainPose(
   const visible = lead.active && distAhead > -140 && distAhead < 680;
   ctx.leadingTrainRig.group.visible = visible;
   if (!visible) return;
+  ctx.leadingTrainRig.setDetailLevel?.(Math.abs(distAhead) <= AI_TRAIN_HIGH_DETAIL_DISTANCE_M);
   const frame = ctx.alignment.sample(lead.positionM);
   ctx.leadingTrainRig.group.rotation.order = 'YXZ';
   ctx.leadingTrainRig.group.position.set(frame.x, frame.y, frame.z);

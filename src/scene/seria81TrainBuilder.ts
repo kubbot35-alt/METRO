@@ -1,83 +1,50 @@
 import * as THREE from 'three';
-import type { ITrainVisualProfile, MetroLineId } from '../domain/types';
-import {
-  addSeria81Car,
-  type IExteriorMirrorParts,
-  type ISeria81CarBuildContext,
-} from './seria81CarAssembly';
-import {
-  SERIA81_CAR_GAP,
-  SERIA81_CAR_LENGTH,
-  createSeria81Geometries,
-  createSeria81Materials,
-  type ISeria81Geometries,
-  type ISeria81Materials,
-} from './seria81ExteriorParts';
-import { createSeria81DestBoard } from './seria81Textures';
-import { BaseTrainConsist, type ITrainConsist } from './shared/baseTrainConsist';
-import type { ILedDestinationDisplay } from './shared/ledMatrixPainter';
+import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../domain/types';
+import { Seria81Trainset } from '../models/Seria81Trainset';
+import type { ITrainConsist } from './shared/baseTrainConsist';
 
-const CAR_COUNT = 4;
+const SERIA81_TRACK_OFFSET_Z = 59.0;
 
-export class Seria81TrainConsist extends BaseTrainConsist {
-  private readonly destBoard: ILedDestinationDisplay;
-  private readonly mats: ISeria81Materials;
-  private readonly geos: ISeria81Geometries;
+export class Seria81TrainConsist implements ITrainConsist {
+  public readonly group = new THREE.Group();
+  private readonly model: Seria81Trainset;
 
-  public constructor(maxAnisotropy: number) {
-    super('Seria81WarsawConsist', { dampRate: 6.2, slideTravelM: 0.52, leafBaseOffsetZ: 0.3 }, 0.41);
-    this.destBoard = createSeria81DestBoard(maxAnisotropy);
-    this.mats = createSeria81Materials(this.destBoard.texture);
-    this.geos = createSeria81Geometries();
-    this.registerDisposables(this.destBoard, ...Object.values(this.mats), ...Object.values(this.geos));
-    this.assembleCars();
+  public constructor(_maxAnisotropy: number) {
+    this.group.name = 'Seria81TrainConsist';
+    this.model = new Seria81Trainset(undefined, 'M1 MŁOCINY');
+    this.model.mesh.rotation.y = Math.PI;
+    this.model.mesh.position.z = SERIA81_TRACK_OFFSET_Z;
+    this.group.add(this.model.mesh);
   }
 
   public setVisualProfile(visual: ITrainVisualProfile): void {
-    this.mats.upperBody.color.setHex(visual.bodyHex);
-    this.mats.roofNavy.color.setHex(visual.roofHex);
-    this.mats.warsawRed.color.setHex(visual.stripeHex);
-    this.mats.warsawYellow.color.setHex(visual.noseHex);
+    this.model.setLiveryProfile(visual);
   }
 
-  public setHeadlights(on: boolean): void {
-    this.mats.warmHeadlamp.emissiveIntensity = on ? 4.4 : 0.14;
+  public setDoorsOpen(openSide: DoorSide | null, dtSec: number): void {
+    this.model.setDoorsOpen(openSide === 'left', 'left');
+    this.model.setDoorsOpen(openSide === 'right', 'right');
+    this.model.update(Math.max(dtSec, 0.016));
   }
 
-  public setLine(lineId: MetroLineId, destinationLed: string): void {
-    this.destBoard.setLine(lineId, destinationLed);
+  public setHeadlights(headlightsOn: boolean): void {
+    this.model.setFrontLights(headlightsOn, false);
   }
 
-  private createMirrorParts(): IExteriorMirrorParts {
-    const mirrorArmGeo = new THREE.BoxGeometry(0.24, 0.022, 0.022);
-    const mirrorHousingGeo = new THREE.BoxGeometry(0.06, 0.28, 0.16);
-    const mirrorGlassGeo = new THREE.PlaneGeometry(0.14, 0.24);
-    const mirrorGlassMat = new THREE.MeshStandardMaterial({
-      color: 0xcbd5e1,
-      roughness: 0.12,
-      metalness: 0.92,
-    });
-    this.registerDisposables(mirrorArmGeo, mirrorHousingGeo, mirrorGlassGeo, mirrorGlassMat);
-    return { mirrorArmGeo, mirrorHousingGeo, mirrorGlassGeo, mirrorGlassMat };
+  public setLine(_lineId: MetroLineId, _destinationLed: string): void {
+    // Headsign initialized at consist creation
   }
 
-  private assembleCars(): void {
-    const ctx: ISeria81CarBuildContext = {
-      mats: this.mats,
-      geos: this.geos,
-      doorPairs: this.doorPairs,
-      axles: this.axles,
-      mirrorParts: this.createMirrorParts(),
-    };
-    for (let i = 0; i < CAR_COUNT; i += 1) {
-      const carZ = i * (SERIA81_CAR_LENGTH + SERIA81_CAR_GAP) + SERIA81_CAR_LENGTH * 0.5;
-      addSeria81Car(this.group, carZ, i === 0, i === CAR_COUNT - 1, ctx);
-      if (i < CAR_COUNT - 1) {
-        const gangway = new THREE.Mesh(this.geos.gangway, this.mats.rubberBlack);
-        gangway.position.set(0, 1.98, carZ + SERIA81_CAR_LENGTH * 0.5 + SERIA81_CAR_GAP * 0.5);
-        this.group.add(gangway);
-      }
-    }
+  public setDetailLevel(highDetail: boolean): void {
+    this.model.setDetailLevel(highDetail);
+  }
+
+  public updateMotion(_speedMs: number, dtSec: number): void {
+    this.model.update(Math.max(dtSec, 0.016));
+  }
+
+  public dispose(): void {
+    this.model.dispose();
   }
 }
 

@@ -7,6 +7,7 @@ import {
   createTrackBallastPbrSet,
   createTunnelTubingPbrSet,
 } from './proceduralTextures';
+import { addConnectorTunnelDetails } from './tunnel/connectorTunnelBuilder';
 import { addChunkedTunnelInfraDetails, addEmergencyExitSigns } from './tunnel/tunnelInfraDetailsBuilder';
 import { addChunkedTunnelRibsAndLamps, addCurvedTunnelShells } from './tunnel/tunnelShellAndRibsBuilder';
 import { addCurveWarningSigns, addMeterMarkerPlaques, addSpeedLimitSigns } from './tunnel/tunnelSignageBuilder';
@@ -62,6 +63,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addSpeedLimitSigns(this.root, alignment, speedZones, maxAnisotropy, this.disposables, register);
     addCurveWarningSigns(this.root, alignment, maxAnisotropy, this.disposables, register);
     addMeterMarkerPlaques(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);
+    addConnectorTunnelDetails(this.root, alignment, stations, maxAnisotropy, this.disposables, register);
   }
 }
 

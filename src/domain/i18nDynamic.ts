@@ -6,12 +6,7 @@ import {
   GAMEPAD_ACTION_EN,
   STOP_SUMMARY_REPLACEMENTS,
 } from './i18nFeedbackData';
-import type {
-  AtoStatus,
-  IAnnouncementState,
-  IRadioDispatchState,
-  LanguageId,
-} from './types';
+import type { AtoStatus, IAnnouncementState, IRadioDispatchState, LanguageId } from './types';
 
 export interface ILocalizedAnnouncement {
   readonly displayText: string;
@@ -24,35 +19,22 @@ export interface ILocalizedRadio {
 }
 
 const ATO_EN: Record<AtoStatus, string> = {
-  cruising: 'ATO CRUISING',
-  'signal-hold': 'ATO SIGNAL HOLD',
-  approaching: 'ATO STATION BRAKE',
-  boarding: 'ATO BOARDING',
-  departing: 'ATO DEPARTING',
-  off: 'ATO OFF',
+  cruising: 'ATO CRUISING', 'signal-hold': 'ATO SIGNAL HOLD', approaching: 'ATO STATION BRAKE',
+  boarding: 'ATO BOARDING', departing: 'ATO DEPARTING', off: 'ATO OFF',
 };
 
 const ATO_PL: Record<AtoStatus, string> = {
-  cruising: 'ATO JAZDA',
-  'signal-hold': 'ATO SEMAFOR',
-  approaching: 'ATO HAMOWANIE',
-  boarding: 'ATO WYMIANA',
-  departing: 'ATO ODJAZD',
-  off: 'ATO WYŁ.',
+  cruising: 'ATO JAZDA', 'signal-hold': 'ATO SEMAFOR', approaching: 'ATO HAMOWANIE',
+  boarding: 'ATO WYMIANA', departing: 'ATO ODJAZD', off: 'ATO WYŁ.',
 };
 
 function applyPairs(input: string, pairs: ReadonlyArray<readonly [string, string]>): string {
   let out = input;
-  for (const [from, to] of pairs) {
-    out = out.replace(from, to);
-  }
+  for (const [from, to] of pairs) out = out.replace(from, to);
   return out;
 }
 
-function buildArrivalAnnouncementEn(
-  station: string,
-  side: IAnnouncementState['platformSide'],
-): ILocalizedAnnouncement {
+function buildArrivalAnnouncementEn(station: string, side: IAnnouncementState['platformSide']): ILocalizedAnnouncement {
   const sideDisplay = side === 'right' ? 'Platform on RIGHT [E]' : side === 'left' ? 'Platform on LEFT [Q]' : '';
   const sideSpoken = side === 'right' ? 'Platform on the right.' : side === 'left' ? 'Platform on the left.' : '';
   return {
@@ -61,37 +43,35 @@ function buildArrivalAnnouncementEn(
   };
 }
 
-export function localizeAnnouncement(
-  lang: LanguageId,
-  announcement: IAnnouncementState | null,
-): ILocalizedAnnouncement | null {
-  if (!announcement) {
-    return null;
+export function localizeAnnouncement(lang: LanguageId, announcement: IAnnouncementState | null): ILocalizedAnnouncement | null {
+  if (!announcement) return null;
+  if (lang !== 'en') return { displayText: announcement.text, spokenText: announcement.spokenText ?? announcement.text };
+  if (announcement.kind === 'door_closing') {
+    return { displayText: 'Stand clear, doors closing', spokenText: 'Attention please, doors are closing.' };
   }
-  if (lang !== 'en') {
-    return { displayText: announcement.text, spokenText: announcement.spokenText ?? announcement.text };
-  }
-  const station =
-    announcement.stationName ??
-    announcement.text.replace(/^(Następna stacja|Stacja):\s*/i, '').replace(/\s*·.*$/, '').trim();
-  if (announcement.kind === 'arrival') {
-    return buildArrivalAnnouncementEn(station, announcement.platformSide);
-  }
-  return { displayText: `Next station: ${station}`, spokenText: `Next station: ${station}` };
+  const station = announcement.stationName ?? announcement.text.replace(/^(Następna stacja|Stacja):\s*/i, '').replace(/\s*·.*$/, '').trim();
+  if (announcement.kind === 'arrival') return buildArrivalAnnouncementEn(station, announcement.platformSide);
+  const hasTransfer = announcement.spokenText?.includes('Stacja przesiadkowa') === true;
+  const transferSuffix = hasTransfer ? '. Transfer station to the second metro line.' : '';
+  return { displayText: `Next station: ${station}`, spokenText: `Next station: ${station}${transferSuffix}` };
 }
 
 function localizeInspectionRadio(radio: IRadioDispatchState): ILocalizedRadio {
+  if (radio.text.includes('łącznicę techniczną M1 → M2')) {
+    return {
+      displayText: 'Dispatcher: Cleared to enter M1 → M2 technical connector past Świętokrzyska (turnout locked, Ms2 white — SOP-2 limit 20 km/h, confirm [R]).',
+      spokenText: 'Attention from Dispatch. Cleared to enter M1 to M2 technical connector past Świętokrzyska. Limit 20 kilometers per hour, confirm with R.',
+    };
+  }
   if (radio.text.includes('roboty torowe w tunelu')) {
     return {
-      displayText:
-        'Dispatcher: Caution, tunnel trackwork ahead — temporary 25 km/h limit, sound warning horn [H]!',
+      displayText: 'Dispatcher: Caution, tunnel trackwork ahead — temporary 25 km/h limit, sound warning horn [H]!',
       spokenText: 'Attention from Dispatch. Tunnel trackwork ahead, 25 kilometers per hour limit, sound horn H.',
     };
   }
   if (radio.text.includes('Zasilanie 750V')) {
     return {
-      displayText:
-        'Dispatcher: 750V third-rail power restored — confirm reception [R] and continue driving.',
+      displayText: 'Dispatcher: 750V third-rail power restored — confirm reception [R] and continue driving.',
       spokenText: 'Attention from Dispatch. 750 volt power restored. Confirm with R and continue driving.',
     };
   }
@@ -160,36 +140,22 @@ function localizeDynamicPrefix(textPl: string): string | null {
     return `Sandbox: next semaphore → ${aspect}`;
   }
   for (const [prefixPl, prefixEn] of FEEDBACK_PREFIX_REPLACEMENTS) {
-    if (textPl.startsWith(prefixPl)) {
-      return textPl.replace(prefixPl, prefixEn);
-    }
+    if (textPl.startsWith(prefixPl)) return textPl.replace(prefixPl, prefixEn);
   }
   for (const rule of FEEDBACK_MULTI_RULES) {
-    if (textPl.startsWith(rule.prefix)) {
-      return applyPairs(textPl, rule.replacements);
-    }
+    if (textPl.startsWith(rule.prefix)) return applyPairs(textPl, rule.replacements);
   }
   return null;
 }
 
 export function localizeFeedbackText(lang: LanguageId, textPl: string): string {
-  if (lang !== 'en') {
-    return textPl;
-  }
+  if (lang !== 'en') return textPl;
   for (const [pl, en] of FEEDBACK_EXACT_EN) {
-    if (textPl === pl) {
-      return en;
-    }
+    if (textPl === pl) return en;
   }
   const dynamic = localizeDynamicPrefix(textPl);
-  if (dynamic !== null) {
-    return dynamic;
-  }
-  if (
-    textPl.includes('Idealne zatrzymanie') ||
-    textPl.includes('Dobre zatrzymanie') ||
-    textPl.includes('Poprawne zatrzymanie')
-  ) {
+  if (dynamic !== null) return dynamic;
+  if (textPl.includes('Idealne zatrzymanie') || textPl.includes('Dobre zatrzymanie') || textPl.includes('Poprawne zatrzymanie')) {
     return applyPairs(textPl, STOP_SUMMARY_REPLACEMENTS);
   }
   return textPl;

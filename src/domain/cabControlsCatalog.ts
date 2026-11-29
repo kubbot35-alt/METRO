@@ -8,7 +8,8 @@ export type CabControlId =
   | 'horn'
   | 'intercom'
   | 'czuwak'
-  | 'emergency';
+  | 'emergency'
+  | 'sander';
 
 export interface ICabControlSpec {
   readonly id: CabControlId;
@@ -40,6 +41,7 @@ export const CAB_CONTROLS_CATALOG: readonly ICabControlSpec[] = [
   { id: 'wipers', labelPl: 'Wycieraczki', labelEn: 'Wipers', keyHint: 'X', baseHex: 0x164e63, activeHex: 0x06b6d4 },
   { id: 'horn', labelPl: 'Sygnał dźwiękowy (Klakson)', labelEn: 'Horn', keyHint: 'H', baseHex: 0x713f12, activeHex: 0xfacc15 },
   { id: 'intercom', labelPl: 'Interkom pasażerski (PA)', labelEn: 'Passenger Intercom (PA)', keyHint: 'I', baseHex: 0x134e4a, activeHex: 0x2dd4bf },
+  { id: 'sander', labelPl: 'Piasecznica (przyczepność)', labelEn: 'Sander (wheel adhesion)', keyHint: 'P', baseHex: 0x78350f, activeHex: 0xf59e0b },
 ];
 
 export function getCabControlSpec(id: CabControlId): ICabControlSpec {
@@ -104,6 +106,16 @@ function computeIntercomLampState(snapshot: ISimulationSnapshot, blinkSlow: bool
   return { emissiveHex: 0x134e4a, intensity: 0.24, active: false };
 }
 
+function computeSanderLampState(snapshot: ISimulationSnapshot, blinkFast: boolean): ICabLampState {
+  if (snapshot.weather.sanderActive) {
+    return { emissiveHex: 0xfacc15, intensity: 2.2, active: true };
+  }
+  if (snapshot.weather.wheelSlipActive) {
+    return { emissiveHex: 0xf97316, intensity: blinkFast ? 2.4 : 0.35, active: true };
+  }
+  return { emissiveHex: 0x78350f, intensity: 0.18, active: false };
+}
+
 export function computeCabLampStates(
   snapshot: ISimulationSnapshot,
   elapsedSec: number,
@@ -125,5 +137,6 @@ export function computeCabLampStates(
       ? { emissiveHex: 0xfacc15, intensity: 2.1, active: true }
       : { emissiveHex: 0x713f12, intensity: 0.18, active: false },
     intercom: computeIntercomLampState(snapshot, blinkSlow),
+    sander: computeSanderLampState(snapshot, blinkFast),
   };
 }

@@ -24,35 +24,38 @@ interface IButtonEntry {
 }
 
 export const INSPIRO_BUTTON_LAYOUT: readonly ICabButtonPlacement[] = [
-  { id: 'doors_left', x: -0.45, y: -0.184, z: -0.945, rx: 0.34 },
-  { id: 'doors_right', x: -0.355, y: -0.184, z: -0.945, rx: 0.34 },
-  { id: 'czuwak', x: -0.235, y: -0.184, z: -0.945, rx: 0.34 },
-  { id: 'lights', x: -0.095, y: -0.184, z: -0.945, rx: 0.34 },
-  { id: 'wipers', x: 0.005, y: -0.184, z: -0.945, rx: 0.34 },
-  { id: 'horn', x: 0.105, y: -0.184, z: -0.945, rx: 0.34 },
-  { id: 'intercom', x: 0.215, y: -0.184, z: -0.945, rx: 0.34 },
+  { id: 'doors_left', x: -0.46, y: -0.184, z: -0.945, rx: 0.34 },
+  { id: 'doors_right', x: -0.37, y: -0.184, z: -0.945, rx: 0.34 },
+  { id: 'czuwak', x: -0.26, y: -0.184, z: -0.945, rx: 0.34 },
+  { id: 'lights', x: -0.14, y: -0.184, z: -0.945, rx: 0.34 },
+  { id: 'wipers', x: -0.05, y: -0.184, z: -0.945, rx: 0.34 },
+  { id: 'sander', x: 0.04, y: -0.184, z: -0.945, rx: 0.34 },
+  { id: 'horn', x: 0.13, y: -0.184, z: -0.945, rx: 0.34 },
+  { id: 'intercom', x: 0.23, y: -0.184, z: -0.945, rx: 0.34 },
   { id: 'emergency', x: 0.39, y: -0.182, z: -0.94, rx: 0.28, isMushroom: true },
 ];
 
 export const VARSOVIA_BUTTON_LAYOUT: readonly ICabButtonPlacement[] = [
   { id: 'doors_left', x: -0.46, y: -0.174, z: -0.94, rx: 0.34 },
-  { id: 'doors_right', x: -0.365, y: -0.174, z: -0.94, rx: 0.34 },
-  { id: 'czuwak', x: -0.245, y: -0.174, z: -0.94, rx: 0.34 },
-  { id: 'lights', x: -0.10, y: -0.174, z: -0.94, rx: 0.34 },
-  { id: 'wipers', x: 0.00, y: -0.174, z: -0.94, rx: 0.34 },
-  { id: 'horn', x: 0.10, y: -0.174, z: -0.94, rx: 0.34 },
-  { id: 'intercom', x: 0.21, y: -0.174, z: -0.94, rx: 0.34 },
+  { id: 'doors_right', x: -0.37, y: -0.174, z: -0.94, rx: 0.34 },
+  { id: 'czuwak', x: -0.26, y: -0.174, z: -0.94, rx: 0.34 },
+  { id: 'lights', x: -0.14, y: -0.174, z: -0.94, rx: 0.34 },
+  { id: 'wipers', x: -0.05, y: -0.174, z: -0.94, rx: 0.34 },
+  { id: 'sander', x: 0.04, y: -0.174, z: -0.94, rx: 0.34 },
+  { id: 'horn', x: 0.13, y: -0.174, z: -0.94, rx: 0.34 },
+  { id: 'intercom', x: 0.23, y: -0.174, z: -0.94, rx: 0.34 },
   { id: 'emergency', x: 0.39, y: -0.172, z: -0.935, rx: 0.28, isMushroom: true },
 ];
 
 export const SERIA81_BUTTON_LAYOUT: readonly ICabButtonPlacement[] = [
-  { id: 'doors_left', x: -0.39, y: -0.172, z: -0.915, rx: 0.34 },
-  { id: 'doors_right', x: -0.305, y: -0.172, z: -0.915, rx: 0.34 },
-  { id: 'czuwak', x: -0.20, y: -0.172, z: -0.915, rx: 0.34 },
-  { id: 'lights', x: -0.085, y: -0.172, z: -0.915, rx: 0.34 },
-  { id: 'wipers', x: 0.005, y: -0.172, z: -0.915, rx: 0.34 },
-  { id: 'horn', x: 0.095, y: -0.172, z: -0.915, rx: 0.34 },
-  { id: 'intercom', x: 0.19, y: -0.172, z: -0.915, rx: 0.34 },
+  { id: 'doors_left', x: -0.40, y: -0.172, z: -0.915, rx: 0.34 },
+  { id: 'doors_right', x: -0.32, y: -0.172, z: -0.915, rx: 0.34 },
+  { id: 'czuwak', x: -0.22, y: -0.172, z: -0.915, rx: 0.34 },
+  { id: 'lights', x: -0.12, y: -0.172, z: -0.915, rx: 0.34 },
+  { id: 'wipers', x: -0.04, y: -0.172, z: -0.915, rx: 0.34 },
+  { id: 'sander', x: 0.04, y: -0.172, z: -0.915, rx: 0.34 },
+  { id: 'horn', x: 0.12, y: -0.172, z: -0.915, rx: 0.34 },
+  { id: 'intercom', x: 0.20, y: -0.172, z: -0.915, rx: 0.34 },
   { id: 'emergency', x: 0.335, y: -0.170, z: -0.91, rx: 0.28, isMushroom: true },
 ];
 

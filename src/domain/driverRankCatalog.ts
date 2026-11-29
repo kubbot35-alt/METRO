@@ -1,3 +1,4 @@
+import { CONNECTOR_CLEAR_XP_BONUS, M1_M2_CONNECTOR_LINE_ID, resolveConnectorZoneSpan } from './connectorRouteSpec';
 import type {
   DriverGrade,
   ICourseXpReward,
@@ -62,9 +63,7 @@ export const DRIVER_RANKS: readonly IDriverRankSpec[] = [
 const GRADE_ORDER: Record<DriverGrade, number> = { D: 1, C: 2, B: 3, A: 4, S: 5 };
 
 export function pickBetterGrade(a: DriverGrade | null, b: DriverGrade): DriverGrade {
-  if (!a) {
-    return b;
-  }
+  if (!a) return b;
   return GRADE_ORDER[b] > GRADE_ORDER[a] ? b : a;
 }
 
@@ -72,9 +71,7 @@ export function getRankForXp(xp: number): IDriverRankSpec {
   const safeXp = Math.max(0, Number.isFinite(xp) ? xp : 0);
   let active = DRIVER_RANKS[0];
   for (let i = 0; i < DRIVER_RANKS.length; i += 1) {
-    if (safeXp >= DRIVER_RANKS[i].minXp) {
-      active = DRIVER_RANKS[i];
-    }
+    if (safeXp >= DRIVER_RANKS[i].minXp) active = DRIVER_RANKS[i];
   }
   return active;
 }
@@ -83,39 +80,22 @@ export function getRankProgress(xp: number): IRankProgressInfo {
   const safeXp = Math.max(0, Number.isFinite(xp) ? xp : 0);
   const currentRank = getRankForXp(safeXp);
   const currentIdx = DRIVER_RANKS.findIndex((r) => r.id === currentRank.id);
-  const nextRank =
-    currentIdx >= 0 && currentIdx + 1 < DRIVER_RANKS.length ? DRIVER_RANKS[currentIdx + 1] : null;
+  const nextRank = currentIdx >= 0 && currentIdx + 1 < DRIVER_RANKS.length ? DRIVER_RANKS[currentIdx + 1] : null;
   if (!nextRank) {
-    return {
-      currentRank,
-      nextRank: null,
-      progressRatio: 1,
-      xpIntoRank: safeXp - currentRank.minXp,
-      xpRequiredForNext: 0,
-    };
+    return { currentRank, nextRank: null, progressRatio: 1, xpIntoRank: safeXp - currentRank.minXp, xpRequiredForNext: 0 };
   }
   const span = Math.max(1, nextRank.minXp - currentRank.minXp);
   const xpIntoRank = Math.max(0, safeXp - currentRank.minXp);
-  return {
-    currentRank,
-    nextRank,
-    progressRatio: Math.max(0, Math.min(1, xpIntoRank / span)),
-    xpIntoRank,
-    xpRequiredForNext: span,
-  };
+  return { currentRank, nextRank, progressRatio: Math.max(0, Math.min(1, xpIntoRank / span)), xpIntoRank, xpRequiredForNext: span };
 }
 
 export function getPunctualityPercent(profile: IDriverProfileStats): number | null {
-  if (profile.totalArrivals <= 0) {
-    return null;
-  }
+  if (profile.totalArrivals <= 0) return null;
   return Math.round((profile.punctualArrivals / profile.totalArrivals) * 100);
 }
 
 function resolveModeXpMultiplier(snapshot: ISimulationSnapshot, isAcademyCompleted: boolean): number {
-  if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) {
-    return 0;
-  }
+  if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) return 0;
   if (isAcademyCompleted) return 1.0;
   if (snapshot.gameMode === 'full_shift') return 2.5;
   if (snapshot.gameMode === 'dispatcher') return 1.6;
@@ -141,13 +121,12 @@ export function calculateCourseXp(snapshot: ISimulationSnapshot, currentXp: numb
     const newRank = getRankForXp(totalXpAfter);
     return { gainedXp, baseXp, distanceXp, scoreXp, ecoXp, modeMultiplier, previousRank, newRank, rankedUp: newRank.id !== previousRank.id, totalXpAfter };
   }
-  const totalDistM =
-    (snapshot.turnaround?.cumulativeDistanceM ?? 0) +
-    Math.max(0, snapshot.kinematics.positionM) +
-    (snapshot.depotZone?.depotHallStartEnabled ? 132 : 0);
+  const totalDistM = (snapshot.turnaround?.cumulativeDistanceM ?? 0) + Math.max(0, snapshot.kinematics.positionM) + (snapshot.depotZone?.depotHallStartEnabled ? 132 : 0);
   const routeKm = Math.max(0.4, totalDistM / 1000);
   const isAcademy = snapshot.gameMode === 'academy' && snapshot.academy?.completed === true;
-  const baseXp = isAcademy ? 250 : 80;
+  const connSpan = snapshot.line.id === M1_M2_CONNECTOR_LINE_ID ? resolveConnectorZoneSpan(snapshot.line.id, snapshot.stations) : null;
+  const connBonus = connSpan && snapshot.kinematics.positionM >= connSpan.endM ? CONNECTOR_CLEAR_XP_BONUS : 0;
+  const baseXp = isAcademy ? 250 : 80 + connBonus;
   const distanceXp = isAcademy ? 0 : Math.round(routeKm * 45);
   const scoreXp = isAcademy ? 0 : Math.max(0, Math.round(snapshot.score / 12));
   const ecoXp = isAcademy ? 0 : Math.max(0, snapshot.ecoDriving?.xpBonus ?? 0);
@@ -157,8 +136,5 @@ export function calculateCourseXp(snapshot: ISimulationSnapshot, currentXp: numb
   const previousRank = getRankForXp(currentXp);
   const totalXpAfter = currentXp + gainedXp;
   const newRank = getRankForXp(totalXpAfter);
-  return {
-    gainedXp, baseXp, distanceXp, scoreXp, ecoXp, modeMultiplier,
-    previousRank, newRank, rankedUp: newRank.id !== previousRank.id, totalXpAfter,
-  };
+  return { gainedXp, baseXp, distanceXp, scoreXp, ecoXp, modeMultiplier, previousRank, newRank, rankedUp: newRank.id !== previousRank.id, totalXpAfter };
 }

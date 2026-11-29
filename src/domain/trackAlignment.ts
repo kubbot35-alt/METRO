@@ -1,3 +1,4 @@
+import { evaluateConnectorTurnoutSway } from './connectorRouteSpec';
 import { evaluateDepotHallLateralX, evaluateDepotHallTurnoutSway, evaluateDepotHallYawRad } from './depotHallSystem';
 import { LUT_SAMPLE_STEP_M, LUT_START_M, buildTrackLut, interpolateLutSample, type ILutPoint } from './trackAlignmentLut';
 import { M1_SURFACE_ELEVATION_M, M1_TUNNEL_PORTAL_M, buildCurveZones, buildGradeZones, raisedCosinePulse, smoothstep01, type IGradeZoneSpec } from './trackAlignmentZones';
@@ -135,6 +136,8 @@ export class TrackAlignment {
   }
 
   private evaluateTurnoutSway(distanceM: number): number {
+    const connectorSway = evaluateConnectorTurnoutSway(this.lineId, this.stations, distanceM);
+    if (Math.abs(connectorSway) > 0.001) return connectorSway;
     if (this.hasSurfaceStart && distanceM >= 135 && distanceM <= 175) {
       const u = (distanceM - 135) / 40;
       return Math.sin(u * Math.PI * 3) * raisedCosinePulse(u);

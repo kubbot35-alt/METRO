@@ -81,6 +81,10 @@ export class VarsoviaTrainConsist extends BaseTrainConsist {
     this.varsovia.setLedDisplay(lineId, destinationLed);
   }
 
+  public setDetailLevel(highDetail: boolean): void {
+    this.varsovia.setDetailLevel(highDetail);
+  }
+
   public override updateMotion(_speedMs: number, dtSec: number): void {
     this.varsovia.update(Math.min(Math.max(dtSec, 0), 0.1));
   }

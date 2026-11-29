@@ -11,6 +11,7 @@ export interface ITrainConsistRig {
   setDoorsOpen(openSide: DoorSide | null, dtSec: number): void;
   setHeadlights(on: boolean): void;
   setLine?(lineId: MetroLineId, destinationLed: string): void;
+  setDetailLevel?(highDetail: boolean): void;
   updateMotion?(speedMs: number, dtSec: number): void;
   dispose(): void;
 }
@@ -20,6 +21,7 @@ class MetroConsistRig implements ITrainConsistRig {
   private readonly scene: THREE.Scene;
   private readonly consists: ReadonlyMap<TrainVisualTheme, ITrainConsist>;
   private activeTheme: TrainVisualTheme;
+  private highDetail = true;
 
   public constructor(
     scene: THREE.Scene,
@@ -58,6 +60,12 @@ class MetroConsistRig implements ITrainConsistRig {
 
   public setLine(lineId: MetroLineId, destinationLed: string): void {
     this.consists.forEach((consist) => consist.setLine(lineId, destinationLed));
+  }
+
+  public setDetailLevel(highDetail: boolean): void {
+    if (this.highDetail === highDetail) return;
+    this.highDetail = highDetail;
+    this.consists.forEach((consist) => consist.setDetailLevel?.(highDetail));
   }
 
   public updateMotion(speedMs: number, dtSec: number): void {

@@ -12,6 +12,8 @@ const PIER_CENTERS_Z = [-4.8, 0, 4.8] as const;
 export function buildSkodaCarInterior(
   car: THREE.Group, g: ISkodaVarsoviaGeometries, m: ISkodaVarsoviaMaterials,
 ): void {
+  const intGroup = new THREE.Group();
+  intGroup.name = 'CarInteriorDetails';
   const { halfW, floorY, doorCentersZ } = VARSOVIA_DIMENSIONS;
   const dummy = new THREE.Object3D();
   const seatBaseIM = new THREE.InstancedMesh(g.seatBase, m.seatRed, 6);
@@ -29,8 +31,9 @@ export function buildSkodaCarInterior(
   }
   seatBaseIM.computeBoundingSphere();
   seatBackIM.computeBoundingSphere();
-  car.add(seatBaseIM, seatBackIM);
-  addInteriorHandrails(car, g, m, doorCentersZ, dummy);
+  intGroup.add(seatBaseIM, seatBackIM);
+  addInteriorHandrails(intGroup, g, m, doorCentersZ, dummy);
+  car.add(intGroup);
 }
 
 function addInteriorHandrails(

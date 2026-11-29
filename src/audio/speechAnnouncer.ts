@@ -57,7 +57,7 @@ export class WebSpeechAnnouncer implements ISpeechAnnouncer {
   ): boolean {
     const key = `${id}:${language}:${style}`;
     if (key === this.lastSpokenKey) {
-      return this.isVoiceAvailable(language) && !muted && volume > 0.01;
+      return Boolean(this.synth) && !muted && volume > 0.01;
     }
     this.lastSpokenKey = key;
     const clampedVol = Math.max(0, Math.min(1, volume));
@@ -65,7 +65,7 @@ export class WebSpeechAnnouncer implements ISpeechAnnouncer {
       return false;
     }
     const voice = this.resolveVoice(language);
-    return voice ? this.speakWithVoice(voice, text, clampedVol, language, style) : false;
+    return this.speakWithVoice(voice, text, clampedVol, language, style);
   }
 
   private resolveVoice(language: LanguageId): SpeechSynthesisVoice | null {
@@ -76,20 +76,22 @@ export class WebSpeechAnnouncer implements ISpeechAnnouncer {
   }
 
   private speakWithVoice(
-    voice: SpeechSynthesisVoice,
+    voice: SpeechSynthesisVoice | null,
     text: string,
     volume: number,
     language: LanguageId,
     style: SpeechStyle,
   ): boolean {
-    if (!this.synth) {
+    if (!this.synth || typeof SpeechSynthesisUtterance === 'undefined') {
       return false;
     }
     try {
       this.synth.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = language === 'en' ? (voice.lang || 'en-US') : 'pl-PL';
-      utterance.voice = voice;
+      utterance.lang = language === 'en' ? (voice?.lang || 'en-US') : (voice?.lang || 'pl-PL');
+      if (voice) {
+        utterance.voice = voice;
+      }
       utterance.rate = style === 'pa' ? 0.93 : language === 'en' ? 0.96 : 0.98;
       utterance.pitch = style === 'pa' ? 0.94 : 1.0;
       utterance.volume = volume;

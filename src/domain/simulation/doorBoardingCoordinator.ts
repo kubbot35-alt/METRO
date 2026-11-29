@@ -153,6 +153,9 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
   private completeDoorClose(state: ISimulationState, sys: ISimulationSystems, onAdvanceStation: () => void): DoorState {
     state.doorState = 'closed';
     state.openDoorSide = null;
+    if (!shouldSkipPassengerStations(state)) {
+      sys.announcements.triggerDoorClosingWarning?.(state.stations[state.stationIndex]?.name);
+    }
     if (state.boardingCompleted) {
       state.stationsServed += 1;
       this.recordCurrentStationTelemetry(state, sys);

@@ -60,8 +60,9 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     sys.feedback.tick(dt);
     const prevPosM = state.kinematics.positionM;
     const prevSpeedKmh = state.kinematics.speedKmh;
-    const weatherRes = sys.weather.step(state.alignment.hasSurfaceStart, prevPosM, state.alignment.sample(prevPosM).outdoorBlend, prevSpeedKmh, state.kinematics.serviceBrake, state.kinematics.emergencyBrake, Boolean(eff.toggleWipersPressed), dt);
-    const emergencyTriggered = this.controls.advancePhysics(state, sys, eff, dt, weatherRes.brakeGripMultiplier);
+    const sample = state.alignment.sample(prevPosM);
+    const weatherRes = sys.weather.step(state.alignment.hasSurfaceStart, prevPosM, sample.outdoorBlend, prevSpeedKmh, state.kinematics.serviceBrake, state.kinematics.emergencyBrake, Boolean(eff.toggleWipersPressed), dt, state.kinematics.throttle, sample.gradePercent, Boolean(eff.sanderActive), sys.radio.getState().slipperyRailsActive);
+    const emergencyTriggered = this.controls.advancePhysics(state, sys, eff, dt, weatherRes.brakeGripMultiplier, weatherRes.tractionGripMultiplier);
     state.leverTarget = computeLeverTarget(state, eff);
     const turnaroundStep = this.handleTurnaroundStep(state, sys, dt);
     return this.evaluatePostPhysics(state, sys, input, eff, dt, prevPosM, prevSpeedKmh, emergencyTriggered, turnaroundStep.bufferCollision, weatherRes.wiperSweepTick, paAudioNow, cabSwitchChimeNow, tcmsResolvedNow);
@@ -91,7 +92,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       railJointPulse: checkRailJoint(state), brakeStopHiss, atpTriggered: step.atp.violated, signalClearedChime: step.atp.cleared,
       czuwakAlertTriggered: step.inc.czuwakAlertTriggered || step.acad.czuwakTriggered, czuwakAckChime: step.inc.czuwakAckChime,
       doorFaultBeep: step.doorRes.faultBeep, passingTrainWhoosh: step.traffic.passingTrainWhoosh,
-      radioDispatchTriggered: step.radio.dispatchTriggered || step.night.radioTriggered || step.acad.radioTriggered || step.headwayRadio || trackworkRadio || step.tech.powerRestoredNow,
+      radioDispatchTriggered: step.radio.dispatchTriggered || step.night.radioTriggered || step.acad.radioTriggered || step.headwayRadio || trackworkRadio || step.tech.powerRestoredNow || Boolean(step.rescue.connectorRadioTriggered),
       radioAckChime: step.radio.acknowledgedNow, wiperSweepTick, academyStepCompleted: step.acad.stepCompleted,
       thirdRailSparkCrackle: step.light.sparkTriggeredNow, highBeamDimBonusChime: step.light.dimCourtesyBonusAwarded,
       nightCrewClearedChime: step.night.clearedNow, nightCrewViolationBuzz: step.night.violatedNow,
@@ -110,7 +111,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     state: ISimulationState, sys: ISimulationSystems, eff: IControlInput,
     dt: number, prevPosM: number, emergencyTriggered: boolean,
   ) {
-    const rescue = stepRescueTowingSubstep(state, sys);
+    const rescue = stepRescueTowingSubstep(state, sys, prevPosM);
     const inSiding = sys.turnaround.getState(state.kinematics.positionM).phase !== 'inactive';
     const leadStep = sys.leadingTrain.step(state.kinematics.positionM, state.kinematics.speedKmh, sys.signals.getSignals(), dt);
     const leadState = sys.leadingTrain.getState();

@@ -1,3 +1,8 @@
+import {
+  CONNECTOR_SPEED_LIMIT_KMH,
+  M1_M2_CONNECTOR_LINE_ID,
+  resolveConnectorZoneSpan,
+} from './connectorRouteSpec';
 import type {
   IMetroLineSpec,
   ISpeedLimitZone,
@@ -64,40 +69,35 @@ const WARSAW_M2_SEEDS: readonly IStationSeed[] = [
   { name: 'Bemowo', platformLayout: 'island', accentHex: 0xef4444, wallBaseHex: 0x64748b, waitingPassengers: 10 },
 ];
 
-function buildStations(
-  prefix: MetroLineId,
-  seeds: readonly IStationSeed[],
-): readonly IStationSpec[] {
+const WARSAW_M1_M2_CONNECTOR_SEEDS: readonly IStationSeed[] = [
+  ...WARSAW_M1_SEEDS.slice(0, 13),
+  ...WARSAW_M2_SEEDS.slice(11),
+];
+
+function buildStations(prefix: MetroLineId, seeds: readonly IStationSeed[]): readonly IStationSpec[] {
   return seeds.map((seed, index) => ({
-    id: index + 1,
-    name: seed.name,
-    code: `${prefix}-${String(index + 1).padStart(2, '0')}`,
-    distanceM: (index + 1) * STATION_SPACING_M,
-    stopZoneHalfWidthM: STOP_ZONE_HALF_WIDTH_M,
-    platformLengthM: PLATFORM_LENGTH_M,
-    platformLayout: seed.platformLayout,
+    id: index + 1, name: seed.name, code: `${prefix}-${String(index + 1).padStart(2, '0')}`,
+    distanceM: (index + 1) * STATION_SPACING_M, stopZoneHalfWidthM: STOP_ZONE_HALF_WIDTH_M,
+    platformLengthM: PLATFORM_LENGTH_M, platformLayout: seed.platformLayout,
     platformSide: seed.platformLayout === 'side' ? 'right' : 'left',
-    accentHex: seed.accentHex,
-    wallBaseHex: seed.wallBaseHex,
-    waitingPassengers: seed.waitingPassengers,
+    accentHex: seed.accentHex, wallBaseHex: seed.wallBaseHex, waitingPassengers: seed.waitingPassengers,
   }));
 }
 
 export function buildSpeedZonesForStations(
   stations: readonly IStationSpec[],
+  lineId: MetroLineId = 'M1',
 ): readonly ISpeedLimitZone[] {
   const cruiseLimits = [75, 80, 70, 80, 75, 80, 70, 80, 75, 80, 75, 70];
+  const connectorSpan = resolveConnectorZoneSpan(lineId, stations);
   const zones: ISpeedLimitZone[] = [{ startM: 0, endM: 150, limitKmh: 60 }];
   stations.forEach((station, idx) => {
     const cruiseStart = idx === 0 ? 150 : stations[idx - 1].distanceM + 40;
     const approachStart = Math.max(cruiseStart + 40, station.distanceM - 170);
     const approachEnd = station.distanceM + 40;
-    zones.push({
-      startM: cruiseStart,
-      endM: approachStart,
-      limitKmh: cruiseLimits[idx % cruiseLimits.length],
-    });
-    zones.push({ startM: approachStart, endM: approachEnd, limitKmh: 45 });
+    const isConnector = connectorSpan !== null && idx === connectorSpan.exitIndex;
+    zones.push({ startM: cruiseStart, endM: approachStart, limitKmh: isConnector ? CONNECTOR_SPEED_LIMIT_KMH : cruiseLimits[idx % cruiseLimits.length] });
+    zones.push({ startM: approachStart, endM: approachEnd, limitKmh: isConnector ? CONNECTOR_SPEED_LIMIT_KMH : 45 });
   });
   const lastDist = stations[stations.length - 1]?.distanceM ?? 7200;
   zones.push({ startM: lastDist + 40, endM: lastDist + 240, limitKmh: 45 });
@@ -105,64 +105,48 @@ export function buildSpeedZonesForStations(
 }
 
 export const LINE_M1_STATIONS: readonly IStationSpec[] = buildStations('M1', WARSAW_M1_SEEDS);
-export const LINE_M1_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M1_STATIONS);
-
+export const LINE_M1_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M1_STATIONS, 'M1');
 export const LINE_M2_STATIONS: readonly IStationSpec[] = buildStations('M2', WARSAW_M2_SEEDS);
-export const LINE_M2_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M2_STATIONS);
+export const LINE_M2_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M2_STATIONS, 'M2');
+export const LINE_M1_M2_CONNECTOR_STATIONS: readonly IStationSpec[] = buildStations('M1M2', WARSAW_M1_M2_CONNECTOR_SEEDS);
+export const LINE_M1_M2_CONNECTOR_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M1_M2_CONNECTOR_STATIONS, M1_M2_CONNECTOR_LINE_ID);
 
 export const METRO_LINE_M1: IMetroLineSpec = {
-  id: 'M1',
-  badgeCode: 'M1',
-  name: 'Linia M1',
-  routeLabel: 'STP Kabaty — Młociny',
-  destinationLed: 'MŁOCINY',
-  oppositeDestinationLed: 'KABATY',
-  colorHex: 0x2563eb,
-  cssColor: '#2563eb',
-  hasSurfaceStart: true,
-  tunnelPortalDistanceM: 300,
-  alignmentIntensity: 'moderate',
-  direction: 'normal',
-  startStationIndex: 0,
-  fullStationCount: LINE_M1_STATIONS.length,
-  stations: LINE_M1_STATIONS,
-  speedZones: LINE_M1_SPEED_ZONES,
+  id: 'M1', badgeCode: 'M1', name: 'Linia M1', routeLabel: 'STP Kabaty — Młociny',
+  destinationLed: 'MŁOCINY', oppositeDestinationLed: 'KABATY', colorHex: 0x2563eb, cssColor: '#2563eb',
+  hasSurfaceStart: true, tunnelPortalDistanceM: 300, alignmentIntensity: 'moderate',
+  direction: 'normal', startStationIndex: 0, fullStationCount: LINE_M1_STATIONS.length,
+  stations: LINE_M1_STATIONS, speedZones: LINE_M1_SPEED_ZONES,
 };
 
 export const METRO_LINE_M2: IMetroLineSpec = {
-  id: 'M2',
-  badgeCode: 'M2',
-  name: 'Linia M2',
-  routeLabel: 'Bródno — Bemowo',
-  destinationLed: 'BEMOWO',
-  oppositeDestinationLed: 'BRÓDNO',
-  colorHex: 0xdc2626,
-  cssColor: '#dc2626',
-  hasSurfaceStart: false,
-  tunnelPortalDistanceM: null,
-  alignmentIntensity: 'moderate',
-  direction: 'normal',
-  startStationIndex: 0,
-  fullStationCount: LINE_M2_STATIONS.length,
-  stations: LINE_M2_STATIONS,
-  speedZones: LINE_M2_SPEED_ZONES,
+  id: 'M2', badgeCode: 'M2', name: 'Linia M2', routeLabel: 'Bródno — Bemowo',
+  destinationLed: 'BEMOWO', oppositeDestinationLed: 'BRÓDNO', colorHex: 0xdc2626, cssColor: '#dc2626',
+  hasSurfaceStart: false, tunnelPortalDistanceM: null, alignmentIntensity: 'moderate',
+  direction: 'normal', startStationIndex: 0, fullStationCount: LINE_M2_STATIONS.length,
+  stations: LINE_M2_STATIONS, speedZones: LINE_M2_SPEED_ZONES,
 };
 
-export const METRO_LINE_CATALOG: readonly IMetroLineSpec[] = [METRO_LINE_M1, METRO_LINE_M2];
+export const METRO_LINE_M1_M2_CONNECTOR: IMetroLineSpec = {
+  id: M1_M2_CONNECTOR_LINE_ID, badgeCode: 'M1→M2',
+  name: 'Przejazd Techniczny M1 → M2 (Łącznica Świętokrzyska)',
+  routeLabel: 'STP Kabaty / Centrum — Łącznica Świętokrzyska — Bemowo',
+  destinationLed: 'M2 BEMOWO', oppositeDestinationLed: 'M1 KABATY', colorHex: 0xd97706, cssColor: '#d97706',
+  hasSurfaceStart: true, tunnelPortalDistanceM: 300, alignmentIntensity: 'curvy',
+  direction: 'normal', startStationIndex: 0, fullStationCount: LINE_M1_M2_CONNECTOR_STATIONS.length,
+  stations: LINE_M1_M2_CONNECTOR_STATIONS, speedZones: LINE_M1_M2_CONNECTOR_SPEED_ZONES,
+};
+
+export const METRO_LINE_CATALOG: readonly IMetroLineSpec[] = [METRO_LINE_M1, METRO_LINE_M2, METRO_LINE_M1_M2_CONNECTOR];
 
 export function getMetroLineSpec(lineId: MetroLineId): IMetroLineSpec {
+  if (lineId === M1_M2_CONNECTOR_LINE_ID) return METRO_LINE_M1_M2_CONNECTOR;
   return lineId === 'M2' ? METRO_LINE_M2 : METRO_LINE_M1;
 }
 
-export function getSpeedLimitAt(
-  positionM: number,
-  zones: readonly ISpeedLimitZone[] = LINE_M1_SPEED_ZONES,
-): number {
+export function getSpeedLimitAt(positionM: number, zones: readonly ISpeedLimitZone[] = LINE_M1_SPEED_ZONES): number {
   for (let i = 0; i < zones.length; i += 1) {
-    const zone = zones[i];
-    if (positionM >= zone.startM && positionM < zone.endM) {
-      return zone.limitKmh;
-    }
+    if (positionM >= zones[i].startM && positionM < zones[i].endM) return zones[i].limitKmh;
   }
   return zones[zones.length - 1]?.limitKmh ?? 50;
 }

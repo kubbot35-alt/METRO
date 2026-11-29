@@ -40,6 +40,7 @@ export function SettingsLanguageSection({ language, onSelectLanguage }: ISetting
 
 export function SettingsAudioSection({ settings, onUpdate }: ISettingsAudioSectionProps) {
   const { tr } = useI18n();
+  const voiceEnabled = settings.voiceAnnouncerEnabled !== false;
   return (
     <section className="rounded-md border border-slate-800 bg-[#0a0d13] p-3.5 space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -50,6 +51,13 @@ export function SettingsAudioSection({ settings, onUpdate }: ISettingsAudioSecti
       <VolumeSliderRow id="setting-train-vol" testId="slider-train-volume" label={tr('Silniki i tory (falownik IGBT, stukot szyn, zakręty, pogłos tunelu)', 'Motors & Rails (IGBT inverter, rail joints, flange squeal, tunnel reverb)')} value={settings.trainVolume} onChange={(v) => onUpdate({ trainVolume: v })} />
       <VolumeSliderRow id="setting-voice-vol" testId="slider-voice-volume" label={tr('Zapowiedzi i Gong (SIP / Interkom PA)', 'Announcements & Chime (SIP / PA Intercom)')} value={settings.voiceVolume} onChange={(v) => onUpdate({ voiceVolume: v })} />
       <VolumeSliderRow id="setting-alerts-vol" testId="slider-alerts-volume" label={tr('Alarmy i Radio (Czuwak, SOP-2, ATP, syrena, dyspozytor)', 'Alerts & Radio (Czuwak, SOP-2, ATP, horn, dispatch)')} value={settings.alertsVolume ?? 0.9} onChange={(v) => onUpdate({ alertsVolume: v })} />
+      <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800/90">
+        <div>
+          <p className="text-xs font-medium text-slate-200">{tr('Głosowe zapowiedzi (Lektor Wł./Wył.)', 'Voice Announcements (TTS Announcer On/Off)')}</p>
+          <p className="text-[11px] text-slate-400">{tr('Lektor SIP (Web Speech API) po gongu: następna stacja, przesiadka na Świętokrzyskiej i ostrzeżenie przy zamykaniu drzwi', 'SIP voice announcer (Web Speech API) after chime: next station, Świętokrzyska transfer, and door closing warning')}</p>
+        </div>
+        <ToggleSwitchButton checked={voiceEnabled} ariaLabel={tr('Głosowe zapowiedzi (Lektor Wł./Wył.)', 'Voice Announcements (TTS Announcer On/Off)')} testId="toggle-voice-announcer" onLabel={tr('WŁ.', 'ON')} offLabel={tr('WYŁ.', 'OFF')} onToggle={() => onUpdate({ voiceAnnouncerEnabled: !voiceEnabled })} />
+      </div>
     </section>
   );
 }

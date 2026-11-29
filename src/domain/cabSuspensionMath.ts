@@ -9,6 +9,7 @@ export interface ICabSuspensionInput {
   readonly bobPhaseRad: number;
   readonly vibPhaseRad: number;
   readonly cabShakeEnabled: boolean;
+  readonly passingTrainImpulse?: number;
 }
 
 export interface ICabSuspensionTargets {
@@ -26,6 +27,24 @@ export interface ICinematicCameraAnchor {
   readonly lookAtDistM: number;
   readonly lookAtHeightM: number;
   readonly fovDeg: number;
+}
+
+export function computePassingTrainPressureImpulse(
+  playerPosM: number,
+  oncomingPosM: number | null,
+  oncomingSpeedMs: number,
+): number {
+  if (oncomingPosM === null || oncomingSpeedMs <= 4) {
+    return 0;
+  }
+  const deltaM = oncomingPosM - playerPosM;
+  if (Math.abs(deltaM) >= 28) {
+    return 0;
+  }
+  const u = (28 - deltaM) / 56;
+  const envelope = Math.sin(u * Math.PI);
+  const speedScale = Math.min(1.4, oncomingSpeedMs / 16);
+  return Math.sin(u * Math.PI * 2) * envelope * speedScale;
 }
 
 export function computeCabSuspensionTargets(input: ICabSuspensionInput): ICabSuspensionTargets {
@@ -53,12 +72,13 @@ export function computeCabSuspensionTargets(input: ICabSuspensionInput): ICabSus
   const curveCentrifugalRoll = -input.curvatureRadPerM * speedRatio * speedRatio * 2.8;
   const curveRoll = input.cantRollRad * (0.72 + 0.58 * speedRatio) + curveCentrifugalRoll;
   const highSpeedRoll = Math.sin(input.bobPhaseRad * 0.65) * highSpeedFactor * 0.014;
+  const pressureImpulse = input.passingTrainImpulse ?? 0;
   return {
-    targetOffsetX: baseSwayX + highSpeedSwayX + turnoutJoltX,
+    targetOffsetX: baseSwayX + highSpeedSwayX + turnoutJoltX - pressureImpulse * 0.044,
     targetOffsetY: baseBobY + turnoutJoltY - brakeDecel * 0.014,
     targetOffsetZ: -brakeDecel * 0.044 + accelSquat * 0.015,
     targetPitchOffsetRad: -brakeDecel * 0.038 + accelSquat * 0.012,
-    targetRollRad: curveRoll + highSpeedRoll - turnoutStrength * 0.028,
+    targetRollRad: curveRoll + highSpeedRoll - turnoutStrength * 0.028 - pressureImpulse * 0.02,
   };
 }
 

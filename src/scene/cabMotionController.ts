@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { computeCabSuspensionTargets } from '../domain/cabSuspensionMath';
+import {
+  computeCabSuspensionTargets,
+  computePassingTrainPressureImpulse,
+} from '../domain/cabSuspensionMath';
 import type { ISimulationSnapshot } from '../domain/types';
 
 export interface ICabMotionState {
@@ -57,6 +60,12 @@ export class MetroCabMotionController implements ICabMotionController {
 
   private stepSuspension(snapshot: ISimulationSnapshot, cabShakeEnabled: boolean, dt: number): void {
     const track = snapshot.trackProfile;
+    const oncoming = snapshot.oncomingTrain;
+    const passingTrainImpulse = computePassingTrainPressureImpulse(
+      snapshot.kinematics.positionM,
+      oncoming.active ? oncoming.positionM : null,
+      oncoming.speedMs,
+    );
     const targets = computeCabSuspensionTargets({
       speedKmh: snapshot.kinematics.speedKmh,
       netAccelerationMs2: snapshot.kinematics.netAccelerationMs2,
@@ -66,6 +75,7 @@ export class MetroCabMotionController implements ICabMotionController {
       bobPhaseRad: this.bobPhase,
       vibPhaseRad: this.vibPhase,
       cabShakeEnabled,
+      passingTrainImpulse,
     });
     this.swayX = THREE.MathUtils.damp(this.swayX, targets.targetOffsetX, 11, dt);
     this.bobY = THREE.MathUtils.damp(this.bobY, targets.targetOffsetY, 12, dt);

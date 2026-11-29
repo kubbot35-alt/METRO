@@ -31,6 +31,8 @@ export interface IInputController {
   triggerAtoToggle(): void;
   triggerCoupleConsist?(): void;
   setVirtualHorn(active: boolean): void;
+  setVirtualSander?(active: boolean): void;
+  triggerSanderPulse?(): void;
   setVirtualLeverAxis(axis: number | null): void;
   clearHeld(): void;
 }

@@ -1,4 +1,10 @@
 import {
+  CONNECTOR_CURVATURE_RAD_PER_M,
+  CONNECTOR_PEAK_GRADE,
+  CONNECTOR_SPEED_LIMIT_KMH,
+  M1_M2_CONNECTOR_LINE_ID,
+} from './connectorRouteSpec';
+import {
   M1_CURVE_PATTERNS,
   M1_GRADE_PEAKS,
   M2_CURVE_PATTERNS,
@@ -39,6 +45,12 @@ export function smoothstep01(t: number): number {
   return c * c * (3 - 2 * c);
 }
 
+function isConnectorSegment(lineId: MetroLineId, prev: IStationSpec, next: IStationSpec): boolean {
+  if (lineId !== M1_M2_CONNECTOR_LINE_ID) return false;
+  return (prev.name === 'Świętokrzyska' && next.name === 'Rondo ONZ') ||
+    (prev.name === 'Rondo ONZ' && next.name === 'Świętokrzyska');
+}
+
 function buildOpeningCurve(
   stations: readonly IStationSpec[],
   hasSurfaceStart: boolean,
@@ -58,6 +70,7 @@ function buildOpeningCurve(
 }
 
 function buildInterStationCurve(
+  lineId: MetroLineId,
   prevStation: IStationSpec,
   nextStation: IStationSpec,
   pattern: ICurvePattern,
@@ -68,6 +81,18 @@ function buildInterStationCurve(
   const nextStart = nextStation.distanceM - STATION_HALL_START_OFFSET_M - STATION_FLAT_PAD_M;
   const span = nextStart - prevEnd;
   if (span < 180) return null;
+  if (isConnectorSegment(lineId, prevStation, nextStation)) {
+    const startM = prevStation.distanceM + 55;
+    const endM = Math.max(startM + 200, nextStation.distanceM - 85);
+    return {
+      startM,
+      endM,
+      direction: 'left',
+      maxCurvatureRadPerM: CONNECTOR_CURVATURE_RAD_PER_M,
+      speedLimitKmh: CONNECTOR_SPEED_LIMIT_KMH,
+      signDistanceM: startM - CURVE_SIGN_LEAD_M,
+    };
+  }
   const isSharp = pattern.sharp || intensity === 'curvy';
   const curveLen = Math.min(260, span - 80);
   const startM = Math.round(prevEnd + (span - curveLen) * 0.45);
@@ -94,7 +119,7 @@ export function buildCurveZones(
   if (opening) curves.push(opening);
   const patterns = lineId === 'M2' ? M2_CURVE_PATTERNS : M1_CURVE_PATTERNS;
   for (let i = 0; i < stations.length - 1; i += 1) {
-    const zone = buildInterStationCurve(stations[i], stations[i + 1], patterns[i % patterns.length], intensity, scale);
+    const zone = buildInterStationCurve(lineId, stations[i], stations[i + 1], patterns[i % patterns.length], intensity, scale);
     if (zone) curves.push(zone);
   }
   return curves;
@@ -119,6 +144,7 @@ function buildOpeningGrade(
 }
 
 function buildInterStationGrade(
+  lineId: MetroLineId,
   prev: IStationSpec,
   next: IStationSpec,
   rawPeak: number,
@@ -127,11 +153,10 @@ function buildInterStationGrade(
   const prevEnd = prev.distanceM + STATION_HALL_END_OFFSET_M + STATION_FLAT_PAD_M;
   const nextStart = next.distanceM - STATION_HALL_START_OFFSET_M - STATION_FLAT_PAD_M;
   if (nextStart - prevEnd < 160) return null;
-  return {
-    startM: prevEnd + 18,
-    endM: nextStart - 18,
-    peakGrade: Math.max(-0.04, Math.min(0.04, rawPeak * gradeScale)),
-  };
+  const peak = isConnectorSegment(lineId, prev, next)
+    ? CONNECTOR_PEAK_GRADE
+    : Math.max(-0.04, Math.min(0.04, rawPeak * gradeScale));
+  return { startM: prevEnd + 18, endM: nextStart - 18, peakGrade: peak };
 }
 
 export function buildGradeZones(
@@ -147,7 +172,7 @@ export function buildGradeZones(
   const gradeScale = intensity === 'curvy' ? 1.28 : 1.0;
   const interPeaks = lineId === 'M2' ? M2_GRADE_PEAKS : M1_GRADE_PEAKS;
   for (let i = 0; i < stations.length - 1; i += 1) {
-    const zone = buildInterStationGrade(stations[i], stations[i + 1], interPeaks[i % interPeaks.length], gradeScale);
+    const zone = buildInterStationGrade(lineId, stations[i], stations[i + 1], interPeaks[i % interPeaks.length], gradeScale);
     if (zone) grades.push(zone);
   }
   return grades;

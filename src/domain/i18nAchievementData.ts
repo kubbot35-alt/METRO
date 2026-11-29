@@ -68,4 +68,9 @@ export const ACHIEVEMENT_EN: Record<AchievementId, ILocalizedTitleDesc> = {
     description:
       'Couple the Scharfenberg coupler smoothly [G] (≤ 5 km/h) and tow the disabled consist to safety without damage (≤ 30 km/h).',
   },
+  m1_m2_connector: {
+    title: 'M1/M2 Connector',
+    description:
+      'Safely traverse the Świętokrzyska technical connector track (≤ 20 km/h) and merge onto Line M2.',
+  },
 };

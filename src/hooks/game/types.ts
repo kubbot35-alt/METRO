@@ -156,6 +156,7 @@ export interface IMetroGameActions {
   cycleCamera: () => void;
   triggerEmergencyBrake: () => void;
   setHornActive: (active: boolean) => void;
+  setSanderActive: (active: boolean) => void;
   setManualLeverAxis: (axis: number | null) => void;
   enterPhotoMode: () => void;
   exitPhotoMode: () => void;

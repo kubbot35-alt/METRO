@@ -7,6 +7,8 @@ export class KeyboardInputController implements IInputController {
   private readonly queuedActions = new Set<QueuedInputAction>();
   private callbacks: IInputActionCallbacks | null = null;
   private virtualHornActive = false;
+  private virtualSanderActive = false;
+  private sanderPulseUntilMs = 0;
   private virtualLeverAxis: number | null = null;
 
   public attach(callbacks: IInputActionCallbacks): void {
@@ -28,6 +30,7 @@ export class KeyboardInputController implements IInputController {
   }
 
   public sampleControlInput(): IControlInput {
+    const pulseActive = typeof performance !== 'undefined' && performance.now() < this.sanderPulseUntilMs;
     const input: IControlInput = {
       throttleUp: this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp'),
       throttleDown: this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown'),
@@ -44,6 +47,7 @@ export class KeyboardInputController implements IInputController {
       cycleCameraPressed: this.queuedActions.has('camera'),
       toggleAtoPressed: this.queuedActions.has('ato'),
       coupleConsistPressed: this.queuedActions.has('coupleConsist'),
+      sanderActive: this.heldKeys.has('KeyP') || this.virtualSanderActive || pulseActive,
       manualLeverAxis: this.virtualLeverAxis,
       hornActive: this.heldKeys.has('KeyH') || this.virtualHornActive,
     };
@@ -69,6 +73,18 @@ export class KeyboardInputController implements IInputController {
     this.virtualHornActive = active;
   }
 
+  public setVirtualSander(active: boolean): void {
+    if (active) this.callbacks?.onFirstInteraction();
+    this.virtualSanderActive = active;
+  }
+
+  public triggerSanderPulse(): void {
+    this.callbacks?.onFirstInteraction();
+    if (typeof performance !== 'undefined') {
+      this.sanderPulseUntilMs = performance.now() + 2400;
+    }
+  }
+
   public setVirtualLeverAxis(axis: number | null): void {
     this.callbacks?.onFirstInteraction();
     this.virtualLeverAxis = axis === null ? null : Math.max(-1, Math.min(1, axis));
@@ -78,6 +94,8 @@ export class KeyboardInputController implements IInputController {
     this.heldKeys.clear();
     this.queuedActions.clear();
     this.virtualHornActive = false;
+    this.virtualSanderActive = false;
+    this.sanderPulseUntilMs = 0;
     this.virtualLeverAxis = null;
   }
 

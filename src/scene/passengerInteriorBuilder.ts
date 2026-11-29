@@ -21,6 +21,7 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
   private readonly led: IOverheadLedDisplay;
   private readonly leftDoors: ReturnType<typeof buildSlidingDoors>;
   private readonly rightDoors: ReturnType<typeof buildSlidingDoors>;
+  private readonly treeHandrails: THREE.Group;
   private readonly interiorLights: readonly THREE.PointLight[];
   private readonly seatedPassengers: readonly THREE.Object3D[];
   private readonly walkers: ReturnType<typeof buildDoorwayWalkers>;
@@ -40,7 +41,7 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
     if (adPool) buildInteriorAdFrames(this.group, adPool, this.disposables);
     this.leftDoors = buildSlidingDoors(this.group, -INTERIOR_HALF_W + 0.05, this.mats, this.disposables);
     this.rightDoors = buildSlidingDoors(this.group, INTERIOR_HALF_W - 0.05, this.mats, this.disposables);
-    buildSeatsAndHandrails(this.group, this.mats, this.disposables);
+    this.treeHandrails = buildSeatsAndHandrails(this.group, this.mats, this.disposables);
     this.interiorLights = buildSaloonLights(this.group);
     this.seatedPassengers = buildSeatedPassengers(this.group, this.disposables);
     this.walkers = buildDoorwayWalkers(this.group, this.disposables);
@@ -64,15 +65,17 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
     if (this.appliedTheme !== theme) {
       this.appliedTheme = theme;
       applyInteriorThemePalette(this.mats, this.interiorLights, theme);
-      this.led.setWidescreenMode(theme === 'varsovia');
+      this.treeHandrails.visible = theme === 'modern';
+      this.led.setWidescreenMode(theme === 'varsovia' || theme === 'modern');
     }
     this.mats.ceilingLamp.emissiveIntensity = emergencyDim ? 0.32 : 1.75;
     this.interiorLights.forEach((light) => { light.intensity = emergencyDim ? 0.65 : 2.8; });
     const step = Math.min(1, dtSec * 3.8);
     this.leftDoorOpen += ((snapshot.openDoorSide === 'left' ? 1 : 0) - this.leftDoorOpen) * step;
     this.rightDoorOpen += ((snapshot.openDoorSide === 'right' ? 1 : 0) - this.rightDoorOpen) * step;
-    animateInteriorDoors(this.leftDoors, this.leftDoorOpen);
-    animateInteriorDoors(this.rightDoors, this.rightDoorOpen);
+    const isPocket = theme === 'retro';
+    animateInteriorDoors(this.leftDoors, this.leftDoorOpen, isPocket);
+    animateInteriorDoors(this.rightDoors, this.rightDoorOpen, isPocket);
   }
 }
 
@@ -97,6 +100,6 @@ function syncOverheadDisplay(
   const adTicker = lang === 'en' ? `${ad.titleEn} • ${ad.taglineEn}` : `${ad.titlePl} • ${ad.taglinePl}`;
   const lineBadge = snapshot.line.badgeCode ?? snapshot.line.id;
   const ledKey = `${theme}|${lineBadge}|${snapshot.line.cssColor}|${statusText}|${clockStr}|${adIdx}|${lang}`;
-  if (ledKey !== lastLedKey) led.redraw(lineBadge, snapshot.line.cssColor, statusText, clockStr, theme === 'varsovia', adTicker, ad.accentHex);
+  if (ledKey !== lastLedKey) led.redraw(lineBadge, snapshot.line.cssColor, statusText, clockStr, theme !== 'retro', adTicker, ad.accentHex);
   return ledKey;
 }

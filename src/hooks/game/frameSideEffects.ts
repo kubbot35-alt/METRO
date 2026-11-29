@@ -118,6 +118,9 @@ export function syncAudioAndSpeechEffects(refs: IGameRuntimeRefs, snap: ISimulat
     return;
   }
   const s = refs.settingsRef.current;
+  if (s.voiceAnnouncerEnabled === false) {
+    return;
+  }
   const radioVol = s.masterVolume * (s.alertsVolume ?? s.voiceVolume);
   if (events.radioDispatchTriggered && snap.radio.active) {
     const loc = localizeRadioDispatch(s.language, snap.radio);

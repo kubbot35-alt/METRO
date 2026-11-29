@@ -1,4 +1,5 @@
 import { evaluateChallengeOutcome } from '../challengeCatalog';
+import { CONNECTOR_CLEAR_BONUS_PTS, resolveConnectorZoneSpan } from '../connectorRouteSpec';
 import {
   RESCUE_COMPLETION_BONUS_PTS,
   RESCUE_COUPLE_BONUS_PTS,
@@ -16,6 +17,7 @@ import {
 export interface IRescueSubstepAudio {
   readonly couplerLatchClank: boolean;
   readonly couplerDamageThud: boolean;
+  readonly connectorRadioTriggered?: boolean;
 }
 
 export function stepDispatcherMode(
@@ -63,10 +65,43 @@ export function executeCoupleRescueTrain(
   return true;
 }
 
+function evaluateConnectorTransition(
+  state: ISimulationState,
+  sys: ISimulationSystems,
+  prevPosM: number,
+): boolean {
+  const span = resolveConnectorZoneSpan(state.line.id, state.stations);
+  if (!span) return false;
+  const posM = state.kinematics.positionM;
+  const entryTriggerM = span.startM - 25;
+  let radioTriggered = false;
+  if (prevPosM < entryTriggerM && posM >= entryTriggerM) {
+    radioTriggered = Boolean(
+      sys.radio.forceTriggerDispatch?.(
+        'Dyspozytor: Zgoda na wjazd na łącznicę techniczną M1 → M2 za stacją Świętokrzyska. Zwrotnica przełożona, tarcza manewrowa Ms2 (biała) — limit SOP-2 20 km/h, potwierdź [R].',
+        18,
+        'inspection',
+      ),
+    );
+    sys.feedback.push('Uwaga: wjazd na łącznicę techniczną M1 → M2 (limit SOP-2 20 km/h)', 0, 'warning');
+  }
+  if (prevPosM < span.endM && posM >= span.endM) {
+    state.score += CONNECTOR_CLEAR_BONUS_PTS;
+    sys.feedback.push(
+      'Łącznica M1 → M2 pokonana bezpiecznie! Włączono się do ruchu na linii M2 (+250 pkt, bonus XP)',
+      CONNECTOR_CLEAR_BONUS_PTS,
+      'success',
+    );
+  }
+  return radioTriggered;
+}
+
 export function stepRescueTowingSubstep(
   state: ISimulationState,
   sys: ISimulationSystems,
+  prevPosM = state.kinematics.positionM,
 ): IRescueSubstepAudio {
+  const connectorRadioTriggered = evaluateConnectorTransition(state, sys, prevPosM);
   const pendingClank = state.pendingCouplerClank;
   state.pendingCouplerClank = false;
   const res = sys.rescueTowing.step(state.kinematics.positionM, state.kinematics.speedKmh);
@@ -101,6 +136,7 @@ export function stepRescueTowingSubstep(
   return {
     couplerLatchClank: pendingClank,
     couplerDamageThud: res.couplerDamagedNow,
+    connectorRadioTriggered,
   };
 }
 
