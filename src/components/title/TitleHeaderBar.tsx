@@ -25,8 +25,13 @@ function LanguageToggleGroup() {
 }
 
 function TitleBrandLogo({ activeLine }: { readonly activeLine: IMetroLineSpec }) {
-  const { tr } = useI18n();
+  const { isEn, tr } = useI18n();
   const activeBadge = activeLine.badgeCode ?? activeLine.id;
+  const lineTitle = isEn
+    ? activeLine.id === 'M1_M2'
+      ? 'Technical Transfer M1 → M2 (Świętokrzyska Connector)'
+      : activeLine.name.replace(/^Linia /, 'Line ')
+    : activeLine.name;
   return (
     <div className="flex items-center gap-3 min-w-0">
       <svg width="42" height="42" viewBox="0 0 56 56" fill="none" aria-hidden="true" className="shrink-0">
@@ -36,7 +41,7 @@ function TitleBrandLogo({ activeLine }: { readonly activeLine: IMetroLineSpec })
       </svg>
       <div className="min-w-0">
         <p data-testid="title-route-subtitle" className="text-[10.5px] font-mono-tabular tracking-[0.07em] uppercase truncate" style={{ color: activeLine.cssColor }}>
-          {activeLine.name} · {activeLine.stations.length} {tr('Stacji', 'Stations')} · {activeLine.routeLabel}
+          {lineTitle} · {activeLine.stations.length} {tr('Stacji', 'Stations')} · {activeLine.routeLabel}
         </p>
         <h1 className="font-display text-2xl md:text-3xl font-bold tracking-tight text-slate-50 leading-none mt-0.5">METRO {activeBadge}</h1>
       </div>

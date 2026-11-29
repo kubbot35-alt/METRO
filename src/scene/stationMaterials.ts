@@ -22,13 +22,16 @@ export function createSharedStationMaterials(
 
 function createStructureAndLightingMaterials(platformPbr: IPbrTextureSet, stopTex: THREE.CanvasTexture) {
   return {
-    platform: new THREE.MeshStandardMaterial({
+    platform: new THREE.MeshPhysicalMaterial({
       map: platformPbr.map,
-      bumpMap: platformPbr.bumpMap,
-      bumpScale: 0.018,
+      normalMap: platformPbr.normalMap ?? null,
+      normalScale: new THREE.Vector2(0.55, 0.55),
       roughnessMap: platformPbr.roughnessMap,
-      roughness: 0.44,
+      roughness: 0.36,
       metalness: 0.14,
+      clearcoat: 0.55,
+      clearcoatRoughness: 0.18,
+      envMapIntensity: 1.25,
     }),
     ceiling: new THREE.MeshStandardMaterial({ color: 0x242b36, roughness: 0.72, metalness: 0.22 }),
     column: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.24, metalness: 0.86 }),
@@ -37,8 +40,8 @@ function createStructureAndLightingMaterials(platformPbr: IPbrTextureSet, stopTe
     emergencyLamp: new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 1.55, roughness: 0.25 }),
     yellowBeacon: new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 3.6, roughness: 0.2 }),
     yellowBeaconHalo: new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
-    stopStrip: new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.9, roughness: 0.3 }),
-    stopBoard: new THREE.MeshStandardMaterial({ map: stopTex, emissiveMap: stopTex, emissive: 0xffffff, emissiveIntensity: 1.15, roughness: 0.22 }),
+    stopStrip: new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x10b981, emissiveIntensity: 1.9, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    stopBoard: new THREE.MeshStandardMaterial({ map: stopTex, emissiveMap: stopTex, emissive: 0xffffff, emissiveIntensity: 1.15, roughness: 0.22, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   };
 }
 
@@ -61,18 +64,21 @@ function createFurnitureAndClockMaterials(
       emissiveIntensity: 0.18,
       roughness: 0.68,
       metalness: 0.06,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     }),
     binBody: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.72 }),
     binRim: new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.22, metalness: 0.88 }),
     clockFrame: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.34, metalness: 0.68 }),
-    clockScreenPlayer: new THREE.MeshStandardMaterial({ map: clockTexPlayer, emissiveMap: clockTexPlayer, emissive: 0xffffff, emissiveIntensity: 1.05, roughness: 0.35 }),
-    clockScreenOpposite: new THREE.MeshStandardMaterial({ map: clockTexOpp, emissiveMap: clockTexOpp, emissive: 0xffffff, emissiveIntensity: 1.05, roughness: 0.35 }),
-    liveDigitalClock: new THREE.MeshStandardMaterial({ map: liveClockTex, emissiveMap: liveClockTex, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.28 }),
+    clockScreenPlayer: new THREE.MeshStandardMaterial({ map: clockTexPlayer, emissiveMap: clockTexPlayer, emissive: 0xffffff, emissiveIntensity: 1.05, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    clockScreenOpposite: new THREE.MeshStandardMaterial({ map: clockTexOpp, emissiveMap: clockTexOpp, emissive: 0xffffff, emissiveIntensity: 1.05, roughness: 0.35, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    liveDigitalClock: new THREE.MeshStandardMaterial({ map: liveClockTex, emissiveMap: liveClockTex, emissive: 0xffffff, emissiveIntensity: 1.25, roughness: 0.28, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     escalatorMetal: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.28, metalness: 0.84 }),
     escalatorStep: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.48, metalness: 0.64 }),
-    escalatorGlass: new THREE.MeshStandardMaterial({ color: 0x93c5fd, roughness: 0.08, metalness: 0.75, transparent: true, opacity: 0.45 }),
+    escalatorGlass: new THREE.MeshPhysicalMaterial({ color: 0x93c5fd, roughness: 0.05, metalness: 0.15, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.45, transparent: true, opacity: 0.42 }),
     handrailBlack: new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.46, metalness: 0.18 }),
     exitGlow: new THREE.MeshStandardMaterial({ color: 0x34d399, emissive: 0x10b981, emissiveIntensity: 1.8, roughness: 0.25 }),
-    exitSign: new THREE.MeshStandardMaterial({ map: exitSignTex, emissiveMap: exitSignTex, emissive: 0xffffff, emissiveIntensity: 1.35, roughness: 0.28 }),
+    exitSign: new THREE.MeshStandardMaterial({ map: exitSignTex, emissiveMap: exitSignTex, emissive: 0xffffff, emissiveIntensity: 1.35, roughness: 0.28, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   };
 }

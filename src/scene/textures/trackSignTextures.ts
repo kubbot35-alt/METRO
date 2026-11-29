@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createTextureCanvas, finalizeClampedTexture } from './textureCanvasUtils';
 
 export function createMeterMarkerTexture(meters: number, maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = createTextureCanvas(160, 80);
+  const [canvas, ctx] = createTextureCanvas(160, 80, 2);
   ctx.fillStyle = '#f8fafc';
   ctx.fillRect(0, 0, 160, 80);
   ctx.strokeStyle = '#0f172a';
@@ -17,7 +17,7 @@ export function createMeterMarkerTexture(meters: number, maxAnisotropy: number):
 }
 
 export function createStopMarkerTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = createTextureCanvas(256, 320);
+  const [canvas, ctx] = createTextureCanvas(256, 320, 4);
   ctx.fillStyle = '#0b111c';
   ctx.fillRect(0, 0, 256, 320);
   ctx.fillStyle = '#f8fafc';
@@ -49,7 +49,7 @@ function drawW4StAndrewsCross(ctx: CanvasRenderingContext2D): void {
 }
 
 export function createSpeedSignTexture(limitKmh: number, maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = createTextureCanvas(192, 192);
+  const [canvas, ctx] = createTextureCanvas(192, 192, 3);
   ctx.fillStyle = '#0b1018';
   ctx.fillRect(0, 0, 192, 192);
   ctx.beginPath();
@@ -73,7 +73,7 @@ export function createSpeedSignTexture(limitKmh: number, maxAnisotropy: number):
 }
 
 export function createCurveLimitSignTexture(limitKmh: number, direction: 'left' | 'right', maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = createTextureCanvas(256, 256);
+  const [canvas, ctx] = createTextureCanvas(256, 256, 2);
   ctx.fillStyle = '#facc15';
   ctx.fillRect(0, 0, 256, 256);
   ctx.strokeStyle = '#0f172a';
@@ -107,7 +107,7 @@ function drawCurveArrow(ctx: CanvasRenderingContext2D, direction: 'left' | 'righ
 }
 
 export function createDepotPortalSignTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = createTextureCanvas(512, 112);
+  const [canvas, ctx] = createTextureCanvas(512, 112, 2);
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, 512, 112);
   ctx.fillStyle = '#2563eb';
@@ -147,7 +147,7 @@ export function createDepotBuildingTexture(maxAnisotropy: number): THREE.CanvasT
 }
 
 export function createDepotSignboardTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = createTextureCanvas(1024, 144);
+  const [canvas, ctx] = createTextureCanvas(1024, 144, 2);
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(0, 0, 1024, 144);
   ctx.fillStyle = '#2563eb';

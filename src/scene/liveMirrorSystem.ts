@@ -96,13 +96,18 @@ export class LiveMirrorSystem implements ILiveMirrorSystem {
 
   private executeRenderPasses(ctx: IMirrorRenderContext): void {
     const saved = this.prepareMirrorVisibility(ctx);
-    const posM = ctx.snapshot?.kinematics.positionM ?? 0;
-    const platformSide = ctx.snapshot ? getStationPlatformSide(ctx.snapshot.currentStation.station) : 'left';
-    const resolvedPip = resolveCctvChannel(ctx.pipChannel, platformSide);
-    this.renderSideMirrorCameras(ctx, posM);
-    this.renderOptionalInteriorAndPip(ctx, resolvedPip, posM);
-    ctx.renderer.setRenderTarget(null);
-    this.restoreMirrorVisibility(ctx, saved);
+    try {
+      const posM = ctx.snapshot?.kinematics.positionM ?? 0;
+      const platformSide = ctx.snapshot ? getStationPlatformSide(ctx.snapshot.currentStation.station) : 'left';
+      const resolvedPip = resolveCctvChannel(ctx.pipChannel, platformSide);
+      this.renderSideMirrorCameras(ctx, posM);
+      this.renderOptionalInteriorAndPip(ctx, resolvedPip, posM);
+    } catch {
+      // Prevent transient WebGL context errors from corrupting main render pass
+    } finally {
+      ctx.renderer.setRenderTarget(null);
+      this.restoreMirrorVisibility(ctx, saved);
+    }
   }
 
   private prepareMirrorVisibility(ctx: IMirrorRenderContext): ISavedSceneVis {

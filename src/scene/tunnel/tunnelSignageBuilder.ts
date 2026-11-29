@@ -72,7 +72,10 @@ function getOrCreateSignMat<K>(
   const existing = cache.get(key);
   if (existing) return existing;
   const tex = createTex();
-  const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity, roughness: 0.32 });
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity, roughness: 0.32,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
   disposables.push(tex, mat);
   cache.set(key, mat);
   return mat;
@@ -113,7 +116,7 @@ function placeTunnelWallSpeedDisc(
   bracket.position.set(wallX > 0 ? 0.24 : -0.24, 0, -0.02);
   const ring = new THREE.Mesh(ringGeo, postMat);
   const face = new THREE.Mesh(discGeo, discMat);
-  face.position.set(0, 0, 0.032);
+  face.position.set(0, 0, 0.046);
   holder.add(bracket, ring, face);
   root.add(holder);
   registerCullable(distM, distM, holder);
@@ -134,7 +137,7 @@ function placeCurvePost(
   const back = new THREE.Mesh(backGeo, postMat);
   back.position.set(0, 2.18, 0);
   const face = new THREE.Mesh(signGeo, faceMat);
-  face.position.set(0, 2.18, 0.045);
+  face.position.set(0, 2.18, 0.056);
   signGroup.add(post, back, face);
   root.add(signGroup);
   registerCullable(distM, distM, signGroup);
@@ -148,12 +151,15 @@ function attachMeterPlaque(
   const s = alignment.sample(distM);
   const pt = alignment.toWorldPoint(distM, 2.88, 2.28, false);
   const tex = createMeterMarkerTexture(distM, maxAnisotropy);
-  const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.4 });
+  const mat = new THREE.MeshStandardMaterial({
+    map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.4,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
   const holder = new THREE.Group();
   holder.position.set(pt.x, pt.y, pt.z);
   holder.rotation.set(0, s.yaw, 0);
   const face = new THREE.Mesh(faceGeo, mat);
-  face.position.set(-0.04, 0, 0);
+  face.position.set(-0.052, 0, 0);
   face.rotation.y = -Math.PI / 2;
   holder.add(new THREE.Mesh(plaqueGeo, backingMat), face);
   root.add(holder);

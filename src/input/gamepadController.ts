@@ -154,7 +154,12 @@ export class BrowserGamepadController implements IGamepadController {
     if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
       return null;
     }
-    const pads = navigator.getGamepads();
+    let pads: (Gamepad | null)[] | null = null;
+    try {
+      pads = navigator.getGamepads();
+    } catch {
+      return null;
+    }
     if (!pads) {
       return null;
     }

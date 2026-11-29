@@ -72,7 +72,7 @@ export function createStationWallTexture(accentHex: number, maxAnisotropy: numbe
 }
 
 export function createStationSignTexture(stationName: string, code: string, accentHex: number, maxAnisotropy: number, lineId = 'M1'): THREE.CanvasTexture {
-  const [canvas, ctx] = createTextureCanvas(512, 128);
+  const [canvas, ctx] = createTextureCanvas(512, 128, 2);
   ctx.fillStyle = '#0b1220';
   ctx.fillRect(0, 0, 512, 128);
   ctx.fillStyle = `#${accentHex.toString(16).padStart(6, '0')}`;
@@ -90,7 +90,7 @@ export function createStationSignTexture(stationName: string, code: string, acce
 }
 
 export function createPlatformClockTexture(lineId: string, destinationLed: string, lineCssColor: string, maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = createTextureCanvas(512, 144);
+  const [canvas, ctx] = createTextureCanvas(512, 144, 2);
   ctx.fillStyle = '#070a10';
   ctx.fillRect(0, 0, 512, 144);
   ctx.strokeStyle = '#334155';

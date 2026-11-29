@@ -29,7 +29,11 @@ export class WebSpeechAnnouncer implements ISpeechAnnouncer {
       : null;
     if (this.synth) {
       this.refreshVoices();
-      this.synth.addEventListener('voiceschanged', this.handleVoicesChanged);
+      try {
+        this.synth.addEventListener?.('voiceschanged', this.handleVoicesChanged);
+      } catch {
+        // Ignore unsupported listener registration in restricted runtimes
+      }
     }
   }
 
@@ -115,7 +119,11 @@ export class WebSpeechAnnouncer implements ISpeechAnnouncer {
 
   public dispose(): void {
     if (this.synth) {
-      this.synth.removeEventListener('voiceschanged', this.handleVoicesChanged);
+      try {
+        this.synth.removeEventListener?.('voiceschanged', this.handleVoicesChanged);
+      } catch {
+        // Ignore cleanup errors in restricted runtimes
+      }
     }
     this.stop();
   }
@@ -128,7 +136,12 @@ export class WebSpeechAnnouncer implements ISpeechAnnouncer {
     if (!this.synth) {
       return;
     }
-    const voices = this.synth.getVoices();
+    let voices: SpeechSynthesisVoice[] = [];
+    try {
+      voices = this.synth.getVoices?.() ?? [];
+    } catch {
+      return;
+    }
     const exactPl = voices.find((v) => v.lang.toLowerCase() === 'pl-pl');
     const anyPl = voices.find((v) => v.lang.toLowerCase().startsWith('pl'));
     this.polishVoice = exactPl ?? anyPl ?? null;

@@ -1,3 +1,4 @@
+import { RAIL_CROWN_HEIGHT_M } from '../domain/graphicsCalibration';
 import { SkodaVarsovia } from '../models/SkodaVarsovia';
 import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../domain/types';
 import { BaseTrainConsist, type ITrainConsist } from './shared/baseTrainConsist';
@@ -9,7 +10,7 @@ const DEFAULT_VARSOVIA_COLORS = {
   yellow: 0xf5c71a,
 } as const;
 
-const VARSOVIA_TRACK_OFFSET_Y = 0.16;
+const VARSOVIA_TRACK_OFFSET_Y = RAIL_CROWN_HEIGHT_M;
 const VARSOVIA_TRACK_OFFSET_Z = 59.0;
 
 function applyVarsoviaLivery(varsovia: SkodaVarsovia, visual: ITrainVisualProfile): void {

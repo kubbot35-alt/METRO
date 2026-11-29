@@ -24,6 +24,8 @@ export interface IAdTexturePool {
 
 interface ICanvasTexEntry {
   readonly canvas: HTMLCanvasElement;
+  readonly logicalW: number;
+  readonly logicalH: number;
   readonly texture: THREE.CanvasTexture;
   readonly campaign: IAdCampaignSpec;
 }
@@ -123,22 +125,31 @@ export function createAdTexturePool(maxAniso: number, initialLang: LanguageId = 
 function createCanvasEntry(
   w: number, h: number, campaign: IAdCampaignSpec, maxAniso: number, lang: LanguageId, painter: AdCanvasPainter,
 ): ICanvasTexEntry {
+  const scale = 2;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * scale;
+  canvas.height = h * scale;
   const ctx = canvas.getContext('2d');
-  if (ctx) painter(ctx, w, h, campaign, lang);
+  if (ctx) {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    painter(ctx, w, h, campaign, lang);
+  }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
-  texture.anisotropy = Math.min(4, Math.max(1, maxAniso));
-  return { canvas, texture, campaign };
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+  texture.anisotropy = Math.max(1, maxAniso);
+  return { canvas, logicalW: w, logicalH: h, texture, campaign };
 }
 
 function redrawEntries(entries: readonly ICanvasTexEntry[], lang: LanguageId, painter: AdCanvasPainter): void {
   for (const entry of entries) {
     const ctx = entry.canvas.getContext('2d');
     if (ctx) {
-      painter(ctx, entry.canvas.width, entry.canvas.height, entry.campaign, lang);
+      const scale = entry.canvas.width / entry.logicalW;
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      painter(ctx, entry.logicalW, entry.logicalH, entry.campaign, lang);
       entry.texture.needsUpdate = true;
     }
   }
@@ -156,6 +167,9 @@ function createBacklitMaterial(
     emissiveIntensity,
     roughness,
     metalness: 0.08,
+    polygonOffset: true,
+    polygonOffsetFactor: -1,
+    polygonOffsetUnits: -1,
   });
 }
 

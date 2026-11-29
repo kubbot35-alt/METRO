@@ -157,16 +157,21 @@ function createEmergencyExitTexture(distM: number, stations: readonly IStationSp
     const delta = st.distanceM - distM;
     if (Math.abs(delta) < bestDist) { bestDist = Math.max(10, Math.round(Math.abs(delta) / 5) * 5); arrow = delta >= 0 ? '→' : '←'; }
   }
-  const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 96;
+  const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = 192;
   const ctx = canvas.getContext('2d');
   if (ctx) {
+    ctx.scale(2, 2);
     ctx.fillStyle = '#059669'; ctx.fillRect(0, 0, 256, 96);
     ctx.strokeStyle = '#ecfdf5'; ctx.lineWidth = 6; ctx.strokeRect(5, 5, 246, 86);
     ctx.fillStyle = '#ffffff'; ctx.font = 'bold 22px "Chakra Petch", sans-serif'; ctx.fillText('WYJŚCIE / EXIT', 18, 34);
     ctx.font = 'bold 34px "JetBrains Mono", monospace'; ctx.fillText(`${arrow} ${bestDist} m`, 18, 74);
   }
   const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = maxAnisotropy;
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.max(1, maxAnisotropy);
   return tex;
 }
 
@@ -176,14 +181,17 @@ function placeEmergencyExitSignPair(
   maxAnisotropy: number, disposables: Array<{ dispose(): void }>, registerCullable: CullableRegistrar,
 ): void {
   const tex = createEmergencyExitTexture(distM, stations, maxAnisotropy);
-  const faceMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0x34d399, emissiveIntensity: 1.45, roughness: 0.25 });
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: tex, emissiveMap: tex, emissive: 0x34d399, emissiveIntensity: 1.45, roughness: 0.25,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
+  });
   disposables.push(tex, faceMat);
   const s = alignment.sample(distM);
   const pt = alignment.toWorldPoint(distM, RIGHT_WALL_X - 0.14, 1.92, false);
   const holder = new THREE.Group();
   holder.position.set(pt.x, pt.y, pt.z); holder.rotation.set(0, s.yaw, 0);
   const face = new THREE.Mesh(faceGeo, faceMat);
-  face.position.set(-0.045, 0, 0); face.rotation.y = -Math.PI / 2;
+  face.position.set(-0.062, 0, 0); face.rotation.y = -Math.PI / 2;
   holder.add(new THREE.Mesh(boxGeo, frameMat), face);
   root.add(holder);
   registerCullable(distM, distM, holder);

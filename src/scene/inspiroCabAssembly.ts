@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import {
   addModernCabCctvMonitors,
   createDeskCctvMonitorUnit,
@@ -24,10 +25,10 @@ export function addInspiroWindshieldFrame(
   disposables: IDisposableResource[],
   deskCctvBinding: IDeskCctvMonitorBinding,
 ): ICabMirrorHardware {
-  const pillarGeo = new THREE.BoxGeometry(0.11, 1.48, 0.16);
-  const headerGeo = new THREE.BoxGeometry(2.2, 0.14, 0.3);
-  const visorGeo = new THREE.BoxGeometry(1.18, 0.028, 0.1);
-  const grabGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.34, 8);
+  const pillarGeo = new RoundedBoxGeometry(0.11, 1.48, 0.16, 2, 0.018);
+  const headerGeo = new RoundedBoxGeometry(2.2, 0.14, 0.3, 2, 0.022);
+  const visorGeo = new RoundedBoxGeometry(1.18, 0.028, 0.1, 1, 0.006);
+  const grabGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.34, 10);
   addWindshieldMeshes(group, panelMat, trimMat, bezelMat, pillarGeo, headerGeo, visorGeo, grabGeo);
   disposables.push(pillarGeo, headerGeo, visorGeo, grabGeo);
   return addModernCabCctvMonitors(
@@ -41,8 +42,8 @@ export function addInspiroWindshieldFrame(
 
 function addWindshieldMeshes(
   group: THREE.Group, panelMat: THREE.MeshStandardMaterial, trimMat: THREE.MeshStandardMaterial,
-  bezelMat: THREE.MeshStandardMaterial, pillarGeo: THREE.BoxGeometry, headerGeo: THREE.BoxGeometry,
-  visorGeo: THREE.BoxGeometry, grabGeo: THREE.CylinderGeometry,
+  bezelMat: THREE.MeshStandardMaterial, pillarGeo: THREE.BufferGeometry, headerGeo: THREE.BufferGeometry,
+  visorGeo: THREE.BufferGeometry, grabGeo: THREE.CylinderGeometry,
 ): void {
   ([-1, 1] as const).forEach((s) => {
     const pillar = new THREE.Mesh(pillarGeo, panelMat);
@@ -92,15 +93,15 @@ function addInspiroDeskShell(
   bezelMat: THREE.MeshStandardMaterial,
   disposables: IDisposableResource[],
 ): void {
-  const mainDeckGeo = new THREE.BoxGeometry(2.14, 0.24, 0.56);
+  const mainDeckGeo = new RoundedBoxGeometry(2.14, 0.24, 0.56, 2, 0.028);
   const mainDeck = new THREE.Mesh(mainDeckGeo, deskMat);
   mainDeck.position.set(0, -0.5, -0.94);
   mainDeck.rotation.x = 0.14;
-  const instrumentHoodGeo = new THREE.BoxGeometry(1.32, 0.24, 0.14);
+  const instrumentHoodGeo = new RoundedBoxGeometry(1.32, 0.24, 0.14, 2, 0.022);
   const instrumentHood = new THREE.Mesh(instrumentHoodGeo, panelMat);
   instrumentHood.position.set(0, -0.34, -1.03);
   instrumentHood.rotation.x = -0.32;
-  const hoodLipGeo = new THREE.BoxGeometry(1.36, 0.024, 0.16);
+  const hoodLipGeo = new RoundedBoxGeometry(1.36, 0.026, 0.16, 2, 0.008);
   const hoodLip = new THREE.Mesh(hoodLipGeo, bezelMat);
   hoodLip.position.set(0, -0.205, -0.99);
   hoodLip.rotation.x = 0.04;
@@ -113,10 +114,10 @@ function addInspiroLcdUnits(
   rightLcdTex: THREE.CanvasTexture, cctvOverlayTex: THREE.CanvasTexture, disposables: IDisposableResource[],
 ): IDeskCctvMonitorBinding {
   const screenGeo = new THREE.PlaneGeometry(0.37, 0.21);
-  const bezelGeo = new THREE.BoxGeometry(0.398, 0.236, 0.024);
+  const bezelGeo = new RoundedBoxGeometry(0.398, 0.236, 0.024, 2, 0.006);
   const [leftMat, centerMat] = [createLcdScreenMaterial(leftLcdTex, 0.92, 0.88), createLcdScreenMaterial(rightLcdTex, 0.92, 0.88)];
-  const leftLcd = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: leftMat, bezelMat, x: -0.415, y: -0.34, z: -0.91, pitchRad: -0.3, yawRad: 0.09, screenOffsetZ: 0.016 });
-  const centerLcd = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: centerMat, bezelMat, x: 0, y: -0.34, z: -0.928, pitchRad: -0.3, yawRad: 0, screenOffsetZ: 0.016 });
+  const leftLcd = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: leftMat, bezelMat, x: -0.415, y: -0.34, z: -0.91, pitchRad: -0.3, yawRad: 0.09, screenOffsetZ: 0.022 });
+  const centerLcd = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: centerMat, bezelMat, x: 0, y: -0.34, z: -0.928, pitchRad: -0.3, yawRad: 0, screenOffsetZ: 0.022 });
   const deskCctvBinding = createDeskCctvMonitorUnit({ screenWidth: 0.37, screenHeight: 0.21, bezelGeo, bezelMat, overlayTex: cctvOverlayTex, x: 0.415, y: -0.34, z: -0.91, pitchRad: -0.3, yawRad: -0.09 }, disposables);
   group.add(leftLcd, centerLcd, deskCctvBinding.unit);
   disposables.push(screenGeo, bezelGeo, leftMat, centerMat);
@@ -126,7 +127,7 @@ function addInspiroLcdUnits(
 function addDeskFunctionButtons(
   group: THREE.Group, bezelMat: THREE.MeshStandardMaterial, lamps: IInspiroButtonLamps, disposables: IDisposableResource[],
 ): void {
-  const podGeo = new THREE.BoxGeometry(0.24, 0.06, 0.22);
+  const podGeo = new RoundedBoxGeometry(0.24, 0.06, 0.22, 2, 0.012);
   const rightPod = new THREE.Mesh(podGeo, bezelMat);
   rightPod.position.set(0.74, -0.365, -0.86); rightPod.rotation.set(0.28, -0.22, 0);
   const btnGeo = new THREE.BoxGeometry(0.038, 0.022, 0.038);

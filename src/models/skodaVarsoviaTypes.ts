@@ -82,9 +82,9 @@ export interface ISkodaVarsoviaGeometries {
   readonly floorSlab: THREE.BoxGeometry;
   readonly underSkirt: THREE.BoxGeometry;
   readonly upperBlackHeader: THREE.BoxGeometry;
-  readonly cantrailWhite: THREE.BoxGeometry;
+  readonly cantrailWhite: THREE.BufferGeometry;
   readonly roofCenter: THREE.BoxGeometry;
-  readonly hvacUnit: THREE.BoxGeometry;
+  readonly hvacUnit: THREE.BufferGeometry;
   readonly ceilingSlab: THREE.BoxGeometry;
   readonly ceilingLedStrip: THREE.BoxGeometry;
   readonly endFrameSide: THREE.BoxGeometry;

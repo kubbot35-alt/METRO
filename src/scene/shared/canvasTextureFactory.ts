@@ -24,8 +24,11 @@ export function createCanvasTextureSurface(options: ICanvasTextureOptions): ICan
   }
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = options.colorSpace ?? THREE.SRGBColorSpace;
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   if (options.maxAnisotropy !== undefined) {
-    texture.anisotropy = options.maxAnisotropy;
+    texture.anisotropy = Math.max(1, options.maxAnisotropy);
   }
   if (options.wrapRepeat) {
     texture.wrapS = THREE.RepeatWrapping;

@@ -54,11 +54,12 @@ export class SimulationFrameRunner {
 
   private updateFps(nowMs: number): void {
     this.fpsFrameCount += 1;
-    if (nowMs - this.fpsWindowStartMs < 450) {
+    const elapsedMs = nowMs - this.fpsWindowStartMs;
+    if (elapsedMs < 450) {
       return;
     }
-    if (this.refs.settingsRef.current.showFps) {
-      const measured = Math.round((this.fpsFrameCount * 1000) / Math.max(1, nowMs - this.fpsWindowStartMs));
+    if (this.refs.settingsRef.current.showFps && elapsedMs < 1400) {
+      const measured = Math.max(1, Math.round((this.fpsFrameCount * 1000) / Math.max(1, elapsedMs)));
       this.cb.setFps(measured);
     }
     this.fpsFrameCount = 0;

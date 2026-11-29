@@ -4,6 +4,7 @@ import { createTextureCanvas, finalizeRepeatTexture } from './textureCanvasUtils
 export interface IPbrTextureSet {
   readonly map: THREE.CanvasTexture;
   readonly bumpMap: THREE.CanvasTexture;
+  readonly normalMap?: THREE.CanvasTexture;
   readonly roughnessMap: THREE.CanvasTexture;
   dispose(): void;
 }
@@ -19,9 +20,9 @@ export function resolveStationWallFinish(stationName: string, lineId: string): S
 }
 
 export function createTunnelTubingPbrSet(maxAnisotropy: number): IPbrTextureSet {
-  const [cCol, col] = createTextureCanvas(256, 256);
-  const [cBump, bump] = createTextureCanvas(256, 256);
-  const [cRough, rough] = createTextureCanvas(256, 256);
+  const [cCol, col] = createTextureCanvas(256, 256, 2);
+  const [cBump, bump] = createTextureCanvas(256, 256, 2);
+  const [cRough, rough] = createTextureCanvas(256, 256, 2);
   col.fillStyle = '#252a33'; col.fillRect(0, 0, 256, 256);
   bump.fillStyle = '#808080'; bump.fillRect(0, 0, 256, 256);
   rough.fillStyle = '#d6d6d6'; rough.fillRect(0, 0, 256, 256);
@@ -70,9 +71,9 @@ function paintTubingRingSeamsAndBolts(col: CanvasRenderingContext2D, bump: Canva
 }
 
 export function createTrackBallastPbrSet(maxAnisotropy: number, repeatY = 1): IPbrTextureSet {
-  const [cCol, col] = createTextureCanvas(256, 256);
-  const [cBump, bump] = createTextureCanvas(256, 256);
-  const [cRough, rough] = createTextureCanvas(256, 256);
+  const [cCol, col] = createTextureCanvas(256, 256, 2);
+  const [cBump, bump] = createTextureCanvas(256, 256, 2);
+  const [cRough, rough] = createTextureCanvas(256, 256, 2);
   col.fillStyle = '#1d1f24'; col.fillRect(0, 0, 256, 256);
   bump.fillStyle = '#707070'; bump.fillRect(0, 0, 256, 256);
   rough.fillStyle = '#e6e6e6'; rough.fillRect(0, 0, 256, 256);

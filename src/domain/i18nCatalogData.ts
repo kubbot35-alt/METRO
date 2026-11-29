@@ -113,11 +113,11 @@ export const QUALITY_EN: Record<GraphicsQualityId, { readonly label: string; rea
   },
   high: {
     label: 'High',
-    description: 'Full PBR + IBL + Bloom + volumetric headlight cones, dust, shadows & FPP glass.',
+    description: 'WebGL2 MSAA 4× + SMAA, full PBR + IBL, Bloom, Color Grading, headlight cones & shadows.',
   },
   ultra: {
-    label: 'Ultra',
-    description: 'Cinematic Bloom, dense volumetric dust, FPP glass optics, ~60 FPS mirrors & 480 m.',
+    label: 'Ultra 4K',
+    description: 'Native 4K, MSAA 4× + SMAA + GTAO, clearcoat paint, cinematic Color Grading & ~60 FPS mirrors.',
   },
 };
 

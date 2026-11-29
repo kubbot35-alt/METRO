@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BaseLedDisplay, type ILedDestinationDisplay } from '../scene/shared/ledMatrixPainter';
 import {
   VARSOVIA_DIMENSIONS,
@@ -30,21 +31,34 @@ export function createSkodaLedDisplay(maxAnisotropy = 4): ILedDestinationDisplay
   return new SkodaLedDisplay(maxAnisotropy);
 }
 
-function makeStandardMat(
-  color: number,
-  roughness: number,
-  metalness: number,
-): THREE.MeshStandardMaterial {
+function makeStandardMat(color: number, roughness: number, metalness: number): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
+}
+
+function makeCarPaintMat(color: number, roughness: number, metalness: number): THREE.MeshPhysicalMaterial {
+  return new THREE.MeshPhysicalMaterial({
+    color,
+    roughness,
+    metalness,
+    clearcoat: 0.85,
+    clearcoatRoughness: 0.12,
+    envMapIntensity: 1.25,
+  });
 }
 
 function createSkodaLightAndGlassMaterials(ledTexture: THREE.CanvasTexture) {
   return {
-    windowGlass: new THREE.MeshStandardMaterial({ color: 0x0b1118, roughness: 0.06, metalness: 0.86, transparent: true, opacity: 0.46, side: THREE.DoubleSide }),
-    windshieldGlass: new THREE.MeshStandardMaterial({ color: 0x0a1017, roughness: 0.05, metalness: 0.88, transparent: true, opacity: 0.58 }),
+    windowGlass: new THREE.MeshPhysicalMaterial({
+      color: 0x0b1118, roughness: 0.05, metalness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.04,
+      envMapIntensity: 1.45, transparent: true, opacity: 0.44, side: THREE.DoubleSide,
+    }),
+    windshieldGlass: new THREE.MeshPhysicalMaterial({
+      color: 0x0a1017, roughness: 0.05, metalness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.03,
+      envMapIntensity: 1.5, transparent: true, opacity: 0.56,
+    }),
     ceilingLed: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e5, emissiveIntensity: 1.8, roughness: 0.2 }),
     ledBoard: new THREE.MeshStandardMaterial({ map: ledTexture, emissiveMap: ledTexture, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.1 }),
-    frontHeadlight: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 3.0, roughness: 0.1 }),
+    frontHeadlight: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 3.2, roughness: 0.1 }),
     frontMarker: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 2.5, roughness: 0.1 }),
     rearHeadlight: new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff1111, emissiveIntensity: 2.6, roughness: 0.1 }),
     rearMarker: new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0x000000, emissiveIntensity: 0.0, roughness: 0.2 }),
@@ -54,13 +68,13 @@ function createSkodaLightAndGlassMaterials(ledTexture: THREE.CanvasTexture) {
 
 export function createSkodaMaterials(ledTexture: THREE.CanvasTexture): ISkodaVarsoviaMaterials {
   return {
-    whiteBody: makeStandardMat(0xf2f4f7, 0.2, 0.28),
-    roofSilver: makeStandardMat(0xb5bcc4, 0.28, 0.62),
-    blackBand: makeStandardMat(0x121417, 0.12, 0.54),
-    warsawYellow: makeStandardMat(0xf5c71a, 0.22, 0.22),
-    warsawRed: makeStandardMat(0xd61f2c, 0.22, 0.26),
+    whiteBody: makeCarPaintMat(0xf2f4f7, 0.2, 0.16),
+    roofSilver: makeCarPaintMat(0xb5bcc4, 0.28, 0.55),
+    blackBand: makeCarPaintMat(0x121417, 0.12, 0.35),
+    warsawYellow: makeCarPaintMat(0xf5c71a, 0.22, 0.14),
+    warsawRed: makeCarPaintMat(0xd61f2c, 0.2, 0.16),
     underframe: makeStandardMat(0x1d2024, 0.68, 0.45),
-    steelWheel: makeStandardMat(0x747e8a, 0.22, 0.92),
+    steelWheel: makeStandardMat(0x747e8a, 0.2, 0.94),
     gangwayRubber: makeStandardMat(0x181a1e, 0.88, 0.08),
     interiorFloor: makeStandardMat(0x555960, 0.78, 0.08),
     interiorWall: makeStandardMat(0xe3e7ec, 0.5, 0.08),
@@ -85,8 +99,10 @@ function createDoorFrameGeometry(): THREE.ExtrudeGeometry {
   hole.lineTo(-winW / 2, winY + winH / 2);
   hole.closePath();
   shape.holes.push(hole);
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.045, bevelEnabled: false, curveSegments: 1 });
-  geo.translate(0, 0, -0.0225);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 0.042, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 2, curveSegments: 2,
+  });
+  geo.translate(0, 0, -0.021);
   geo.rotateY(Math.PI / 2);
   return geo;
 }
@@ -105,7 +121,7 @@ function createExteriorPierGeometries(d: typeof VARSOVIA_DIMENSIONS) {
     endBlackSill: new THREE.BoxGeometry(0.07, 0.1, 1.74),
     endBlackUpper: new THREE.BoxGeometry(0.07, 1.06, 1.74),
     upperBlackHeader: new THREE.BoxGeometry(0.07, 0.18, d.carLength),
-    cantrailWhite: new THREE.BoxGeometry(0.12, 0.3, d.carLength),
+    cantrailWhite: new RoundedBoxGeometry(0.12, 0.3, d.carLength, 2, 0.03),
   };
 }
 
@@ -116,7 +132,7 @@ function createStructuralAndGangwayGeometries(d: typeof VARSOVIA_DIMENSIONS) {
     floorSlab: new THREE.BoxGeometry(d.carWidth - 0.08, 0.14, d.carLength),
     underSkirt: new THREE.BoxGeometry(d.carWidth - 0.16, 0.2, d.carLength - 0.2),
     roofCenter: new THREE.BoxGeometry(2.14, 0.14, d.carLength),
-    hvacUnit: new THREE.BoxGeometry(1.65, 0.18, 3.2),
+    hvacUnit: new RoundedBoxGeometry(1.65, 0.19, 3.2, 2, 0.055),
     ceilingSlab: new THREE.BoxGeometry(2.2, 0.05, d.carLength),
     ceilingLedStrip: new THREE.BoxGeometry(0.12, 0.03, d.carLength - 0.6),
     endFrameSide: new THREE.BoxGeometry(0.46, 2.4, 0.12),
@@ -131,7 +147,7 @@ export function createSkodaGeometries(): ISkodaVarsoviaGeometries {
   const d = VARSOVIA_DIMENSIONS;
   const doorGlass = new THREE.BoxGeometry(0.015, 1.26, 0.46);
   doorGlass.translate(0, 0.2, 0);
-  const wheel = new THREE.CylinderGeometry(0.42, 0.42, 0.14, 16);
+  const wheel = new THREE.CylinderGeometry(0.42, 0.42, 0.14, 18);
   wheel.rotateZ(Math.PI / 2);
   const axle = new THREE.CylinderGeometry(0.075, 0.075, 1.56, 8);
   axle.rotateZ(Math.PI / 2);

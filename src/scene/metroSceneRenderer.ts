@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CabControlId, ICabHoverTooltip } from '../domain/cabControlsCatalog';
+import { CAMERA_FAR_PLANE_M, CAMERA_NEAR_PLANE_M } from '../domain/graphicsCalibration';
 import type { CctvPreviewChannel, DoorSide, IGameSettings, IPhotoCameraState, ISimulationSnapshot, PhotoFilterId } from '../domain/types';
 import { MetroCabMotionController, type ICabMotionController } from './cabMotionController';
 import { CabDeskRaycaster, type ICabDeskRaycaster } from './renderer/cabDeskRaycaster';
@@ -47,7 +48,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     const width = Math.max(container.clientWidth, 1);
     const height = Math.max(container.clientHeight, 1);
     this.ctx.scene = createMetroScene();
-    this.ctx.camera = new THREE.PerspectiveCamera(this.ctx.settings.cabFovDeg, width / height, 0.1, 420);
+    this.ctx.camera = new THREE.PerspectiveCamera(this.ctx.settings.cabFovDeg, width / height, CAMERA_NEAR_PLANE_M, CAMERA_FAR_PLANE_M);
     this.ctx.camera.rotation.order = 'YXZ';
     const startFrame = this.ctx.alignment.sample(0);
     this.ctx.camera.position.set(startFrame.x, startFrame.y + 2.15, startFrame.z);
@@ -61,7 +62,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     setupSceneEnvironment(this.ctx, this.ctx.renderer, this.ctx.scene);
     this.world.setupLights(this.ctx, this.ctx.scene, this.atmosphere);
     this.world.setupWorldAndCab(this.ctx, this.ctx.renderer, this.ctx.scene, this.ctx.camera);
-    this.ctx.postProcessing = createScenePostProcessing(this.ctx.renderer, this.ctx.scene, this.ctx.camera, width, height);
+    this.ctx.postProcessing = createScenePostProcessing(this.ctx.renderer, this.ctx.scene, this.ctx.camera, width, height, this.ctx.isSoftwareGl);
     this.applySettings(this.ctx.settings);
     this.atmosphere.applyAtmosphere(this.ctx, 1, 'rush', 'clear', 0.8, 0.0098);
     this.ctx.surfaceDepotRig?.sync(1, 'rush', 'clear', this.ctx.camera.position);
@@ -101,7 +102,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.atmosphere.syncTimeOfDayLighting(this.ctx, snapshot);
     const frame = this.ctx.alignment.sample(posM);
     this.cameras.updateCameraView(this.ctx, snapshot, posM, frame, state, dtSec);
-    this.atmosphere.applyAtmosphere(this.ctx, snapshot.trackProfile.outdoorBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity);
+    this.atmosphere.applyAtmosphere(this.ctx, snapshot.trackProfile.outdoorBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity, dtSec, snapshot.headlightMode === 'high');
     this.ctx.surfaceDepotRig?.sync(snapshot.trackProfile.outdoorBlend, snapshot.timeOfDay.id, snapshot.weather.mode, this.ctx.camera.position);
     this.ctx.rainRig?.update(snapshot, this.ctx.camera.position, dtSec);
     this.atmosphere.updateHeadlightPose(this.ctx, snapshot, state);
@@ -159,6 +160,8 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     dom?.removeEventListener('pointermove', this.handleCanvasPointerMove);
     dom?.removeEventListener('pointerleave', this.handleCanvasPointerLeave);
     this.freeLook.detach();
+    this.ctx.detachResizeListeners?.();
+    this.ctx.detachResizeListeners = null;
     this.ctx.resizeObserver?.disconnect();
     disposeAllRendererResources(this.ctx);
     if (this.ctx.renderer && this.ctx.container && this.ctx.renderer.domElement.parentElement === this.ctx.container) {

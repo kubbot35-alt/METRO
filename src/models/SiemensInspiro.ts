@@ -108,6 +108,8 @@ export class SiemensInspiro {
     this.doorFrameMesh = new THREE.InstancedMesh(frameGeo, this.materials.bodyRedWedge, count);
     this.doorGlassMesh = new THREE.InstancedMesh(glassGeo, this.materials.windowGlass, count);
     this.doorFrameMesh.castShadow = true;
+    this.doorFrameMesh.frustumCulled = false;
+    this.doorGlassMesh.frustumCulled = false;
     this.mesh.add(this.doorFrameMesh, this.doorGlassMesh);
     this.updateDoorInstanceMatrices();
   }
@@ -166,6 +168,7 @@ export class SiemensInspiro {
     const inst = new THREE.InstancedMesh(geo, mat, matrices.length);
     matrices.forEach((m, idx) => inst.setMatrixAt(idx, m));
     inst.instanceMatrix.needsUpdate = true;
+    inst.frustumCulled = false;
     this.mesh.add(inst);
     if (isInterior) {
       this.interiorMeshes.push(inst);

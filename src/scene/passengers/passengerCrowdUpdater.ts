@@ -5,9 +5,17 @@ import type { ISimulationSnapshot } from '../../domain/types';
 import {
   PLATFORM_TOP_Y,
   type IAlightingPassengerUnit,
+  type IArticulatedPassengerRig,
   type IPassengerUnit,
   type IStationCrowd,
 } from './passengerMeshFactory';
+
+function setPassengerLimbPose(rig: IArticulatedPassengerRig, swingRad: number): void {
+  rig.leftLeg.rotation.x = swingRad;
+  rig.rightLeg.rotation.x = -swingRad;
+  rig.leftArm.rotation.x = -swingRad * 0.72;
+  rig.rightArm.rotation.x = swingRad * 0.72;
+}
 
 export function syncStationCrowds(
   crowds: readonly IStationCrowd[],
@@ -69,6 +77,7 @@ function updateOppositePlatformCrowd(
     const u = crowd.oppositeUnits[j];
     u.group.visible = j < oppActiveCount;
     u.group.position.set(u.waitX, PLATFORM_TOP_Y, u.baseZ);
+    setPassengerLimbPose(u, 0);
   }
 }
 
@@ -84,15 +93,17 @@ function updateUnitGroup(
       u.group.visible = true;
       u.group.position.set(u.waitX, PLATFORM_TOP_Y, u.baseZ);
       u.group.rotation.y = u.faceYaw;
+      setPassengerLimbPose(u, 0);
       continue;
     }
     const moveT = (progress - u.startProgress) / Math.max(0.01, u.endProgress - u.startProgress);
     const nextX = THREE.MathUtils.lerp(u.waitX, u.doorEntryX, moveT);
     const nextZ = THREE.MathUtils.lerp(u.baseZ, u.targetDoorZ, Math.min(1, moveT * 1.15));
-    const stepBob = Math.abs(Math.sin(walkClock * 11 + u.phaseOffset)) * 0.058;
+    const phase = walkClock * 10.5 + u.phaseOffset;
     u.group.visible = true;
-    u.group.position.set(nextX, PLATFORM_TOP_Y + stepBob, nextZ);
+    u.group.position.set(nextX, PLATFORM_TOP_Y + Math.abs(Math.sin(phase)) * 0.048, nextZ);
     u.group.rotation.y = Math.atan2(u.doorEntryX - u.waitX, u.targetDoorZ - u.baseZ);
+    setPassengerLimbPose(u, Math.sin(phase) * 0.42);
   }
 }
 
@@ -110,10 +121,12 @@ function updateAlightingGroup(
     const walkT = Math.min(1, (progress - u.startProgress) / Math.max(0.01, u.endProgress - u.startProgress));
     const nextX = THREE.MathUtils.lerp(u.doorEntryX, u.disperseX, walkT);
     const nextZ = THREE.MathUtils.lerp(u.doorZ, u.disperseZ, walkT);
-    const stepBob = walkT < 0.99 ? Math.abs(Math.sin(walkClock * 10.5 + u.phaseOffset)) * 0.055 : 0;
+    const phase = walkClock * 10.2 + u.phaseOffset;
+    const walking = walkT < 0.99;
     u.group.visible = true;
-    u.group.position.set(nextX, PLATFORM_TOP_Y + stepBob, nextZ);
+    u.group.position.set(nextX, PLATFORM_TOP_Y + (walking ? Math.abs(Math.sin(phase)) * 0.045 : 0), nextZ);
     u.group.rotation.y = Math.atan2(u.disperseX - u.doorEntryX, u.disperseZ - u.doorZ);
+    setPassengerLimbPose(u, walking ? Math.sin(phase) * 0.4 : 0);
   }
 }
 
@@ -126,8 +139,8 @@ function resetAllCrowds(crowds: readonly IStationCrowd[], multiplier: number, pl
     crowd.cleared = false;
     crowd.aiBoardingProgress = 0;
     crowd.aiCleared = false;
-    crowd.playerUnits.forEach((u, j) => { u.group.visible = j < activeCount; u.group.position.set(u.waitX, PLATFORM_TOP_Y, u.baseZ); });
-    crowd.alightingUnits.forEach((u) => { u.group.visible = false; u.group.position.set(u.doorEntryX, PLATFORM_TOP_Y, u.doorZ); });
-    crowd.oppositeUnits.forEach((u, j) => { u.group.visible = j < oppCount; u.group.position.set(u.waitX, PLATFORM_TOP_Y, u.baseZ); });
+    crowd.playerUnits.forEach((u, j) => { u.group.visible = j < activeCount; u.group.position.set(u.waitX, PLATFORM_TOP_Y, u.baseZ); setPassengerLimbPose(u, 0); });
+    crowd.alightingUnits.forEach((u) => { u.group.visible = false; u.group.position.set(u.doorEntryX, PLATFORM_TOP_Y, u.doorZ); setPassengerLimbPose(u, 0); });
+    crowd.oppositeUnits.forEach((u, j) => { u.group.visible = j < oppCount; u.group.position.set(u.waitX, PLATFORM_TOP_Y, u.baseZ); setPassengerLimbPose(u, 0); });
   }
 }

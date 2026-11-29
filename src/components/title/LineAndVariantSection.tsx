@@ -46,12 +46,17 @@ function LineSelectionCard({ spec, selected, onSelect, onEdit, onDelete }: ILine
   const badge = spec.badgeCode ?? spec.id;
   const activeStyles = selected ? 'bg-[#121a28]/95 shadow-lg' : 'border-slate-700/80 bg-[#0d1118]/90 hover:border-slate-500';
   const suffix = spec.isCustom ? (spec.hasSurfaceStart ? tr(' · Start naziemny', ' · Surface start') : tr(' · Własna trasa', ' · Custom line')) : '';
-  const displayName = isEn && spec.id === 'M1_M2' ? 'Technical Transfer M1 → M2 (Świętokrzyska Connector)' : spec.name;
+  const displayName = isEn
+    ? spec.id === 'M1_M2'
+      ? 'Technical Transfer M1 → M2 (Świętokrzyska Connector)'
+      : spec.name.replace(/^Linia /, 'Line ')
+    : spec.name;
   const displayRoute = isEn && spec.id === 'M1_M2'
     ? 'STP Kabaty / Centrum (M1) → Świętokrzyska Connector (20 km/h) → Rondo ONZ → Bemowo (M2)'
     : spec.routeLabel;
+  const spanClass = spec.id === 'M1_M2' ? 'md:col-span-2' : '';
   return (
-    <div className={`rounded-lg border-2 p-2 transition-colors flex flex-col gap-0.5 ${activeStyles}`} style={selected ? { borderColor: spec.cssColor } : undefined}>
+    <div className={`rounded-lg border-2 p-2 transition-colors flex flex-col gap-0.5 ${spanClass} ${activeStyles}`} style={selected ? { borderColor: spec.cssColor } : undefined}>
       <div className="flex items-center justify-between gap-2">
         <button type="button" data-testid={`select-line-${spec.id}`} aria-pressed={selected} onClick={(e) => { e.currentTarget.blur(); onSelect(); }} className="flex-1 text-left flex items-center justify-between gap-2 cursor-pointer min-w-0">
           <div className="flex items-center gap-2 min-w-0">

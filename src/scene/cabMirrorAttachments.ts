@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { DoorSide } from '../domain/types';
 import {
   addModernCabCctvMonitors,
@@ -14,7 +15,7 @@ export { addModernCabCctvMonitors, type ICabMirrorHardware, type IDeskCctvMonito
 export interface IDeskCctvUnitOptions {
   readonly screenWidth: number;
   readonly screenHeight: number;
-  readonly bezelGeo: THREE.BoxGeometry;
+  readonly bezelGeo: THREE.BufferGeometry;
   readonly bezelMat: THREE.MeshStandardMaterial;
   readonly overlayTex: THREE.CanvasTexture;
   readonly x: number;
@@ -95,8 +96,8 @@ function createWingMirrorGeometries() {
   rearArmGeo.rotateX(Math.PI / 2);
   return {
     outArmGeo, rearArmGeo,
-    strutGeo: new THREE.CylinderGeometry(0.009, 0.009, 0.34, 8),
-    casingGeo: new THREE.BoxGeometry(0.185, 0.285, 0.036),
+    strutGeo: new THREE.CylinderGeometry(0.009, 0.009, 0.34, 10),
+    casingGeo: new RoundedBoxGeometry(0.185, 0.285, 0.038, 2, 0.012),
     glassGeo: createMirroredPlaneGeometry(0.162, 0.26),
   };
 }

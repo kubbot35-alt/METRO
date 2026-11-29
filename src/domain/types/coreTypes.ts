@@ -46,6 +46,8 @@ export type WeatherModeId = 'clear' | 'rain' | 'snow';
 
 export type GraphicsQualityId = 'low' | 'medium' | 'high' | 'ultra';
 
+export type ResolutionScaleId = '75' | '100' | 'native';
+
 export type PlatformLayout = 'island' | 'side';
 
 export type TouchControlsMode = 'auto' | 'on' | 'off';
@@ -113,6 +115,7 @@ export interface IGameSettings {
   readonly alertsVolume: number;
   readonly voiceAnnouncerEnabled?: boolean;
   readonly graphicsQuality: GraphicsQualityId;
+  readonly resolutionScale?: ResolutionScaleId;
   readonly cabFovDeg: number;
   readonly showFps: boolean;
   readonly gamepadVibration: boolean;

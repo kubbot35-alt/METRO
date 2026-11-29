@@ -1,11 +1,20 @@
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
+import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import {
+  BLOOM_RADIUS,
+  BLOOM_STRENGTH_ULTRA,
+  BLOOM_THRESHOLD,
+  resolvePostProcessingFeatures,
+} from '../../domain/graphicsCalibration';
 import { getGraphicsQualityPreset } from '../../domain/settingsService';
 import type { CameraMode, GraphicsQualityId } from '../../domain/types';
+import { CINEMATIC_COLOR_GRADE_SHADER } from './cinematicPostShaders';
 
 export interface IScenePostProcessing {
   setQuality(quality: GraphicsQualityId, isSoftwareGl: boolean): void;
@@ -17,42 +26,57 @@ export interface IScenePostProcessing {
   dispose(): void;
 }
 
-const CAB_FILM_GRADE_SHADER = {
-  uniforms: {
-    tDiffuse: { value: null as THREE.Texture | null },
-    uVignetteDarkness: { value: 0.24 },
-    uVignetteOffset: { value: 1.08 },
-    uContrast: { value: 1.04 },
-  },
-  vertexShader: `
-    varying vec2 vUv;
-    void main() {
-      vUv = uv;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-    }
-  `,
-  fragmentShader: `
-    uniform sampler2D tDiffuse;
-    uniform float uVignetteDarkness;
-    uniform float uVignetteOffset;
-    uniform float uContrast;
-    varying vec2 vUv;
-    void main() {
-      vec4 texel = texture2D(tDiffuse, vUv);
-      vec3 col = (texel.rgb - 0.5) * uContrast + 0.5;
-      vec2 centered = (vUv - 0.5) * vec2(uVignetteOffset, uVignetteOffset);
-      float dist = dot(centered, centered);
-      float vig = clamp(1.0 - dist * uVignetteDarkness, 0.45, 1.0);
-      gl_FragColor = vec4(clamp(col * vig, 0.0, 1.0), texel.a);
-    }
-  `,
-};
+function createMultisampledComposerTarget(
+  renderer: THREE.WebGLRenderer,
+  width: number,
+  height: number,
+  isSoftwareGl: boolean,
+): THREE.WebGLRenderTarget {
+  const ratio = renderer.getPixelRatio();
+  const pw = Math.max(1, Math.floor(width * ratio));
+  const ph = Math.max(1, Math.floor(height * ratio));
+  const samples = renderer.capabilities.isWebGL2 && !isSoftwareGl ? 4 : 0;
+  return new THREE.WebGLRenderTarget(pw, ph, {
+    type: THREE.HalfFloatType,
+    samples,
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    format: THREE.RGBAFormat,
+  });
+}
+
+function createConfiguredGtaoPass(
+  scene: THREE.Scene,
+  camera: THREE.PerspectiveCamera,
+  width: number,
+  height: number,
+): GTAOPass {
+  const pass = new GTAOPass(scene, camera, width, height);
+  pass.output = GTAOPass.OUTPUT.Default;
+  pass.blendIntensity = 0.52;
+  pass.updateGtaoMaterial({
+    radius: 0.42,
+    distanceExponent: 1.8,
+    thickness: 0.9,
+    distanceFallOff: 0.85,
+    scale: 1.0,
+    samples: 10,
+  });
+  pass.enabled = false;
+  return pass;
+}
 
 class MetroPostProcessingPipeline implements IScenePostProcessing {
+  private readonly renderer: THREE.WebGLRenderer;
+  private readonly renderTarget: THREE.WebGLRenderTarget;
   private readonly composer: EffectComposer;
+  private readonly gtaoPass: GTAOPass;
   private readonly bloomPass: UnrealBloomPass;
+  private readonly smaaPass: SMAAPass;
+  private readonly outputPass: OutputPass;
   private readonly gradePass: ShaderPass;
   private enabled = false;
+  private chromaticAmount = 0;
 
   public constructor(
     renderer: THREE.WebGLRenderer,
@@ -60,37 +84,58 @@ class MetroPostProcessingPipeline implements IScenePostProcessing {
     camera: THREE.PerspectiveCamera,
     width: number,
     height: number,
+    isSoftwareGl: boolean,
   ) {
-    this.composer = new EffectComposer(renderer);
+    const safeW = Math.max(1, width);
+    const safeH = Math.max(1, height);
+    this.renderer = renderer;
+    this.renderTarget = createMultisampledComposerTarget(renderer, safeW, safeH, isSoftwareGl);
+    this.composer = new EffectComposer(renderer, this.renderTarget);
     this.composer.setPixelRatio(renderer.getPixelRatio());
-    this.composer.setSize(width, height);
-    const renderPass = new RenderPass(scene, camera);
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.37, 0.4, 0.85);
-    const outputPass = new OutputPass();
-    this.gradePass = new ShaderPass(CAB_FILM_GRADE_SHADER);
-    this.composer.addPass(renderPass);
+    this.composer.setSize(safeW, safeH);
+    this.gtaoPass = createConfiguredGtaoPass(scene, camera, safeW, safeH);
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(safeW, safeH), BLOOM_STRENGTH_ULTRA, BLOOM_RADIUS, BLOOM_THRESHOLD);
+    this.smaaPass = new SMAAPass();
+    this.smaaPass.setSize(Math.floor(safeW * renderer.getPixelRatio()), Math.floor(safeH * renderer.getPixelRatio()));
+    this.outputPass = new OutputPass();
+    this.gradePass = new ShaderPass(CINEMATIC_COLOR_GRADE_SHADER);
+    this.mountPasses(scene, camera);
+  }
+
+  private mountPasses(scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
+    this.composer.addPass(new RenderPass(scene, camera));
+    this.composer.addPass(this.gtaoPass);
     this.composer.addPass(this.bloomPass);
-    this.composer.addPass(outputPass);
+    this.composer.addPass(this.smaaPass);
+    this.composer.addPass(this.outputPass);
     this.composer.addPass(this.gradePass);
   }
 
   public setQuality(quality: GraphicsQualityId, isSoftwareGl: boolean): void {
     const preset = getGraphicsQualityPreset(quality);
-    this.enabled = !isSoftwareGl && preset.enableBloom;
-    this.bloomPass.enabled = this.enabled;
+    const flags = resolvePostProcessingFeatures(quality, isSoftwareGl, this.renderer.capabilities.isWebGL2);
+    this.enabled = flags.useComposer;
+    this.chromaticAmount = flags.chromaticAmount;
+    this.gtaoPass.enabled = flags.enableGtao;
+    this.bloomPass.enabled = flags.enableBloom;
     this.bloomPass.strength = preset.bloomStrength;
-    this.bloomPass.threshold = 0.85;
-    this.bloomPass.radius = 0.4;
-    this.gradePass.enabled = this.enabled;
+    this.bloomPass.threshold = BLOOM_THRESHOLD;
+    this.bloomPass.radius = BLOOM_RADIUS;
+    this.smaaPass.enabled = flags.enableSmaa;
+    this.gradePass.enabled = flags.enableColorGrade;
+    this.gradePass.uniforms.uChromatic.value = this.chromaticAmount;
   }
 
   public setViewOpticalGrade(cameraMode: CameraMode, outdoorBlend: number): void {
     if (!this.enabled) return;
     const isCab = cameraMode === 'cab';
     const tunnelFactor = 1 - Math.max(0, Math.min(1, outdoorBlend));
-    this.gradePass.uniforms.uVignetteDarkness.value = isCab ? 0.32 + tunnelFactor * 0.14 : 0.16;
+    this.gradePass.uniforms.uVignetteDarkness.value = isCab ? 0.30 + tunnelFactor * 0.14 : 0.14;
     this.gradePass.uniforms.uVignetteOffset.value = isCab ? 1.12 : 1.02;
-    this.gradePass.uniforms.uContrast.value = isCab ? 1.045 : 1.018;
+    this.gradePass.uniforms.uContrast.value = isCab ? 1.06 + tunnelFactor * 0.03 : 1.03;
+    this.gradePass.uniforms.uBlackCrush.value = 0.012 + tunnelFactor * 0.014;
+    this.gradePass.uniforms.uSaturation.value = 1.06 + tunnelFactor * 0.03;
+    this.gradePass.uniforms.uChromatic.value = isCab ? this.chromaticAmount : this.chromaticAmount * 0.5;
   }
 
   public setPixelRatio(ratio: number): void {
@@ -113,9 +158,13 @@ class MetroPostProcessingPipeline implements IScenePostProcessing {
   }
 
   public dispose(): void {
+    this.gtaoPass.dispose();
     this.bloomPass.dispose();
+    this.smaaPass.dispose();
+    this.outputPass.dispose();
     this.gradePass.dispose();
     this.composer.dispose();
+    this.renderTarget.dispose();
   }
 }
 
@@ -125,6 +174,7 @@ export function createScenePostProcessing(
   camera: THREE.PerspectiveCamera,
   width: number,
   height: number,
+  isSoftwareGl = false,
 ): IScenePostProcessing {
-  return new MetroPostProcessingPipeline(renderer, scene, camera, width, height);
+  return new MetroPostProcessingPipeline(renderer, scene, camera, width, height, isSoftwareGl);
 }

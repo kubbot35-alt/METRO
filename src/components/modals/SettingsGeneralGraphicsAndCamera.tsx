@@ -1,7 +1,8 @@
+import { RESOLUTION_SCALE_OPTIONS } from '../../domain/graphicsCalibration';
 import { getLocalizedQuality } from '../../domain/i18nCatalog';
 import { getMirrorPerformancePolicy } from '../../domain/mirrorCctvSystem';
 import { GRAPHICS_QUALITY_PRESETS } from '../../domain/settingsService';
-import type { GraphicsQualityId, IGameSettings, TouchControlsMode } from '../../domain/types';
+import type { GraphicsQualityId, IGameSettings, ResolutionScaleId, TouchControlsMode } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
 import { ToggleSwitchButton } from '../shared/ModalUiPrimitives';
 
@@ -20,7 +21,8 @@ function QualityPresetGrid({ settings, onUpdate }: ISettingsUpdateProps) {
         const cls = selected ? 'border-amber-400 bg-[#221a0f] text-slate-50' : 'border-slate-700/80 bg-[#0d1118] hover:border-slate-500 text-slate-300';
         const patch: Partial<IGameSettings> = {
           graphicsQuality: preset.id as GraphicsQualityId,
-          ...(preset.id === 'low' ? { liveMirrorsEnabled: false } : { liveMirrorsEnabled: true }),
+          ...(preset.id === 'low' ? { liveMirrorsEnabled: false, resolutionScale: '75' as ResolutionScaleId } : { liveMirrorsEnabled: true }),
+          ...(preset.id === 'ultra' ? { resolutionScale: 'native' as ResolutionScaleId } : {}),
         };
         return (
           <button key={preset.id} type="button" data-testid={`select-quality-${preset.id}`} aria-pressed={selected} onClick={() => onUpdate(patch)} className={`text-left rounded-md border-2 p-2.5 transition-colors cursor-pointer ${cls}`}>
@@ -36,6 +38,31 @@ function QualityPresetGrid({ settings, onUpdate }: ISettingsUpdateProps) {
   );
 }
 
+function ResolutionScaleSelector({ settings, onUpdate }: ISettingsUpdateProps) {
+  const { lang, tr } = useI18n();
+  const activeScale: ResolutionScaleId = settings.resolutionScale ?? 'native';
+  return (
+    <div className="pt-2.5 border-t border-slate-800/90 space-y-1.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-medium text-slate-200">{tr('Skala rozdzielczości / 4K', 'Resolution Scale / 4K')}</p>
+        <span className="text-[10px] font-mono-tabular text-slate-400">DPR</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label={tr('Skala rozdzielczości', 'Resolution Scale')}>
+        {RESOLUTION_SCALE_OPTIONS.map((opt) => {
+          const selected = activeScale === opt.id;
+          const cls = selected ? 'border-amber-400 bg-[#221a0f] text-amber-200' : 'border-slate-700/80 bg-[#0d1118] hover:border-slate-500 text-slate-300';
+          return (
+            <button key={opt.id} type="button" data-testid={`select-resolution-${opt.id}`} aria-pressed={selected} onClick={() => onUpdate({ resolutionScale: opt.id })} className={`text-left rounded-md border px-2.5 py-2 transition-colors cursor-pointer ${cls}`}>
+              <div className="font-mono-tabular text-[11px] font-bold leading-tight">{lang === 'en' ? opt.labelEn : opt.labelPl}</div>
+              <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">{lang === 'en' ? opt.descEn : opt.descPl}</p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function SettingsGraphicsSection({ settings, onUpdate }: ISettingsUpdateProps) {
   const { tr } = useI18n();
   const fpsBadge = getMirrorPerformancePolicy(settings.graphicsQuality, settings.liveMirrorsEnabled).approxFpsLabel;
@@ -43,6 +70,7 @@ export function SettingsGraphicsSection({ settings, onUpdate }: ISettingsUpdateP
     <section className="rounded-md border border-slate-800 bg-[#0a0d13] p-3.5 space-y-2.5">
       <h3 className="text-xs font-mono-tabular uppercase tracking-[0.16em] text-amber-300 font-bold">{tr('2. Grafika i wydajność', '2. Graphics & Performance')}</h3>
       <QualityPresetGrid settings={settings} onUpdate={onUpdate} />
+      <ResolutionScaleSelector settings={settings} onUpdate={onUpdate} />
       <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-slate-800/90">
         <div>
           <div className="flex items-center gap-2">

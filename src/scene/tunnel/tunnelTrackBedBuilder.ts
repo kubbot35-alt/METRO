@@ -1,8 +1,14 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import { getOppositeTrackX, getOppositeTrackYaw } from '../../domain/trackGeometry';
 import type { IStationSpec } from '../../domain/types';
 import type { IPbrTextureSet } from '../proceduralTextures';
+import {
+  createProfiledRailGeometry,
+  createRailClipTiePlateGeometry,
+  populateRailClipChunk,
+} from './railProfileGeometry';
 
 const SLEEPER_SPACING_M = 1.6;
 const RAIL_SAMPLE_STEP_M = 4;
@@ -19,9 +25,9 @@ export function addChunkedTrackBedAndRails(
     map: ballastPbr.map, bumpMap: ballastPbr.bumpMap, bumpScale: 0.045,
     roughnessMap: ballastPbr.roughnessMap, roughness: 0.98, metalness: 0.06,
   });
-  const railCrownMat = new THREE.MeshStandardMaterial({ color: 0xd6e1ee, roughness: 0.18, metalness: 0.9 });
-  const railRustSideMat = new THREE.MeshStandardMaterial({ color: 0x5c3621, roughness: 0.82, metalness: 0.35 });
-  const thirdRailMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.48, metalness: 0.25 });
+  const railCrownMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.14, metalness: 0.94, envMapIntensity: 1.35 });
+  const railRustSideMat = new THREE.MeshStandardMaterial({ color: 0x52311f, roughness: 0.86, metalness: 0.32 });
+  const thirdRailMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.44, metalness: 0.28 });
   disposables.push(floorMat, railCrownMat, railRustSideMat, thirdRailMat);
   const railMats: readonly THREE.Material[] = [railCrownMat, railRustSideMat];
   for (let chunkStart = -110; chunkStart < endDist; chunkStart += TRACK_CHUNK_LENGTH_M) {
@@ -57,12 +63,12 @@ function buildTrackChunkGeometries(
 ): THREE.BufferGeometry[] {
   return [
     createTrackFloorRibbon(chunkStart, chunkEnd, alignment),
-    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, () => -0.72, 0.08, 0.14, 0.15, true, true),
-    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, () => 0.72, 0.08, 0.14, 0.15, true, true),
-    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) - 0.72, 0.08, 0.14, 0.15, false, true),
-    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) + 0.72, 0.08, 0.14, 0.15, false, true),
-    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, () => -1.32, 0.14, 0.12, 0.22, true, false),
-    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) - 1.32, 0.14, 0.12, 0.22, false, false),
+    createProfiledRailGeometry(chunkStart, chunkEnd, alignment, () => -0.72, true),
+    createProfiledRailGeometry(chunkStart, chunkEnd, alignment, () => 0.72, true),
+    createProfiledRailGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) - 0.72, false),
+    createProfiledRailGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) + 0.72, false),
+    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, () => -1.32, 0.14, 0.12, 0.22, true),
+    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) - 1.32, 0.14, 0.12, 0.22, false),
   ];
 }
 
@@ -70,25 +76,39 @@ export function addChunkedInstancedSleepers(
   root: THREE.Group, alignment: TrackAlignment, routeLengthM: number, stations: readonly IStationSpec[],
   sleeperPbr: IPbrTextureSet, disposables: Array<{ dispose(): void }>, registerCullable: CullableRegistrar,
 ): void {
-  const geo = new THREE.BoxGeometry(2.15, 0.08, 0.24);
+  const geo = new RoundedBoxGeometry(2.15, 0.082, 0.24, 1, 0.014);
+  const clipGeo = createRailClipTiePlateGeometry();
   const mat = new THREE.MeshStandardMaterial({
     map: sleeperPbr.map, bumpMap: sleeperPbr.bumpMap, bumpScale: 0.025,
     roughnessMap: sleeperPbr.roughnessMap, roughness: 0.94, metalness: 0.06,
   });
-  disposables.push(geo, mat);
+  const clipMat = new THREE.MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.65, metalness: 0.62 });
+  disposables.push(geo, clipGeo, mat, clipMat);
   const dummy = new THREE.Object3D();
   dummy.rotation.order = 'YXZ';
   for (let chunkStart = -104; chunkStart < routeLengthM + 16; chunkStart += TRACK_CHUNK_LENGTH_M) {
     const chunkEnd = Math.min(routeLengthM + 16, chunkStart + TRACK_CHUNK_LENGTH_M);
-    const count = Math.max(1, Math.floor((chunkEnd - chunkStart) / SLEEPER_SPACING_M));
-    const mesh = new THREE.InstancedMesh(geo, mat, count * 2);
-    mesh.receiveShadow = true;
-    populateSleeperChunk(mesh, dummy, chunkStart, count, alignment, stations);
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.frustumCulled = false;
-    root.add(mesh);
-    registerCullable(chunkStart, chunkEnd, mesh);
+    const chunkGroup = buildSleeperAndClipChunk(chunkStart, chunkEnd, geo, clipGeo, mat, clipMat, dummy, alignment, stations);
+    root.add(chunkGroup);
+    registerCullable(chunkStart, chunkEnd, chunkGroup);
   }
+}
+
+function buildSleeperAndClipChunk(
+  chunkStart: number, chunkEnd: number, sleeperGeo: THREE.BufferGeometry, clipGeo: THREE.BufferGeometry,
+  sleeperMat: THREE.Material, clipMat: THREE.Material, dummy: THREE.Object3D,
+  alignment: TrackAlignment, stations: readonly IStationSpec[],
+): THREE.Group {
+  const count = Math.max(1, Math.floor((chunkEnd - chunkStart) / SLEEPER_SPACING_M));
+  const sleepers = new THREE.InstancedMesh(sleeperGeo, sleeperMat, count * 2);
+  const clips = new THREE.InstancedMesh(clipGeo, clipMat, count * 4);
+  sleepers.receiveShadow = true;
+  populateSleeperChunk(sleepers, dummy, chunkStart, count, alignment, stations);
+  populateRailClipChunk(clips, dummy, chunkStart, count, SLEEPER_SPACING_M, alignment, stations);
+  [sleepers, clips].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; });
+  const group = new THREE.Group();
+  group.add(sleepers, clips);
+  return group;
 }
 
 function populateSleeperChunk(
@@ -100,6 +120,7 @@ function populateSleeperChunk(
     const s = alignment.sample(distM);
     dummy.position.set(s.x, s.y + 0.045, s.z);
     dummy.rotation.set(s.pitch, s.yaw, s.cantRollRad);
+    dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     mesh.setMatrixAt(i * 2, dummy.matrix);
     const oppPt = alignment.toWorldPoint(distM, getOppositeTrackX(distM, stations), 0.045, false);
@@ -112,30 +133,24 @@ function populateSleeperChunk(
 
 function createTrackBeamGeometry(
   startDistM: number, endDistM: number, alignment: TrackAlignment, getLateralX: (distM: number) => number,
-  width: number, height: number, centerY: number, applyCant: boolean, splitCrownAndSides: boolean,
+  width: number, height: number, centerY: number, applyCant: boolean,
 ): THREE.BufferGeometry {
   const steps = Math.max(1, Math.ceil((endDistM - startDistM) / RAIL_SAMPLE_STEP_M));
   const positions: number[] = [];
-  const crownIndices: number[] = [];
-  const sideIndices: number[] = [];
+  const indices: number[] = [];
   for (let i = 0; i <= steps; i += 1) {
     const distM = Math.min(endDistM, startDistM + i * RAIL_SAMPLE_STEP_M);
-    appendBeamCrossSection(positions, crownIndices, sideIndices, i, i < steps, distM, getLateralX(distM), width * 0.5, height * 0.5, centerY, applyCant, alignment);
+    appendBeamCrossSection(positions, indices, i, i < steps, distM, getLateralX(distM), width * 0.5, height * 0.5, centerY, applyCant, alignment);
   }
-  const indices = [...crownIndices, ...sideIndices];
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geo.setIndex(indices);
-  if (splitCrownAndSides) {
-    geo.addGroup(0, crownIndices.length, 0);
-    geo.addGroup(crownIndices.length, sideIndices.length, 1);
-  }
   geo.computeVertexNormals();
   return geo;
 }
 
 function appendBeamCrossSection(
-  positions: number[], crownIndices: number[], sideIndices: number[], i: number, hasNext: boolean, distM: number,
+  positions: number[], indices: number[], i: number, hasNext: boolean, distM: number,
   cx: number, halfW: number, halfH: number, centerY: number, applyCant: boolean, alignment: TrackAlignment,
 ): void {
   const bl = alignment.toWorldPoint(distM, cx - halfW, centerY - halfH, applyCant);
@@ -146,8 +161,7 @@ function appendBeamCrossSection(
   if (hasNext) {
     const a = i * 4;
     const b = (i + 1) * 4;
-    crownIndices.push(a + 3, a + 2, b + 2, a + 3, b + 2, b + 3);
-    sideIndices.push(a + 2, a + 1, b + 1, a + 2, b + 1, b + 2, a, a + 3, b + 3, a, b + 3, b);
+    indices.push(a + 3, a + 2, b + 2, a + 3, b + 2, b + 3, a + 2, a + 1, b + 1, a + 2, b + 1, b + 2, a, a + 3, b + 3, a, b + 3, b);
   }
 }
 

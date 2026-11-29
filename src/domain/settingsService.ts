@@ -4,13 +4,20 @@ import {
   type IKeyValueStorage,
 } from './persistence/jsonStorageRepository';
 import {
+  createAutoDetectedGameSettings,
   DEFAULT_GAME_SETTINGS,
   GRAPHICS_QUALITY_PRESETS,
   SETTINGS_STORAGE_KEY,
   getDefaultLiveMirrorsForQuality,
   getGraphicsQualityPreset,
 } from './settingsPresets';
-import type { GraphicsQualityId, IGameSettings, LanguageId, TouchControlsMode } from './types';
+import type {
+  GraphicsQualityId,
+  IGameSettings,
+  LanguageId,
+  ResolutionScaleId,
+  TouchControlsMode,
+} from './types';
 
 export type ISettingsStorage = IKeyValueStorage;
 
@@ -21,6 +28,7 @@ export interface ISettingsService {
 }
 
 export {
+  createAutoDetectedGameSettings,
   DEFAULT_GAME_SETTINGS,
   GRAPHICS_QUALITY_PRESETS,
   SETTINGS_STORAGE_KEY,
@@ -43,6 +51,12 @@ function parseGraphicsQuality(value: unknown): GraphicsQualityId {
   return value === 'low' || value === 'medium' || value === 'high' || value === 'ultra'
     ? value
     : DEFAULT_GAME_SETTINGS.graphicsQuality;
+}
+
+function parseResolutionScale(value: unknown): ResolutionScaleId {
+  return value === '75' || value === '100' || value === 'native'
+    ? value
+    : (DEFAULT_GAME_SETTINGS.resolutionScale ?? 'native');
 }
 
 function parseTouchControlsMode(value: unknown): TouchControlsMode {
@@ -72,6 +86,7 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     alertsVolume: roundVol(obj.alertsVolume, DEFAULT_GAME_SETTINGS.alertsVolume),
     voiceAnnouncerEnabled: parseBool(obj.voiceAnnouncerEnabled, DEFAULT_GAME_SETTINGS.voiceAnnouncerEnabled ?? true),
     graphicsQuality,
+    resolutionScale: parseResolutionScale(obj.resolutionScale),
     cabFovDeg: Math.round(clampNum(obj.cabFovDeg, 60, 95, DEFAULT_GAME_SETTINGS.cabFovDeg)),
     showFps: parseBool(obj.showFps, DEFAULT_GAME_SETTINGS.showFps),
     gamepadVibration: parseBool(obj.gamepadVibration, DEFAULT_GAME_SETTINGS.gamepadVibration),
@@ -89,7 +104,7 @@ export class SettingsStorageService implements ISettingsService {
   public constructor(storage?: ISettingsStorage | null) {
     this.repo = new JsonStorageRepository<IGameSettings>(
       SETTINGS_STORAGE_KEY,
-      () => ({ ...DEFAULT_GAME_SETTINGS }),
+      createAutoDetectedGameSettings,
       sanitizeGameSettings,
       storage,
     );

@@ -73,10 +73,10 @@ function addSeria81RoofWithAirScoops(
 function addCorrugatedSideWalls(carGroup: THREE.Group, ctx: ISeria81CarBuildContext, carOffsetZ: number): void {
   const { cfg, mats, disposables } = ctx;
   const skirtGeo = new THREE.BoxGeometry(0.1, 0.42, cfg.carLength - 0.08);
-  const whiteBeltGeo = new THREE.BoxGeometry(0.116, 0.14, cfg.carLength - 0.08);
-  const redBeltGeo = new THREE.BoxGeometry(0.118, 0.18, cfg.carLength - 0.08);
+  const whiteBeltGeo = new THREE.BoxGeometry(0.128, 0.14, cfg.carLength - 0.08);
+  const redBeltGeo = new THREE.BoxGeometry(0.132, 0.18, cfg.carLength - 0.08);
   const headerGeo = new THREE.BoxGeometry(0.1, 0.44, cfg.carLength - 0.08);
-  const ribGeo = new THREE.BoxGeometry(0.124, 0.028, cfg.carLength - 0.12);
+  const ribGeo = new THREE.BoxGeometry(0.136, 0.028, cfg.carLength - 0.12);
   const pierSpans: ReadonlyArray<readonly [number, number]> = [[-8.25, 1.8], [-4.4, 3.0], [0, 3.0], [4.4, 3.0], [8.25, 1.8]];
 
   for (const side of [-1, 1] as const) {
@@ -108,16 +108,17 @@ function addSideWindowPiers(
 ): void {
   for (const [zCenter, len] of pierSpans) {
     const lowerGeo = new THREE.BoxGeometry(0.1, 0.66, len);
+    const creamGeo = new THREE.BoxGeometry(0.03, 0.62, len - 0.04);
     const lower = new THREE.Mesh(lowerGeo, ctx.mats.bodyNavy);
     lower.position.set(x, 1.54, zCenter);
-    const creamWall = new THREE.Mesh(lowerGeo, ctx.mats.interiorWallCream);
-    creamWall.position.set(x - side * 0.042, 1.54, zCenter);
+    const creamWall = new THREE.Mesh(creamGeo, ctx.mats.interiorWallCream);
+    creamWall.position.set(x - side * 0.072, 1.54, zCenter);
 
     const glassGeo = new THREE.BoxGeometry(0.04, 0.96, len - 0.18);
     const glass = new THREE.Mesh(glassGeo, ctx.mats.windowGlass);
     glass.position.set(x, 2.52, zCenter);
     carGroup.add(lower, creamWall, glass);
-    ctx.disposables.push(lowerGeo, glassGeo);
+    ctx.disposables.push(lowerGeo, creamGeo, glassGeo);
   }
 }
 

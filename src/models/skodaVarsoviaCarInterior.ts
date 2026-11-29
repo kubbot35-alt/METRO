@@ -29,6 +29,8 @@ export function buildSkodaCarInterior(
       seatBackIM.setMatrixAt(idx++, dummy.matrix);
     }
   }
+  seatBaseIM.frustumCulled = false;
+  seatBackIM.frustumCulled = false;
   seatBaseIM.computeBoundingSphere();
   seatBackIM.computeBoundingSphere();
   intGroup.add(seatBaseIM, seatBackIM);
@@ -56,6 +58,7 @@ function addInteriorHandrails(
     dummy.updateMatrix();
     polesIM.setMatrixAt(i, dummy.matrix);
   });
+  polesIM.frustumCulled = false;
   polesIM.computeBoundingSphere();
   car.add(polesIM);
 }
@@ -120,6 +123,8 @@ export function buildSkodaCarUnderframe(
     car.add(frame);
     addBogieAxlesAndWheels(bz, dummy, axleIM, wheelIM, counters);
   }
+  wheelIM.frustumCulled = false;
+  axleIM.frustumCulled = false;
   wheelIM.computeBoundingSphere();
   axleIM.computeBoundingSphere();
   car.add(wheelIM, axleIM);

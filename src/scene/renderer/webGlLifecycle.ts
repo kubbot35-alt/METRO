@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import {
+  CAMERA_FAR_PLANE_M,
+  CAMERA_NEAR_PLANE_M,
+  resolveEffectivePixelRatio,
+} from '../../domain/graphicsCalibration';
 import { getGraphicsQualityPreset } from '../../domain/settingsService';
 import type { IGameSettings } from '../../domain/types';
 import type { ISceneRendererContext } from './rendererContext';
@@ -17,7 +22,7 @@ export function detectSoftwareWebGl(): boolean {
 export function createMetroScene(): THREE.Scene {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x06080d);
-  scene.fog = new THREE.FogExp2(0x06080d, 0.0098);
+  scene.fog = new THREE.FogExp2(0x06080d, 0.0096);
   return scene;
 }
 
@@ -26,7 +31,7 @@ export function createMetroWebGlRenderer(width: number, height: number, isSoftwa
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.max(1, Math.min(window.devicePixelRatio || 1, 4)));
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = !isSoftwareGl;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -41,14 +46,35 @@ export function setupSceneEnvironment(
   const pmrem = new THREE.PMREMGenerator(renderer);
   ctx.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environment = ctx.enableIbl ? ctx.envTexture : null;
-  scene.environmentIntensity = ctx.enableIbl ? 0.65 : 0;
+  scene.environmentIntensity = ctx.enableIbl ? 0.62 : 0;
   pmrem.dispose();
+}
+
+export function syncViewportDimensions(ctx: ISceneRendererContext, container: HTMLElement): void {
+  if (!ctx.renderer || !ctx.camera) return;
+  const preset = getGraphicsQualityPreset(ctx.settings.graphicsQuality);
+  const ratio = resolveEffectivePixelRatio(
+    ctx.settings.resolutionScale,
+    preset.pixelRatioCap,
+    typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1,
+    ctx.isSoftwareGl,
+  );
+  const w = Math.max(container.clientWidth, 1);
+  const h = Math.max(container.clientHeight, 1);
+  ctx.camera.aspect = w / h;
+  ctx.camera.near = CAMERA_NEAR_PLANE_M;
+  ctx.camera.far = CAMERA_FAR_PLANE_M;
+  ctx.camera.updateProjectionMatrix();
+  ctx.renderer.setPixelRatio(ratio);
+  ctx.renderer.setSize(w, h);
+  ctx.postProcessing?.setPixelRatio(ratio);
+  ctx.postProcessing?.setSize(w, h);
 }
 
 export function applyGraphicsQualityToRenderer(ctx: ISceneRendererContext, settings: IGameSettings): void {
   const preset = getGraphicsQualityPreset(settings.graphicsQuality);
   ctx.passengerDensity = preset.passengerDensity;
-  ctx.fogDensityScale = preset.id === 'low' ? 1.38 : preset.id === 'medium' ? 1.12 : 1.0;
+  ctx.fogDensityScale = preset.id === 'low' ? 1.24 : preset.id === 'medium' ? 1.08 : 0.96;
   ctx.enableIbl = preset.enableIbl;
   ctx.rainRig?.setDensity(preset.rainDensity);
   ctx.tunnelEffectsRig?.setQuality(settings.graphicsQuality);
@@ -58,28 +84,33 @@ export function applyGraphicsQualityToRenderer(ctx: ISceneRendererContext, setti
     ctx.scene.environment = preset.enableIbl ? ctx.envTexture : null;
     if (!preset.enableIbl) ctx.scene.environmentIntensity = 0;
   }
-  if (ctx.camera) { ctx.camera.far = preset.drawDistanceM; ctx.camera.updateProjectionMatrix(); }
   if (ctx.sunLight) ctx.sunLight.castShadow = !ctx.isSoftwareGl && preset.enableShadows;
   if (ctx.renderer) {
-    const ratio = ctx.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, preset.pixelRatioCap);
-    ctx.renderer.setPixelRatio(ratio);
     ctx.renderer.shadowMap.enabled = !ctx.isSoftwareGl && preset.enableShadows;
-    ctx.postProcessing?.setPixelRatio(ratio);
+  }
+  if (ctx.container) {
+    syncViewportDimensions(ctx, ctx.container);
   }
   ctx.postProcessing?.setQuality(settings.graphicsQuality, ctx.isSoftwareGl);
 }
 
 export function attachCanvasResizeObserver(ctx: ISceneRendererContext, container: HTMLElement): void {
-  ctx.resizeObserver = new ResizeObserver(() => {
-    if (!ctx.renderer || !ctx.camera) return;
-    const w = Math.max(container.clientWidth, 1);
-    const h = Math.max(container.clientHeight, 1);
-    ctx.camera.aspect = w / h;
-    ctx.camera.updateProjectionMatrix();
-    ctx.renderer.setSize(w, h);
-    ctx.postProcessing?.setSize(w, h);
-  });
+  ctx.detachResizeListeners?.();
+  const handleViewportChange = (): void => {
+    syncViewportDimensions(ctx, container);
+  };
+  ctx.resizeObserver = new ResizeObserver(handleViewportChange);
   ctx.resizeObserver.observe(container);
+  window.addEventListener('resize', handleViewportChange);
+  window.addEventListener('orientationchange', handleViewportChange);
+  document.addEventListener('fullscreenchange', handleViewportChange);
+  ctx.detachResizeListeners = () => {
+    ctx.resizeObserver?.disconnect();
+    ctx.resizeObserver = null;
+    window.removeEventListener('resize', handleViewportChange);
+    window.removeEventListener('orientationchange', handleViewportChange);
+    document.removeEventListener('fullscreenchange', handleViewportChange);
+  };
 }
 
 export function scheduleSoftwareGlFrame(renderer: THREE.WebGLRenderer, callback: () => void): number {

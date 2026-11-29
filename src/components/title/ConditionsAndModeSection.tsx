@@ -116,7 +116,7 @@ function GameModeSelectorBlock({ activeLine, selectedGameMode, selectedChallenge
   return (
     <div className="mb-2.5">
       <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-slate-400 mb-1">{tr('4. Tryb gry', '4. Game Mode')}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         {MODE_OPTIONS.map((opt) => (
           <GameModeOptionCard key={opt.id} opt={opt} selected={opt.id === selectedGameMode || (opt.id === 'passenger' && isObserver)} onSelect={() => onSelectGameMode(opt.id)} />
         ))}

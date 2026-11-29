@@ -28,8 +28,8 @@ function addTrackWallBanners(
   adPool: IAdTexturePool,
   ctx: IStationAdsBuildContext,
 ): void {
-  const rightWallX = layout === 'side' ? 6.62 : 4.32;
-  const leftWallX = layout === 'side' ? -11.02 : -9.22;
+  const rightWallX = layout === 'side' ? 6.6 : 3.1;
+  const leftWallX = layout === 'side' ? -11.0 : -12.9;
   [4, 26, 48, 70, 92, 114].forEach((zOff, i) => {
     const rightMat = adPool.getBannerMaterial(indices[i % indices.length]);
     const leftMat = adPool.getBannerMaterial(indices[(i + 1) % indices.length]);
@@ -53,7 +53,7 @@ function buildWallBannerUnit(
   topBar.position.set(normalSignX * 0.06, 1.28, 0);
   unit.add(topBar);
   const poster = new THREE.Mesh(ctx.bannerAdGeo, adMat);
-  poster.position.set(normalSignX * 0.08, 0, 0);
+  poster.position.set(normalSignX * 0.092, 0, 0);
   poster.rotation.y = normalSignX > 0 ? Math.PI / 2 : -Math.PI / 2;
   unit.add(poster);
   return unit;
@@ -93,9 +93,9 @@ function buildCitylightUnit(
   const cabinet = new THREE.Mesh(ctx.cityCabinetGeo, ctx.frameMat);
   cabinet.position.y = 1.2;
   const frontPoster = new THREE.Mesh(ctx.cityPosterGeo, frontMat);
-  frontPoster.position.set(0, 1.2, 0.088);
+  frontPoster.position.set(0, 1.2, 0.102);
   const backPoster = new THREE.Mesh(ctx.cityPosterGeo, backMat);
-  backPoster.position.set(0, 1.2, -0.088);
+  backPoster.position.set(0, 1.2, -0.102);
   backPoster.rotation.y = Math.PI;
   unit.add(base, cabinet, frontPoster, backPoster);
   return unit;
@@ -115,9 +115,9 @@ function buildDoohUnit(x: number, z: number, yawRad: number, screenMat: THREE.Me
   unit.rotation.y = yawRad;
   const housing = new THREE.Mesh(ctx.doohHousingGeo, ctx.bezelMat);
   const frontScreen = new THREE.Mesh(ctx.doohScreenGeo, screenMat);
-  frontScreen.position.z = 0.088;
+  frontScreen.position.z = 0.102;
   const backScreen = new THREE.Mesh(ctx.doohScreenGeo, screenMat);
-  backScreen.position.z = -0.088;
+  backScreen.position.z = -0.102;
   backScreen.rotation.y = Math.PI;
   const leftStrut = new THREE.Mesh(ctx.doohStrutGeo, ctx.frameMat);
   leftStrut.position.set(-1.1, 1.35, 0);

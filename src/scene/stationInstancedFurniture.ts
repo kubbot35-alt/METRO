@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { PlatformLayout } from '../domain/types';
+import { createInstancedContactShadows } from './shared/contactShadowFactory';
 import type { IStationFurnitureMaterials } from './stationEscalatorBuilder';
 import {
   ISLAND_HALL_LEFT_WALL_X,
@@ -18,6 +20,7 @@ interface IInstanceTransform {
 }
 
 const DUMMY_OBJ = new THREE.Object3D();
+const PLATFORM_SHADOW_Y = 1.088;
 
 function createInstancedProp(
   geo: THREE.BufferGeometry,
@@ -36,6 +39,7 @@ function createInstancedProp(
     mesh.setMatrixAt(i, DUMMY_OBJ.matrix);
   }
   mesh.instanceMatrix.needsUpdate = true;
+  mesh.frustumCulled = false;
   mesh.computeBoundingSphere();
   return mesh;
 }
@@ -49,9 +53,11 @@ export function addInstancedIslandColumns(
 ): void {
   const colTransforms = offsets.map((off) => ({ x: ISLAND_PLATFORM_CENTER_X, y: 3.33, z: centerZ + off }));
   const baseTransforms = offsets.map((off) => ({ x: ISLAND_PLATFORM_CENTER_X, y: 1.19, z: centerZ + off }));
+  const shadowTransforms = offsets.map((off) => ({ x: ISLAND_PLATFORM_CENTER_X, y: PLATFORM_SHADOW_Y, z: centerZ + off }));
   group.add(
-    createInstancedProp(new THREE.CylinderGeometry(0.28, 0.32, 4.5, 12), mats.column, colTransforms, disposables),
-    createInstancedProp(new THREE.CylinderGeometry(0.38, 0.42, 0.22, 12), mats.benchMetal, baseTransforms, disposables),
+    createInstancedProp(new THREE.CylinderGeometry(0.28, 0.32, 4.5, 20), mats.column, colTransforms, disposables),
+    createInstancedProp(new THREE.CylinderGeometry(0.38, 0.43, 0.22, 20), mats.benchMetal, baseTransforms, disposables),
+    createInstancedContactShadows(shadowTransforms, 1.35, 1.35, 0.62, disposables),
   );
 }
 
@@ -64,20 +70,19 @@ export function addInstancedSideColumns(
 ): void {
   const transforms: IInstanceTransform[] = [];
   const baseTransforms: IInstanceTransform[] = [];
+  const shadowTransforms: IInstanceTransform[] = [];
   offsets.forEach((off) => {
     const z = centerZ + off;
-    transforms.push(
-      { x: SIDE_RIGHT_PLATFORM_CENTER_X + 0.4, y: 3.33, z },
-      { x: SIDE_LEFT_PLATFORM_CENTER_X - 0.4, y: 3.33, z },
-    );
-    baseTransforms.push(
-      { x: SIDE_RIGHT_PLATFORM_CENTER_X + 0.4, y: 1.19, z },
-      { x: SIDE_LEFT_PLATFORM_CENTER_X - 0.4, y: 1.19, z },
-    );
+    const rx = SIDE_RIGHT_PLATFORM_CENTER_X + 0.4;
+    const lx = SIDE_LEFT_PLATFORM_CENTER_X - 0.4;
+    transforms.push({ x: rx, y: 3.33, z }, { x: lx, y: 3.33, z });
+    baseTransforms.push({ x: rx, y: 1.19, z }, { x: lx, y: 1.19, z });
+    shadowTransforms.push({ x: rx, y: PLATFORM_SHADOW_Y, z }, { x: lx, y: PLATFORM_SHADOW_Y, z });
   });
   group.add(
-    createInstancedProp(new THREE.CylinderGeometry(0.24, 0.28, 4.5, 10), mats.column, transforms, disposables),
-    createInstancedProp(new THREE.CylinderGeometry(0.34, 0.38, 0.2, 10), mats.benchMetal, baseTransforms, disposables),
+    createInstancedProp(new THREE.CylinderGeometry(0.24, 0.28, 4.5, 18), mats.column, transforms, disposables),
+    createInstancedProp(new THREE.CylinderGeometry(0.34, 0.39, 0.2, 18), mats.benchMetal, baseTransforms, disposables),
+    createInstancedContactShadows(shadowTransforms, 1.2, 1.2, 0.58, disposables),
   );
 }
 
@@ -97,18 +102,21 @@ export function addInstancedBenches(
   const seats: IInstanceTransform[] = [];
   const backs: IInstanceTransform[] = [];
   const legs: IInstanceTransform[] = [];
+  const shadows: IInstanceTransform[] = [];
   rows.forEach((row) => {
     row.offsets.forEach((off) => {
       const z = centerZ + off;
       seats.push({ x: row.xPos, y: 1.52, z });
       backs.push({ x: row.xPos - row.facingDirX * 0.29, y: 1.78, z });
       legs.push({ x: row.xPos, y: 1.3, z: z - 0.96 }, { x: row.xPos, y: 1.3, z: z + 0.96 });
+      shadows.push({ x: row.xPos, y: PLATFORM_SHADOW_Y, z });
     });
   });
   group.add(
-    createInstancedProp(new THREE.BoxGeometry(0.62, 0.07, 2.5), mats.benchWood, seats, disposables),
-    createInstancedProp(new THREE.BoxGeometry(0.07, 0.36, 2.5), mats.benchWood, backs, disposables),
-    createInstancedProp(new THREE.BoxGeometry(0.56, 0.44, 0.12), mats.benchMetal, legs, disposables),
+    createInstancedProp(new RoundedBoxGeometry(0.62, 0.075, 2.5, 2, 0.022), mats.benchWood, seats, disposables),
+    createInstancedProp(new RoundedBoxGeometry(0.075, 0.36, 2.5, 2, 0.02), mats.benchWood, backs, disposables),
+    createInstancedProp(new RoundedBoxGeometry(0.56, 0.44, 0.12, 2, 0.02), mats.benchMetal, legs, disposables),
+    createInstancedContactShadows(shadows, 1.15, 2.95, 0.55, disposables),
   );
 }
 
@@ -126,16 +134,19 @@ export function addInstancedTrashBins(
 ): void {
   const bodies: IInstanceTransform[] = [];
   const rims: IInstanceTransform[] = [];
+  const shadows: IInstanceTransform[] = [];
   rows.forEach((row) => {
     row.offsets.forEach((off) => {
       const z = centerZ + off;
       bodies.push({ x: row.xPos, y: 1.47, z });
       rims.push({ x: row.xPos, y: 1.88, z });
+      shadows.push({ x: row.xPos, y: PLATFORM_SHADOW_Y, z });
     });
   });
   group.add(
-    createInstancedProp(new THREE.CylinderGeometry(0.2, 0.18, 0.78, 12), mats.binBody, bodies, disposables),
-    createInstancedProp(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 12), mats.binRim, rims, disposables),
+    createInstancedProp(new THREE.CylinderGeometry(0.2, 0.18, 0.78, 18), mats.binBody, bodies, disposables),
+    createInstancedProp(new THREE.CylinderGeometry(0.22, 0.22, 0.07, 18), mats.binRim, rims, disposables),
+    createInstancedContactShadows(shadows, 0.72, 0.72, 0.55, disposables),
   );
 }
 

@@ -74,7 +74,7 @@ function addInspiroSideWallsAndWindows(
 ): void {
   const { cfg, mats, disposables } = ctx;
   const skirtGeo = new THREE.BoxGeometry(0.1, 0.48, cfg.carLength - 0.24);
-  const stripeGeo = new THREE.BoxGeometry(0.115, 0.16, cfg.carLength - 0.24);
+  const stripeGeo = new THREE.BoxGeometry(0.132, 0.16, cfg.carLength - 0.24);
   const headerGeo = new THREE.BoxGeometry(0.1, 0.42, cfg.carLength - 0.24);
   const pierSpans: ReadonlyArray<readonly [number, number]> = [[-8.25, 1.7], [-4.4, 2.8], [0, 2.8], [4.4, 2.8], [8.25, 1.7]];
 
@@ -83,7 +83,7 @@ function addInspiroSideWallsAndWindows(
     const skirt = new THREE.Mesh(skirtGeo, mats.bodyRedWedge);
     skirt.position.set(x, 1.12, 0);
     const yellowStripe = new THREE.Mesh(stripeGeo, mats.bodyYellowStripe);
-    yellowStripe.position.set(x + side * 0.004, 1.38, 0);
+    yellowStripe.position.set(x + side * 0.008, 1.38, 0);
     const header = new THREE.Mesh(headerGeo, mats.bodyPrimary);
     header.position.set(x, cfg.carHeight - 0.44, 0);
     carGroup.add(skirt, yellowStripe, header);
@@ -99,16 +99,17 @@ function addSideWindowBays(
 ): void {
   for (const [zCenter, len] of pierSpans) {
     const lowerGeo = new THREE.BoxGeometry(0.1, 0.68, len);
+    const intWallGeo = new THREE.BoxGeometry(0.03, 0.64, len - 0.04);
     const lower = new THREE.Mesh(lowerGeo, ctx.mats.bodyPrimary);
     lower.position.set(x, 1.74, zCenter);
-    const intWall = new THREE.Mesh(lowerGeo, ctx.mats.interiorWall);
-    intWall.position.set(x - side * 0.04, 1.74, zCenter);
+    const intWall = new THREE.Mesh(intWallGeo, ctx.mats.interiorWall);
+    intWall.position.set(x - side * 0.072, 1.74, zCenter);
 
     const glassGeo = new THREE.BoxGeometry(0.04, 1.04, len - 0.14);
     const glass = new THREE.Mesh(glassGeo, ctx.mats.windowGlass);
     glass.position.set(x, 2.52, zCenter);
     carGroup.add(lower, intWall, glass);
-    ctx.disposables.push(lowerGeo, glassGeo);
+    ctx.disposables.push(lowerGeo, intWallGeo, glassGeo);
   }
 }
 

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RAIL_CROWN_HEIGHT_M } from '../domain/graphicsCalibration';
 import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../domain/types';
 import { SiemensInspiro } from '../models/SiemensInspiro';
 import type { ITrainConsist } from './shared/baseTrainConsist';
@@ -13,7 +14,7 @@ export class InspiroTrainConsist implements ITrainConsist {
     this.group.name = 'SiemensInspiroTrainConsist';
     this.model = new SiemensInspiro(undefined, 'M2 BEMOWO');
     this.model.mesh.rotation.y = Math.PI;
-    this.model.mesh.position.z = INSPIRO_TRACK_OFFSET_Z;
+    this.model.mesh.position.set(0, RAIL_CROWN_HEIGHT_M, INSPIRO_TRACK_OFFSET_Z);
     this.group.add(this.model.mesh);
   }
 

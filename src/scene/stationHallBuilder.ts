@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IStationSpec, PlatformLayout } from '../domain/types';
 import {
   addIslandPlatformAndPortals,
@@ -95,9 +96,9 @@ function addStopZoneVisuals(
   disposables: Array<{ dispose(): void }>,
 ): void {
   const sideSign = layout === 'island' ? -1 : 1;
-  const stopStripGeo = new THREE.BoxGeometry(0.42, 0.04, station.stopZoneHalfWidthM * 2);
+  const stopStripGeo = new THREE.BoxGeometry(0.42, 0.036, station.stopZoneHalfWidthM * 2);
   const stopStrip = new THREE.Mesh(stopStripGeo, mats.stopStrip);
-  stopStrip.position.set(sideSign * 2.02, 1.1, -station.distanceM);
+  stopStrip.position.set(sideSign * 1.98, 1.106, -station.distanceM);
   const trackBeaconGeo = new THREE.BoxGeometry(1.7, 0.04, 1.6);
   const trackBeacon = new THREE.Mesh(trackBeaconGeo, mats.stopStrip);
   trackBeacon.position.set(0, 0.09, -station.distanceM);
@@ -113,16 +114,16 @@ function addW4StoppingMarkerBoard(
   mats: IHallMaterials,
   disposables: Array<{ dispose(): void }>,
 ): void {
-  const postGeo = new THREE.CylinderGeometry(0.055, 0.06, 2.55, 8);
-  const frameGeo = new THREE.BoxGeometry(0.96, 1.2, 0.12);
+  const postGeo = new THREE.CylinderGeometry(0.055, 0.06, 2.55, 12);
+  const frameGeo = new RoundedBoxGeometry(0.96, 1.2, 0.12, 2, 0.025);
   const faceGeo = new THREE.PlaneGeometry(0.88, 1.12);
-  const hoodGeo = new THREE.BoxGeometry(0.92, 0.06, 0.22);
+  const hoodGeo = new RoundedBoxGeometry(0.92, 0.06, 0.22, 2, 0.015);
   const post = new THREE.Mesh(postGeo, mats.column);
   post.position.set(xPos, 2.32, zPos);
   const frame = new THREE.Mesh(frameGeo, mats.portalConcrete);
   frame.position.set(xPos, 3.02, zPos);
   const frontFace = new THREE.Mesh(faceGeo, mats.stopBoard);
-  frontFace.position.set(xPos, 3.02, zPos + 0.066);
+  frontFace.position.set(xPos, 3.02, zPos + 0.082);
   const hoodLamp = new THREE.Mesh(hoodGeo, mats.lightStrip);
   hoodLamp.position.set(xPos, 3.65, zPos + 0.06);
   group.add(post, frame, frontFace, hoodLamp);
@@ -138,7 +139,7 @@ function addStationWallSigns(
   signMat: THREE.MeshStandardMaterial,
   disposables: Array<{ dispose(): void }>,
 ): void {
-  const signGeo = new THREE.BoxGeometry(4.2, 1.0, 0.14);
+  const signGeo = new RoundedBoxGeometry(4.2, 1.0, 0.14, 2, 0.025);
   disposables.push(signGeo);
   [0, 30, 60, 90, 118].forEach((offset) => {
     const rightSign = new THREE.Mesh(signGeo, signMat);

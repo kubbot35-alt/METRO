@@ -176,10 +176,9 @@ export class SceneCameraController implements ISceneCameraController {
     this.updateCameraFov(ctx, anchor.fovDeg, dtSec);
   }
 
-  private applyExteriorCamera(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {
-    const isVarsovia = snapshot.trainModel.id === 'varsovia';
-    const eye = ctx.alignment.toWorldPoint(posM + (isVarsovia ? 11.8 : -78.0), isVarsovia ? -1.62 : -1.58, isVarsovia ? 2.75 : 3.45, false);
-    const look = ctx.alignment.toWorldPoint(posM + (isVarsovia ? -14.0 : -61.0), 0, isVarsovia ? 1.85 : 1.75, false);
+  private applyExteriorCamera(ctx: ISceneRendererContext, _snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {
+    const eye = ctx.alignment.toWorldPoint(posM + 11.8, -1.68, 2.75, false);
+    const look = ctx.alignment.toWorldPoint(posM - 14.0, 0, 1.85, false);
     ctx.camera!.position.set(eye.x, eye.y, eye.z);
     ctx.camera!.lookAt(look.x, look.y, look.z);
     this.updateCameraFov(ctx, 62, dtSec);

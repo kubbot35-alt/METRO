@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RAIL_CROWN_HEIGHT_M } from '../domain/graphicsCalibration';
 import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../domain/types';
 import { Seria81Trainset } from '../models/Seria81Trainset';
 import type { ITrainConsist } from './shared/baseTrainConsist';
@@ -13,7 +14,7 @@ export class Seria81TrainConsist implements ITrainConsist {
     this.group.name = 'Seria81TrainConsist';
     this.model = new Seria81Trainset(undefined, 'M1 MŁOCINY');
     this.model.mesh.rotation.y = Math.PI;
-    this.model.mesh.position.z = SERIA81_TRACK_OFFSET_Z;
+    this.model.mesh.position.set(0, RAIL_CROWN_HEIGHT_M, SERIA81_TRACK_OFFSET_Z);
     this.group.add(this.model.mesh);
   }
 

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ITrainVisualProfile } from '../domain/types';
+import { enforceCrispTextureFiltering } from '../scene/shared/textureSharpness';
 import type { IDisposableAsset } from './siemensInspiroAssets';
 import type { ISeria81Materials } from './seria81Types';
 
@@ -22,7 +23,7 @@ export function createCorrugatedBumpTexture(): THREE.CanvasTexture {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(8, 3);
-  tex.needsUpdate = true;
+  enforceCrispTextureFiltering(tex, 8);
   return tex;
 }
 
@@ -44,7 +45,7 @@ export function createSeria81HeadsignTexture(text: string): THREE.CanvasTexture 
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.needsUpdate = true;
+  enforceCrispTextureFiltering(tex, 8);
   return tex;
 }
 
@@ -54,19 +55,20 @@ function createExteriorMaterials(bumpTex: THREE.CanvasTexture): Pick<
 > {
   return {
     bodyNavy: new THREE.MeshPhysicalMaterial({
-      color: 0x16325c, roughness: 0.34, metalness: 0.22, clearcoat: 0.55,
-      bumpMap: bumpTex, bumpScale: 0.028,
+      color: 0x16325c, roughness: 0.28, metalness: 0.2, clearcoat: 0.85, clearcoatRoughness: 0.14,
+      envMapIntensity: 1.25, bumpMap: bumpTex, bumpScale: 0.028,
     }),
     bodyRedBelt: new THREE.MeshPhysicalMaterial({
-      color: 0xc81e24, roughness: 0.3, metalness: 0.16, clearcoat: 0.6,
-      bumpMap: bumpTex, bumpScale: 0.018,
+      color: 0xc81e24, roughness: 0.24, metalness: 0.16, clearcoat: 0.85, clearcoatRoughness: 0.12,
+      envMapIntensity: 1.25, bumpMap: bumpTex, bumpScale: 0.018,
     }),
-    bodyWhiteChevron: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.32, metalness: 0.1 }),
+    bodyWhiteChevron: new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, roughness: 0.26, metalness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.14 }),
     roofSteel: new THREE.MeshStandardMaterial({ color: 0x64707d, roughness: 0.58, metalness: 0.38 }),
     rubberGasket: new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.88, metalness: 0.08 }),
-    chromeMetal: new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.16, metalness: 0.9 }),
+    chromeMetal: new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.14, metalness: 0.94, envMapIntensity: 1.35 }),
     windowGlass: new THREE.MeshPhysicalMaterial({
-      color: 0x0e1924, roughness: 0.1, metalness: 0.12, transparent: true, opacity: 0.42, clearcoat: 0.95,
+      color: 0x0e1924, roughness: 0.05, metalness: 0.14, transparent: true, opacity: 0.42,
+      clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.45,
     }),
     bogieDark: new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.82, metalness: 0.45 }),
   };

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeLensGlareIntensity } from '../domain/graphicsCalibration';
 import { DEFAULT_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../domain/routeVariant';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import type { ISemaphoreState, SignalAspect } from '../domain/types';
@@ -24,8 +25,8 @@ interface ISemaphoreVisual {
   readonly redMat: THREE.MeshStandardMaterial;
   readonly yellowMat: THREE.MeshStandardMaterial;
   readonly greenMat: THREE.MeshStandardMaterial;
-  readonly haloMesh: THREE.Mesh;
-  readonly haloMat: THREE.MeshBasicMaterial;
+  readonly haloSprite: THREE.Sprite;
+  readonly haloMat: THREE.SpriteMaterial;
   lastAspect: SignalAspect | null;
   visible: boolean;
 }
@@ -52,14 +53,18 @@ function createSingleSemaphore(root: THREE.Group, alignment: TrackAlignment, sig
   group.rotation.set(0, frame.yaw, 0);
   const { base, post, head } = buildSemaphorePostHead(assets);
   const lensMats = { red: createSemaphoreLensMaterial(0xff3b3b), yellow: createSemaphoreLensMaterial(0xffb020), green: createSemaphoreLensMaterial(0x10f59d) };
-  const haloMat = new THREE.MeshBasicMaterial({ map: assets.mats.glowTex, color: 0x10f59d, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const haloMat = new THREE.SpriteMaterial({
+    map: assets.mats.glowTex, color: 0x10f59d, transparent: true, opacity: 0.78,
+    blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+  });
   assets.disposables.push(lensMats.red, lensMats.yellow, lensMats.green, haloMat);
   attachLensesToGroup(group, assets, lensMats);
-  const haloMesh = new THREE.Mesh(assets.geos.haloGeo, haloMat);
-  haloMesh.position.set(0, SEMAPHORE_LENS_Y.green, 0.28);
-  group.add(base, post, head, haloMesh);
+  const haloSprite = new THREE.Sprite(haloMat);
+  haloSprite.position.set(0, SEMAPHORE_LENS_Y.green, 0.28);
+  haloSprite.scale.set(1.3, 1.0, 1);
+  group.add(base, post, head, haloSprite);
   root.add(group);
-  return { id: sig.id, distanceM: sig.distanceM, group, redMat: lensMats.red, yellowMat: lensMats.yellow, greenMat: lensMats.green, haloMesh, haloMat, lastAspect: null, visible: true };
+  return { id: sig.id, distanceM: sig.distanceM, group, redMat: lensMats.red, yellowMat: lensMats.yellow, greenMat: lensMats.green, haloSprite, haloMat, lastAspect: null, visible: true };
 }
 
 function buildSemaphorePostHead(assets: ISemaphoreSharedAssets) {
@@ -97,13 +102,20 @@ function syncSemaphoreVisuals(visuals: readonly ISemaphoreVisual[], signals: rea
     const vis = visuals[i];
     if (playerPosM !== undefined && !updateVisualVisibility(vis, playerPosM)) continue;
     const sig = signals[i];
-    if (!sig || vis.lastAspect === sig.aspect) continue;
-    vis.lastAspect = sig.aspect;
-    vis.redMat.emissiveIntensity = sig.aspect === 'red' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
-    vis.yellowMat.emissiveIntensity = sig.aspect === 'yellow' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
-    vis.greenMat.emissiveIntensity = sig.aspect === 'green' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
-    vis.haloMesh.position.y = SEMAPHORE_LENS_Y[sig.aspect];
-    vis.haloMat.color.setHex(getSemaphoreAspectColor(sig.aspect));
+    if (sig && vis.lastAspect !== sig.aspect) {
+      vis.lastAspect = sig.aspect;
+      vis.redMat.emissiveIntensity = sig.aspect === 'red' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
+      vis.yellowMat.emissiveIntensity = sig.aspect === 'yellow' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
+      vis.greenMat.emissiveIntensity = sig.aspect === 'green' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
+      vis.haloSprite.position.y = SEMAPHORE_LENS_Y[sig.aspect];
+      vis.haloMat.color.setHex(getSemaphoreAspectColor(sig.aspect));
+    }
+    if (playerPosM !== undefined) {
+      const distAhead = vis.distanceM - playerPosM;
+      const glare = computeLensGlareIntensity(Math.max(0, distAhead), 0, distAhead > 1.5);
+      vis.haloMat.opacity = glare.opacity * 0.92;
+      vis.haloSprite.scale.set(glare.scaleM * 1.15, glare.scaleM * 0.85, 1);
+    }
   }
 }
 

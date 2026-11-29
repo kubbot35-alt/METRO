@@ -23,7 +23,10 @@ function createHallSignTexture(title: string, subtitle: string, bgHex: string, a
   ctx.fillText(subtitle, c.width / 2, 146);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = Math.min(4, maxAniso);
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.max(1, maxAniso);
   return tex;
 }
 
@@ -87,6 +90,8 @@ function addInstancedTrussesAndLights(
       lampIdx += 1;
     }
   }
+  trusses.frustumCulled = false;
+  lamps.frustumCulled = false;
   trusses.computeBoundingSphere();
   lamps.computeBoundingSphere();
   root.add(trusses, lamps);
@@ -133,6 +138,7 @@ function addHallTracksAndTurnout(root: THREE.Group, surfY: number, disposables: 
       idx += 1;
     }
   }
+  turnoutRails.frustumCulled = false;
   turnoutRails.computeBoundingSphere();
   root.add(turnoutRails);
 }

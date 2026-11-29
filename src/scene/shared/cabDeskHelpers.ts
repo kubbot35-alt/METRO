@@ -19,7 +19,7 @@ export function createLcdScreenMaterial(
 
 export interface IAngledDisplaySpec {
   readonly screenGeo: THREE.PlaneGeometry;
-  readonly bezelGeo: THREE.BoxGeometry;
+  readonly bezelGeo: THREE.BufferGeometry;
   readonly screenMat: THREE.MeshStandardMaterial;
   readonly bezelMat: THREE.MeshStandardMaterial;
   readonly x: number;

@@ -88,6 +88,7 @@ export function updateOncomingTrainPose(
   ctx.oncomingTrainRig.group.rotation.set(-oppFrame.pitch, oppFrame.yaw + Math.PI + oncomingYaw, -oppFrame.cantRollRad * 0.7);
   ctx.oncomingTrainRig.setDoorsOpen(oncoming.doorsOpen ? oncoming.doorSide : null, dtSec);
   ctx.oncomingTrainRig.setHeadlights(oncoming.headlightsOn);
+  ctx.oncomingTrainRig.updateHeadlightGlare?.(distM, snapshot.trackProfile.outdoorBlend, oncoming.headlightsOn);
   ctx.oncomingTrainRig.updateMotion?.(oncoming.speedMs, dtSec);
   ctx.oncomingLight.intensity = highDetail ? (oncoming.headlightsOn ? 56 : 10) : 0;
   const lampPt = ctx.alignment.toWorldPoint(oncoming.positionM - 1.8, oncomingX, 1.65, false);
@@ -113,6 +114,7 @@ export function updateLeadingTrainPose(
     ctx.leadingTrainRig.group.rotation.set(frame.pitch, frame.yaw, frame.cantRollRad * 0.7);
     ctx.leadingTrainRig.setDoorsOpen(null, dtSec);
     ctx.leadingTrainRig.setHeadlights(false);
+    ctx.leadingTrainRig.updateHeadlightGlare?.(Math.abs(distAhead), snapshot.trackProfile.outdoorBlend, false);
     ctx.leadingTrainRig.updateMotion?.(snapshot.rescueTowing.coupled ? snapshot.kinematics.speedMs : 0, dtSec);
     return;
   }
@@ -128,5 +130,6 @@ export function updateLeadingTrainPose(
   ctx.leadingTrainRig.group.rotation.set(frame.pitch, frame.yaw, frame.cantRollRad * 0.7);
   ctx.leadingTrainRig.setDoorsOpen(lead.doorsOpen ? lead.doorSide : null, dtSec);
   ctx.leadingTrainRig.setHeadlights(lead.headlightsOn);
+  ctx.leadingTrainRig.updateHeadlightGlare?.(Math.abs(distAhead), snapshot.trackProfile.outdoorBlend, lead.headlightsOn);
   ctx.leadingTrainRig.updateMotion?.(lead.speedMs, dtSec);
 }

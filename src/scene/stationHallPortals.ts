@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IStationSpec, PlatformLayout } from '../domain/types';
 
 export interface IHallMaterials {
@@ -17,13 +18,13 @@ export interface IHallMaterials {
 export const ISLAND_HALL_LEFT_WALL_X = -13.2;
 export const ISLAND_HALL_RIGHT_WALL_X = 3.4;
 export const ISLAND_PLATFORM_CENTER_X = -4.9;
-export const ISLAND_PLATFORM_WIDTH = 6.64;
+export const ISLAND_PLATFORM_WIDTH = 6.84;
 
 export const SIDE_HALL_LEFT_WALL_X = -11.3;
 export const SIDE_HALL_RIGHT_WALL_X = 6.9;
-export const SIDE_RIGHT_PLATFORM_CENTER_X = 4.13;
-export const SIDE_LEFT_PLATFORM_CENTER_X = -8.53;
-export const SIDE_PLATFORM_WIDTH = 5.1;
+export const SIDE_RIGHT_PLATFORM_CENTER_X = 4.08;
+export const SIDE_LEFT_PLATFORM_CENTER_X = -8.48;
+export const SIDE_PLATFORM_WIDTH = 5.2;
 
 export function buildNightServiceFixtures(
   layout: PlatformLayout, centerZ: number, mats: IHallMaterials, disposables: Array<{ dispose(): void }>,
@@ -63,10 +64,13 @@ export function addIslandPlatformAndPortals(
   const platGeo = new THREE.BoxGeometry(ISLAND_PLATFORM_WIDTH, 1.08, station.platformLengthM);
   const platform = new THREE.Mesh(platGeo, mats.platform);
   platform.position.set(ISLAND_PLATFORM_CENTER_X, 0.54, centerZ);
-  group.add(platform);
+  const copingGeo = new RoundedBoxGeometry(0.24, 0.08, station.platformLengthM, 2, 0.024);
+  const copingR = new THREE.Mesh(copingGeo, mats.platform); copingR.position.set(ISLAND_PLATFORM_CENTER_X + ISLAND_PLATFORM_WIDTH * 0.5 - 0.1, 1.05, centerZ);
+  const copingL = new THREE.Mesh(copingGeo, mats.platform); copingL.position.set(ISLAND_PLATFORM_CENTER_X - ISLAND_PLATFORM_WIDTH * 0.5 + 0.1, 1.05, centerZ);
+  group.add(platform, copingR, copingL);
   const centerBulkheadGeo = new THREE.BoxGeometry(5.6, 5.4, 0.6);
   const lintelGeo = new THREE.BoxGeometry(17.0, 0.9, 0.6);
-  disposables.push(platGeo, centerBulkheadGeo, lintelGeo);
+  disposables.push(platGeo, copingGeo, centerBulkheadGeo, lintelGeo);
   [-1, 1].forEach((endDir) => {
     const endZ = centerZ + endDir * (hallLength * 0.5 - 0.25);
     const bulkhead = new THREE.Mesh(centerBulkheadGeo, mats.portalConcrete);
@@ -84,8 +88,11 @@ export function addSidePlatformsAndPortals(
   const platGeo = new THREE.BoxGeometry(SIDE_PLATFORM_WIDTH, 1.08, station.platformLengthM);
   const rightPlat = new THREE.Mesh(platGeo, mats.platform); rightPlat.position.set(SIDE_RIGHT_PLATFORM_CENTER_X, 0.54, centerZ);
   const leftPlat = new THREE.Mesh(platGeo, mats.platform); leftPlat.position.set(SIDE_LEFT_PLATFORM_CENTER_X, 0.54, centerZ);
-  group.add(rightPlat, leftPlat);
-  const dividerGeo = new THREE.CylinderGeometry(0.18, 0.22, 5.4, 10);
+  const copingGeo = new RoundedBoxGeometry(0.24, 0.08, station.platformLengthM, 2, 0.024);
+  const rightCoping = new THREE.Mesh(copingGeo, mats.platform); rightCoping.position.set(SIDE_RIGHT_PLATFORM_CENTER_X - SIDE_PLATFORM_WIDTH * 0.5 + 0.1, 1.05, centerZ);
+  const leftCoping = new THREE.Mesh(copingGeo, mats.platform); leftCoping.position.set(SIDE_LEFT_PLATFORM_CENTER_X + SIDE_PLATFORM_WIDTH * 0.5 - 0.1, 1.05, centerZ);
+  group.add(rightPlat, leftPlat, rightCoping, leftCoping);
+  const dividerGeo = new THREE.CylinderGeometry(0.18, 0.22, 5.4, 16);
   const pillarOffsets = [-56, -40, -24, -8, 8, 24, 40, 56];
   const pillars = new THREE.InstancedMesh(dividerGeo, mats.column, pillarOffsets.length);
   const dummy = new THREE.Object3D();
@@ -95,9 +102,10 @@ export function addSidePlatformsAndPortals(
     pillars.setMatrixAt(idx, dummy.matrix);
   });
   pillars.instanceMatrix.needsUpdate = true;
+  pillars.frustumCulled = false;
   pillars.computeBoundingSphere();
   group.add(pillars);
-  disposables.push(platGeo, dividerGeo);
+  disposables.push(platGeo, copingGeo, dividerGeo);
   addSidePlatformEndPortals(group, centerZ, hallLength, mats.portalConcrete, disposables);
 }
 

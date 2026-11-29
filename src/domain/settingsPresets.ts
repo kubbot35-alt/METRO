@@ -1,3 +1,8 @@
+import {
+  BLOOM_STRENGTH_HIGH,
+  BLOOM_STRENGTH_ULTRA,
+  detectDefaultGraphicsQuality,
+} from './graphicsCalibration';
 import type { GraphicsQualityId, IGameSettings, IGraphicsQualityPreset } from './types';
 
 export const SETTINGS_STORAGE_KEY = 'warsaw_metro_settings_v1';
@@ -9,6 +14,7 @@ export const DEFAULT_GAME_SETTINGS: IGameSettings = {
   alertsVolume: 0.9,
   voiceAnnouncerEnabled: true,
   graphicsQuality: 'high',
+  resolutionScale: 'native',
   cabFovDeg: 64,
   showFps: false,
   gamepadVibration: true,
@@ -23,8 +29,8 @@ export const GRAPHICS_QUALITY_PRESETS: readonly IGraphicsQualityPreset[] = [
   {
     id: 'low',
     label: 'Niska (Mobile)',
-    description: 'Bez Bloomu, IBL i cieni, proste materiały i krótki zasięg (maks. FPS na telefonach).',
-    drawDistanceM: 185,
+    description: 'Bez Bloomu, IBL i cieni, lekkie materiały i maksymalny FPS na telefonach.',
+    drawDistanceM: 220,
     passengerDensity: 0.4,
     rainDensity: 0.28,
     pixelRatioCap: 1.0,
@@ -40,8 +46,8 @@ export const GRAPHICS_QUALITY_PRESETS: readonly IGraphicsQualityPreset[] = [
   {
     id: 'medium',
     label: 'Średnia',
-    description: 'Tekstury PBR i odbicia IBL, lusterka ~15 FPS, bez ciężkiego Bloomu i wolumetrii.',
-    drawDistanceM: 285,
+    description: 'Tekstury PBR 4K i odbicia IBL, lusterka ~15 FPS, bez ciężkiego Bloomu.',
+    drawDistanceM: 320,
     passengerDensity: 0.75,
     rainDensity: 0.62,
     pixelRatioCap: 1.5,
@@ -57,24 +63,7 @@ export const GRAPHICS_QUALITY_PRESETS: readonly IGraphicsQualityPreset[] = [
   {
     id: 'high',
     label: 'Wysoka',
-    description: 'Pełny PBR + IBL + Bloom + stożki reflektorów, kurz w tunelu, cienie i szyba FPP.',
-    drawDistanceM: 420,
-    passengerDensity: 1.0,
-    rainDensity: 1.0,
-    pixelRatioCap: 2.0,
-    enableShadows: true,
-    enableIbl: true,
-    enableBloom: true,
-    bloomStrength: 0.37,
-    enableVolumetricLights: true,
-    enableWindshieldOptics: true,
-    dustParticleCount: 72,
-    mirrorUpdateInterval: 2,
-  },
-  {
-    id: 'ultra',
-    label: 'Ultra',
-    description: 'Filmowy Bloom, pełna wolumetria i kurz, optyka szyby FPP, lusterka ~60 FPS i 480 m.',
+    description: 'WebGL2 MSAA 4× + SMAA, pełny PBR + IBL, Bloom, Color Grading, stożki reflektorów i cienie.',
     drawDistanceM: 480,
     passengerDensity: 1.0,
     rainDensity: 1.0,
@@ -82,7 +71,24 @@ export const GRAPHICS_QUALITY_PRESETS: readonly IGraphicsQualityPreset[] = [
     enableShadows: true,
     enableIbl: true,
     enableBloom: true,
-    bloomStrength: 0.44,
+    bloomStrength: BLOOM_STRENGTH_HIGH,
+    enableVolumetricLights: true,
+    enableWindshieldOptics: true,
+    dustParticleCount: 72,
+    mirrorUpdateInterval: 2,
+  },
+  {
+    id: 'ultra',
+    label: 'Ultra 4K',
+    description: 'Natywne 4K, MSAA 4× + SMAA + GTAO, fizyczny lakier, kinowy Color Grading i lusterka ~60 FPS.',
+    drawDistanceM: 640,
+    passengerDensity: 1.0,
+    rainDensity: 1.0,
+    pixelRatioCap: 4.0,
+    enableShadows: true,
+    enableIbl: true,
+    enableBloom: true,
+    bloomStrength: BLOOM_STRENGTH_ULTRA,
     enableVolumetricLights: true,
     enableWindshieldOptics: true,
     dustParticleCount: 128,
@@ -96,4 +102,24 @@ export function getGraphicsQualityPreset(id: GraphicsQualityId): IGraphicsQualit
 
 export function getDefaultLiveMirrorsForQuality(quality: GraphicsQualityId): boolean {
   return quality === 'medium' || quality === 'high' || quality === 'ultra';
+}
+
+export function createAutoDetectedGameSettings(): IGameSettings {
+  if (typeof window === 'undefined') {
+    return { ...DEFAULT_GAME_SETTINGS };
+  }
+  const hasCoarsePointer = typeof window.matchMedia === 'function'
+    && window.matchMedia('(pointer: coarse)').matches;
+  const navWithMem = navigator as Navigator & { readonly deviceMemory?: number };
+  const quality = detectDefaultGraphicsQuality({
+    viewportWidth: window.innerWidth || 1280,
+    hasCoarsePointer,
+    deviceMemoryGb: navWithMem.deviceMemory,
+  });
+  return {
+    ...DEFAULT_GAME_SETTINGS,
+    graphicsQuality: quality,
+    resolutionScale: quality === 'low' ? '75' : quality === 'medium' ? '100' : 'native',
+    liveMirrorsEnabled: getDefaultLiveMirrorsForQuality(quality),
+  };
 }

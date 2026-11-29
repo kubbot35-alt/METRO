@@ -63,6 +63,7 @@ function addEscalatorTrussAndSteps(
     steps.setMatrixAt(i, STEP_DUMMY.matrix);
   }
   steps.instanceMatrix.needsUpdate = true;
+  steps.frustumCulled = false;
   steps.computeBoundingSphere();
   escGroup.add(steps);
   disposables.push(trussGeo, stepGeo);
@@ -99,9 +100,9 @@ function addExitSignboard(
   const frame = new THREE.Mesh(frameGeo, mats.clockFrame);
   frame.position.set(0, ySign, zSign);
   const frontFace = new THREE.Mesh(faceGeo, mats.exitSign);
-  frontFace.position.set(0, ySign, zSign + 0.095);
+  frontFace.position.set(0, ySign, zSign + 0.112);
   const rearFace = new THREE.Mesh(faceGeo, mats.exitSign);
-  rearFace.position.set(0, ySign, zSign - 0.095);
+  rearFace.position.set(0, ySign, zSign - 0.112);
   rearFace.rotation.y = Math.PI;
   const rodL = new THREE.Mesh(rodGeo, mats.benchMetal);
   rodL.position.set(-signW * 0.38, ySign + 0.82, zSign);

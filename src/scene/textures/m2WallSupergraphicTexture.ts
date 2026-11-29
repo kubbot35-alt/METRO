@@ -75,18 +75,22 @@ export function createM2WallSupergraphicTexture(
   maxAnisotropy: number,
 ): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 256;
+  canvas.width = 2048;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    drawOpArtWaveBackground(ctx, canvas.width, canvas.height, primaryHex, secondaryHex);
-    drawSupergraphicTypography(ctx, canvas.width, canvas.height, label.toUpperCase(), textHex, secondaryHex);
+    ctx.scale(2, 2);
+    drawOpArtWaveBackground(ctx, 1024, 256, primaryHex, secondaryHex);
+    drawSupergraphicTypography(ctx, 1024, 256, label.toUpperCase(), textHex, secondaryHex);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.repeat.set(3, 1);
-  tex.anisotropy = maxAnisotropy;
+  tex.generateMipmaps = true;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.anisotropy = Math.max(1, maxAnisotropy);
   return tex;
 }

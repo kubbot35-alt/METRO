@@ -14,7 +14,7 @@ export class LivePlatformClockDisplay implements ILivePlatformClock {
   private lastFormatted = '';
 
   public constructor(maxAnisotropy: number) {
-    const [canvas, ctx] = createTextureCanvas(256, 96);
+    const [canvas, ctx] = createTextureCanvas(256, 96, 4);
     this.ctx = ctx;
     this.texture = finalizeClampedTexture(canvas, maxAnisotropy);
     this.paint('08:00:00');

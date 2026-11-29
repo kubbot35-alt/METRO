@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IDisposableResource } from './shared/baseTrainConsist';
 import { createGlowMaterial } from './shared/canvasTextureFactory';
 export { addDualRetroWipers, addHeavyMetalController, addToggleSwitchBanks } from './seria81ControlsAssembly';
@@ -14,14 +15,14 @@ export function addSplitWindshieldFrame(
   group: THREE.Group, cabGreenMat: THREE.MeshStandardMaterial, gasketMat: THREE.MeshStandardMaterial,
   steelTrimMat: THREE.MeshStandardMaterial, disposables: IDisposableResource[],
 ): void {
-  const pillarGeo = new THREE.BoxGeometry(0.14, 1.5, 0.18);
+  const pillarGeo = new RoundedBoxGeometry(0.14, 1.5, 0.18, 2, 0.02);
   ([-1, 1] as const).forEach((s) => {
     const pillar = new THREE.Mesh(pillarGeo, cabGreenMat);
     pillar.position.set(s * 0.98, 0.06, -0.98);
     pillar.rotation.z = s * 0.05;
     group.add(pillar);
   });
-  const mullionGeo = new THREE.BoxGeometry(0.026, 1.05, 0.05);
+  const mullionGeo = new RoundedBoxGeometry(0.026, 1.05, 0.05, 1, 0.005);
   const mullion = new THREE.Mesh(mullionGeo, gasketMat);
   mullion.position.set(0, 0.26, -1.03);
   group.add(mullion);
@@ -33,10 +34,10 @@ function addWindshieldHeaderAndGrab(
   group: THREE.Group, cabGreenMat: THREE.MeshStandardMaterial, gasketMat: THREE.MeshStandardMaterial,
   steelTrimMat: THREE.MeshStandardMaterial, disposables: IDisposableResource[],
 ): void {
-  const headerGeo = new THREE.BoxGeometry(2.3, 0.16, 0.28);
+  const headerGeo = new RoundedBoxGeometry(2.3, 0.16, 0.28, 2, 0.022);
   const header = new THREE.Mesh(headerGeo, cabGreenMat);
   header.position.set(0, 0.64, -0.95);
-  const visorGeo = new THREE.BoxGeometry(1.45, 0.036, 0.12);
+  const visorGeo = new RoundedBoxGeometry(1.45, 0.036, 0.12, 1, 0.008);
   const visor = new THREE.Mesh(visorGeo, gasketMat);
   visor.position.set(0, 0.55, -0.89);
   const grabGeo = new THREE.CylinderGeometry(0.013, 0.013, 0.42, 8);
@@ -71,15 +72,15 @@ function addRetroDeskBox(
   deskGreyMat: THREE.MeshStandardMaterial,
   disposables: IDisposableResource[],
 ): void {
-  const deskBaseGeo = new THREE.BoxGeometry(2.15, 0.28, 0.58);
+  const deskBaseGeo = new RoundedBoxGeometry(2.15, 0.28, 0.58, 2, 0.028);
   const deskBase = new THREE.Mesh(deskBaseGeo, cabGreenMat);
   deskBase.position.set(0, -0.52, -0.94);
   deskBase.rotation.x = 0.12;
-  const gaugeBoxGeo = new THREE.BoxGeometry(0.92, 0.28, 0.18);
+  const gaugeBoxGeo = new RoundedBoxGeometry(0.92, 0.28, 0.18, 2, 0.024);
   const gaugeBox = new THREE.Mesh(gaugeBoxGeo, deskGreyMat);
   gaugeBox.position.set(0, -0.34, -0.99);
   gaugeBox.rotation.x = -0.28;
-  const hoodGeo = new THREE.BoxGeometry(0.96, 0.028, 0.16);
+  const hoodGeo = new RoundedBoxGeometry(0.96, 0.03, 0.16, 2, 0.008);
   const hood = new THREE.Mesh(hoodGeo, cabGreenMat);
   hood.position.set(0, -0.195, -0.96);
   group.add(deskBase, gaugeBox, hood);
@@ -128,9 +129,10 @@ function buildAnalogGaugeUnit(
   const faceGeo = new THREE.CircleGeometry(0.106, 24);
   const faceMat = new THREE.MeshStandardMaterial({
     map: dialTex, emissiveMap: dialTex, emissive: 0xfff3d1, emissiveIntensity: 0.72, roughness: 0.85, metalness: 0,
+    polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   const face = new THREE.Mesh(faceGeo, faceMat);
-  face.position.set(0, 0, 0.019);
+  face.position.set(0, 0, 0.023);
   const needlePivot = createGaugeNeedlePivot(needleHex, steelTrimMat, disposables);
   unit.add(new THREE.Mesh(rimGeo, steelTrimMat), face, needlePivot);
   disposables.push(rimGeo, faceGeo, faceMat);
@@ -143,7 +145,7 @@ function createGaugeNeedlePivot(
   disposables: IDisposableResource[],
 ): THREE.Group {
   const needlePivot = new THREE.Group();
-  needlePivot.position.set(0, 0, 0.025);
+  needlePivot.position.set(0, 0, 0.031);
   const needleGeo = new THREE.BoxGeometry(0.008, 0.086, 0.004);
   const needleMat = createGlowMaterial(needleHex, needleHex, 0.65, 0.3);
   const needle = new THREE.Mesh(needleGeo, needleMat);

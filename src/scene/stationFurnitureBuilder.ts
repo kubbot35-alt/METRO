@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IStationSpec, PlatformLayout } from '../domain/types';
 import { addEscalatorStructure, type IStationFurnitureMaterials } from './stationEscalatorBuilder';
 import { ISLAND_PLATFORM_CENTER_X } from './stationHallBuilder';
@@ -34,8 +35,8 @@ export function addPlatformFurniture(
 function addIslandFurniture(
   group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>,
 ): void {
-  addSafetyEdgeStrip(group, -1.78, platformLengthM, centerZ, mats.safetyYellow, disposables);
-  addSafetyEdgeStrip(group, -8.02, platformLengthM, centerZ, mats.safetyYellow, disposables);
+  addSafetyEdgeStrip(group, -1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
+  addSafetyEdgeStrip(group, -8.12, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addInstancedIslandColumns(group, centerZ, COLUMN_OFFSETS, mats, disposables);
   addEscalatorStructure(group, ISLAND_PLATFORM_CENTER_X, centerZ - ESCALATOR_END_OFFSET, 2.5, mats, disposables, 1);
   addEscalatorStructure(group, ISLAND_PLATFORM_CENTER_X, centerZ + ESCALATOR_END_OFFSET, 2.5, mats, disposables, -1);
@@ -55,8 +56,8 @@ function addIslandFurniture(
 function addSidePlatformsFurniture(
   group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>,
 ): void {
-  addSafetyEdgeStrip(group, 1.78, platformLengthM, centerZ, mats.safetyYellow, disposables);
-  addSafetyEdgeStrip(group, -6.18, platformLengthM, centerZ, mats.safetyYellow, disposables);
+  addSafetyEdgeStrip(group, 1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
+  addSafetyEdgeStrip(group, -6.08, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addInstancedSideColumns(group, centerZ, COLUMN_OFFSETS, mats, disposables);
   addEscalatorStructure(group, 5.45, centerZ - ESCALATOR_END_OFFSET, 1.7, mats, disposables, 1);
   addEscalatorStructure(group, 5.45, centerZ + ESCALATOR_END_OFFSET, 1.7, mats, disposables, -1);
@@ -85,9 +86,9 @@ function addSidePlatformsFurniture(
 function addSafetyEdgeStrip(
   group: THREE.Group, xPos: number, platformLengthM: number, centerZ: number, yellowMat: THREE.MeshStandardMaterial, disposables: Array<{ dispose(): void }>,
 ): void {
-  const stripGeo = new THREE.BoxGeometry(0.2, 0.025, platformLengthM - 0.6);
+  const stripGeo = new THREE.BoxGeometry(0.2, 0.026, platformLengthM - 0.6);
   const strip = new THREE.Mesh(stripGeo, yellowMat);
-  strip.position.set(xPos, 1.095, centerZ);
+  strip.position.set(xPos, 1.104, centerZ);
   group.add(strip);
   disposables.push(stripGeo);
 }
@@ -95,10 +96,10 @@ function addSafetyEdgeStrip(
 function addDepartureClockBoards(
   group: THREE.Group, xPos: number, offsets: readonly number[], centerZ: number, screenMat: THREE.MeshStandardMaterial, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>,
 ): void {
-  const rodGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.15, 8);
-  const housingGeo = new THREE.BoxGeometry(2.35, 0.72, 0.22);
+  const rodGeo = new THREE.CylinderGeometry(0.03, 0.03, 1.15, 10);
+  const housingGeo = new RoundedBoxGeometry(2.35, 0.72, 0.22, 2, 0.035);
   const faceGeo = new THREE.PlaneGeometry(2.22, 0.62);
-  const clockBoxGeo = new THREE.BoxGeometry(1.18, 0.46, 0.22);
+  const clockBoxGeo = new RoundedBoxGeometry(1.18, 0.46, 0.22, 2, 0.03);
   const clockFaceGeo = new THREE.PlaneGeometry(1.08, 0.38);
   disposables.push(rodGeo, housingGeo, faceGeo, clockBoxGeo, clockFaceGeo);
   offsets.forEach((offset) => {
@@ -109,22 +110,22 @@ function addDepartureClockBoards(
 
 function addSingleSipAndClockUnit(
   group: THREE.Group, xPos: number, z: number, screenMat: THREE.MeshStandardMaterial, mats: IStationFurnitureMaterials,
-  rodGeo: THREE.CylinderGeometry, housingGeo: THREE.BoxGeometry, faceGeo: THREE.PlaneGeometry,
-  clockBoxGeo: THREE.BoxGeometry, clockFaceGeo: THREE.PlaneGeometry,
+  rodGeo: THREE.CylinderGeometry, housingGeo: THREE.BufferGeometry, faceGeo: THREE.PlaneGeometry,
+  clockBoxGeo: THREE.BufferGeometry, clockFaceGeo: THREE.PlaneGeometry,
 ): void {
   const housing = new THREE.Mesh(housingGeo, mats.clockFrame);
   housing.position.set(xPos, 4.3, z);
   const frontFace = new THREE.Mesh(faceGeo, screenMat);
-  frontFace.position.set(xPos, 4.3, z + 0.115);
+  frontFace.position.set(xPos, 4.3, z + 0.132);
   const rearFace = new THREE.Mesh(faceGeo, screenMat);
-  rearFace.position.set(xPos, 4.3, z - 0.115);
+  rearFace.position.set(xPos, 4.3, z - 0.132);
   rearFace.rotation.y = Math.PI;
   const clockBox = new THREE.Mesh(clockBoxGeo, mats.clockFrame);
   clockBox.position.set(xPos, 3.66, z);
   const clockFront = new THREE.Mesh(clockFaceGeo, mats.liveDigitalClock);
-  clockFront.position.set(xPos, 3.66, z + 0.115);
+  clockFront.position.set(xPos, 3.66, z + 0.132);
   const clockRear = new THREE.Mesh(clockFaceGeo, mats.liveDigitalClock);
-  clockRear.position.set(xPos, 3.66, z - 0.115);
+  clockRear.position.set(xPos, 3.66, z - 0.132);
   clockRear.rotation.y = Math.PI;
   const rodL = new THREE.Mesh(rodGeo, mats.benchMetal);
   rodL.position.set(xPos - 0.9, 5.05, z);

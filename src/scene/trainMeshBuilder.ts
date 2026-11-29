@@ -1,8 +1,10 @@
 import * as THREE from 'three';
 import type { DoorSide, ITrainVisualProfile, MetroLineId, TrainVisualTheme } from '../domain/types';
+import { attachTrainHeadlightGlareSprites, type ITrainHeadlightGlareRig } from './effects/lensGlareHelper';
 import { buildInspiroConsist } from './inspiroTrainBuilder';
 import { buildSeria81Consist } from './seria81TrainBuilder';
 import type { ITrainConsist } from './shared/baseTrainConsist';
+import { addTrainContactShadows } from './shared/contactShadowFactory';
 import { buildVarsoviaConsist } from './varsoviaTrainBuilder';
 
 export interface ITrainConsistRig {
@@ -12,6 +14,7 @@ export interface ITrainConsistRig {
   setHeadlights(on: boolean): void;
   setLine?(lineId: MetroLineId, destinationLed: string): void;
   setDetailLevel?(highDetail: boolean): void;
+  updateHeadlightGlare?(distanceM: number, outdoorBlend: number, headlightsOn: boolean): void;
   updateMotion?(speedMs: number, dtSec: number): void;
   dispose(): void;
 }
@@ -20,6 +23,8 @@ class MetroConsistRig implements ITrainConsistRig {
   public readonly group = new THREE.Group();
   private readonly scene: THREE.Scene;
   private readonly consists: ReadonlyMap<TrainVisualTheme, ITrainConsist>;
+  private readonly disposables: Array<{ dispose(): void }> = [];
+  private readonly glareRig: ITrainHeadlightGlareRig | null;
   private activeTheme: TrainVisualTheme;
   private highDetail = true;
 
@@ -27,17 +32,19 @@ class MetroConsistRig implements ITrainConsistRig {
     scene: THREE.Scene,
     visual: ITrainVisualProfile,
     maxAnisotropy: number,
-    isOncoming: boolean,
+    isAiTrain: boolean,
   ) {
     this.scene = scene;
     this.group.name = 'MetroTrainConsist';
     this.consists = new Map<TrainVisualTheme, ITrainConsist>([
       ['retro', buildSeria81Consist(maxAnisotropy)],
       ['modern', buildInspiroConsist(maxAnisotropy)],
-      ['varsovia', buildVarsoviaConsist(maxAnisotropy, !isOncoming)],
+      ['varsovia', buildVarsoviaConsist(maxAnisotropy, !isAiTrain)],
     ]);
     this.activeTheme = visual.theme;
     this.consists.forEach((consist) => this.group.add(consist.group));
+    addTrainContactShadows(this.group, maxAnisotropy, this.disposables);
+    this.glareRig = isAiTrain ? attachTrainHeadlightGlareSprites(this.group, maxAnisotropy) : null;
     this.setTheme(visual);
     this.scene.add(this.group);
   }
@@ -68,12 +75,18 @@ class MetroConsistRig implements ITrainConsistRig {
     this.consists.forEach((consist) => consist.setDetailLevel?.(highDetail));
   }
 
+  public updateHeadlightGlare(distanceM: number, outdoorBlend: number, headlightsOn: boolean): void {
+    this.glareRig?.update(distanceM, outdoorBlend, headlightsOn);
+  }
+
   public updateMotion(speedMs: number, dtSec: number): void {
     this.consists.get(this.activeTheme)?.updateMotion(speedMs, dtSec);
   }
 
   public dispose(): void {
     this.scene.remove(this.group);
+    this.glareRig?.dispose();
+    this.disposables.forEach((d) => d.dispose());
     this.consists.forEach((consist) => consist.dispose());
   }
 }
@@ -82,7 +95,7 @@ export function buildMetroConsist(
   scene: THREE.Scene,
   visual: ITrainVisualProfile,
   maxAnisotropy = 4,
-  isOncoming = false,
+  isAiTrain = false,
 ): ITrainConsistRig {
-  return new MetroConsistRig(scene, visual, maxAnisotropy, isOncoming);
+  return new MetroConsistRig(scene, visual, maxAnisotropy, isAiTrain);
 }

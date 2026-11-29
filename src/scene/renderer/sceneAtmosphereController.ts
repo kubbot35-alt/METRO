@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeAdaptedExposure, computeTunnelFogDensity } from '../../domain/graphicsCalibration';
 import { getStationPlatformLayout } from '../../domain/trackGeometry';
 import type { ISimulationSnapshot, IStationSpec, SignalAspect, TimeOfDayId, WeatherModeId } from '../../domain/types';
 import type { ICabMotionController } from '../cabMotionController';
@@ -29,6 +30,8 @@ export interface ISceneAtmosphereController {
     weatherMode: WeatherModeId,
     tunnelAmbientIntensity: number,
     tunnelFogDensity: number,
+    dtSec?: number,
+    highBeamOn?: boolean,
   ): void;
   syncTimeOfDayLighting(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void;
   updateStationLights(ctx: ISceneRendererContext, station: IStationSpec): void;
@@ -46,14 +49,14 @@ function resolveOutdoorFogAndBg(isEvening: boolean, isNightService: boolean, isR
     ? (isPrecip ? _rainNightBg : _nightBg)
     : isSnow ? _snowDayBg : isRain ? _rainDayBg : _dayBg;
   const fog = isEvening
-    ? (isPrecip ? 0.0048 : isNightService ? 0.0032 : 0.0024)
-    : isSnow ? 0.0046 : isRain ? 0.0044 : 0.0016;
+    ? (isPrecip ? 0.0046 : isNightService ? 0.003 : 0.0022)
+    : isSnow ? 0.0044 : isRain ? 0.0042 : 0.0014;
   const ambient = isNightService
     ? (isPrecip ? 0.38 : 0.42)
-    : isEvening ? (isPrecip ? 0.52 : 0.62) : isSnow ? 1.32 : isRain ? 1.05 : 1.45;
+    : isEvening ? (isPrecip ? 0.52 : 0.62) : isSnow ? 1.24 : isRain ? 1.02 : 1.38;
   const sun = isNightService
     ? (isPrecip ? 0.08 : 0.22)
-    : isEvening ? (isPrecip ? 0.14 : 0.42) : isSnow ? 0.85 : isRain ? 0.62 : 2.35;
+    : isEvening ? (isPrecip ? 0.14 : 0.42) : isSnow ? 0.82 : isRain ? 0.62 : 2.15;
   return { bg, fog, ambient, sun };
 }
 
@@ -65,6 +68,8 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     weatherMode: WeatherModeId,
     tunnelAmbientIntensity: number,
     tunnelFogDensity: number,
+    dtSec = 0,
+    highBeamOn = false,
   ): void {
     if (!ctx.scene || !ctx.hemiLight || !ctx.sunLight) return;
     const b = Math.max(0, Math.min(1, outdoorBlend));
@@ -77,7 +82,12 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     if (ctx.scene.background instanceof THREE.Color) ctx.scene.background.copy(_bgColor);
     if (ctx.scene.fog instanceof THREE.FogExp2) {
       ctx.scene.fog.color.copy(_bgColor);
-      ctx.scene.fog.density = THREE.MathUtils.lerp(tunnelFogDensity * ctx.fogDensityScale, params.fog, b);
+      const tunnelFog = computeTunnelFogDensity(tunnelFogDensity, ctx.settings.graphicsQuality, highBeamOn);
+      ctx.scene.fog.density = THREE.MathUtils.lerp(tunnelFog, params.fog, b);
+    }
+    if (ctx.renderer) {
+      ctx.currentExposure = computeAdaptedExposure(ctx.currentExposure, b, timeOfDayId, weatherMode, dtSec);
+      ctx.renderer.toneMappingExposure = ctx.currentExposure;
     }
     this.applyHemiAndSunLights(ctx, b, isEvening, isNightService, isRain, isSnow, tunnelAmbientIntensity, params.ambient, params.sun);
   }
@@ -124,11 +134,12 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     if (!ctx.headlight || !ctx.headlightTarget) return;
     const posM = snapshot.kinematics.positionM;
     const isHighBeam = snapshot.headlightMode === 'high';
-    const headPos = ctx.alignment.toWorldPoint(posM + 1.45, 0, 1.48, false);
-    const headTgt = ctx.alignment.toWorldPoint(posM + (isHighBeam ? 96 : 56), 0, isHighBeam ? 1.1 : 0.65, false);
-    ctx.headlight.intensity = motionState.headlightIntensity;
-    ctx.headlight.distance = isHighBeam ? 235 : 132;
-    ctx.headlight.angle = isHighBeam ? Math.PI / 2.9 : Math.PI / 3.8;
+    const headPos = ctx.alignment.toWorldPoint(posM + 1.45, 0, 1.52, false);
+    const headTgt = ctx.alignment.toWorldPoint(posM + (isHighBeam ? 128 : 60), 0, isHighBeam ? 0.92 : 0.62, false);
+    ctx.headlight.intensity = isHighBeam ? motionState.headlightIntensity * 1.18 : motionState.headlightIntensity;
+    ctx.headlight.distance = isHighBeam ? 290 : 145;
+    ctx.headlight.angle = isHighBeam ? Math.PI / 3.1 : Math.PI / 3.8;
+    ctx.headlight.penumbra = isHighBeam ? 0.62 : 0.55;
     ctx.headlight.position.set(headPos.x, headPos.y, headPos.z);
     ctx.headlightTarget.position.set(headTgt.x, headTgt.y, headTgt.z);
     ctx.headlightTarget.updateMatrixWorld();
@@ -152,8 +163,8 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
       return;
     }
     if (ctx.scene.environment !== ctx.envTexture) ctx.scene.environment = ctx.envTexture;
-    const baseEnv = isNightService ? 0.22 : isEvening ? 0.38 : 0.58;
-    const outEnv = isNightService ? 0.28 : isEvening ? 0.45 : isRain ? 0.86 : isSnow ? 0.76 : 0.92;
+    const baseEnv = isNightService ? 0.24 : isEvening ? 0.4 : 0.6;
+    const outEnv = isNightService ? 0.3 : isEvening ? 0.46 : isRain ? 0.78 : isSnow ? 0.7 : 0.82;
     ctx.scene.environmentIntensity = THREE.MathUtils.lerp(baseEnv, outEnv, b);
   }
 }

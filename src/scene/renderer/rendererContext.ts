@@ -83,6 +83,8 @@ export interface ISceneRendererContext {
   postProcessing: IScenePostProcessing | null;
   container: HTMLElement | null;
   resizeObserver: ResizeObserver | null;
+  detachResizeListeners: (() => void) | null;
+  currentExposure: number;
   maxAniso: number;
   appliedLineSignature: string | null;
   appliedModelSignature: string | null;
@@ -106,7 +108,8 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     pipCanvas: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
     settings: DEFAULT_GAME_SETTINGS, passengerDensity: 1.0, fogDensityScale: 1.0,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS),
-    worldResources: [], envTexture: null, enableIbl: true, postProcessing: null, container: null, resizeObserver: null,
+    worldResources: [], envTexture: null, enableIbl: true, postProcessing: null, container: null,
+    resizeObserver: null, detachResizeListeners: null, currentExposure: 1.08,
     maxAniso: 4, appliedLineSignature: null, appliedModelSignature: null,
     appliedOncomingModelId: null, appliedLeadingModelId: null, appliedTimeOfDayId: null,
   };
