@@ -19,6 +19,8 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
   readonly togglePaPanel: () => void;
   readonly toggleDispatchMap: () => void;
   readonly closeDispatchMap: () => void;
+  readonly toggleTcmsPanel: () => void;
+  readonly closeTcmsPanel: () => void;
   readonly triggerCabSwitch: () => void;
   readonly toggleMute: () => void;
   readonly restartGame: () => void;
@@ -35,6 +37,7 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
 
 function invokePauseToggle(refs: IGameRuntimeRefs, cb: IEngineMountCallbacks): void {
   if (refs.photoModeActiveRef.current) return cb.exitPhotoMode();
+  if (refs.tcmsPanelOpenRef.current) return cb.closeTcmsPanel();
   if (refs.dispatchMapOpenRef.current) return cb.closeDispatchMap();
   if (refs.paPanelOpenRef.current) return cb.closePaPanel();
   if (refs.settingsOpenRef.current) return cb.closeSettings();
@@ -101,7 +104,11 @@ function attachKeyboard(refs: IGameRuntimeRefs, cbRef: RefObject<IEngineMountCal
     onCctvPreviewToggle: () => cbRef.current.toggleCctvPreview(),
     onPaPanelToggle: () => cbRef.current.togglePaPanel(),
     onDispatchMapToggle: () => cbRef.current.toggleDispatchMap(),
-    onSwitchCabRequested: () => cbRef.current.triggerCabSwitch(),
+    onSwitchCabRequested: () => {
+      const snap = refs.sim.current.getSnapshot();
+      if (snap.turnaround.phase === 'ready_to_switch') cbRef.current.triggerCabSwitch();
+      else cbRef.current.toggleTcmsPanel();
+    },
     onPauseToggle: () => invokePauseToggle(refs, cbRef.current),
     onMuteToggle: () => cbRef.current.toggleMute(),
     onRestartRequested: () => { if (refs.sim.current.getSnapshot().phase !== 'title') cbRef.current.restartGame(); },

@@ -146,8 +146,14 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     ctx.hemiLight.intensity = THREE.MathUtils.lerp(tunnelAmbient, outdoorAmbient, b);
     ctx.sunLight.intensity = sunTarget * b;
     ctx.sunLight.color.setHex(isEvening ? 0x93c5fd : isSnow ? 0xe2e8f0 : isRain ? 0xcbd5e1 : 0xfff0d1);
-    const baseEnv = isNightService ? 0.09 : isEvening ? 0.16 : 0.34;
-    const outEnv = isNightService ? 0.14 : isEvening ? 0.22 : (isRain || isSnow) ? 0.48 : 0.65;
+    if (!ctx.enableIbl) {
+      ctx.scene.environment = null;
+      ctx.scene.environmentIntensity = 0;
+      return;
+    }
+    if (ctx.scene.environment !== ctx.envTexture) ctx.scene.environment = ctx.envTexture;
+    const baseEnv = isNightService ? 0.22 : isEvening ? 0.38 : 0.58;
+    const outEnv = isNightService ? 0.28 : isEvening ? 0.45 : isRain ? 0.86 : isSnow ? 0.76 : 0.92;
     ctx.scene.environmentIntensity = THREE.MathUtils.lerp(baseEnv, outEnv, b);
   }
 }

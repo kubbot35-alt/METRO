@@ -76,6 +76,19 @@ export const FEEDBACK_EXACT_EN: ReadonlyArray<readonly [string, string]> = [
   ['Etap 1 zaliczony: Wyjazd na szlak ukończony — Etap 2/3: Kurs pasażerski', 'Stage 1 complete: Depot exit finished — Stage 2/3: Passenger service'],
   ['Etap 2 zaliczony! Etap 3/3: Wjedź na tor odstawczy (max 20 km/h) i zmień kabinę [T]', 'Stage 2 complete! Stage 3/3: Enter turnaround siding (max 20 km/h) & switch cab [T]'],
   ['Pełna Służba ukończona! Wszystkie 3 etapy zaliczone (+150% XP)', 'Full Shift complete! All 3 stages cleared (+150% XP)'],
+  ['USTERKA TCMS: Przegrzanie falownika trakcyjnego (Wagon #2 · 98°C)', 'TCMS FAULT: Traction inverter overheat (Car #2 · 98°C)'],
+  ['USTERKA TCMS: Blokada rygla drzwi (Wagon #3)', 'TCMS FAULT: Door lock sensor fault (Car #3)'],
+  ['USTERKA TCMS: Spadek ciśnienia w przewodzie głównym (Wagon #5 · 3.4 bar)', 'TCMS FAULT: Main brake pipe pressure drop (Car #5 · 3.4 bar)'],
+  ['Procedura TCMS (Reset systemu TCMS): usterka wagonu #2 usunięta!', 'TCMS Procedure (TCMS system reset): Car #2 fault cleared!'],
+  ['Procedura TCMS (Izolacja obwodu): usterka wagonu #2 usunięta!', 'TCMS Procedure (Circuit isolation): Car #2 fault cleared!'],
+  ['Procedura TCMS (Reset systemu TCMS): usterka wagonu #3 usunięta!', 'TCMS Procedure (TCMS system reset): Car #3 fault cleared!'],
+  ['Procedura TCMS (Izolacja obwodu): usterka wagonu #3 usunięta!', 'TCMS Procedure (Circuit isolation): Car #3 fault cleared!'],
+  ['Procedura TCMS (Reset systemu TCMS): usterka wagonu #5 usunięta!', 'TCMS Procedure (TCMS system reset): Car #5 fault cleared!'],
+  ['Procedura TCMS (Izolacja obwodu): usterka wagonu #5 usunięta!', 'TCMS Procedure (Circuit isolation): Car #5 fault cleared!'],
+  ['Dojechano do uszkodzonego składu — naciśnij [G] SPRZĘGNIJ SKŁAD', 'Reached disabled consist — press [G] COUPLE CONSIST'],
+  ['Uszkodzenie sprzęgu Scharfenberga! Zbyt duża prędkość uderzenia (>6 km/h)', 'Scharfenberg coupler damaged! Impact speed too high (>6 km/h)'],
+  ['Sprzęg Scharfenberga zatrzaśnięty! Masa 2x — holuj skład ≤ 30 km/h', 'Scharfenberg coupler locked! 2x Mass — tow consist ≤ 30 km/h'],
+  ['Misja holowania ukończona! Uszkodzony skład bezpiecznie odstawiony', 'Rescue towing complete! Disabled consist delivered safely'],
 ];
 
 export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, string]> = [

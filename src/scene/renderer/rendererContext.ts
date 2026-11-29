@@ -27,6 +27,7 @@ import type { IMetroTunnelRig } from '../tunnelBuilder';
 import type { ITunnelEffectsRig } from '../tunnelEffectsBuilder';
 import type { ITurnaroundSidingRig } from '../turnaroundSidingBuilder';
 import type { ISceneResources } from '../types';
+import type { IScenePostProcessing } from './scenePostProcessing';
 
 export interface ISceneRendererContext {
   readonly isSoftwareGl: boolean;
@@ -78,6 +79,8 @@ export interface ISceneRendererContext {
   alignment: TrackAlignment;
   worldResources: ISceneResources[];
   envTexture: THREE.Texture | null;
+  enableIbl: boolean;
+  postProcessing: IScenePostProcessing | null;
   container: HTMLElement | null;
   resizeObserver: ResizeObserver | null;
   maxAniso: number;
@@ -103,7 +106,7 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     pipCanvas: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
     settings: DEFAULT_GAME_SETTINGS, passengerDensity: 1.0, fogDensityScale: 1.0,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS),
-    worldResources: [], envTexture: null, container: null, resizeObserver: null,
+    worldResources: [], envTexture: null, enableIbl: true, postProcessing: null, container: null, resizeObserver: null,
     maxAniso: 4, appliedLineSignature: null, appliedModelSignature: null,
     appliedOncomingModelId: null, appliedLeadingModelId: null, appliedTimeOfDayId: null,
   };
@@ -133,5 +136,7 @@ export function disposeAllRendererResources(ctx: ISceneRendererContext): void {
   ctx.leadingTrainRig?.dispose();
   ctx.trackworkRig?.dispose();
   ctx.cabRig?.dispose();
+  ctx.postProcessing?.dispose();
+  ctx.postProcessing = null;
   ctx.envTexture?.dispose();
 }

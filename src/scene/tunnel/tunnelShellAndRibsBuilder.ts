@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import { getOppositeTrackX, isWithinStationHall } from '../../domain/trackGeometry';
 import type { IStationSpec } from '../../domain/types';
+import type { IPbrTextureSet } from '../proceduralTextures';
 import type { CullableRegistrar } from './tunnelTrackBedBuilder';
 
 const BAY_LENGTH_M = 16;
@@ -13,12 +14,20 @@ export function addCurvedTunnelShells(
   alignment: TrackAlignment,
   routeLengthM: number,
   stations: readonly IStationSpec[],
-  concreteTex: THREE.CanvasTexture,
+  tubingPbr: IPbrTextureSet,
   disposables: Array<{ dispose(): void }>,
   registerCullable: CullableRegistrar,
 ): void {
   const spans = computeUndergroundTunnelSpans(alignment, routeLengthM, stations);
-  const wallMat = new THREE.MeshStandardMaterial({ map: concreteTex, roughness: 0.88, metalness: 0.08, side: THREE.DoubleSide });
+  const wallMat = new THREE.MeshStandardMaterial({
+    map: tubingPbr.map,
+    bumpMap: tubingPbr.bumpMap,
+    bumpScale: 0.035,
+    roughnessMap: tubingPbr.roughnessMap,
+    roughness: 1.0,
+    metalness: 0.14,
+    side: THREE.DoubleSide,
+  });
   disposables.push(wallMat);
   spans.forEach((span) => {
     const geo = buildTunnelSpanShellGeometry(span.startM, span.endM, alignment, stations);
@@ -54,8 +63,8 @@ function buildTunnelSpanShellGeometry(startM: number, endM: number, alignment: T
     const leftWallX = getOppositeTrackX(d, stations) - 3.2;
     const pts = [alignment.toWorldPoint(d, leftWallX, 0, false), alignment.toWorldPoint(d, leftWallX, 5.25, false), alignment.toWorldPoint(d, RIGHT_WALL_X, 5.25, false), alignment.toWorldPoint(d, RIGHT_WALL_X, 0, false)];
     pts.forEach((p) => positions.push(p.x, p.y, p.z));
-    const u = d / 16;
-    uvs.push(u, 0, u, 1, u, 2, u, 3);
+    const u = d / 4;
+    uvs.push(u, 0, u, 1.5, u, 3.5, u, 5);
     if (i < steps) {
       const a = i * 4;
       const b = (i + 1) * 4;

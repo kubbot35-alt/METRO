@@ -125,10 +125,25 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
       playTone(ctx, 780, 0.14, 0.12, 'sine', 0.12, alertsBus);
     }
     if (events.paAnnouncementTriggered) playPaChime(ctx, sipBus);
-    if (events.cabSwitchChime) {
+    if (events.cabSwitchChime || events.tcmsResolvedChime) {
       playNoiseBurst(ctx, 0.07, 920, 0.09, 0, trainGain);
-      playTone(ctx, 440, 0.12, 0.12, 'triangle', 0.06, trainGain);
-      playTone(ctx, 659.25, 0.2, 0.13, 'sine', 0.18, trainGain);
+      playTone(ctx, 523.25, 0.1, 0.12, 'triangle', 0.05, alertsBus);
+      playTone(ctx, 783.99, 0.18, 0.14, 'sine', 0.15, alertsBus);
+    }
+    if (events.tcmsFaultBeep) {
+      playTone(ctx, 980, 0.11, 0.15, 'square', 0, alertsBus);
+      playTone(ctx, 740, 0.15, 0.15, 'square', 0.13, alertsBus);
+    }
+    if (events.couplerLatchClank) {
+      playContactorClick(ctx, trainBus);
+      playNoiseBurst(ctx, 0.11, 1320, 0.18, 0.02, trainBus);
+      playTone(ctx, 210, 0.14, 0.16, 'triangle', 0.01, trainBus);
+      playTone(ctx, 640, 0.12, 0.14, 'sine', 0.12, alertsBus);
+    }
+    if (events.couplerDamageThud) {
+      playNoiseBurst(ctx, 0.24, 480, 0.25, 0, trainBus);
+      playTone(ctx, 92, 0.28, 0.22, 'sawtooth', 0, trainBus);
+      playTone(ctx, 280, 0.22, 0.18, 'square', 0.08, alertsBus);
     }
   }
 }

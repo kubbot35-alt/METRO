@@ -43,6 +43,7 @@ export class KeyboardInputController implements IInputController {
       acknowledgeRadioPressed: this.queuedActions.has('radio'),
       cycleCameraPressed: this.queuedActions.has('camera'),
       toggleAtoPressed: this.queuedActions.has('ato'),
+      coupleConsistPressed: this.queuedActions.has('coupleConsist'),
       manualLeverAxis: this.virtualLeverAxis,
       hornActive: this.heldKeys.has('KeyH') || this.virtualHornActive,
     };
@@ -61,6 +62,7 @@ export class KeyboardInputController implements IInputController {
   public triggerRadioAck(): void { this.queueAction('radio'); }
   public triggerCameraCycle(): void { this.queueAction('camera'); }
   public triggerAtoToggle(): void { this.queueAction('ato'); }
+  public triggerCoupleConsist(): void { this.queueAction('coupleConsist'); }
 
   public setVirtualHorn(active: boolean): void {
     if (active) this.callbacks?.onFirstInteraction();

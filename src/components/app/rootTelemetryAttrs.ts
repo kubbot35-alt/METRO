@@ -68,6 +68,15 @@ function buildSystemAndUiAttrs(game: IMetroGameController): Record<string, strin
     'data-leading-ai-dist': s.leadingTrain.distanceAheadM !== null ? Math.round(s.leadingTrain.distanceAheadM) : 'none',
     'data-leading-ai-blocks': s.leadingTrain.blocksAhead ?? 'none',
     'data-dispatch-map-open': game.dispatchMapOpen ? '1' : '0',
+    'data-tcms-open': game.tcmsPanelOpen ? '1' : '0',
+    'data-tcms-fault': s.tcms.activeFault,
+    'data-tcms-resolved': s.tcms.resolvedFaultsCount,
+    'data-cab-shake': game.settings.cabShakeEnabled ? '1' : '0',
+    'data-rescue-phase': s.rescueTowing.phase,
+    'data-rescue-dist': Math.round(s.rescueTowing.distanceToCouplerM),
+    'data-rescue-coupled': s.rescueTowing.coupled ? '1' : '0',
+    'data-dispatcher-flow': s.trafficDispatcher.flowPercent,
+    'data-dispatcher-trains': s.trafficDispatcher.trains.length,
   };
 }
 

@@ -85,6 +85,12 @@ export const ACHIEVEMENT_CATALOG: readonly IAchievementSpec[] = [
     description: 'Ukończ bezbłędnie kurs Nocny Serwis (02:30), mijając każdą ekipę torową ≤ 20 km/h z klaksonem.',
     category: 'challenge',
   },
+  {
+    id: 'technical_rescue',
+    title: 'Pogotowie Techniczne',
+    description: 'Połącz płynnie sprzęg Scharfenberga [G] (≤ 5 km/h) i odholuj uszkodzony skład bez uszkodzeń (≤ 30 km/h).',
+    category: 'challenge',
+  },
 ];
 
 function isNightInspectorPerfect(s: ISimulationSnapshot, totalViolations: number): boolean {
@@ -106,6 +112,7 @@ function evaluateCourseBadges(snapshot: ISimulationSnapshot, check: (id: Achieve
   check('challenge_technical_run', challengeOk && snapshot.challenge?.id === 'technical_run');
   check('challenge_black_series', challengeOk && snapshot.challenge?.id === 'black_series');
   check('night_inspector', isNightInspectorPerfect(snapshot, totalViolations));
+  check('technical_rescue', challengeOk && snapshot.challenge?.id === 'rescue_towing' && snapshot.rescueTowing.damageCount === 0);
 }
 
 export function evaluateUnlockedAchievementIds(

@@ -63,4 +63,9 @@ export const ACHIEVEMENT_EN: Record<AchievementId, ILocalizedTitleDesc> = {
     description:
       'Complete a Night Service (02:30) inspection run flawlessly (all crews ≤ 20 km/h + horn, 0 violations).',
   },
+  technical_rescue: {
+    title: 'Technical Rescue',
+    description:
+      'Couple the Scharfenberg coupler smoothly [G] (≤ 5 km/h) and tow the disabled consist to safety without damage (≤ 30 km/h).',
+  },
 };

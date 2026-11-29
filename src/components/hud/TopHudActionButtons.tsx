@@ -5,9 +5,12 @@ interface ITopHudActionButtonsProps {
   readonly muted: boolean;
   readonly cctvPreviewOpen: boolean;
   readonly dispatchMapOpen: boolean;
+  readonly tcmsPanelOpen: boolean;
+  readonly tcmsFaultActive: boolean;
   readonly onToggleMute: () => void;
   readonly onToggleCctvPreview: () => void;
   readonly onToggleDispatchMap: () => void;
+  readonly onToggleTcmsPanel: () => void;
   readonly onCycleCamera: () => void;
   readonly onToggleHelp: () => void;
   readonly onPause: () => void;
@@ -60,9 +63,17 @@ export function TopHudActionButtons(p: ITopHudActionButtonsProps) {
   const muteLabel = p.muted ? tr('Włącz dźwięk [Shift+M]', 'Unmute audio [Shift+M]') : tr('Wycisz dźwięk [Shift+M]', 'Mute audio [Shift+M]');
   const cctvCls = p.cctvPreviewOpen ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200' : 'bg-[#10141c]/90 hover:bg-slate-800 border-slate-700/80 text-slate-200';
   const mapCls = p.dispatchMapOpen ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-[#10141c]/90 hover:bg-slate-800 border-slate-700/80 text-slate-200';
+  const tcmsCls = p.tcmsFaultActive
+    ? 'bg-rose-600/85 border-rose-300 text-white animate-pulse'
+    : p.tcmsPanelOpen
+      ? 'bg-amber-500/25 border-amber-400 text-amber-200'
+      : 'bg-[#10141c]/90 hover:bg-slate-800 border-slate-700/80 text-slate-200';
   return (
     <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
       <ToolbarActionButton testId="help-toggle-btn" label={tr('Pomoc i skróty klawiszowe [?]', 'Help & keybindings [?]')} onClick={p.onToggleHelp} className={`${SQ_BTN} text-amber-300 font-mono-tabular font-bold text-sm sm:text-base`}>?</ToolbarActionButton>
+      <ToolbarActionButton testId="tcms-toggle-btn" pressed={p.tcmsPanelOpen} label={tr('Komputer pokładowy TCMS — diagnostyka 6 wagonów [T]', 'TCMS On-Board Computer — 6-car diagnostics [T]')} onClick={p.onToggleTcmsPanel} className={`${PILL_BTN} ${tcmsCls}`}>
+        <span>TCMS</span><span className="hidden sm:inline">[T]</span>
+      </ToolbarActionButton>
       <ToolbarActionButton testId="dispatch-map-toggle-btn" pressed={p.dispatchMapOpen} label={tr('Mapa Linii na żywo [Tab]', 'Live Dispatch Map [Tab]')} onClick={p.onToggleDispatchMap} className={`${PILL_BTN} ${mapCls}`}>
         <DispatchMapIcon /><span className="hidden md:inline">{tr('MAPA', 'MAP')}</span><span className="hidden sm:inline">[Tab]</span>
       </ToolbarActionButton>

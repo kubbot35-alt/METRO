@@ -2,7 +2,11 @@ import * as THREE from 'three';
 import { DEFAULT_SCENE_CULL_RANGE_M, isSpanWithinCullingRange } from '../domain/routeVariant';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import type { ISpeedLimitZone, IStationSpec } from '../domain/types';
-import { createBallastTexture, createTunnelConcreteTexture } from './proceduralTextures';
+import {
+  createSleeperConcretePbrSet,
+  createTrackBallastPbrSet,
+  createTunnelTubingPbrSet,
+} from './proceduralTextures';
 import { addChunkedTunnelInfraDetails, addEmergencyExitSigns } from './tunnel/tunnelInfraDetailsBuilder';
 import { addChunkedTunnelRibsAndLamps, addCurvedTunnelShells } from './tunnel/tunnelShellAndRibsBuilder';
 import { addCurveWarningSigns, addMeterMarkerPlaques, addSpeedLimitSigns } from './tunnel/tunnelSignageBuilder';
@@ -45,12 +49,13 @@ class MetroTunnelRig implements IMetroTunnelRig {
       this.cullables.push({ startM, endM, object, visible: true });
     };
     const routeLengthM = (stations[stations.length - 1]?.distanceM ?? 3000) + 270;
-    const concreteTex = createTunnelConcreteTexture(maxAnisotropy);
-    const ballastTex = createBallastTexture(maxAnisotropy, 1);
-    this.disposables.push(concreteTex, ballastTex);
-    addChunkedTrackBedAndRails(this.root, alignment, routeLengthM, stations, ballastTex, this.disposables, register);
-    addChunkedInstancedSleepers(this.root, alignment, routeLengthM, stations, this.disposables, register);
-    addCurvedTunnelShells(this.root, alignment, routeLengthM, stations, concreteTex, this.disposables, register);
+    const tubingPbr = createTunnelTubingPbrSet(maxAnisotropy);
+    const ballastPbr = createTrackBallastPbrSet(maxAnisotropy, 1);
+    const sleeperPbr = createSleeperConcretePbrSet(maxAnisotropy);
+    this.disposables.push(tubingPbr, ballastPbr, sleeperPbr);
+    addChunkedTrackBedAndRails(this.root, alignment, routeLengthM, stations, ballastPbr, this.disposables, register);
+    addChunkedInstancedSleepers(this.root, alignment, routeLengthM, stations, sleeperPbr, this.disposables, register);
+    addCurvedTunnelShells(this.root, alignment, routeLengthM, stations, tubingPbr, this.disposables, register);
     addChunkedTunnelRibsAndLamps(this.root, alignment, routeLengthM, stations, this.disposables, register);
     addChunkedTunnelInfraDetails(this.root, alignment, routeLengthM, stations, this.disposables, register);
     addEmergencyExitSigns(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);

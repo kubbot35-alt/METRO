@@ -1,5 +1,12 @@
 import * as THREE from 'three';
-import { createDepotBuildingTexture, createDepotPortalSignTexture, createDepotSignboardTexture } from '../proceduralTextures';
+import {
+  createDepotBuildingTexture,
+  createDepotPortalSignTexture,
+  createDepotSignboardTexture,
+  createSleeperConcretePbrSet,
+  createTrackBallastPbrSet,
+  type IPbrTextureSet,
+} from '../proceduralTextures';
 
 export interface IDepotMaterials {
   readonly gravel: THREE.MeshStandardMaterial;
@@ -29,24 +36,32 @@ function stdMat(color: number, roughness: number, metalness: number): THREE.Mesh
   return new THREE.MeshStandardMaterial({ color, roughness, metalness });
 }
 
-function createDepotGroundAndTrainMaterials() {
+function createDepotGroundAndTrainMaterials(ballastPbr: IPbrTextureSet, concretePbr: IPbrTextureSet) {
   return {
-    gravel: stdMat(0x52565c, 0.94, 0.04),
+    gravel: new THREE.MeshStandardMaterial({
+      color: 0xb8c0ca, map: ballastPbr.map, bumpMap: ballastPbr.bumpMap, bumpScale: 0.045, roughnessMap: ballastPbr.roughnessMap, roughness: 0.92, metalness: 0.06,
+    }),
     grass: stdMat(0x3b6036, 0.95, 0.02),
-    concrete: stdMat(0x8b929b, 0.88, 0.06),
-    darkConcrete: stdMat(0x383f4a, 0.9, 0.08),
-    portalArch: stdMat(0x737b86, 0.82, 0.1),
-    hangarRoof: stdMat(0x334155, 0.58, 0.42),
-    steel: stdMat(0x94a3b8, 0.42, 0.72),
-    redBuffer: stdMat(0xdc2626, 0.5, 0.18),
-    whiteStripe: stdMat(0xf1f5f9, 0.55, 0.1),
-    trainBody: stdMat(0xcbd5e1, 0.34, 0.48),
-    trainGlass: stdMat(0x0f172a, 0.16, 0.4),
-    trainRed: stdMat(0xc81e1e, 0.36, 0.22),
-    trainYellow: stdMat(0xfacc15, 0.36, 0.18),
+    concrete: new THREE.MeshStandardMaterial({
+      color: 0x8b929b, bumpMap: concretePbr.bumpMap, bumpScale: 0.022, roughnessMap: concretePbr.roughnessMap, roughness: 0.85, metalness: 0.08,
+    }),
+    darkConcrete: new THREE.MeshStandardMaterial({
+      color: 0x383f4a, map: concretePbr.map, bumpMap: concretePbr.bumpMap, bumpScale: 0.026, roughnessMap: concretePbr.roughnessMap, roughness: 0.88, metalness: 0.1,
+    }),
+    portalArch: new THREE.MeshStandardMaterial({
+      color: 0x737b86, bumpMap: concretePbr.bumpMap, bumpScale: 0.02, roughnessMap: concretePbr.roughnessMap, roughness: 0.8, metalness: 0.12,
+    }),
+    hangarRoof: stdMat(0x334155, 0.55, 0.45),
+    steel: stdMat(0xcbd5e1, 0.22, 0.88),
+    redBuffer: stdMat(0xdc2626, 0.44, 0.24),
+    whiteStripe: stdMat(0xf1f5f9, 0.48, 0.12),
+    trainBody: stdMat(0xdbe3ec, 0.24, 0.62),
+    trainGlass: stdMat(0x0b1322, 0.08, 0.85),
+    trainRed: stdMat(0xc81e1e, 0.28, 0.28),
+    trainYellow: stdMat(0xfacc15, 0.28, 0.22),
     trunk: stdMat(0x4b3621, 0.92, 0.02),
     foliage: stdMat(0x2f5a32, 0.88, 0.02),
-    cityBlock: stdMat(0x5c6b7e, 0.85, 0.08),
+    cityBlock: stdMat(0x5c6b7e, 0.82, 0.12),
   };
 }
 
@@ -54,14 +69,16 @@ export function createDepotMaterials(maxAnisotropy: number, disposables: Array<{
   const portalSignTex = createDepotPortalSignTexture(maxAnisotropy);
   const hangarTex = createDepotBuildingTexture(maxAnisotropy);
   const hangarSignTex = createDepotSignboardTexture(maxAnisotropy);
+  const ballastPbr = createTrackBallastPbrSet(maxAnisotropy, 18);
+  const concretePbr = createSleeperConcretePbrSet(maxAnisotropy);
   const mats: IDepotMaterials = {
-    ...createDepotGroundAndTrainMaterials(),
-    portalSign: new THREE.MeshStandardMaterial({ map: portalSignTex, emissiveMap: portalSignTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.35 }),
-    hangarWall: new THREE.MeshStandardMaterial({ map: hangarTex, roughness: 0.65, metalness: 0.25 }),
-    hangarSign: new THREE.MeshStandardMaterial({ map: hangarSignTex, emissiveMap: hangarSignTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.35 }),
-    hangarWindow: new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.6, roughness: 0.2 }),
+    ...createDepotGroundAndTrainMaterials(ballastPbr, concretePbr),
+    portalSign: new THREE.MeshStandardMaterial({ map: portalSignTex, emissiveMap: portalSignTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.32 }),
+    hangarWall: new THREE.MeshStandardMaterial({ map: hangarTex, bumpMap: concretePbr.bumpMap, bumpScale: 0.015, roughness: 0.52, metalness: 0.32 }),
+    hangarSign: new THREE.MeshStandardMaterial({ map: hangarSignTex, emissiveMap: hangarSignTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.32 }),
+    hangarWindow: new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.6, roughness: 0.14, metalness: 0.4 }),
     mastLamp: new THREE.MeshStandardMaterial({ color: 0xfff7ed, emissive: 0xfbbf24, emissiveIntensity: 1.5, roughness: 0.2 }),
   };
-  disposables.push(portalSignTex, hangarTex, hangarSignTex, ...Object.values(mats));
+  disposables.push(portalSignTex, hangarTex, hangarSignTex, ballastPbr, concretePbr, ...Object.values(mats));
   return mats;
 }

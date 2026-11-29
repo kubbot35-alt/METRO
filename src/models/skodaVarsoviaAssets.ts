@@ -40,8 +40,8 @@ function makeStandardMat(
 
 function createSkodaLightAndGlassMaterials(ledTexture: THREE.CanvasTexture) {
   return {
-    windowGlass: new THREE.MeshStandardMaterial({ color: 0x0b1118, roughness: 0.08, metalness: 0.7, transparent: true, opacity: 0.42, side: THREE.DoubleSide }),
-    windshieldGlass: new THREE.MeshStandardMaterial({ color: 0x0a1017, roughness: 0.06, metalness: 0.75, transparent: true, opacity: 0.55 }),
+    windowGlass: new THREE.MeshStandardMaterial({ color: 0x0b1118, roughness: 0.06, metalness: 0.86, transparent: true, opacity: 0.46, side: THREE.DoubleSide }),
+    windshieldGlass: new THREE.MeshStandardMaterial({ color: 0x0a1017, roughness: 0.05, metalness: 0.88, transparent: true, opacity: 0.58 }),
     ceilingLed: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e5, emissiveIntensity: 1.8, roughness: 0.2 }),
     ledBoard: new THREE.MeshStandardMaterial({ map: ledTexture, emissiveMap: ledTexture, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.1 }),
     frontHeadlight: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 3.0, roughness: 0.1 }),
@@ -54,18 +54,18 @@ function createSkodaLightAndGlassMaterials(ledTexture: THREE.CanvasTexture) {
 
 export function createSkodaMaterials(ledTexture: THREE.CanvasTexture): ISkodaVarsoviaMaterials {
   return {
-    whiteBody: makeStandardMat(0xf2f4f7, 0.28, 0.08),
-    roofSilver: makeStandardMat(0xb5bcc4, 0.35, 0.45),
-    blackBand: makeStandardMat(0x121417, 0.18, 0.25),
-    warsawYellow: makeStandardMat(0xf5c71a, 0.32, 0.05),
-    warsawRed: makeStandardMat(0xd61f2c, 0.32, 0.08),
-    underframe: makeStandardMat(0x1d2024, 0.75, 0.35),
-    steelWheel: makeStandardMat(0x5c646d, 0.4, 0.8),
-    gangwayRubber: makeStandardMat(0x181a1e, 0.88, 0.05),
-    interiorFloor: makeStandardMat(0x555960, 0.82, 0.05),
-    interiorWall: makeStandardMat(0xe3e7ec, 0.55, 0.05),
-    seatRed: makeStandardMat(0xc81e2b, 0.75, 0.02),
-    handrailYellow: makeStandardMat(0xf5c71a, 0.25, 0.2),
+    whiteBody: makeStandardMat(0xf2f4f7, 0.2, 0.28),
+    roofSilver: makeStandardMat(0xb5bcc4, 0.28, 0.62),
+    blackBand: makeStandardMat(0x121417, 0.12, 0.54),
+    warsawYellow: makeStandardMat(0xf5c71a, 0.22, 0.22),
+    warsawRed: makeStandardMat(0xd61f2c, 0.22, 0.26),
+    underframe: makeStandardMat(0x1d2024, 0.68, 0.45),
+    steelWheel: makeStandardMat(0x747e8a, 0.22, 0.92),
+    gangwayRubber: makeStandardMat(0x181a1e, 0.88, 0.08),
+    interiorFloor: makeStandardMat(0x555960, 0.78, 0.08),
+    interiorWall: makeStandardMat(0xe3e7ec, 0.5, 0.08),
+    seatRed: makeStandardMat(0xc81e2b, 0.72, 0.04),
+    handrailYellow: makeStandardMat(0xf5c71a, 0.18, 0.55),
     ...createSkodaLightAndGlassMaterials(ledTexture),
   };
 }

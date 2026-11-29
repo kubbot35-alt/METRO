@@ -31,6 +31,9 @@ export function getMirrorUpdateInterval(
   if (quality === 'medium') {
     return 4;
   }
+  if (quality === 'ultra') {
+    return 1;
+  }
   return 2;
 }
 
@@ -51,6 +54,13 @@ export function getMirrorPerformancePolicy(
       enabled: true,
       updateEveryNFrames: 4,
       approxFpsLabel: '~15 FPS',
+    };
+  }
+  if (interval === 1) {
+    return {
+      enabled: true,
+      updateEveryNFrames: 1,
+      approxFpsLabel: '~60 FPS',
     };
   }
   return {

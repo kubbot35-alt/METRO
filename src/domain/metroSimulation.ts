@@ -13,10 +13,12 @@ import type { IRadioController } from './radioSystem';
 import { LINE_M1_SPEED_ZONES, LINE_M1_STATIONS, getMetroLineSpec } from './routeData';
 import type { IScheduleController } from './scheduleSystem';
 import type { ISignalController } from './signalSystem';
+import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
 import type { PassengerSeatId } from './passengerViewModel';
 import type { ITachographRecorder } from './tachographSystem';
+import type { DispatcherTimeScale, DispatcherTrackDirection } from './trafficDispatcherTypes';
 import type { ITrafficController } from './trafficSystem';
 import { getTrainModelSpec } from './trainCatalog';
 import { applyLiveryToTrainSpec } from './trainLiveryCatalog';
@@ -49,9 +51,7 @@ export class MetroSimulationEngine implements IMetroSimulation {
     );
   }
 
-  public setMetroLine(lineId: MetroLineId): void {
-    this.setMetroLineSpec(getMetroLineSpec(lineId));
-  }
+  public setMetroLine(lineId: MetroLineId): void { this.setMetroLineSpec(getMetroLineSpec(lineId)); }
 
   public setMetroLineSpec(nextLine: IMetroLineSpec): void {
     this.ctx.state.fullShiftBaseLine = nextLine;
@@ -65,8 +65,7 @@ export class MetroSimulationEngine implements IMetroSimulation {
     this.ctx.state.gameMode = mode;
     this.ctx.state.sop2SandboxOverride = false;
     if (!canEnableAtoForMode(mode)) {
-      this.ctx.state.atoEnabled = false;
-      this.ctx.state.atoStatus = 'off';
+      this.ctx.state.atoEnabled = false; this.ctx.state.atoStatus = 'off';
     } else if (mode === 'passenger') {
       this.ctx.state.atoEnabled = true; this.ctx.state.cameraMode = 'interior'; this.ctx.sys.ato.reset();
     }
@@ -104,9 +103,7 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public triggerPaAnnouncement(id: PaAnnouncementId) { return this.ctx.commands.triggerPaAnnouncement(this.ctx.state, this.ctx.sys, id); }
   public enterTurnaroundSiding(): boolean { return this.ctx.commands.enterTurnaroundSiding(this.ctx.state, this.ctx.sys); }
   public beginCabSwitch(): boolean { return this.ctx.commands.beginCabSwitch(this.ctx.state, this.ctx.sys); }
-  public completeCabSwitch(reversedLine: IMetroLineSpec): boolean {
-    return this.ctx.commands.completeCabSwitch(this.ctx.state, this.ctx.sys, this.ctx.modeRules, reversedLine);
-  }
+  public completeCabSwitch(reversedLine: IMetroLineSpec): boolean { return this.ctx.commands.completeCabSwitch(this.ctx.state, this.ctx.sys, this.ctx.modeRules, reversedLine); }
 
   public setChallenge(challengeId: ChallengeId): void {
     this.ctx.state.challengeId = challengeId;
@@ -117,16 +114,11 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public triggerSandboxOncomingTrain(): void { this.ctx.commands.triggerSandboxOncomingTrain(this.ctx.state, this.ctx.sys); }
   public cycleSandboxNextSignal(): void { this.ctx.commands.cycleSandboxNextSignal(this.ctx.state, this.ctx.sys); }
   public setTrainModel(modelId: TrainModelId): void { this.ctx.commands.applyTrainModel(this.ctx.state, this.ctx.sys, modelId); }
-
   public setTrainLivery(liveryId: TrainLiveryId): void {
     this.ctx.state.selectedLiveryId = liveryId;
     this.ctx.state.trainModel = applyLiveryToTrainSpec(getTrainModelSpec(this.ctx.state.trainModel.id), liveryId);
   }
-
-  public setTimeOfDay(timeOfDayId: TimeOfDayId): void {
-    this.ctx.commands.applyTimeOfDay(this.ctx.state, this.ctx.sys, this.ctx.modeRules, timeOfDayId);
-  }
-
+  public setTimeOfDay(timeOfDayId: TimeOfDayId): void { this.ctx.commands.applyTimeOfDay(this.ctx.state, this.ctx.sys, this.ctx.modeRules, timeOfDayId); }
   public setDepotHallStart(enabled: boolean): void { this.ctx.commands.setDepotHallStart(this.ctx.state, enabled); }
   public setPassengerSeat(seatId: PassengerSeatId): void { this.ctx.commands.setPassengerSeat(this.ctx.state, seatId); }
   public setPassengerCarIndex(carIndex: number): void { this.ctx.commands.setPassengerCarIndex(this.ctx.state, carIndex); }
@@ -135,10 +127,35 @@ export class MetroSimulationEngine implements IMetroSimulation {
 
   public forceTriggerPowerOutage(durationSec?: number): boolean {
     const triggered = this.ctx.sys.technicalEvents.forceTriggerPowerOutage(durationSec);
-    if (triggered) {
-      this.ctx.sys.feedback.push('ZANIK NAPIĘCIA 750V w 3. szynie! Oświetlenie awaryjne — jazda z rozpędu', 0, 'warning');
-    }
+    if (triggered) this.ctx.sys.feedback.push('ZANIK NAPIĘCIA 750V w 3. szynie! Oświetlenie awaryjne — jazda z rozpędu', 0, 'warning');
     return triggered;
+  }
+
+  public resolveTcmsFault(action: 'reset' | 'isolate'): boolean {
+    const res = this.ctx.sys.tcms.resolveActiveFault(action);
+    if (!res.resolved) return false;
+    if (res.clearedDoorFault) { this.ctx.sys.incidents.clearDoorFault?.(); this.ctx.state.doorFaultsResolvedCount += 1; }
+    this.ctx.state.score += res.bonusPoints; this.ctx.state.pendingTcmsResolvedChime = true;
+    this.ctx.sys.feedback.push(res.messagePl, res.bonusPoints, 'success');
+    return true;
+  }
+
+  public forceTriggerTcmsFault(kind?: 'inverter_overheat' | 'car3_door_lock' | 'pressure_drop'): boolean {
+    const triggered = this.ctx.sys.tcms.forceTriggerFault(kind);
+    if (triggered && this.ctx.sys.tcms.getState().faultTitlePl) this.ctx.sys.feedback.push(this.ctx.sys.tcms.getState().faultTitlePl, 0, 'warning');
+    return triggered;
+  }
+
+  public coupleRescueTrain(): boolean { return executeCoupleRescueTrain(this.ctx.state, this.ctx.sys); }
+  public dispatchTrafficTrain(direction: DispatcherTrackDirection, modelId?: TrainModelId): boolean { return this.ctx.sys.trafficDispatcher.dispatchTrain(direction, modelId); }
+  public toggleDispatcherSignal(signalId: number): boolean { return this.ctx.sys.trafficDispatcher.toggleSignalAspect(signalId); }
+  public toggleDispatcherTrainHold(trainId: string): boolean { return this.ctx.sys.trafficDispatcher.toggleTrainHold(trainId); }
+  public resolveDispatcherIncident(): boolean { return this.ctx.sys.trafficDispatcher.resolveActiveIncident(); }
+  public setDispatcherTimeScale(scale: DispatcherTimeScale): void { this.ctx.sys.trafficDispatcher.setTimeScale(scale); }
+  public finishDispatcherShift(): void {
+    this.ctx.sys.trafficDispatcher.finishShiftNow();
+    const disp = this.ctx.sys.trafficDispatcher.getState();
+    this.ctx.state.score = disp.score; this.ctx.state.passengersCarried = disp.passengersCarried; this.ctx.state.phase = 'gameover';
   }
 
   public start(): void {
@@ -174,11 +191,6 @@ export class MetroSimulationEngine implements IMetroSimulation {
     this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
   }
 
-  public step(input: IControlInput, dtSec: number): IAudioEvents {
-    return this.ctx.pipeline.step(this.ctx.state, this.ctx.sys, input, dtSec);
-  }
-
-  public getSnapshot(): ISimulationSnapshot {
-    return this.ctx.snapshotAssembler.assemble(this.ctx.state, this.ctx.sys);
-  }
+  public step(input: IControlInput, dtSec: number): IAudioEvents { return this.ctx.pipeline.step(this.ctx.state, this.ctx.sys, input, dtSec); }
+  public getSnapshot(): ISimulationSnapshot { return this.ctx.snapshotAssembler.assemble(this.ctx.state, this.ctx.sys); }
 }

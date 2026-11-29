@@ -122,18 +122,22 @@ function buildWorldAndIncidentsSnapshot(
 }
 
 function buildRunSummarySnapshot(state: ISimulationState, sys: ISimulationSystems) {
+  const disp = sys.trafficDispatcher.getState();
+  const isDisp = state.gameMode === 'dispatcher';
   const totalStations = state.priorLegsTotalStations + state.stations.length;
-  const driverGrade = sys.scoring.evaluateGrade({
-    score: state.score, stationsServed: state.stationsServed, totalStations,
-    overspeedViolations: state.overspeedViolations, redSignalViolations: state.redSignalViolations, czuwakViolations: state.czuwakViolations,
-  });
+  const driverGrade = isDisp
+    ? disp.evaluatedGrade
+    : sys.scoring.evaluateGrade({
+        score: state.score, stationsServed: state.stationsServed, totalStations,
+        overspeedViolations: state.overspeedViolations, redSignalViolations: state.redSignalViolations, czuwakViolations: state.czuwakViolations,
+      });
   return {
-    totalStations, stationsServed: state.stationsServed, stationsMissed: state.stationsMissed,
-    score: state.score, penaltiesCount: state.penaltiesCount, overspeedViolations: state.overspeedViolations,
+    totalStations, stationsServed: isDisp ? disp.trainsDispatchedCount : state.stationsServed, stationsMissed: state.stationsMissed,
+    score: isDisp ? disp.score : state.score, penaltiesCount: state.penaltiesCount, overspeedViolations: state.overspeedViolations,
     redSignalViolations: state.redSignalViolations, czuwakViolations: state.czuwakViolations,
     czuwakAcksCount: state.czuwakAcksCount, doorFaultsResolvedCount: state.doorFaultsResolvedCount,
     bestStopErrorM: state.bestStopErrorM, driverGrade, totalStopErrorM: state.totalStopErrorM,
-    elapsedTimeSec: state.elapsedTimeSec, feedback: sys.feedback.getCurrent(), hornActive: state.hornActive,
+    elapsedTimeSec: isDisp ? disp.elapsedShiftSec : state.elapsedTimeSec, feedback: sys.feedback.getCurrent(), hornActive: state.hornActive,
     tachograph: sys.tachograph.getSnapshot(), stationSplits: state.stationSplits.slice(),
   };
 }
@@ -158,6 +162,8 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       overspeedViolations: state.overspeedViolations, redSignalViolations: state.redSignalViolations,
       czuwakViolations: state.czuwakViolations,
     });
+    const rescueTowing = sys.rescueTowing.getState(posM);
+    const trafficDispatcher = sys.trafficDispatcher.getState();
     return {
       phase: state.phase, gameMode: state.gameMode,
       atoEnabled: state.atoEnabled, atoStatus: state.atoEnabled ? state.atoStatus : 'off',
@@ -173,6 +179,7 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       ...buildRunSummarySnapshot(state, sys),
       depotZone, passengerView: { seatId: state.passengerSeatId, carIndex: state.passengerCarIndex },
       trainspotting, powerOutage: sys.technicalEvents.getPowerOutageState(), fullShift,
+      tcms: sys.tcms.getState(), rescueTowing, trafficDispatcher,
     };
   }
 }

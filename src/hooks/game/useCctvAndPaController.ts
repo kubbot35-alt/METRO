@@ -8,6 +8,7 @@ export interface ICctvAndPaState {
   readonly cctvChannel: CctvPreviewChannel;
   readonly paPanelOpen: boolean;
   readonly dispatchMapOpen: boolean;
+  readonly tcmsPanelOpen: boolean;
   setCctvPreviewOpen: (open: boolean) => void;
   setPaPanelOpen: (open: boolean) => void;
   toggleCctvPreview: () => void;
@@ -20,6 +21,10 @@ export interface ICctvAndPaState {
   triggerPaAnnouncement: (id: PaAnnouncementId) => void;
   toggleDispatchMap: () => void;
   closeDispatchMap: () => void;
+  toggleTcmsPanel: () => void;
+  closeTcmsPanel: () => void;
+  resolveTcmsFault: (action: 'reset' | 'isolate') => void;
+  simulateTcmsFault: () => void;
 }
 
 export function useCctvAndPaController(
@@ -30,6 +35,7 @@ export function useCctvAndPaController(
   const [cctvChannel, setCctvChannel] = useState<CctvPreviewChannel>('auto');
   const [paPanelOpen, setPaPanelOpen] = useState<boolean>(false);
   const [dispatchMapOpen, setDispatchMapOpen] = useState<boolean>(false);
+  const [tcmsPanelOpen, setTcmsPanelOpen] = useState<boolean>(false);
   const actions = useMemo(
     () => createCctvAndPaActions(refs, setCctvPreviewOpen, setCctvChannel, setPaPanelOpen, syncNow),
     [refs, syncNow],
@@ -44,8 +50,27 @@ export function useCctvAndPaController(
     (refs.dispatchMapOpenRef as { current: boolean }).current = false;
     setDispatchMapOpen(false);
   }, [refs]);
+  const toggleTcmsPanel = useCallback((): void => {
+    if (refs.sim.current.getSnapshot().phase !== 'playing') return;
+    const next = !refs.tcmsPanelOpenRef.current;
+    (refs.tcmsPanelOpenRef as { current: boolean }).current = next;
+    setTcmsPanelOpen(next);
+  }, [refs]);
+  const closeTcmsPanel = useCallback((): void => {
+    (refs.tcmsPanelOpenRef as { current: boolean }).current = false;
+    setTcmsPanelOpen(false);
+  }, [refs]);
+  const resolveTcmsFault = useCallback((action: 'reset' | 'isolate'): void => {
+    refs.audio.current?.unlock();
+    if (refs.sim.current.resolveTcmsFault?.(action)) syncNow();
+  }, [refs, syncNow]);
+  const simulateTcmsFault = useCallback((): void => {
+    refs.audio.current?.unlock();
+    if (refs.sim.current.forceTriggerTcmsFault?.()) syncNow();
+  }, [refs, syncNow]);
   return {
-    cctvPreviewOpen, cctvChannel, paPanelOpen, dispatchMapOpen,
+    cctvPreviewOpen, cctvChannel, paPanelOpen, dispatchMapOpen, tcmsPanelOpen,
     setCctvPreviewOpen, setPaPanelOpen, ...actions, toggleDispatchMap, closeDispatchMap,
+    toggleTcmsPanel, closeTcmsPanel, resolveTcmsFault, simulateTcmsFault,
   };
 }

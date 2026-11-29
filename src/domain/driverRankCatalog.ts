@@ -116,22 +116,31 @@ function resolveModeXpMultiplier(snapshot: ISimulationSnapshot, isAcademyComplet
   if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) {
     return 0;
   }
-  if (isAcademyCompleted) {
-    return 1.0;
-  }
-  if (snapshot.gameMode === 'full_shift') {
-    return 2.5;
-  }
-  if (snapshot.gameMode === 'sandbox') {
-    return 0.55;
-  }
+  if (isAcademyCompleted) return 1.0;
+  if (snapshot.gameMode === 'full_shift') return 2.5;
+  if (snapshot.gameMode === 'dispatcher') return 1.6;
+  if (snapshot.gameMode === 'sandbox') return 0.55;
   if (snapshot.gameMode === 'challenge') {
+    if (snapshot.challenge?.id === 'rescue_towing' && snapshot.challengeOutcome?.passed) return 2.0;
     return snapshot.challengeOutcome?.passed ? 1.5 : 1.15;
   }
   return 1.0;
 }
 
 export function calculateCourseXp(snapshot: ISimulationSnapshot, currentXp: number): ICourseXpReward {
+  if (snapshot.gameMode === 'dispatcher') {
+    const disp = snapshot.trafficDispatcher;
+    const baseXp = 140;
+    const distanceXp = Math.round(disp.trainsDispatchedCount * 22);
+    const scoreXp = Math.max(0, Math.round(disp.score / 8));
+    const ecoXp = Math.round(disp.averageFlowPercent * 1.2);
+    const modeMultiplier = 1.6;
+    const gainedXp = Math.max(120, Math.round((baseXp + distanceXp + scoreXp + ecoXp) * modeMultiplier));
+    const previousRank = getRankForXp(currentXp);
+    const totalXpAfter = currentXp + gainedXp;
+    const newRank = getRankForXp(totalXpAfter);
+    return { gainedXp, baseXp, distanceXp, scoreXp, ecoXp, modeMultiplier, previousRank, newRank, rankedUp: newRank.id !== previousRank.id, totalXpAfter };
+  }
   const totalDistM =
     (snapshot.turnaround?.cumulativeDistanceM ?? 0) +
     Math.max(0, snapshot.kinematics.positionM) +

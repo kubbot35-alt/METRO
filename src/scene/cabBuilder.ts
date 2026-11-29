@@ -4,6 +4,7 @@ import { buildInspiroCabInterior } from './inspiroCabBuilder';
 import { buildSeria81CabInterior } from './seria81CabBuilder';
 import type { ICabInterior } from './shared/baseCabInterior';
 import { buildVarsoviaCabInterior } from './varsoviaCabBuilder';
+import { buildWindshieldGlassOptics, type IWindshieldGlassOptics } from './weather/windshieldGlassOptics';
 import { buildWindshieldRainOverlay, type IWindshieldRainOverlay } from './windshieldRainOverlay';
 
 export interface ICabRig {
@@ -11,6 +12,7 @@ export interface ICabRig {
   setTheme(theme: TrainVisualTheme): void;
   setLeverAngle(angleRad: number): void;
   setMirrorTextures(leftTex: THREE.Texture, rightTex: THREE.Texture): void;
+  setOpticalQuality(enabled: boolean): void;
   getActiveInteractiveMonitorMeshes(): readonly THREE.Mesh[];
   getActiveInteractiveControls(): readonly THREE.Mesh[];
   update(snapshot: ISimulationSnapshot, dtSec: number): void;
@@ -21,6 +23,7 @@ class MetroCabRig implements ICabRig {
   public readonly group = new THREE.Group();
   private readonly cabs: ReadonlyMap<TrainVisualTheme, ICabInterior>;
   private readonly windshieldRain: IWindshieldRainOverlay;
+  private readonly glassOptics: IWindshieldGlassOptics;
   private activeTheme: TrainVisualTheme = 'modern';
 
   public constructor(maxAnisotropy: number) {
@@ -31,8 +34,9 @@ class MetroCabRig implements ICabRig {
       ['varsovia', buildVarsoviaCabInterior(maxAnisotropy)],
     ]);
     this.windshieldRain = buildWindshieldRainOverlay();
+    this.glassOptics = buildWindshieldGlassOptics();
     this.cabs.forEach((cab) => this.group.add(cab.group));
-    this.group.add(this.windshieldRain.mesh);
+    this.group.add(this.windshieldRain.mesh, this.glassOptics.group);
     this.setTheme('modern');
   }
 
@@ -55,6 +59,10 @@ class MetroCabRig implements ICabRig {
     });
   }
 
+  public setOpticalQuality(enabled: boolean): void {
+    this.glassOptics.setEnabled(enabled);
+  }
+
   public getActiveInteractiveMonitorMeshes(): readonly THREE.Mesh[] {
     return this.cabs.get(this.activeTheme)?.mirrorHardware.interactiveMeshes ?? [];
   }
@@ -66,11 +74,13 @@ class MetroCabRig implements ICabRig {
   public update(snapshot: ISimulationSnapshot, dtSec: number): void {
     this.cabs.get(this.activeTheme)?.update(snapshot, dtSec);
     this.windshieldRain.update(snapshot, dtSec);
+    this.glassOptics.update(snapshot, dtSec);
   }
 
   public dispose(): void {
     this.cabs.forEach((cab) => cab.dispose());
     this.windshieldRain.dispose();
+    this.glassOptics.dispose();
   }
 }
 

@@ -18,6 +18,9 @@ import type { TrackAlignment } from '../trackAlignment';
 import type { ITrafficController } from '../trafficSystem';
 import type { FullShiftStageId } from '../fullShiftSystem';
 import type { PassengerSeatId } from '../passengerViewModel';
+import type { IRescueTowingController } from '../rescueTowingSystem';
+import type { ITcmsSystem } from '../tcmsSystem';
+import type { ITrafficDispatcherController } from '../trafficDispatcherTypes';
 import type { ITunnelTechnicalEventsController } from '../tunnelTechnicalEvents';
 import type { ITurnaroundController } from '../turnaroundSystem';
 import type {
@@ -66,6 +69,9 @@ export interface ISimulationSystems {
   readonly sop2: ISop2Controller;
   readonly leadingTrain: ILeadingTrainController;
   readonly technicalEvents: ITunnelTechnicalEventsController;
+  readonly tcms: ITcmsSystem;
+  readonly rescueTowing: IRescueTowingController;
+  readonly trafficDispatcher: ITrafficDispatcherController;
 }
 
 export interface ISimulationState {
@@ -118,6 +124,8 @@ export interface ISimulationState {
   stationSplits: IGhostStationSplit[];
   pendingPaAudio: boolean;
   pendingCabSwitchChime: boolean;
+  pendingTcmsResolvedChime: boolean;
+  pendingCouplerClank: boolean;
   activeScheduleStartClockSec: number | null;
   prevContactorNotch: number;
   prevAirBrakeHeld: boolean;

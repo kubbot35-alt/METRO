@@ -29,6 +29,7 @@ export interface IInputController {
   triggerRadioAck(): void;
   triggerCameraCycle(): void;
   triggerAtoToggle(): void;
+  triggerCoupleConsist?(): void;
   setVirtualHorn(active: boolean): void;
   setVirtualLeverAxis(axis: number | null): void;
   clearHeld(): void;

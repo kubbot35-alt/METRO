@@ -17,8 +17,8 @@ function applyVarsoviaLivery(varsovia: SkodaVarsovia, visual: ITrainVisualProfil
   const liveryId = visual.liveryId ?? 'default';
   if (liveryId === 'default') {
     m.whiteBody.color.setHex(DEFAULT_VARSOVIA_COLORS.body);
-    m.whiteBody.roughness = 0.28;
-    m.whiteBody.metalness = 0.08;
+    m.whiteBody.roughness = 0.2;
+    m.whiteBody.metalness = 0.28;
     m.roofSilver.color.setHex(DEFAULT_VARSOVIA_COLORS.roof);
     m.warsawRed.color.setHex(DEFAULT_VARSOVIA_COLORS.red);
     m.warsawRed.emissive.setHex(0x000000);
@@ -37,8 +37,8 @@ function applyCustomVarsoviaLivery(
   const isStealth = liveryId === 'stealth_night';
   const isGold = liveryId === 'golden_legend';
   m.whiteBody.color.setHex(visual.bodyHex);
-  m.whiteBody.roughness = isStealth ? 0.56 : isGold ? 0.22 : 0.28;
-  m.whiteBody.metalness = isStealth ? 0.25 : isGold ? 0.72 : 0.08;
+  m.whiteBody.roughness = isStealth ? 0.44 : isGold ? 0.16 : 0.2;
+  m.whiteBody.metalness = isStealth ? 0.35 : isGold ? 0.82 : 0.28;
   m.roofSilver.color.setHex(visual.roofHex);
   m.warsawRed.color.setHex(visual.stripeHex);
   m.warsawRed.emissive.setHex(isStealth ? 0xff1e42 : 0x000000);

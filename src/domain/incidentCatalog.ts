@@ -45,6 +45,7 @@ export interface IIncidentController {
   getUpcomingTrackworkDistance(positionM: number): number | null;
   getDoorFaultState(): IDoorFaultState;
   getCzuwakState(): ICzuwakState;
+  clearDoorFault?(): boolean;
 }
 
 export const INCIDENT_LIMITS = {

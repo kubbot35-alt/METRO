@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { getGraphicsQualityPreset } from '../../domain/settingsService';
+import type { IGameSettings } from '../../domain/types';
 import type { ISceneRendererContext } from './rendererContext';
 
 export function detectSoftwareWebGl(): boolean {
@@ -23,7 +25,7 @@ export function createMetroWebGlRenderer(width: number, height: number, isSoftwa
   const renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.2;
+  renderer.toneMappingExposure = 1.08;
   renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = !isSoftwareGl;
@@ -38,9 +40,33 @@ export function setupSceneEnvironment(
 ): void {
   const pmrem = new THREE.PMREMGenerator(renderer);
   ctx.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = ctx.envTexture;
-  scene.environmentIntensity = 0.34;
+  scene.environment = ctx.enableIbl ? ctx.envTexture : null;
+  scene.environmentIntensity = ctx.enableIbl ? 0.65 : 0;
   pmrem.dispose();
+}
+
+export function applyGraphicsQualityToRenderer(ctx: ISceneRendererContext, settings: IGameSettings): void {
+  const preset = getGraphicsQualityPreset(settings.graphicsQuality);
+  ctx.passengerDensity = preset.passengerDensity;
+  ctx.fogDensityScale = preset.id === 'low' ? 1.38 : preset.id === 'medium' ? 1.12 : 1.0;
+  ctx.enableIbl = preset.enableIbl;
+  ctx.rainRig?.setDensity(preset.rainDensity);
+  ctx.tunnelEffectsRig?.setQuality(settings.graphicsQuality);
+  ctx.nightCrewRig?.setQuality(settings.graphicsQuality);
+  ctx.cabRig?.setOpticalQuality(preset.enableWindshieldOptics);
+  if (ctx.scene) {
+    ctx.scene.environment = preset.enableIbl ? ctx.envTexture : null;
+    if (!preset.enableIbl) ctx.scene.environmentIntensity = 0;
+  }
+  if (ctx.camera) { ctx.camera.far = preset.drawDistanceM; ctx.camera.updateProjectionMatrix(); }
+  if (ctx.sunLight) ctx.sunLight.castShadow = !ctx.isSoftwareGl && preset.enableShadows;
+  if (ctx.renderer) {
+    const ratio = ctx.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, preset.pixelRatioCap);
+    ctx.renderer.setPixelRatio(ratio);
+    ctx.renderer.shadowMap.enabled = !ctx.isSoftwareGl && preset.enableShadows;
+    ctx.postProcessing?.setPixelRatio(ratio);
+  }
+  ctx.postProcessing?.setQuality(settings.graphicsQuality, ctx.isSoftwareGl);
 }
 
 export function attachCanvasResizeObserver(ctx: ISceneRendererContext, container: HTMLElement): void {
@@ -51,6 +77,7 @@ export function attachCanvasResizeObserver(ctx: ISceneRendererContext, container
     ctx.camera.aspect = w / h;
     ctx.camera.updateProjectionMatrix();
     ctx.renderer.setSize(w, h);
+    ctx.postProcessing?.setSize(w, h);
   });
   ctx.resizeObserver.observe(container);
 }

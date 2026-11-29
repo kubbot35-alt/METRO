@@ -98,6 +98,8 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     sys.leadingTrain.setEnabled(isDutyOrFullShift && state.timeOfDay.id === 'rush');
     const lead = sys.leadingTrain.getState();
     sys.signals.syncLeadingTrainBlocks?.(lead.active ? lead.positionM : null);
+    sys.rescueTowing.configure(state.gameMode === 'challenge' && state.challengeId === 'rescue_towing', state.stations, state.kinematics.positionM);
+    sys.trafficDispatcher.setActive(state.gameMode === 'dispatcher', state.line);
   }
 
   public evaluateNightInspection(state: ISimulationState, sys: ISimulationSystems): INightEvalOutcome {
@@ -109,10 +111,7 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
   }
 
   public advanceToNextStation(state: ISimulationState, sys: ISimulationSystems): void {
-    state.boardingTimerSec = 0;
-    state.boardingCompleted = false;
-    state.stopAwarded = false;
-    state.currentStationBoardedCount = 0;
+    state.boardingTimerSec = 0; state.boardingCompleted = false; state.stopAwarded = false; state.currentStationBoardedCount = 0;
     if (state.stationIndex + 1 >= state.stations.length) {
       this.finalizeTerminusArrival(state, sys);
       return;
@@ -125,15 +124,12 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     sys.traffic.setSpawnIntervalRange?.(22, 36);
     sys.schedule.configure?.(state.timeOfDay.startClockSec, 3.0);
     sys.incidents.setEnabled?.(true);
-    sys.incidents.configureOverrides?.({
-      doorFaultProbability: 0, czuwakMinSec: 9999, czuwakMaxSec: 9999, disableTrackwork: true,
-    });
-    sys.radio.setEnabled(true);
-    sys.radio.setAutoTrigger?.(false);
-    sys.nightInspection.setActive(false);
-    sys.sop2.setInterventionEnabled(state.sop2SettingEnabled);
-    sys.leadingTrain.setEnabled(false);
+    sys.incidents.configureOverrides?.({ doorFaultProbability: 0, czuwakMinSec: 9999, czuwakMaxSec: 9999, disableTrackwork: true });
+    sys.radio.setEnabled(true); sys.radio.setAutoTrigger?.(false); sys.nightInspection.setActive(false);
+    sys.sop2.setInterventionEnabled(state.sop2SettingEnabled); sys.leadingTrain.setEnabled(false);
     sys.signals.syncLeadingTrainBlocks?.(null);
+    sys.rescueTowing.configure(false, state.stations, state.kinematics.positionM);
+    sys.trafficDispatcher.setActive(false, state.line);
   }
 
   private finalizeTerminusArrival(state: ISimulationState, sys: ISimulationSystems): void {
@@ -149,8 +145,7 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
       return;
     }
     if (state.gameMode === 'full_shift') {
-      state.fullShiftReturnDone = true;
-      state.score += FULL_SHIFT_STAGE3_BONUS_PTS;
+      state.fullShiftReturnDone = true; state.score += FULL_SHIFT_STAGE3_BONUS_PTS;
       sys.feedback.push('Pełna Służba ukończona! Wszystkie 3 etapy zaliczone (+150% XP)', FULL_SHIFT_STAGE3_BONUS_PTS, 'success');
     }
     sys.turnaround.setCanEnterSiding(
@@ -162,17 +157,10 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
   }
 
   private transitionFullShiftToStage3(state: ISimulationState, sys: ISimulationSystems): void {
-    state.fullShiftDepotDone = true;
-    state.fullShiftOutboundDone = true;
-    state.fullShiftStage = 3;
+    state.fullShiftDepotDone = true; state.fullShiftOutboundDone = true; state.fullShiftStage = 3;
     state.score += FULL_SHIFT_STAGE2_BONUS_PTS;
-    sys.turnaround.setCanEnterSiding(true);
-    sys.turnaround.enterSiding();
-    state.atoEnabled = false;
-    state.atoStatus = 'off';
-    state.atpActive = false;
-    state.doorState = 'closed';
-    state.openDoorSide = null;
+    sys.turnaround.setCanEnterSiding(true); sys.turnaround.enterSiding();
+    state.atoEnabled = false; state.atoStatus = 'off'; state.atpActive = false; state.doorState = 'closed'; state.openDoorSide = null;
     state.kinematics = { ...state.kinematics, emergencyBrake: false, serviceBrake: 0, throttle: 0 };
     sys.feedback.push('Etap 2 zaliczony! Etap 3/3: Wjedź na tor odstawczy (max 20 km/h) i zmień kabinę [T]', FULL_SHIFT_STAGE2_BONUS_PTS, 'success');
   }
@@ -182,13 +170,14 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     if (!challenge) return;
     const sched = sys.schedule.getSnapshot(state.stationIndex, state.kinematics.positionM, state.legElapsedTimeSec);
     const nightState = sys.nightInspection.getState();
+    const rescue = sys.rescueTowing.getState(state.kinematics.positionM);
     state.challengeOutcome = evaluateChallengeOutcome({
-      challenge,
-      stationsServed: state.stationsServed, stationsMissed: state.stationsMissed, totalStations: state.stations.length,
+      challenge, stationsServed: state.stationsServed, stationsMissed: state.stationsMissed, totalStations: state.stations.length,
       averageDeviationSec: sched.averageDeviationSec, finalDeviationSec: sched.deviationSec,
       redSignalViolations: state.redSignalViolations, overspeedViolations: state.overspeedViolations,
       czuwakViolations: state.czuwakViolations, nightCrewTotal: nightState.totalCount,
       nightCrewPassed: nightState.passedCount, nightCrewViolated: nightState.violatedCount,
+      rescueCoupled: rescue.coupled, rescueCompleted: rescue.phase === 'completed', rescueDamageCount: rescue.damageCount,
     });
   }
 }

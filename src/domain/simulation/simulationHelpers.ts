@@ -134,6 +134,8 @@ export function computeEffectiveSpeedLimit(
   if (state.activeCautionLimitKmh !== null) {
     limit = Math.min(limit, state.activeCautionLimitKmh);
   }
+  const rescueLimit = sys.rescueTowing.getState(posM).activeSpeedLimitKmh;
+  if (rescueLimit !== null) limit = Math.min(limit, rescueLimit);
   const trackwork = sys.incidents.getActiveTrackworkZone(posM);
   return trackwork !== null ? Math.min(limit, trackwork.limitKmh) : limit;
 }

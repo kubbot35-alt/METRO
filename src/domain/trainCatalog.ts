@@ -139,23 +139,15 @@ export const CAMERA_MODE_LABELS: Record<CameraMode, string> = {
   interior: 'Widok 4: Wnętrze wagonu (Pasażer)',
   bogie: 'Widok 5: Kamera wózka / torowa',
   station: 'Widok 6: Kamera stacyjna (Peronowa)',
+  cinematic: 'Widok 7: Kamera kinowa (Torowa / Peronowa)',
 };
 
 export function getNextCameraMode(current: CameraMode): CameraMode {
-  if (current === 'cab') {
-    return 'mirror';
-  }
-  if (current === 'mirror') {
-    return 'exterior';
-  }
-  if (current === 'exterior') {
-    return 'interior';
-  }
-  if (current === 'interior') {
-    return 'bogie';
-  }
-  if (current === 'bogie') {
-    return 'station';
-  }
+  if (current === 'cab') return 'mirror';
+  if (current === 'mirror') return 'exterior';
+  if (current === 'exterior') return 'interior';
+  if (current === 'interior') return 'bogie';
+  if (current === 'bogie') return 'station';
+  if (current === 'station') return 'cinematic';
   return 'cab';
 }

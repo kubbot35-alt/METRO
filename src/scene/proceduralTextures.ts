@@ -7,6 +7,19 @@ export {
   createTunnelConcreteTexture,
 } from './textures/stationAndTunnelTextures';
 export {
+  createSleeperConcretePbrSet,
+  createTrackBallastPbrSet,
+  createTunnelTubingPbrSet,
+  resolveStationWallFinish,
+  type IPbrTextureSet,
+  type StationWallFinishKind,
+} from './textures/pbrEnvironmentTextures';
+export {
+  createGranitePlatformPbrSet,
+  createStationWallPbrSet,
+  createTactileSafetyStripPbrSet,
+} from './textures/pbrStationTextures';
+export {
   createCurveLimitSignTexture,
   createDepotBuildingTexture,
   createDepotPortalSignTexture,

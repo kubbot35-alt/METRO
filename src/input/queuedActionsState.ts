@@ -11,7 +11,8 @@ export type QueuedInputAction =
   | 'czuwak'
   | 'radio'
   | 'camera'
-  | 'ato';
+  | 'ato'
+  | 'coupleConsist';
 
 const DIRECT_ACTION_MAP: Readonly<Record<string, QueuedInputAction>> = {
   KeyQ: 'doorLeft',
@@ -23,6 +24,7 @@ const DIRECT_ACTION_MAP: Readonly<Record<string, QueuedInputAction>> = {
   KeyX: 'wipers',
   KeyC: 'czuwak',
   KeyV: 'camera',
+  KeyG: 'coupleConsist',
 };
 
 function dispatchContextualKey(

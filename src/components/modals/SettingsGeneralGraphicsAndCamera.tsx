@@ -13,17 +13,20 @@ interface ISettingsUpdateProps {
 function QualityPresetGrid({ settings, onUpdate }: ISettingsUpdateProps) {
   const { lang } = useI18n();
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
       {GRAPHICS_QUALITY_PRESETS.map((preset) => {
         const selected = preset.id === settings.graphicsQuality;
         const loc = getLocalizedQuality(lang, preset.id, preset);
         const cls = selected ? 'border-amber-400 bg-[#221a0f] text-slate-50' : 'border-slate-700/80 bg-[#0d1118] hover:border-slate-500 text-slate-300';
-        const patch: Partial<IGameSettings> = { graphicsQuality: preset.id as GraphicsQualityId, ...(preset.id === 'medium' || preset.id === 'high' ? { liveMirrorsEnabled: true } : {}) };
+        const patch: Partial<IGameSettings> = {
+          graphicsQuality: preset.id as GraphicsQualityId,
+          ...(preset.id === 'low' ? { liveMirrorsEnabled: false } : { liveMirrorsEnabled: true }),
+        };
         return (
           <button key={preset.id} type="button" data-testid={`select-quality-${preset.id}`} aria-pressed={selected} onClick={() => onUpdate(patch)} className={`text-left rounded-md border-2 p-2.5 transition-colors cursor-pointer ${cls}`}>
             <div className="flex items-center justify-between gap-1">
-              <span className="font-display text-sm font-bold">{loc.label}</span>
-              <span className="text-[10px] font-mono-tabular text-amber-300">{preset.drawDistanceM} m</span>
+              <span className="font-display text-xs sm:text-sm font-bold leading-tight">{loc.label}</span>
+              <span className="text-[10px] font-mono-tabular text-amber-300 shrink-0">{preset.drawDistanceM} m</span>
             </div>
             <p className="text-[10px] text-slate-400 mt-1 leading-snug">{loc.description}</p>
           </button>
@@ -90,6 +93,13 @@ export function SettingsCameraSection({ settings, onUpdate }: ISettingsUpdatePro
     <section className="rounded-md border border-slate-800 bg-[#0a0d13] p-3.5 space-y-3">
       <h3 className="text-xs font-mono-tabular uppercase tracking-[0.16em] text-amber-300 font-bold">{tr('3. Kamera i HUD', '3. Camera & HUD')}</h3>
       <CabFovSliderBlock cabFovDeg={settings.cabFovDeg} onChange={(cabFovDeg) => onUpdate({ cabFovDeg })} />
+      <div className="flex items-center justify-between pt-2 border-t border-slate-800/90">
+        <div>
+          <p className="text-xs font-medium text-slate-200">{tr('Drgania kabiny (Fizyka zawieszenia)', 'Cab Suspension Shake (Tilt & Sway)')}</p>
+          <p className="text-[11px] text-slate-400">{tr('Przechył na łukach, kołysanie pow. 60 km/h, wstrząsy na rozjazdach i nurkowanie przy hamowaniu', 'Curve leaning, >60 km/h lateral sway, turnout jolts, and braking nose-dive')}</p>
+        </div>
+        <ToggleSwitchButton checked={settings.cabShakeEnabled} ariaLabel={tr('Drgania kabiny', 'Cab Suspension Shake')} testId="toggle-cab-shake" onLabel={tr('WŁ.', 'ON')} offLabel={tr('WYŁ.', 'OFF')} onToggle={() => onUpdate({ cabShakeEnabled: !settings.cabShakeEnabled })} />
+      </div>
       <div className="flex items-center justify-between pt-2 border-t border-slate-800/90">
         <div>
           <p className="text-xs font-medium text-slate-200">{tr('Licznik FPS w rogu ekranu', 'On-screen FPS Counter')}</p>

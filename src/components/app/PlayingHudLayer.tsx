@@ -8,11 +8,14 @@ import { CabDashboardHud } from '../CabDashboardHud';
 import { CctvPreviewOverlay } from '../CctvPreviewOverlay';
 import { CabControlTooltip } from '../hud/CabControlTooltip';
 import { PassengerHudOverlay } from '../hud/PassengerHudOverlay';
+import { RescueTowingHudBanner } from '../hud/RescueTowingHudBanner';
 import { TrainspottingHudOverlay } from '../hud/TrainspottingHudOverlay';
 import { LiveDispatchMapOverlay } from '../LiveDispatchMapOverlay';
 import { MobileTouchControls } from '../MobileTouchControls';
 import { PaIntercomPanel } from '../PaIntercomPanel';
+import { TcmsOverlayPanel } from '../TcmsOverlayPanel';
 import { TopHudBar } from '../TopHudBar';
+import { TrafficDispatcherOverlay } from '../TrafficDispatcherOverlay';
 import { TurnaroundOverlay } from '../TurnaroundOverlay';
 
 function DepotZoneBanner({ depotZone }: { readonly depotZone: IDepotZoneState }) {
@@ -74,6 +77,9 @@ function ActiveOverlaysAndControls({ game }: { readonly game: IMetroGameControll
       {game.dispatchMapOpen && snapshot.phase === 'playing' && (
         <LiveDispatchMapOverlay snapshot={snapshot} onClose={game.closeDispatchMap} />
       )}
+      {game.tcmsPanelOpen && snapshot.phase === 'playing' && (
+        <TcmsOverlayPanel snapshot={snapshot} onResolveFault={game.resolveTcmsFault} onSimulateFault={game.simulateTcmsFault} onClose={game.closeTcmsPanel} />
+      )}
       {game.paPanelOpen && snapshot.phase === 'playing' && (
         <PaIntercomPanel snapshot={snapshot} onTriggerAnnouncement={game.triggerPaAnnouncement} onClose={game.closePaPanel} />
       )}
@@ -84,6 +90,20 @@ function ActiveOverlaysAndControls({ game }: { readonly game: IMetroGameControll
 export function PlayingHudLayer({ game }: { readonly game: IMetroGameController }) {
   const { snapshot } = game;
   if (snapshot.phase === 'title' || game.photoModeActive) return null;
+  if (snapshot.gameMode === 'dispatcher') {
+    return (
+      <TrafficDispatcherOverlay
+        snapshot={snapshot}
+        onDispatchTrain={game.dispatchTrafficTrain}
+        onToggleSignal={game.toggleDispatcherSignal}
+        onToggleTrainHold={game.toggleDispatcherTrainHold}
+        onResolveIncident={game.resolveDispatcherIncident}
+        onSetTimeScale={game.setDispatcherTimeScale}
+        onFinishShift={game.finishDispatcherShift}
+        onReturnToTitle={game.returnToTitle}
+      />
+    );
+  }
   if (snapshot.gameMode === 'trainspotting') {
     return (
       <TrainspottingHudOverlay
@@ -96,10 +116,11 @@ export function PlayingHudLayer({ game }: { readonly game: IMetroGameController 
   const isPassenger = snapshot.gameMode === 'passenger';
   return (
     <>
-      <TopHudBar snapshot={snapshot} ghostDelta={game.ghostDelta} muted={game.muted} cctvPreviewOpen={game.cctvPreviewOpen} dispatchMapOpen={game.dispatchMapOpen} onToggleMute={game.toggleMute} onToggleCctvPreview={game.toggleCctvPreview} onToggleDispatchMap={game.toggleDispatchMap} onCycleCamera={game.cycleCamera} onToggleHelp={game.toggleHelp} onPause={game.pauseGame} onRestart={game.restartGame} onAcknowledgeRadio={game.acknowledgeRadio} onSandboxSpawnTrain={game.triggerSandboxOncomingTrain} onSandboxCycleSignal={game.cycleSandboxNextSignal} />
+      <TopHudBar snapshot={snapshot} ghostDelta={game.ghostDelta} muted={game.muted} cctvPreviewOpen={game.cctvPreviewOpen} dispatchMapOpen={game.dispatchMapOpen} tcmsPanelOpen={game.tcmsPanelOpen} onToggleMute={game.toggleMute} onToggleCctvPreview={game.toggleCctvPreview} onToggleDispatchMap={game.toggleDispatchMap} onToggleTcmsPanel={game.toggleTcmsPanel} onCycleCamera={game.cycleCamera} onToggleHelp={game.toggleHelp} onPause={game.pauseGame} onRestart={game.restartGame} onAcknowledgeRadio={game.acknowledgeRadio} onSandboxSpawnTrain={game.triggerSandboxOncomingTrain} onSandboxCycleSignal={game.cycleSandboxNextSignal} />
       <FullShiftStageBanner fullShift={snapshot.fullShift} />
       <DepotZoneBanner depotZone={snapshot.depotZone} />
       <PowerOutageBanner powerOutage={snapshot.powerOutage} />
+      <RescueTowingHudBanner rescue={snapshot.rescueTowing} speedKmh={snapshot.kinematics.speedKmh} onCoupleConsist={game.coupleRescueTrain} />
       <ActiveOverlaysAndControls game={game} />
       <TurnaroundOverlay turnaround={snapshot.turnaround} speedKmh={snapshot.kinematics.speedKmh} onSwitchCab={game.triggerCabSwitch} />
       {snapshot.cameraMode === 'cab' && <CabControlTooltip tooltip={game.cabHoverTooltip} />}

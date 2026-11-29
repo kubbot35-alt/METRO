@@ -14,7 +14,7 @@ export type TrainVisualTheme = 'retro' | 'modern' | 'varsovia';
 
 export type PhotoFilterId = 'normal' | 'cinematic' | 'vhs' | 'noir';
 
-export type CameraMode = 'cab' | 'mirror' | 'exterior' | 'interior' | 'bogie' | 'station';
+export type CameraMode = 'cab' | 'mirror' | 'exterior' | 'interior' | 'bogie' | 'station' | 'cinematic';
 
 export type CctvPreviewChannel = 'auto' | 'left' | 'right' | 'interior';
 
@@ -28,7 +28,7 @@ export type RouteDirection = 'normal' | 'reverse';
 
 export type TrackAlignmentIntensity = 'flat' | 'moderate' | 'curvy';
 
-export type GameModeId = 'duty' | 'full_shift' | 'sandbox' | 'challenge' | 'academy' | 'passenger' | 'trainspotting';
+export type GameModeId = 'duty' | 'full_shift' | 'sandbox' | 'challenge' | 'academy' | 'passenger' | 'trainspotting' | 'dispatcher';
 
 export type LanguageId = 'pl' | 'en';
 
@@ -40,11 +40,11 @@ export type AtoStatus =
   | 'boarding'
   | 'departing';
 
-export type ChallengeId = 'inverter_fault' | 'technical_run' | 'black_series' | 'night_service';
+export type ChallengeId = 'inverter_fault' | 'technical_run' | 'black_series' | 'night_service' | 'rescue_towing';
 
 export type WeatherModeId = 'clear' | 'rain' | 'snow';
 
-export type GraphicsQualityId = 'low' | 'medium' | 'high';
+export type GraphicsQualityId = 'low' | 'medium' | 'high' | 'ultra';
 
 export type PlatformLayout = 'island' | 'side';
 
@@ -113,5 +113,6 @@ export interface IGameSettings {
   readonly touchControlsMode: TouchControlsMode;
   readonly liveMirrorsEnabled: boolean;
   readonly sop2InterventionEnabled: boolean;
+  readonly cabShakeEnabled: boolean;
   readonly language: LanguageId;
 }

@@ -57,16 +57,16 @@ function createSeria81BodyMaterials(): Pick<
   'upperBody' | 'roofNavy' | 'warsawRed' | 'warsawYellow' | 'chevronWhite' | 'corrugatedRed' | 'rubberBlack' | 'chromeSteel' | 'darkSteel' | 'wheelSteel'
 > {
   return {
-    upperBody: new THREE.MeshStandardMaterial({ color: 0x526173, roughness: 0.44, metalness: 0.32 }),
-    roofNavy: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.56, metalness: 0.28 }),
-    warsawRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.36, metalness: 0.2 }),
-    warsawYellow: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.34, metalness: 0.16 }),
-    chevronWhite: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35, metalness: 0.1 }),
-    corrugatedRed: new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.24, metalness: 0.65 }),
-    rubberBlack: new THREE.MeshStandardMaterial({ color: 0x0b0e12, roughness: 0.9, metalness: 0.08 }),
-    chromeSteel: new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.22, metalness: 0.85 }),
-    darkSteel: new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.78, metalness: 0.52 }),
-    wheelSteel: new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.85 }),
+    upperBody: new THREE.MeshStandardMaterial({ color: 0x56677a, roughness: 0.3, metalness: 0.44 }),
+    roofNavy: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.45, metalness: 0.36 }),
+    warsawRed: new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.26, metalness: 0.3 }),
+    warsawYellow: new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.26, metalness: 0.24 }),
+    chevronWhite: new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28, metalness: 0.18 }),
+    corrugatedRed: new THREE.MeshStandardMaterial({ color: 0x881b1b, roughness: 0.18, metalness: 0.72 }),
+    rubberBlack: new THREE.MeshStandardMaterial({ color: 0x0b0e12, roughness: 0.88, metalness: 0.1 }),
+    chromeSteel: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.14, metalness: 0.92 }),
+    darkSteel: new THREE.MeshStandardMaterial({ color: 0x1b2029, roughness: 0.68, metalness: 0.58 }),
+    wheelSteel: new THREE.MeshStandardMaterial({ color: 0x708094, roughness: 0.2, metalness: 0.92 }),
   };
 }
 
@@ -74,12 +74,12 @@ function createSeria81GlassAndLightMaterials(
   destBoardTex: THREE.CanvasTexture,
 ): Pick<ISeria81Materials, 'sideGlass' | 'windshieldGlass' | 'warmHeadlamp' | 'redTaillamp' | 'destBoardMat'> {
   return {
-    sideGlass: new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.88, roughness: 0.18, metalness: 0.22 }),
-    windshieldGlass: new THREE.MeshStandardMaterial({ color: 0x0d1726, roughness: 0.12, metalness: 0.76 }),
-    warmHeadlamp: new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffd57a, emissiveIntensity: 4.4, roughness: 0.14 }),
-    redTaillamp: new THREE.MeshStandardMaterial({ color: 0xfca5a5, emissive: 0xef4444, emissiveIntensity: 3.1, roughness: 0.18 }),
+    sideGlass: new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.82, roughness: 0.1, metalness: 0.48 }),
+    windshieldGlass: new THREE.MeshStandardMaterial({ color: 0x0a1322, roughness: 0.07, metalness: 0.88 }),
+    warmHeadlamp: new THREE.MeshStandardMaterial({ color: 0xfff8dc, emissive: 0xffd57a, emissiveIntensity: 4.4, roughness: 0.12 }),
+    redTaillamp: new THREE.MeshStandardMaterial({ color: 0xfca5a5, emissive: 0xef4444, emissiveIntensity: 3.1, roughness: 0.16 }),
     destBoardMat: new THREE.MeshStandardMaterial({
-      map: destBoardTex, emissiveMap: destBoardTex, emissive: 0xffffff, emissiveIntensity: 0.34, roughness: 0.68, polygonOffset: true, polygonOffsetFactor: -1,
+      map: destBoardTex, emissiveMap: destBoardTex, emissive: 0xffffff, emissiveIntensity: 0.34, roughness: 0.62, polygonOffset: true, polygonOffsetFactor: -1,
     }),
   };
 }

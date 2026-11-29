@@ -50,7 +50,7 @@ interface IOverlayState {
 
 function createOverlayState(): IOverlayState {
   return {
-    drops: Array.from({ length: MAX_GLASS_DROPS }, () => ({ x: 0, y: 0, r: 3, alpha: 0, streak: 0, dripSpeed: 10, isSnowflake: false, alive: false })),
+    drops: Array.from({ length: MAX_GLASS_DROPS }, () => ({ x: 0, y: 0, r: 3, alpha: 0, streak: 0, wobble: 0, dripSpeed: 10, isSnowflake: false, alive: false })),
     prevWiperPhase: 0,
     redrawAccumSec: 0,
     mistAlpha: 0,
@@ -77,16 +77,16 @@ function updateWindshieldState(
   mesh.visible = hasWetness;
   if (!hasWetness) return;
   state.redrawAccumSec += safeDt;
-  if (state.redrawAccumSec < 0.038) return;
+  if (state.redrawAccumSec < 0.036) return;
   state.redrawAccumSec = 0;
-  paintWindshieldOverlayCanvas(ctx, state.drops, state.mistAlpha, frost, isSnowMode);
+  paintWindshieldOverlayCanvas(ctx, state.drops, state.mistAlpha, frost, isSnowMode, snapshot.trainModel.visual.theme, snapshot.weather.wipersOn);
   tex.needsUpdate = true;
 }
 
 function seedAndSpawnDrops(state: IOverlayState, snapshot: ISimulationSnapshot, precip: number, isSnowMode: boolean, safeDt: number): void {
   if (precip > 0.05 && state.initializedForMode !== snapshot.weather.mode) {
     state.initializedForMode = snapshot.weather.mode;
-    for (let i = 0; i < 85; i += 1) spawnGlassDrop(state.drops[i], true, isSnowMode);
+    for (let i = 0; i < 90; i += 1) spawnGlassDrop(state.drops[i], true, isSnowMode);
     state.mistAlpha = isSnowMode ? 0.16 : 0.22;
     state.redrawAccumSec = 0.05;
   } else if (precip <= 0.01 && snapshot.weather.mode === 'clear') {
@@ -103,16 +103,17 @@ function seedAndSpawnDrops(state: IOverlayState, snapshot: ISimulationSnapshot, 
 
 function advanceDropPhysics(drops: IGlassDrop[], rain: number, precip: number, speedKmh: number, safeDt: number): number {
   let aliveCount = 0;
-  const speedPush = 1 + speedKmh * 0.015;
+  const speedPush = 1 + speedKmh * 0.02;
   for (let i = 0; i < drops.length; i += 1) {
     const d = drops[i];
     if (!d.alive) continue;
     if (d.isSnowflake) {
-      d.y += d.dripSpeed * 0.25 * safeDt;
+      d.y += d.dripSpeed * 0.28 * safeDt;
       d.alpha -= safeDt * (precip <= 0.02 ? 0.18 : 0.045);
     } else {
       d.y += d.dripSpeed * speedPush * safeDt;
-      d.streak = Math.min(22, d.streak + d.dripSpeed * 0.4 * safeDt);
+      d.x += d.wobble * 0.32 * safeDt;
+      d.streak = Math.min(34, d.streak + d.dripSpeed * (0.45 + speedKmh * 0.008) * safeDt);
       if (rain <= 0.02) d.alpha -= safeDt * 0.16;
     }
     if (d.y > WINDSHIELD_CANVAS_H + 14 || d.alpha <= 0.02) d.alive = false;

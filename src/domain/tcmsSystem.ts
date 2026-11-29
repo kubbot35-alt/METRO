@@ -1,0 +1,189 @@
+import type { DoorState, TrainModelId } from './types';
+
+export const TCMS_PROCEDURE_BONUS_PTS = 150;
+export const TCMS_CAR_COUNT = 6;
+
+export type TcmsCarDoorStatus = 'closed' | 'open' | 'fault';
+export type TcmsFaultKind = 'none' | 'inverter_overheat' | 'car3_door_lock' | 'pressure_drop';
+export type TcmsResolutionAction = 'reset' | 'isolate';
+
+export interface ITcmsCarDiagnostic {
+  readonly carNumber: number; readonly isMotorCar: boolean; readonly doorStatus: TcmsCarDoorStatus;
+  readonly inverterTempC: number; readonly brakeCylinderBar: number;
+  readonly faultActive: boolean; readonly isolated: boolean;
+}
+
+export interface ITcmsState {
+  readonly cars: readonly ITcmsCarDiagnostic[];
+  readonly lineVoltageV: number; readonly mainPipePressureBar: number; readonly meanInverterTempC: number;
+  readonly activeFault: TcmsFaultKind; readonly faultCarNumber: number | null;
+  readonly faultTitlePl: string; readonly faultTitleEn: string;
+  readonly faultHintPl: string; readonly faultHintEn: string;
+  readonly recommendedAction: TcmsResolutionAction;
+  readonly resolvedFaultsCount: number; readonly tractionLimitMultiplier: number;
+}
+
+export interface ITcmsStepContext {
+  readonly enabled: boolean; readonly trainModelId: TrainModelId;
+  readonly speedKmh: number; readonly throttle: number;
+  readonly serviceBrake: number; readonly emergencyBrake: boolean;
+  readonly doorState: DoorState; readonly doorFaultActive: boolean;
+  readonly powerOutageActive: boolean; readonly dtSec: number;
+}
+
+export interface ITcmsStepOutcome { readonly state: ITcmsState; readonly faultTriggeredNow: boolean; }
+
+export interface ITcmsResolveOutcome {
+  readonly resolved: boolean; readonly bonusPoints: number; readonly clearedDoorFault: boolean;
+  readonly messagePl: string; readonly messageEn: string;
+}
+
+export interface ITcmsSystem {
+  getState(): ITcmsState;
+  reset(): void;
+  step(ctx: ITcmsStepContext): ITcmsStepOutcome;
+  resolveActiveFault(action: TcmsResolutionAction): ITcmsResolveOutcome;
+  forceTriggerFault(kind?: TcmsFaultKind): boolean;
+}
+
+interface IFaultSpec {
+  readonly carNumber: number;
+  readonly titlePl: string;
+  readonly titleEn: string;
+  readonly hintPl: string;
+  readonly hintEn: string;
+  readonly recommended: TcmsResolutionAction;
+}
+
+const FAULT_SPECS: Readonly<Record<Exclude<TcmsFaultKind, 'none'>, IFaultSpec>> = {
+  inverter_overheat: {
+    carNumber: 2,
+    titlePl: 'USTERKA TCMS: Przegrzanie falownika trakcyjnego (Wagon #2 · 98°C)',
+    titleEn: 'TCMS FAULT: Traction inverter overheat (Car #2 · 98°C)',
+    hintPl: 'Otwórz TCMS [T] i kliknij RESET SYSTEMU lub IZOLUJ USTERKĘ',
+    hintEn: 'Open TCMS [T] and click SYSTEM RESET or ISOLATE FAULT',
+    recommended: 'reset',
+  },
+  car3_door_lock: {
+    carNumber: 3,
+    titlePl: 'USTERKA TCMS: Blokada rygla drzwi (Wagon #3)',
+    titleEn: 'TCMS FAULT: Door lock sensor fault (Car #3)',
+    hintPl: 'Otwórz TCMS [T] i wykonaj IZOLUJ USTERKĘ lub RESET SYSTEMU',
+    hintEn: 'Open TCMS [T] and execute ISOLATE FAULT or SYSTEM RESET',
+    recommended: 'isolate',
+  },
+  pressure_drop: {
+    carNumber: 5,
+    titlePl: 'USTERKA TCMS: Spadek ciśnienia w przewodzie głównym (Wagon #5 · 3.4 bar)',
+    titleEn: 'TCMS FAULT: Main brake pipe pressure drop (Car #5 · 3.4 bar)',
+    hintPl: 'Otwórz TCMS [T] i kliknij RESET SYSTEMU sprężarki',
+    hintEn: 'Open TCMS [T] and click compressor SYSTEM RESET',
+    recommended: 'reset',
+  },
+};
+
+export class TcmsSystem implements ITcmsSystem {
+  private activeFault: TcmsFaultKind = 'none';
+  private isolatedCarNumber: number | null = null;
+  private resolvedFaultsCount = 0;
+  private thermalLoadC = 48;
+  private faultCooldownSec = 42;
+  private faultCycleIdx = 0;
+  private lastCtx: ITcmsStepContext = {
+    enabled: true, trainModelId: 'inspiro', speedKmh: 0, throttle: 0,
+    serviceBrake: 0, emergencyBrake: false, doorState: 'closed',
+    doorFaultActive: false, powerOutageActive: false, dtSec: 0,
+  };
+
+  public constructor(private readonly rng: () => number = Math.random) {}
+
+  public reset(): void {
+    this.activeFault = 'none';
+    this.isolatedCarNumber = null;
+    this.resolvedFaultsCount = 0;
+    this.thermalLoadC = 48;
+    this.faultCooldownSec = 42;
+  }
+
+  public forceTriggerFault(kind?: TcmsFaultKind): boolean {
+    const seq: readonly Exclude<TcmsFaultKind, 'none'>[] = ['inverter_overheat', 'car3_door_lock', 'pressure_drop'];
+    this.activeFault = kind && kind !== 'none' ? kind : seq[this.faultCycleIdx % seq.length];
+    this.faultCycleIdx += 1;
+    this.isolatedCarNumber = null;
+    return true;
+  }
+
+  public step(ctx: ITcmsStepContext): ITcmsStepOutcome {
+    this.lastCtx = ctx;
+    const dt = Math.max(0, Math.min(ctx.dtSec, 0.25));
+    const heatTarget = 46 + ctx.throttle * 22 + (ctx.speedKmh / 90) * 8;
+    this.thermalLoadC += (heatTarget - this.thermalLoadC) * Math.min(1, dt * 0.45);
+    const faultTriggeredNow = this.evaluateFaultTriggers(ctx, dt);
+    return { state: this.getState(), faultTriggeredNow };
+  }
+
+  public resolveActiveFault(action: TcmsResolutionAction): ITcmsResolveOutcome {
+    if (this.activeFault === 'none') {
+      return { resolved: false, bonusPoints: 0, clearedDoorFault: false, messagePl: '', messageEn: '' };
+    }
+    const prevFault = this.activeFault;
+    const spec = FAULT_SPECS[prevFault];
+    this.activeFault = 'none';
+    this.isolatedCarNumber = action === 'isolate' ? spec.carNumber : null;
+    this.resolvedFaultsCount += 1;
+    this.faultCooldownSec = 55;
+    const actionPl = action === 'isolate' ? 'Izolacja obwodu' : 'Reset systemu TCMS';
+    const actionEn = action === 'isolate' ? 'Circuit isolation' : 'TCMS system reset';
+    return {
+      resolved: true, bonusPoints: TCMS_PROCEDURE_BONUS_PTS, clearedDoorFault: prevFault === 'car3_door_lock',
+      messagePl: `Procedura TCMS (${actionPl}): usterka wagonu #${spec.carNumber} usunięta!`,
+      messageEn: `TCMS Procedure (${actionEn}): Car #${spec.carNumber} fault cleared!`,
+    };
+  }
+
+  public getState(): ITcmsState {
+    const ctx = this.lastCtx;
+    const spec = this.activeFault !== 'none' ? FAULT_SPECS[this.activeFault] : null;
+    const cars = this.buildCarsDiagnostic(ctx, spec?.carNumber ?? null);
+    const lineVoltageV = ctx.powerOutageActive ? 0 : Math.round(750 - ctx.throttle * 24 + (ctx.serviceBrake > 0.1 && ctx.trainModelId !== 'seria81' ? 14 : 0));
+    const basePipeBar = this.activeFault === 'pressure_drop' ? 3.4 : 5.0 - (ctx.emergencyBrake ? 1.4 : ctx.serviceBrake * 0.65);
+    const meanInverterTempC = Math.round(cars.reduce((acc, c) => acc + c.inverterTempC, 0) / cars.length);
+    return {
+      cars, lineVoltageV, mainPipePressureBar: Number(Math.max(2.8, basePipeBar).toFixed(1)), meanInverterTempC,
+      activeFault: this.activeFault, faultCarNumber: spec?.carNumber ?? null,
+      faultTitlePl: spec?.titlePl ?? 'Systemy pokładowe TCMS w normie (6/6 wagonów OK)',
+      faultTitleEn: spec?.titleEn ?? 'TCMS On-Board Systems Nominal (6/6 cars OK)',
+      faultHintPl: spec?.hintPl ?? 'Wszystkie obwody trakcyjne, hamulcowe i drzwiowe sprawne',
+      faultHintEn: spec?.hintEn ?? 'All traction, braking and door circuits operational',
+      recommendedAction: spec?.recommended ?? 'reset', resolvedFaultsCount: this.resolvedFaultsCount,
+      tractionLimitMultiplier: this.activeFault === 'inverter_overheat' || this.activeFault === 'pressure_drop' ? 0.68 : 1.0,
+    };
+  }
+
+  private evaluateFaultTriggers(ctx: ITcmsStepContext, dt: number): boolean {
+    if (ctx.doorFaultActive && this.activeFault === 'none') { this.activeFault = 'car3_door_lock'; return true; }
+    if (!ctx.enabled || this.activeFault !== 'none') return false;
+    this.faultCooldownSec = Math.max(0, this.faultCooldownSec - dt);
+    if (this.faultCooldownSec <= 0 && ctx.speedKmh > 24 && this.rng() < dt * 0.035) {
+      this.activeFault = this.rng() < 0.55 ? 'inverter_overheat' : 'pressure_drop';
+      this.faultCooldownSec = 65;
+      return true;
+    }
+    return false;
+  }
+
+  private buildCarsDiagnostic(ctx: ITcmsStepContext, faultCar: number | null): readonly ITcmsCarDiagnostic[] {
+    const cylinderBar = ctx.emergencyBrake ? 3.8 : Number((ctx.serviceBrake * 3.2).toFixed(1));
+    return [1, 2, 3, 4, 5, 6].map((i) => {
+      const isMotorCar = i >= 2 && i <= 5;
+      const isDoorFaultCar = this.activeFault === 'car3_door_lock' && i === 3;
+      const doorStatus: TcmsCarDoorStatus = isDoorFaultCar ? 'fault' : ctx.doorState === 'open' ? 'open' : 'closed';
+      const tempC = Math.round(this.thermalLoadC + (isMotorCar ? (i % 2 === 0 ? 4 : 2) : -9) + (this.activeFault === 'inverter_overheat' && i === 2 ? 36 : 0));
+      return {
+        carNumber: i, isMotorCar, doorStatus, inverterTempC: tempC,
+        brakeCylinderBar: this.activeFault === 'pressure_drop' && i === 5 ? 1.8 : cylinderBar,
+        faultActive: faultCar === i, isolated: this.isolatedCarNumber === i,
+      };
+    });
+  }
+}

@@ -10,12 +10,14 @@ const QUALITY_SHORT_PL: Record<GraphicsQualityId, string> = {
   low: 'NIS',
   medium: 'ŚRD',
   high: 'WYS',
+  ultra: 'ULT',
 };
 
 const QUALITY_SHORT_EN: Record<GraphicsQualityId, string> = {
   low: 'LOW',
   medium: 'MED',
   high: 'HIGH',
+  ultra: 'ULT',
 };
 
 export function FpsCounterBadge({ fps, quality }: IFpsCounterBadgeProps) {

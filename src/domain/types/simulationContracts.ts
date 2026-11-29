@@ -1,54 +1,24 @@
 import type {
-  AtoStatus,
-  CameraMode,
-  DoorSide,
-  DoorState,
-  FeedbackTone,
-  GameModeId,
-  GamePhase,
-  HeadlightMode,
-  ILightingAndSparksState,
-  INightInspectionState,
-  IWeatherState,
+  AtoStatus, CameraMode, DoorSide, DoorState, FeedbackTone, GameModeId, GamePhase,
+  HeadlightMode, ILightingAndSparksState, INightInspectionState, IWeatherState,
 } from './coreTypes';
 import type {
-  IAcademySnapshot,
-  IAnnouncementState,
-  ICameraNotice,
-  IChallengeOutcome,
-  IChallengeSpec,
-  ICzuwakState,
-  IDoorFaultState,
-  IFeedbackMessage,
-  IPaIntercomState,
-  IPassengerComfortState,
-  IRadioDispatchState,
-  IScheduleSnapshot,
-  ISop2State,
-  ITurnaroundState,
-  PaAnnouncementId,
+  IAcademySnapshot, IAnnouncementState, ICameraNotice, IChallengeOutcome, IChallengeSpec,
+  ICzuwakState, IDoorFaultState, IFeedbackMessage, IPaIntercomState, IPassengerComfortState,
+  IRadioDispatchState, IScheduleSnapshot, ISop2State, ITurnaroundState,
 } from './gameplaySystemsTypes';
 import type {
-  ILeadingTrainState,
-  IMetroLineSpec,
-  IOncomingTrainState,
-  ISemaphoreProgress,
-  ISemaphoreState,
-  IStationProgress,
-  IStationSpec,
-  ITimeOfDaySpec,
-  ITrackProfileSnapshot,
-  ITrackworkZone,
+  ILeadingTrainState, IMetroLineSpec, IOncomingTrainState, ISemaphoreProgress, ISemaphoreState,
+  IStationProgress, IStationSpec, ITimeOfDaySpec, ITrackProfileSnapshot, ITrackworkZone,
 } from './routeAndTrackTypes';
 import type { DriverGrade, IGhostStationSplit, ITachographSnapshot } from './telemetryAndCareerTypes';
-import type {
-  IEcoDrivingState,
-  ITrainKinematics,
-  ITrainModelSpec,
-} from './trainAndPhysicsTypes';
+import type { IEcoDrivingState, ITrainKinematics, ITrainModelSpec } from './trainAndPhysicsTypes';
 import type { IDepotZoneState } from '../depotHallSystem';
 import type { IFullShiftState } from '../fullShiftSystem';
 import type { IPassengerViewState } from '../passengerViewModel';
+import type { IRescueTowingState } from '../rescueTowingSystem';
+import type { ITcmsState } from '../tcmsSystem';
+import type { ITrafficDispatcherState } from '../trafficDispatcherTypes';
 import type { ITrainspottingState } from '../trainspottingSystem';
 import type { IPowerOutageState } from '../tunnelTechnicalEvents';
 
@@ -116,6 +86,10 @@ export interface IAudioEvents {
   readonly powerOutageTriggered?: boolean;
   readonly powerRestoredClick?: boolean;
   readonly trackworkBhpChime?: boolean;
+  readonly tcmsFaultBeep?: boolean;
+  readonly tcmsResolvedChime?: boolean;
+  readonly couplerLatchClank?: boolean;
+  readonly couplerDamageThud?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -195,4 +169,7 @@ export interface ISimulationSnapshot {
   readonly trainspotting: ITrainspottingState;
   readonly powerOutage: IPowerOutageState;
   readonly fullShift: IFullShiftState;
+  readonly tcms: ITcmsState;
+  readonly rescueTowing: IRescueTowingState;
+  readonly trafficDispatcher: ITrafficDispatcherState;
 }

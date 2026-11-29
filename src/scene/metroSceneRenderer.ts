@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import type { CabControlId, ICabHoverTooltip } from '../domain/cabControlsCatalog';
-import { getGraphicsQualityPreset } from '../domain/settingsService';
 import type { CctvPreviewChannel, DoorSide, IGameSettings, IPhotoCameraState, ISimulationSnapshot, PhotoFilterId } from '../domain/types';
 import { MetroCabMotionController, type ICabMotionController } from './cabMotionController';
 import { CabDeskRaycaster, type ICabDeskRaycaster } from './renderer/cabDeskRaycaster';
@@ -8,10 +7,11 @@ import { PointerFreeLookController, type IFreeLookController } from './renderer/
 import { createRendererContext, disposeAllRendererResources, type ISceneRendererContext } from './renderer/rendererContext';
 import { SceneAtmosphereController, type ISceneAtmosphereController } from './renderer/sceneAtmosphereController';
 import { SceneCameraController, type ISceneCameraController } from './renderer/sceneCameraController';
+import { createScenePostProcessing } from './renderer/scenePostProcessing';
 import { syncTrainAndWorldRigs } from './renderer/sceneRigSync';
 import { captureFilteredScreenshotPng, pickCctvMonitorAtPointer } from './renderer/sceneScreenshotAndCctv';
 import { SceneWorldBuilder, type ISceneWorldBuilder } from './renderer/sceneWorldBuilder';
-import { attachCanvasResizeObserver, createMetroScene, createMetroWebGlRenderer, detectSoftwareWebGl, scheduleSoftwareGlFrame, setupSceneEnvironment } from './renderer/webGlLifecycle';
+import { applyGraphicsQualityToRenderer, attachCanvasResizeObserver, createMetroScene, createMetroWebGlRenderer, detectSoftwareWebGl, scheduleSoftwareGlFrame, setupSceneEnvironment } from './renderer/webGlLifecycle';
 import type { IMetroSceneRenderer, IPhotoAnchorPose } from './types';
 
 export class MetroSceneRenderer implements IMetroSceneRenderer {
@@ -61,6 +61,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     setupSceneEnvironment(this.ctx, this.ctx.renderer, this.ctx.scene);
     this.world.setupLights(this.ctx, this.ctx.scene, this.atmosphere);
     this.world.setupWorldAndCab(this.ctx, this.ctx.renderer, this.ctx.scene, this.ctx.camera);
+    this.ctx.postProcessing = createScenePostProcessing(this.ctx.renderer, this.ctx.scene, this.ctx.camera, width, height);
     this.applySettings(this.ctx.settings);
     this.atmosphere.applyAtmosphere(this.ctx, 1, 'rush', 'clear', 0.8, 0.0098);
     this.ctx.surfaceDepotRig?.sync(1, 'rush', 'clear', this.ctx.camera.position);
@@ -71,19 +72,9 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
 
   public applySettings(settings: IGameSettings): void {
     this.ctx.settings = settings;
-    const preset = getGraphicsQualityPreset(settings.graphicsQuality);
-    this.ctx.passengerDensity = preset.passengerDensity;
-    this.ctx.fogDensityScale = preset.id === 'low' ? 1.38 : preset.id === 'medium' ? 1.12 : 1.0;
-    this.ctx.rainRig?.setDensity(preset.rainDensity);
-    this.ctx.tunnelEffectsRig?.setQuality(settings.graphicsQuality);
-    this.ctx.nightCrewRig?.setQuality(settings.graphicsQuality);
+    applyGraphicsQualityToRenderer(this.ctx, settings);
     this.world.syncMirrorTextureBinding(this.ctx);
     this.ctx.liveMirrorSystem?.markDirty();
-    if (this.ctx.camera) { this.ctx.camera.far = preset.drawDistanceM; this.ctx.camera.updateProjectionMatrix(); }
-    if (this.ctx.renderer) {
-      this.ctx.renderer.setPixelRatio(this.ctx.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, preset.pixelRatioCap));
-      this.ctx.renderer.shadowMap.enabled = !this.ctx.isSoftwareGl && preset.enableShadows;
-    }
   }
 
   public setCctvPreviewState(open: boolean, channel: CctvPreviewChannel, canvas: HTMLCanvasElement | null): void {
@@ -104,7 +95,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.ctx.lastDtSec = dtSec;
     this.syncFreeLookState(snapshot, dtSec);
     const posM = snapshot.kinematics.positionM;
-    const state = this.motion.step(snapshot, dtSec);
+    const state = this.motion.step(snapshot, dtSec, this.ctx.settings.cabShakeEnabled);
     this.world.syncMetroLine(this.ctx, snapshot, this.atmosphere);
     this.world.syncTrainThemes(this.ctx, snapshot);
     this.atmosphere.syncTimeOfDayLighting(this.ctx, snapshot);
@@ -114,6 +105,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.ctx.surfaceDepotRig?.sync(snapshot.trackProfile.outdoorBlend, snapshot.timeOfDay.id, snapshot.weather.mode, this.ctx.camera.position);
     this.ctx.rainRig?.update(snapshot, this.ctx.camera.position, dtSec);
     this.atmosphere.updateHeadlightPose(this.ctx, snapshot, state);
+    this.ctx.postProcessing?.setViewOpticalGrade(snapshot.cameraMode, snapshot.trackProfile.outdoorBlend);
     syncTrainAndWorldRigs(this.ctx, this.atmosphere, snapshot, frame, state.rollRad, state.leverAngleRad, dtSec);
   }
 
@@ -142,7 +134,8 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
         pipChannel: this.ctx.pipChannel, pipCanvas: this.ctx.pipCanvas, dtSec: this.ctx.lastDtSec,
       });
     }
-    this.ctx.renderer.render(this.ctx.scene, this.ctx.camera);
+    if (this.ctx.postProcessing?.isActive()) this.ctx.postProcessing.render();
+    else this.ctx.renderer.render(this.ctx.scene, this.ctx.camera);
   }
 
   public isSoftwareRenderer(): boolean { return this.ctx.isSoftwareGl; }

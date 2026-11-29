@@ -1,10 +1,17 @@
+import {
+  exportCareerBackupJson,
+  importCareerBackupJson,
+  type ICareerBackupImportResult,
+} from '../../domain/careerBackupService';
 import { compileCustomLineSpec, createDefaultCustomLineDraft } from '../../domain/customLines';
 import { METRO_LINE_M1 } from '../../domain/routeData';
+import type { SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type {
   IAchievementRecord,
   ICustomLineDraft,
   IDriverProfileStats,
   IGameSettings,
+  ILeaderboardEntry,
   IMetroLineSpec,
   LanguageId,
   RouteDirection,
@@ -18,6 +25,8 @@ export interface IOverlayModalActionDeps {
   readonly setDriverProfile: (p: IDriverProfileStats) => void;
   readonly setLastCourseXpReward: (r: null) => void;
   readonly setUnlockedAchievements: (records: readonly IAchievementRecord[]) => void;
+  readonly setLeaderboard?: (entries: readonly ILeaderboardEntry[]) => void;
+  readonly setSelectedLiveries?: (map: SelectedLiveryMap) => void;
   readonly setSettingsOpen: (v: boolean) => void;
   readonly setAchievementsOpen: (v: boolean) => void;
   readonly setProfileOpen: (v: boolean) => void;
@@ -86,6 +95,23 @@ function createSettingsActions(deps: IOverlayModalActionDeps) {
   };
 }
 
+function reloadCareerFromStorage(deps: IOverlayModalActionDeps): void {
+  const { refs } = deps;
+  deps.setDriverProfile(refs.services.driverProfile.load());
+  deps.setUnlockedAchievements(refs.services.achievements.getUnlockedRecords());
+  deps.setLeaderboard?.(refs.services.leaderboard.getTopEntries());
+  const customLines = refs.services.customLines.list();
+  refs.customLinesRef.current = customLines;
+  deps.setCustomLines(customLines);
+  const liveries = refs.services.liveries.load();
+  refs.selectedLiveriesRef.current = liveries;
+  deps.setSelectedLiveries?.(liveries);
+  const settings = refs.services.settings.load();
+  refs.settingsRef.current = settings;
+  deps.setSettings(settings);
+  applySettingsSideEffects(refs, settings);
+}
+
 function createProfileAndAchievementActions(deps: IOverlayModalActionDeps) {
   const { refs } = deps;
   return {
@@ -94,6 +120,12 @@ function createProfileAndAchievementActions(deps: IOverlayModalActionDeps) {
     openProfile: (): void => { deps.setDriverProfile(refs.services.driverProfile.load()); deps.setProfileOpen(true); },
     closeProfile: (): void => deps.setProfileOpen(false),
     resetDriverProfile: (): void => { deps.setDriverProfile(refs.services.driverProfile.reset()); deps.setLastCourseXpReward(null); },
+    exportCareerSave: (): string => exportCareerBackupJson(),
+    importCareerSave: (rawJson: string): ICareerBackupImportResult => {
+      const res = importCareerBackupJson(rawJson);
+      if (res.ok) reloadCareerFromStorage(deps);
+      return res;
+    },
   };
 }
 

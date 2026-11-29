@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState, type ChangeEvent } from 'react';
+import type { ICareerBackupImportResult } from '../domain/careerBackupService';
 import { DRIVER_RANKS, getPunctualityPercent, getRankProgress } from '../domain/driverProfile';
 import { getLocalizedRank } from '../domain/i18nCatalog';
 import type { IDriverProfileStats } from '../domain/types';
@@ -10,6 +11,8 @@ import { StatTileCard } from './shared/ModalUiPrimitives';
 interface IDriverProfileModalProps {
   readonly profile: IDriverProfileStats;
   readonly onReset: () => void;
+  readonly onExportSave: () => string;
+  readonly onImportSave: (rawJson: string) => ICareerBackupImportResult;
   readonly onClose: () => void;
 }
 
@@ -89,6 +92,56 @@ function ProfileStatsGrid({ profile }: { readonly profile: IDriverProfileStats }
   );
 }
 
+function CareerBackupBar({ onExportSave, onImportSave }: { readonly onExportSave: () => string; readonly onImportSave: (rawJson: string) => ICareerBackupImportResult }) {
+  const { tr } = useI18n();
+  const fileRef = useRef<HTMLInputElement | null>(null);
+  const [status, setStatus] = useState<{ readonly ok: boolean; readonly text: string } | null>(null);
+  const handleExport = (): void => {
+    const json = onExportSave();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = `warsaw-metro-career-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+    setStatus({ ok: true, text: tr('Pobrano plik zapisu kariery (.json).', 'Career save file (.json) downloaded.') });
+  };
+  const handleFileChange = (e: ChangeEvent<HTMLInputElement>): void => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    file.text().then((raw) => {
+      const res = onImportSave(raw);
+      setStatus({
+        ok: res.ok,
+        text: res.ok
+          ? tr(
+              `Przywrócono zapis kariery (${res.summary.xp} XP, ${res.summary.achievementsCount} osiągnięć).`,
+              `Career save restored (${res.summary.xp} XP, ${res.summary.achievementsCount} achievements).`,
+            )
+          : tr(res.errorPl, res.errorEn),
+      });
+    });
+    e.target.value = '';
+  };
+  return (
+    <div className="rounded-lg border border-slate-700/80 bg-[#0a0f18] p-3 mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <p className="text-xs font-display font-bold text-slate-100">{tr('Kopia Zapasowa Kariery (.json)', 'Career Save Backup (.json)')}</p>
+        <p className="text-[11px] text-slate-400">{tr('Ranga, XP, malowania, osiągnięcia, rekordy TOP 5, Zmiana Dnia i własne trasy.', 'Rank, XP, liveries, achievements, TOP 5 records, Daily Shift, and custom routes.')}</p>
+        {status && <p data-testid="profile-backup-status" className={`mt-1 text-xs font-mono-tabular font-bold ${status.ok ? 'text-emerald-300' : 'text-rose-300'}`}>{status.text}</p>}
+      </div>
+      <div className="flex items-center gap-2">
+        <button type="button" data-testid="profile-export-save-btn" onClick={handleExport} className="px-3 py-1.5 rounded border border-cyan-400/70 bg-cyan-950/80 hover:bg-cyan-900 text-cyan-100 text-xs font-mono-tabular font-bold cursor-pointer">
+          {tr('Eksportuj zapis (.json)', 'Export Save (.json)')}
+        </button>
+        <button type="button" data-testid="profile-import-save-btn" onClick={() => fileRef.current?.click()} className="px-3 py-1.5 rounded border border-emerald-400/70 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-100 text-xs font-mono-tabular font-bold cursor-pointer">
+          {tr('Importuj zapis', 'Import Save')}
+        </button>
+        <input ref={fileRef} type="file" accept=".json,application/json" data-testid="profile-import-file-input" onChange={handleFileChange} className="hidden" />
+      </div>
+    </div>
+  );
+}
+
 function ProfileFooter({ onReset, onClose }: { readonly onReset: () => void; readonly onClose: () => void }) {
   const { tr } = useI18n();
   const [confirmReset, setConfirmReset] = useState(false);
@@ -112,7 +165,7 @@ function ProfileFooter({ onReset, onClose }: { readonly onReset: () => void; rea
   );
 }
 
-export function DriverProfileModal({ profile, onReset, onClose }: IDriverProfileModalProps) {
+export function DriverProfileModal({ profile, onReset, onExportSave, onImportSave, onClose }: IDriverProfileModalProps) {
   const { tr } = useI18n();
   const progress = getRankProgress(profile.xp);
   return (
@@ -128,6 +181,7 @@ export function DriverProfileModal({ profile, onReset, onClose }: IDriverProfile
     >
       <ProfileRankCard xp={profile.xp} />
       <ProfileStatsGrid profile={profile} />
+      <CareerBackupBar onExportSave={onExportSave} onImportSave={onImportSave} />
       <ProfilePromotionGrid xp={profile.xp} currentRankId={progress.currentRank.id} />
       <ProfileFooter onReset={onReset} onClose={onClose} />
     </ModalDialogShell>

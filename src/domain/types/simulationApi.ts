@@ -1,3 +1,4 @@
+import type { TcmsFaultKind, TcmsResolutionAction } from '../tcmsSystem';
 import type {
   ChallengeId,
   GameModeId,
@@ -42,6 +43,15 @@ export interface IMetroSimulation {
   setTrainspottingSpotIndex?(spotIndex: number): void;
   stepTrainspottingWalk?(deltaM: number): void;
   forceTriggerPowerOutage?(durationSec?: number): boolean;
+  resolveTcmsFault?(action: TcmsResolutionAction): boolean;
+  forceTriggerTcmsFault?(kind?: TcmsFaultKind): boolean;
+  coupleRescueTrain?(): boolean;
+  dispatchTrafficTrain?(direction: 'forward' | 'reverse', modelId?: TrainModelId): boolean;
+  toggleDispatcherSignal?(signalId: number): boolean;
+  toggleDispatcherTrainHold?(trainId: string): boolean;
+  resolveDispatcherIncident?(): boolean;
+  setDispatcherTimeScale?(scale: 1 | 3 | 10): void;
+  finishDispatcherShift?(): void;
   start(): void;
   pause(): void;
   resume(): void;

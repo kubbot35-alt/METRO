@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { resolveCinematicCameraAnchor } from '../../domain/cabSuspensionMath';
 import { resolveStationCameraMode } from '../../domain/mirrorCctvSystem';
 import { resolvePassengerCameraAnchor } from '../../domain/passengerViewModel';
 import { getStationPlatformSide } from '../../domain/trackGeometry';
@@ -30,6 +31,7 @@ export class SceneCameraController implements ISceneCameraController {
     if (snapshot.cameraMode === 'mirror') this.applyMirrorCamera(ctx, snapshot, posM, dtSec);
     else if (snapshot.cameraMode === 'bogie') this.applyBogieCamera(ctx, snapshot, posM, dtSec);
     else if (snapshot.cameraMode === 'station') this.applyStationCamera(ctx, snapshot, posM, dtSec);
+    else if (snapshot.cameraMode === 'cinematic') this.applyCinematicCamera(ctx, snapshot, posM, dtSec);
     else this.applyExteriorCamera(ctx, snapshot, posM, dtSec);
   }
 
@@ -42,27 +44,15 @@ export class SceneCameraController implements ISceneCameraController {
       const lateral = outdoor ? 4.4 : inStation ? (getStationPlatformSide(snapshot.currentStation.station) === 'left' ? -3.4 : 3.4) : 1.65;
       const camPt = ctx.alignment.toWorldPoint(posM + (outdoor ? 10.4 : inStation ? 9.4 : 8.6), lateral, outdoor ? 2.9 : inStation ? 2.65 : 2.3, false);
       const targetPt = ctx.alignment.toWorldPoint(posM - 3.6, 0, 1.9, false);
-      const dx = targetPt.x - camPt.x;
-      const dy = targetPt.y - camPt.y;
-      const dz = targetPt.z - camPt.z;
-      return {
-        x: camPt.x, y: camPt.y, z: camPt.z,
-        yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.max(0.001, Math.hypot(dx, dz))),
-        fovDeg: 58, keepInteriorVisible: false,
-      };
+      const [dx, dy, dz] = [targetPt.x - camPt.x, targetPt.y - camPt.y, targetPt.z - camPt.z];
+      return { x: camPt.x, y: camPt.y, z: camPt.z, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.max(0.001, Math.hypot(dx, dz))), fovDeg: 58, keepInteriorVisible: false };
     }
     const e = new THREE.Euler().setFromQuaternion(ctx.camera.quaternion, 'YXZ');
-    return {
-      x: ctx.camera.position.x, y: ctx.camera.position.y, z: ctx.camera.position.z,
-      yaw: e.y, pitch: e.x, fovDeg: ctx.camera.fov, keepInteriorVisible: snapshot.cameraMode === 'interior',
-    };
+    return { x: ctx.camera.position.x, y: ctx.camera.position.y, z: ctx.camera.position.z, yaw: e.y, pitch: e.x, fovDeg: ctx.camera.fov, keepInteriorVisible: snapshot.cameraMode === 'interior' };
   }
 
   public setPhotoModePose(
-    ctx: ISceneRendererContext,
-    pose: IPhotoCameraState | null,
-    snapshot: ISimulationSnapshot,
-    keepInteriorVisible = false,
+    ctx: ISceneRendererContext, pose: IPhotoCameraState | null, snapshot: ISimulationSnapshot, keepInteriorVisible = false,
   ): void {
     if (!ctx.camera || !ctx.cabRig || !ctx.playerTrainRig || !pose) return;
     ctx.cabRig.group.visible = false;
@@ -76,10 +66,7 @@ export class SceneCameraController implements ISceneCameraController {
     ctx.camera.rotation.order = 'YXZ';
     ctx.camera.position.set(pose.x, pose.y, pose.z);
     ctx.camera.rotation.set(pose.pitch, pose.yaw, THREE.MathUtils.degToRad(pose.rollDeg));
-    if (Math.abs(ctx.camera.fov - pose.fovDeg) > 0.05) {
-      ctx.camera.fov = pose.fovDeg;
-      ctx.camera.updateProjectionMatrix();
-    }
+    if (Math.abs(ctx.camera.fov - pose.fovDeg) > 0.05) { ctx.camera.fov = pose.fovDeg; ctx.camera.updateProjectionMatrix(); }
     ctx.surfaceDepotRig?.sync(snapshot.trackProfile.outdoorBlend, snapshot.timeOfDay.id, snapshot.weather.mode, ctx.camera.position);
   }
 
@@ -178,6 +165,15 @@ export class SceneCameraController implements ISceneCameraController {
     ctx.camera!.position.set(roofEye.x, roofEye.y, roofEye.z);
     ctx.camera!.lookAt(roofLook.x, roofLook.y, roofLook.z);
     this.updateCameraFov(ctx, 64, dtSec);
+  }
+
+  private applyCinematicCamera(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {
+    const anchor = resolveCinematicCameraAnchor(posM, snapshot.stations, getStationPlatformSide(snapshot.currentStation.station));
+    const eye = ctx.alignment.toWorldPoint(anchor.cameraDistM, anchor.lateralOffsetM, anchor.heightM, false);
+    const look = ctx.alignment.toWorldPoint(anchor.lookAtDistM, 0, anchor.lookAtHeightM, false);
+    ctx.camera!.position.set(eye.x, eye.y, eye.z);
+    ctx.camera!.lookAt(look.x, look.y, look.z);
+    this.updateCameraFov(ctx, anchor.fovDeg, dtSec);
   }
 
   private applyExteriorCamera(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {

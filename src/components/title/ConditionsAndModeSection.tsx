@@ -27,8 +27,9 @@ const MODE_OPTIONS: ReadonlyArray<{ readonly id: GameModeId; readonly titlePl: s
   { id: 'duty', titlePl: 'Tryb Służbowy', titleEn: 'Duty Mode', badgePl: 'REKORDY', badgeEn: 'RECORDS', descPl: 'Rozkład jazdy, punktacja, czuwak, roboty torowe 25 km/h i zapis w TOP 5.', descEn: 'Timetable, scoring, Czuwak vigilance, 25 km/h trackwork, and TOP 5 records.' },
   { id: 'full_shift', titlePl: 'Pełna Służba', titleEn: 'Full Shift', badgePl: '3 ETAPY · +150% XP', badgeEn: '3 STAGES · +150% XP', descPl: 'Etap 1: Wyjazd z hali STP i myjnia · Etap 2: Kurs z pasażerami · Etap 3: Obrót [T] i powrót.', descEn: 'Stage 1: STP hall exit & wash · Stage 2: Passenger leg · Stage 3: Siding turnaround [T] & return.' },
   { id: 'sandbox', titlePl: 'Wolna Jazda', titleEn: 'Sandbox', badgePl: 'BEZ KAR · ATO', badgeEn: 'NO PENALTY · ATO', descPl: 'Swobodna jazda bez kar, sterowanie semaforami i opcjonalny Autopilot [A].', descEn: 'Free driving without penalties, signal control, and optional ATO Autopilot [A].' },
-  { id: 'challenge', titlePl: 'Wyzwania', titleEn: 'Challenges', badgePl: '4 SCENARIUSZE', badgeEn: '4 SCENARIOS', descPl: 'Scenariusze specjalne z osobnymi odznakami w Osiągnięciach.', descEn: 'Special scenarios with dedicated badges in Achievements.' },
+  { id: 'challenge', titlePl: 'Wyzwania', titleEn: 'Challenges', badgePl: '5 SCENARIUSZY', badgeEn: '5 SCENARIOS', descPl: 'Scenariusze specjalne (w tym Holowanie Techniczne [G]) z odznakami.', descEn: 'Special scenarios (including Rescue Towing [G]) with dedicated badges.' },
   { id: 'passenger', titlePl: 'Pasażer / Spotting', titleEn: 'Passenger / Spotting', badgePl: 'ATO · PERON', badgeEn: 'ATO · PLATFORM', descPl: 'Jazda w 6-wagonowym składzie lub obserwacja pociągów AI na peronie.', descEn: 'Ride inside the 6-car train or watch live AI trains from any station platform.' },
+  { id: 'dispatcher', titlePl: 'Dyspozytor Ruchu', titleEn: 'Traffic Dispatcher', badgePl: 'NASTAWNIA SBL', badgeEn: 'CTC CONSOLE', descPl: 'Steruj ruchem pociągów AI, semaforami SBL i taktem na schemacie linii (5 min).', descEn: 'Manage AI trains, block semaphores, and headway on the live line schematic (5 min).' },
 ];
 
 function TimeOfDayCard({ spec, selected, onSelect }: { readonly spec: ITimeOfDaySpec; readonly selected: boolean; readonly onSelect: () => void }) {
@@ -115,13 +116,13 @@ function GameModeSelectorBlock({ activeLine, selectedGameMode, selectedChallenge
   return (
     <div className="mb-2.5">
       <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-slate-400 mb-1">{tr('4. Tryb gry', '4. Game Mode')}</p>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
         {MODE_OPTIONS.map((opt) => (
           <GameModeOptionCard key={opt.id} opt={opt} selected={opt.id === selectedGameMode || (opt.id === 'passenger' && isObserver)} onSelect={() => onSelectGameMode(opt.id)} />
         ))}
       </div>
       {selectedGameMode === 'challenge' && (
-        <div data-testid="challenge-selector" className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+        <div data-testid="challenge-selector" className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
           {CHALLENGE_CATALOG.map((challenge) => <ChallengeScenarioCard key={challenge.id} spec={challenge} selected={challenge.id === selectedChallengeId} onSelect={() => onSelectChallenge(challenge.id)} />)}
         </div>
       )}
@@ -154,17 +155,19 @@ export function ConditionsAndModeSection(props: IConditionsAndModeSectionProps) 
   const activeBadge = props.activeLine.badgeCode ?? props.activeLine.id;
   const spots = buildTrainspottingSpots(props.activeLine, props.activeLine.stations);
   const spot = spots[props.trainspottingSpotIndex] ?? spots[0];
-  const startLabel = props.selectedGameMode === 'trainspotting'
-    ? tr(`Start Trainspotting: ${spot?.namePl ?? activeBadge}`, `Start Trainspotting: ${spot?.nameEn ?? activeBadge}`)
-    : props.selectedGameMode === 'passenger'
-      ? tr(`Jedź jako Pasażer (${activeBadge})`, `Ride as Passenger (${activeBadge})`)
-      : props.selectedGameMode === 'full_shift'
-        ? tr(`Rozpocznij Pełną Służbę 3-etapową (${activeBadge})`, `Start 3-Stage Full Shift (${activeBadge})`)
-        : props.selectedGameMode === 'sandbox'
-          ? tr(`Uruchom Wolną Jazdę (${activeBadge})`, `Start Sandbox (${activeBadge})`)
-          : props.selectedGameMode === 'challenge'
-            ? tr(`Start wyzwania: ${activeChallenge.title} (${activeBadge})`, `Start Challenge: ${activeChallenge.title} (${activeBadge})`)
-            : tr(`Rozpocznij kurs (${activeBadge})`, `Start Course (${activeBadge})`);
+  const startLabel = props.selectedGameMode === 'dispatcher'
+    ? tr(`Uruchom Dyspozytornię Ruchu (${activeBadge})`, `Launch Traffic Dispatcher (${activeBadge})`)
+    : props.selectedGameMode === 'trainspotting'
+      ? tr(`Start Trainspotting: ${spot?.namePl ?? activeBadge}`, `Start Trainspotting: ${spot?.nameEn ?? activeBadge}`)
+      : props.selectedGameMode === 'passenger'
+        ? tr(`Jedź jako Pasażer (${activeBadge})`, `Ride as Passenger (${activeBadge})`)
+        : props.selectedGameMode === 'full_shift'
+          ? tr(`Rozpocznij Pełną Służbę 3-etapową (${activeBadge})`, `Start 3-Stage Full Shift (${activeBadge})`)
+          : props.selectedGameMode === 'sandbox'
+            ? tr(`Uruchom Wolną Jazdę (${activeBadge})`, `Start Sandbox (${activeBadge})`)
+            : props.selectedGameMode === 'challenge'
+              ? tr(`Start wyzwania: ${activeChallenge.title} (${activeBadge})`, `Start Challenge: ${activeChallenge.title} (${activeBadge})`)
+              : tr(`Rozpocznij kurs (${activeBadge})`, `Start Course (${activeBadge})`);
   return (
     <>
       <TimeAndWeatherGrid selectedTimeOfDayId={props.selectedTimeOfDayId} selectedWeatherMode={props.selectedWeatherMode} onSelectTimeOfDay={props.onSelectTimeOfDay} onSelectWeatherMode={props.onSelectWeatherMode} />

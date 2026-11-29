@@ -1,5 +1,7 @@
 import type { ICabHoverTooltip } from '../../domain/cabControlsCatalog';
+import type { ICareerBackupImportResult } from '../../domain/careerBackupService';
 import type { PassengerSeatId } from '../../domain/passengerViewModel';
+import type { DispatcherTimeScale, DispatcherTrackDirection } from '../../domain/trafficDispatcherTypes';
 import type {
   CctvPreviewChannel,
   ChallengeId,
@@ -71,6 +73,7 @@ export interface IMetroGameState {
   readonly cctvChannel: CctvPreviewChannel;
   readonly paPanelOpen: boolean;
   readonly dispatchMapOpen: boolean;
+  readonly tcmsPanelOpen: boolean;
   readonly selectedLiveryId: TrainLiveryId;
   readonly cabHoverTooltip: ICabHoverTooltip | null;
 }
@@ -81,6 +84,17 @@ export interface IMetroGameActions {
   triggerPaAnnouncement: (id: PaAnnouncementId) => void;
   toggleDispatchMap: () => void;
   closeDispatchMap: () => void;
+  toggleTcmsPanel: () => void;
+  closeTcmsPanel: () => void;
+  resolveTcmsFault: (action: 'reset' | 'isolate') => void;
+  simulateTcmsFault: () => void;
+  coupleRescueTrain: () => void;
+  dispatchTrafficTrain: (direction: DispatcherTrackDirection) => void;
+  toggleDispatcherSignal: (signalId: number) => void;
+  toggleDispatcherTrainHold: (trainId: string) => void;
+  resolveDispatcherIncident: () => void;
+  setDispatcherTimeScale: (scale: DispatcherTimeScale) => void;
+  finishDispatcherShift: () => void;
   enterTurnaroundSiding: () => void;
   triggerCabSwitch: () => void;
   toggleCctvPreview: () => void;
@@ -109,6 +123,8 @@ export interface IMetroGameActions {
   openProfile: () => void;
   closeProfile: () => void;
   resetDriverProfile: () => void;
+  exportCareerSave: () => string;
+  importCareerSave: (rawJson: string) => ICareerBackupImportResult;
   openLineBuilder: (editDraft?: ICustomLineDraft) => void;
   closeLineBuilder: () => void;
   saveCustomLine: (draft: ICustomLineDraft) => void;

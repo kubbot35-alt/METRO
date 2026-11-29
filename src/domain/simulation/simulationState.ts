@@ -12,13 +12,16 @@ import { NightInspectionSystem } from '../nightInspectionSystem';
 import { PaIntercomSystem } from '../paIntercomSystem';
 import type { PassengerSeatId } from '../passengerViewModel';
 import { DispatcherRadioSystem } from '../radioSystem';
+import { RescueTowingSystem } from '../rescueTowingSystem';
 import { METRO_LINE_M1 } from '../routeData';
 import { MetroScheduleController } from '../scheduleSystem';
 import { TunnelSignalSystem } from '../signalSystem';
 import { Sop2System } from '../sop2System';
 import { TachographRecorder } from '../tachographSystem';
+import { TcmsSystem } from '../tcmsSystem';
 import { RUSH_HOUR_SPEC } from '../timeOfDayCatalog';
 import { getLineTrackAlignment } from '../trackAlignment';
+import { TrafficDispatcherSystem } from '../trafficDispatcherSystem';
 import { OppositeTrackTrafficSystem } from '../trafficSystem';
 import { getTrainModelSpec } from '../trainCatalog';
 import { applyLiveryToTrainSpec } from '../trainLiveryCatalog';
@@ -71,6 +74,9 @@ export function buildDefaultSystems(
     sop2: overrides.sop2 ?? new Sop2System(),
     leadingTrain: overrides.leadingTrain ?? new LeadingTrainSystem(stations),
     technicalEvents: overrides.technicalEvents ?? new TunnelTechnicalEventsSystem(),
+    tcms: overrides.tcms ?? new TcmsSystem(),
+    rescueTowing: overrides.rescueTowing ?? new RescueTowingSystem(),
+    trafficDispatcher: overrides.trafficDispatcher ?? new TrafficDispatcherSystem(),
   };
 }
 
@@ -118,7 +124,8 @@ export function createInitialSimulationState(
     ...createInitialTelemetryCounters(),
     hornActive: false, atpActive: false, activeCautionLimitKmh: null, leverTarget: 0,
     passengersCarried: 0, currentStationBoardedCount: 0, stationSplits: [],
-    pendingPaAudio: false, pendingCabSwitchChime: false, activeScheduleStartClockSec: null,
+    pendingPaAudio: false, pendingCabSwitchChime: false, pendingTcmsResolvedChime: false, pendingCouplerClank: false,
+    activeScheduleStartClockSec: null,
     prevContactorNotch: 0, prevAirBrakeHeld: false, turnoutThudCooldownSec: 0,
     sop2SettingEnabled: true, sop2SandboxOverride: false, depotHallStart: false,
     passengerSeatId: 'window_left' as PassengerSeatId, passengerCarIndex: 0,
@@ -144,7 +151,8 @@ export function resetRunMetrics(state: ISimulationState): void {
   state.cameraMode = state.gameMode === 'passenger' ? 'interior' : state.gameMode === 'trainspotting' ? 'station' : 'cab';
   state.atoEnabled = state.gameMode === 'passenger'; state.atoStatus = 'off'; state.cameraNotice = null;
   state.passengersCarried = 0; state.currentStationBoardedCount = 0; state.stationSplits = [];
-  state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.challengeOutcome = null;
+  state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.pendingTcmsResolvedChime = false; state.pendingCouplerClank = false;
+  state.challengeOutcome = null;
   state.prevContactorNotch = 0; state.prevAirBrakeHeld = false; state.turnoutThudCooldownSec = 0;
   state.trainspottingWalkOffsetM = -18;
   state.fullShiftStage = 1; state.fullShiftDepotDone = false; state.fullShiftOutboundDone = false;
@@ -157,5 +165,6 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.incidents.reset(); sys.traffic.reset(); sys.radio.reset(); sys.weather.reset();
   sys.academy.reset(); sys.tachograph.reset(); sys.ato.reset(); sys.nightInspection.reset();
   sys.comfort.reset(); sys.ecoDriving.reset(); sys.paIntercom.reset(); sys.turnaround.reset();
-  sys.sop2.reset(); sys.leadingTrain.reset(); sys.technicalEvents.reset();
+  sys.sop2.reset(); sys.leadingTrain.reset(); sys.technicalEvents.reset(); sys.tcms.reset();
+  sys.rescueTowing.reset(); sys.trafficDispatcher.reset(state.line);
 }

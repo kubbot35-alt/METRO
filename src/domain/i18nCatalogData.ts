@@ -83,6 +83,14 @@ export const CHALLENGE_EN: Record<ChallengeId, ILocalizedChallengeSpec> = {
       'Overnight maintenance window with no passengers, dimmed stations with warning beacons, and track crews. Pass every crew at ≤ 20 km/h after sounding the horn [H].',
     objectiveSummary: '02:30 · No passengers · Track crews: ≤ 20 km/h + Horn [H]',
   },
+  rescue_towing: {
+    title: 'Rescue Towing (Technical Assist)',
+    shortLabel: 'Tunnel 10→5 km/h · Couple [G] · 2x Mass',
+    badge: 'COUPLE [G] · 30 KM/H',
+    description:
+      'Technical rescue train without passengers. Approach the disabled consist in the tunnel (10 km/h from 100 m, ≤ 5 km/h on the last 15 m), lock the Scharfenberg coupler [G], and push both trains (2x mass, max 30 km/h) to the target station.',
+    objectiveSummary: 'Approach ≤ 5 km/h · Scharfenberg Coupler [G] · Tow 2x mass ≤ 30 km/h',
+  },
 };
 
 export const RANK_EN: Record<DriverRankId, ILocalizedTitleDesc> = {
@@ -96,16 +104,20 @@ export const RANK_EN: Record<DriverRankId, ILocalizedTitleDesc> = {
 
 export const QUALITY_EN: Record<GraphicsQualityId, { readonly label: string; readonly description: string }> = {
   low: {
-    label: 'Low',
-    description: 'Short tunnel draw distance, fewer passengers, live mirrors off & no shadows (max FPS).',
+    label: 'Low (Mobile)',
+    description: 'Bloom, IBL & shadows off, simpler shading and short draw range (max mobile FPS).',
   },
   medium: {
     label: 'Medium',
-    description: 'Balanced tunnel visibility, 75% passengers, live mirrors/CCTV ~15 FPS.',
+    description: 'PBR textures & IBL reflections, live mirrors ~15 FPS, without heavy Bloom.',
   },
   high: {
     label: 'High',
-    description: 'Full draw distance, full crowds, live mirrors/CCTV ~30 FPS, shadows & AA.',
+    description: 'Full PBR + IBL + Bloom + volumetric headlight cones, dust, shadows & FPP glass.',
+  },
+  ultra: {
+    label: 'Ultra',
+    description: 'Cinematic Bloom, dense volumetric dust, FPP glass optics, ~60 FPS mirrors & 480 m.',
   },
 };
 
@@ -131,6 +143,7 @@ export const CAMERA_LABEL_EN: Record<CameraMode, string> = {
   interior: 'Camera 4: Passenger Interior',
   bogie: 'Camera 5: Bogie / Track Cam',
   station: 'Camera 6: Station Platform Cam',
+  cinematic: 'Camera 7: Cinematic Trackside Cam',
 };
 
 export const ACADEMY_STEP_EN: Record<

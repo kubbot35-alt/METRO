@@ -95,6 +95,21 @@ export function updateLeadingTrainPose(
   dtSec: number,
 ): void {
   if (!ctx.leadingTrainRig) return;
+  if (snapshot.rescueTowing.active) {
+    const rescuePosM = snapshot.rescueTowing.disabledHeadPositionM;
+    const distAhead = rescuePosM - snapshot.kinematics.positionM;
+    const visible = distAhead > -140 && distAhead < 720;
+    ctx.leadingTrainRig.group.visible = visible;
+    if (!visible) return;
+    const frame = ctx.alignment.sample(rescuePosM);
+    ctx.leadingTrainRig.group.rotation.order = 'YXZ';
+    ctx.leadingTrainRig.group.position.set(frame.x, frame.y, frame.z);
+    ctx.leadingTrainRig.group.rotation.set(frame.pitch, frame.yaw, frame.cantRollRad * 0.7);
+    ctx.leadingTrainRig.setDoorsOpen(null, dtSec);
+    ctx.leadingTrainRig.setHeadlights(false);
+    ctx.leadingTrainRig.updateMotion?.(snapshot.rescueTowing.coupled ? snapshot.kinematics.speedMs : 0, dtSec);
+    return;
+  }
   const lead = snapshot.leadingTrain;
   const distAhead = lead.positionM - snapshot.kinematics.positionM;
   const visible = lead.active && distAhead > -140 && distAhead < 680;

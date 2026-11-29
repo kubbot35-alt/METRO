@@ -98,6 +98,7 @@ export interface IControlInput {
   readonly acknowledgeRadioPressed?: boolean;
   readonly cycleCameraPressed?: boolean;
   readonly toggleAtoPressed?: boolean;
+  readonly coupleConsistPressed?: boolean;
   readonly manualLeverAxis?: number | null;
   readonly hornActive: boolean;
 }

@@ -57,8 +57,10 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const effectiveInput: IControlInput = state.atpActive || sop2Intervening ? { ...input, forceEmergencyBrake: true } : input;
     const gradeFraction = state.alignment.sample(state.kinematics.positionM).gradeFraction;
     const outageActive = sys.technicalEvents.getPowerOutageState().active;
-    const tractionMultiplier = outageActive ? 0 : (getActiveChallenge(state)?.tractionMultiplier ?? 1.0);
-    const brakeGripMultiplier = Math.min(sys.radio.getState().slipperyRailsActive ? 0.82 : 1.0, weatherGripMultiplier);
+    const massMult = sys.rescueTowing.getState(state.kinematics.positionM).massMultiplier;
+    const baseTraction = (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier;
+    const tractionMultiplier = outageActive ? 0 : baseTraction / massMult;
+    const brakeGripMultiplier = Math.min(sys.radio.getState().slipperyRailsActive ? 0.82 : 1.0, weatherGripMultiplier) / massMult;
     state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open', dt, gradeFraction, tractionMultiplier, brakeGripMultiplier);
     if (state.atpActive && state.kinematics.speedKmh <= STOPPED_SPEED_KMH) {
       state.atpActive = false;

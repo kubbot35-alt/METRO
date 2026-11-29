@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { ICareerBackupImportResult } from '../../domain/careerBackupService';
+import type { SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type {
   IAchievementRecord,
   ICustomLineDraft,
   IDriverProfileStats,
   IGameSettings,
+  ILeaderboardEntry,
   IMetroLineSpec,
   LanguageId,
   RouteDirection,
@@ -23,6 +26,8 @@ export interface IOverlayModalsDeps {
   readonly setLastCourseXpReward: (r: null) => void;
   readonly unlockedAchievements: readonly IAchievementRecord[];
   readonly setUnlockedAchievements: (records: readonly IAchievementRecord[]) => void;
+  readonly setLeaderboard?: (entries: readonly ILeaderboardEntry[]) => void;
+  readonly setSelectedLiveries?: (map: SelectedLiveryMap) => void;
   readonly applyRouteVariant: (line: IMetroLineSpec, dir: RouteDirection, idx: number) => void;
 }
 
@@ -38,6 +43,8 @@ export interface IOverlayModalsState {
   openProfile: () => void;
   closeProfile: () => void;
   resetDriverProfile: () => void;
+  exportCareerSave: () => string;
+  importCareerSave: (rawJson: string) => ICareerBackupImportResult;
   openLineBuilder: (editDraft?: ICustomLineDraft) => void;
   closeLineBuilder: () => void;
   saveCustomLine: (draft: ICustomLineDraft) => void;

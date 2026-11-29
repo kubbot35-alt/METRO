@@ -40,10 +40,11 @@ export function buildStationHallShell(
   signMat: THREE.MeshStandardMaterial,
   mats: IHallMaterials,
   disposables: Array<{ dispose(): void }>,
+  ceilingElevationBonusM = 0,
 ): THREE.Group {
   const leftWallX = layout === 'island' ? ISLAND_HALL_LEFT_WALL_X : SIDE_HALL_LEFT_WALL_X;
   const rightWallX = layout === 'island' ? ISLAND_HALL_RIGHT_WALL_X : SIDE_HALL_RIGHT_WALL_X;
-  addHallWallsAndLights(group, layout, leftWallX, rightWallX, centerZ, hallLength, wallMat, accentGlowMat, mats, disposables);
+  addHallWallsAndLights(group, layout, leftWallX, rightWallX, centerZ, hallLength, wallMat, accentGlowMat, mats, disposables, ceilingElevationBonusM);
   if (layout === 'island') addIslandPlatformAndPortals(group, station, centerZ, hallLength, mats, disposables);
   else addSidePlatformsAndPortals(group, station, centerZ, hallLength, mats, disposables);
   addStopZoneVisuals(group, station, layout, mats, disposables);
@@ -57,29 +58,31 @@ export function buildStationHallShell(
 function addHallWallsAndLights(
   group: THREE.Group, layout: PlatformLayout, leftWallX: number, rightWallX: number, centerZ: number, hallLength: number,
   wallMat: THREE.MeshStandardMaterial, accentGlowMat: THREE.MeshStandardMaterial, mats: IHallMaterials, disposables: Array<{ dispose(): void }>,
+  heightBonusM = 0,
 ): void {
-  const wallGeo = new THREE.BoxGeometry(0.42, 5.65, hallLength);
+  const wallH = 5.65 + heightBonusM;
+  const wallGeo = new THREE.BoxGeometry(0.42, wallH, hallLength);
   const ceilGeo = new THREE.BoxGeometry(rightWallX - leftWallX + 0.8, 0.42, hallLength);
   const glowBandGeo = new THREE.BoxGeometry(0.08, 0.16, hallLength - 4);
   disposables.push(wallGeo, ceilGeo, glowBandGeo);
-  const leftWall = new THREE.Mesh(wallGeo, wallMat); leftWall.position.set(leftWallX, 2.82, centerZ);
-  const rightWall = new THREE.Mesh(wallGeo, wallMat); rightWall.position.set(rightWallX, 2.82, centerZ);
-  const ceiling = new THREE.Mesh(ceilGeo, mats.ceiling); ceiling.position.set((leftWallX + rightWallX) * 0.5, 5.58, centerZ);
+  const leftWall = new THREE.Mesh(wallGeo, wallMat); leftWall.position.set(leftWallX, wallH * 0.5, centerZ);
+  const rightWall = new THREE.Mesh(wallGeo, wallMat); rightWall.position.set(rightWallX, wallH * 0.5, centerZ);
+  const ceiling = new THREE.Mesh(ceilGeo, mats.ceiling); ceiling.position.set((leftWallX + rightWallX) * 0.5, 5.58 + heightBonusM, centerZ);
   const leftGlow = new THREE.Mesh(glowBandGeo, accentGlowMat); leftGlow.position.set(leftWallX + 0.25, 4.1, centerZ);
   const rightGlow = new THREE.Mesh(glowBandGeo, accentGlowMat); rightGlow.position.set(rightWallX - 0.25, 4.1, centerZ);
   group.add(leftWall, rightWall, ceiling, leftGlow, rightGlow);
-  addHallCeilingLightStrips(group, layout, centerZ, hallLength, mats.lightStrip, disposables);
+  addHallCeilingLightStrips(group, layout, centerZ, hallLength, mats.lightStrip, disposables, heightBonusM);
 }
 
 function addHallCeilingLightStrips(
   group: THREE.Group, layout: PlatformLayout, centerZ: number, hallLength: number,
-  lightStripMat: THREE.MeshStandardMaterial, disposables: Array<{ dispose(): void }>,
+  lightStripMat: THREE.MeshStandardMaterial, disposables: Array<{ dispose(): void }>, heightBonusM = 0,
 ): void {
   const stripGeo = new THREE.BoxGeometry(0.48, 0.1, hallLength - 8);
   disposables.push(stripGeo);
   (layout === 'island' ? [-9.8, -4.9, 0.0] : [-8.4, -2.2, 4.0]).forEach((lx) => {
     const strip = new THREE.Mesh(stripGeo, lightStripMat);
-    strip.position.set(lx, 5.32, centerZ);
+    strip.position.set(lx, 5.32 + heightBonusM, centerZ);
     group.add(strip);
   });
 }

@@ -70,7 +70,7 @@ export function createDepotSkyController(root: THREE.Group, disposables: Array<{
       const skyKey = `${timeOfDayId}|${weatherMode}`;
       if (lastSkyKey === skyKey) return;
       lastSkyKey = skyKey;
-      applyDepotSurfacePalette(mats, weatherMode === 'snow');
+      applyDepotSurfacePalette(mats, weatherMode === 'snow', weatherMode === 'rain');
       applySkyPreset(skyUniforms, stars, mats, timeOfDayId, weatherMode);
     },
   };
@@ -96,14 +96,18 @@ function buildStarfield(disposables: Array<{ dispose(): void }>): THREE.Points {
   return pts;
 }
 
-function applyDepotSurfacePalette(mats: IDepotMaterials, isSnow: boolean): void {
-  mats.grass.color.setHex(isSnow ? 0xf1f5f9 : 0x3b6036);
-  mats.grass.roughness = isSnow ? 0.78 : 0.95;
-  mats.gravel.color.setHex(isSnow ? 0xdbe4ef : 0x52565c);
-  mats.gravel.roughness = isSnow ? 0.82 : 0.94;
+function applyDepotSurfacePalette(mats: IDepotMaterials, isSnow: boolean, isRain: boolean): void {
+  mats.grass.color.setHex(isSnow ? 0xf1f5f9 : isRain ? 0x2d4d29 : 0x3b6036);
+  mats.grass.roughness = isRain ? 0.46 : isSnow ? 0.78 : 0.95;
+  mats.gravel.color.setHex(isSnow ? 0xdbe4ef : isRain ? 0x86909c : 0xb8c0ca);
+  mats.gravel.roughness = isRain ? 0.24 : isSnow ? 0.82 : 0.92;
+  mats.concrete.roughness = isRain ? 0.22 : 0.85;
+  mats.darkConcrete.color.setHex(isSnow ? 0x94a3b8 : isRain ? 0x2b313a : 0x383f4a);
+  mats.darkConcrete.roughness = isRain ? 0.24 : 0.88;
+  mats.portalArch.roughness = isRain ? 0.25 : 0.8;
   mats.hangarRoof.color.setHex(isSnow ? 0xe2e8f0 : 0x334155);
+  mats.hangarRoof.roughness = isRain ? 0.18 : 0.55;
   mats.foliage.color.setHex(isSnow ? 0xdbeafe : 0x2f5a32);
-  mats.darkConcrete.color.setHex(isSnow ? 0x94a3b8 : 0x383f4a);
 }
 
 function applyNightSkyPreset(

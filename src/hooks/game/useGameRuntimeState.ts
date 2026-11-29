@@ -47,7 +47,7 @@ function createModeAndUiRefs(settings: IGameSettings, liveries: SelectedLiveryMa
     photoKeepInteriorRef: { current: false }, photoKeysRef: { current: new Set<string>() },
     cctvPreviewOpenRef: { current: false }, cctvChannelRef: { current: 'auto' as CctvPreviewChannel },
     cctvCanvasRef: { current: null }, paPanelOpenRef: { current: false },
-    dispatchMapOpenRef: { current: false }, cabSwitchAppliedRef: { current: false },
+    dispatchMapOpenRef: { current: false }, tcmsPanelOpenRef: { current: false }, cabSwitchAppliedRef: { current: false },
   };
 }
 

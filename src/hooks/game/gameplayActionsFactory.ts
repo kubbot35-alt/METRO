@@ -4,6 +4,7 @@ import { getRankForXp } from '../../domain/driverProfile';
 import type { PassengerSeatId } from '../../domain/passengerViewModel';
 import { getMetroLineSpec, METRO_LINE_M1 } from '../../domain/routeData';
 import { compileRouteVariant } from '../../domain/routeVariant';
+import type { DispatcherTimeScale, DispatcherTrackDirection } from '../../domain/trafficDispatcherTypes';
 import { isLiverySelectable, type SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type {
   ChallengeId,
@@ -104,6 +105,13 @@ function createCabSystemActions(refs: IGameRuntimeRefs, syncNow: () => void) {
     toggleHeadlights: (): void => { refs.audio.current?.unlock(); refs.sim.current.cycleHeadlightMode?.(); syncNow(); },
     toggleCabLight: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleCabLight?.(); syncNow(); },
     toggleAto: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleAto?.(); syncNow(); },
+    coupleRescueTrain: (): void => { refs.audio.current?.unlock(); refs.sim.current.coupleRescueTrain?.(); syncNow(); },
+    dispatchTrafficTrain: (direction: DispatcherTrackDirection): void => { refs.audio.current?.unlock(); refs.sim.current.dispatchTrafficTrain?.(direction); syncNow(); },
+    toggleDispatcherSignal: (signalId: number): void => { refs.audio.current?.unlock(); refs.sim.current.toggleDispatcherSignal?.(signalId); syncNow(); },
+    toggleDispatcherTrainHold: (trainId: string): void => { refs.audio.current?.unlock(); refs.sim.current.toggleDispatcherTrainHold?.(trainId); syncNow(); },
+    resolveDispatcherIncident: (): void => { refs.audio.current?.unlock(); refs.sim.current.resolveDispatcherIncident?.(); syncNow(); },
+    setDispatcherTimeScale: (scale: DispatcherTimeScale): void => { refs.sim.current.setDispatcherTimeScale?.(scale); syncNow(); },
+    finishDispatcherShift: (): void => { refs.audio.current?.unlock(); refs.sim.current.finishDispatcherShift?.(); syncNow(); },
   };
 }
 

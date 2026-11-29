@@ -32,7 +32,7 @@ export function ModalsAndToastsLayer({ game }: { readonly game: IMetroGameContro
     <>
       <GamePhaseModals game={game} />
       {game.achievementsOpen && <AchievementsModal catalog={game.achievementCatalog} unlockedRecords={game.unlockedAchievements} onClose={game.closeAchievements} />}
-      {game.profileOpen && <DriverProfileModal profile={game.driverProfile} onReset={game.resetDriverProfile} onClose={game.closeProfile} />}
+      {game.profileOpen && <DriverProfileModal profile={game.driverProfile} onReset={game.resetDriverProfile} onExportSave={game.exportCareerSave} onImportSave={game.importCareerSave} onClose={game.closeProfile} />}
       {game.lineBuilderDraft && <CustomLineBuilderModal initialDraft={game.lineBuilderDraft} isEditing={game.lineBuilderEditing} onSave={game.saveCustomLine} onClose={game.closeLineBuilder} />}
       {game.helpOpen && <ControlsHelpModal onClose={game.closeHelp} />}
       {game.settingsOpen && <SettingsModal settings={game.settings} gamepadStatus={game.gamepadStatus} onUpdate={game.updateSettings} onReset={game.resetSettings} onClose={game.closeSettings} />}
