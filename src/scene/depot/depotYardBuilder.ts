@@ -6,19 +6,19 @@ export function addOutdoorTerrainAndEmbankment(
   root: THREE.Group, alignment: TrackAlignment, mats: IDepotMaterials, disposables: Array<{ dispose(): void }>,
 ): void {
   const ySurf = M1_SURFACE_ELEVATION_M;
-  const grassLeftGeo = new THREE.PlaneGeometry(180, 560);
-  const grassRightGeo = new THREE.PlaneGeometry(180, 560);
-  const yardGravelGeo = new THREE.PlaneGeometry(42, 330);
-  const portalHillGeo = new THREE.BoxGeometry(220, 4.2, 130);
-  const fenceGeo = new THREE.BoxGeometry(0.32, 2.5, 420);
+  const grassLeftGeo = new THREE.PlaneGeometry(420, 960);
+  const grassRightGeo = new THREE.PlaneGeometry(420, 960);
+  const yardGravelGeo = new THREE.PlaneGeometry(54, 480);
+  const portalHillGeo = new THREE.BoxGeometry(360, 4.6, 190);
+  const fenceGeo = new THREE.BoxGeometry(0.32, 2.8, 520);
   disposables.push(grassLeftGeo, grassRightGeo, yardGravelGeo, portalHillGeo, fenceGeo);
-  const grassLeft = new THREE.Mesh(grassLeftGeo, mats.grass); grassLeft.rotation.x = -Math.PI / 2; grassLeft.position.set(-100, ySurf - 0.16, -155); grassLeft.receiveShadow = true;
-  const grassRight = new THREE.Mesh(grassRightGeo, mats.grass); grassRight.rotation.x = -Math.PI / 2; grassRight.position.set(95.5, ySurf - 0.16, -155); grassRight.receiveShadow = true;
-  const yardGravel = new THREE.Mesh(yardGravelGeo, mats.gravel); yardGravel.rotation.x = -Math.PI / 2; yardGravel.position.set(-3.5, ySurf - 0.08, -60); yardGravel.receiveShadow = true;
+  const grassLeft = new THREE.Mesh(grassLeftGeo, mats.grass); grassLeft.rotation.x = -Math.PI / 2; grassLeft.position.set(-220, ySurf - 0.16, -90); grassLeft.receiveShadow = true;
+  const grassRight = new THREE.Mesh(grassRightGeo, mats.grass); grassRight.rotation.x = -Math.PI / 2; grassRight.position.set(215, ySurf - 0.16, -90); grassRight.receiveShadow = true;
+  const yardGravel = new THREE.Mesh(yardGravelGeo, mats.gravel); yardGravel.rotation.x = -Math.PI / 2; yardGravel.position.set(-3.5, ySurf - 0.08, -20); yardGravel.receiveShadow = true;
   const portalFrame = alignment.sample(M1_TUNNEL_PORTAL_M);
-  const portalHill = new THREE.Mesh(portalHillGeo, mats.grass); portalHill.position.set(portalFrame.x - 2, portalFrame.y + 7.7, portalFrame.z - 68); portalHill.receiveShadow = true;
-  const fenceRight = new THREE.Mesh(fenceGeo, mats.concrete); fenceRight.position.set(16.5, ySurf + 1.25, -90); fenceRight.castShadow = true; fenceRight.receiveShadow = true;
-  const fenceLeft = new THREE.Mesh(fenceGeo, mats.concrete); fenceLeft.position.set(-22.5, ySurf + 1.25, -90); fenceLeft.castShadow = true; fenceLeft.receiveShadow = true;
+  const portalHill = new THREE.Mesh(portalHillGeo, mats.grass); portalHill.position.set(portalFrame.x - 2, portalFrame.y + 7.7, portalFrame.z - 95); portalHill.receiveShadow = true;
+  const fenceRight = new THREE.Mesh(fenceGeo, mats.concrete); fenceRight.position.set(16.5, ySurf + 1.4, -40); fenceRight.castShadow = true; fenceRight.receiveShadow = true;
+  const fenceLeft = new THREE.Mesh(fenceGeo, mats.concrete); fenceLeft.position.set(-22.5, ySurf + 1.4, -40); fenceLeft.castShadow = true; fenceLeft.receiveShadow = true;
   root.add(grassLeft, grassRight, yardGravel, portalHill, fenceRight, fenceLeft);
 }
 

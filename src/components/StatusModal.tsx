@@ -6,6 +6,8 @@ import { StatTileCard } from './shared/ModalUiPrimitives';
 interface IStatusModalProps {
   readonly snapshot: ISimulationSnapshot;
   readonly replayAvailable?: boolean;
+  readonly exposurePercent?: number;
+  readonly onUpdateExposure?: (pct: number) => void;
   readonly onResume: () => void;
   readonly onRestart: () => void;
   readonly onOpenReplay?: () => void;
@@ -74,7 +76,7 @@ function StatusActionButtons({ isPause, replayAvailable, onResume, onRestart, on
   );
 }
 
-export function StatusModal({ snapshot, replayAvailable, onResume, onRestart, onOpenReplay, onOpenPhotoMode, onOpenSettings, onOpenHelp, onTitle }: IStatusModalProps) {
+export function StatusModal({ snapshot, replayAvailable, exposurePercent = 100, onUpdateExposure, onResume, onRestart, onOpenReplay, onOpenPhotoMode, onOpenSettings, onOpenHelp, onTitle }: IStatusModalProps) {
   const { tr } = useI18n();
   const isPause = snapshot.phase === 'paused';
   const avgError = snapshot.stationsServed > 0 ? `${(snapshot.totalStopErrorM / snapshot.stationsServed).toFixed(1)} m` : '—';
@@ -84,18 +86,27 @@ export function StatusModal({ snapshot, replayAvailable, onResume, onRestart, on
       titleId="status-modal-title"
       zIndexClassName="z-30"
       maxWidthClassName="max-w-md"
-      backdropClassName="bg-[#05070c]/68 backdrop-blur-md"
+      backdropClassName="bg-[#05070c]/58"
       panelClassName="metro-glass-panel rounded-xl p-6 shadow-2xl"
       eyebrow={isPause ? tr('Symulacja wstrzymana', 'Simulation Paused') : tr(`Kurs zakończony · ${snapshot.line.name}`, `Run Finished · ${snapshot.line.name}`)}
       eyebrowClassName="text-xs font-mono-tabular uppercase tracking-widest text-[#f5c71a] font-bold"
       title={isPause ? tr('Pauza', 'Paused') : tr('Podsumowanie kursu', 'Run Summary')}
     >
-      <div className="grid grid-cols-2 gap-2.5 mb-5">
+      <div className="grid grid-cols-2 gap-2.5 mb-4">
         <StatTileCard label={tr('Wynik', 'Score')} value={`${Math.round(snapshot.score)} ${tr('pkt', 'pts')}`} cardClassName={tileCls} />
         <StatTileCard label={tr('Obsłużone stacje', 'Stations Served')} value={`${snapshot.stationsServed} / ${snapshot.totalStations}`} cardClassName={tileCls} />
         <StatTileCard label={tr('Pasażerowie', 'Passengers')} value={String(snapshot.passengersCarried)} cardClassName={tileCls} />
         <StatTileCard label={isPause ? tr('Czas jazdy', 'Elapsed Time') : tr('Błąd / Czas', 'Error / Time')} value={isPause ? formatDuration(snapshot.elapsedTimeSec) : `${avgError} · ${formatDuration(snapshot.elapsedTimeSec)}`} cardClassName={tileCls} />
       </div>
+      {isPause && onUpdateExposure && (
+        <div className="mb-4 rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2.5">
+          <div className="flex items-center justify-between text-xs mb-1">
+            <label htmlFor="pause-exposure-slider" className="text-slate-200 font-medium">{tr('Jasność / Ekspozycja', 'Brightness / Exposure')}</label>
+            <span data-testid="pause-exposure-value" className="font-mono-tabular font-bold text-[#f5c71a]">{exposurePercent}%</span>
+          </div>
+          <input id="pause-exposure-slider" data-testid="pause-slider-exposure" type="range" min={70} max={150} step={5} value={exposurePercent} onChange={(e) => onUpdateExposure(Number(e.target.value))} className="w-full accent-[#f5c71a] cursor-pointer" />
+        </div>
+      )}
       <StatusActionButtons isPause={isPause} replayAvailable={replayAvailable} onResume={onResume} onRestart={onRestart} onOpenReplay={onOpenReplay} onOpenPhotoMode={onOpenPhotoMode} onOpenSettings={onOpenSettings} onOpenHelp={onOpenHelp} onTitle={onTitle} />
     </ModalDialogShell>
   );

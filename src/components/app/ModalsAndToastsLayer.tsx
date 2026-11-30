@@ -9,6 +9,7 @@ import { GamepadToast } from '../GamepadToast';
 import { PhotoModeOverlay } from '../PhotoModeOverlay';
 import { SettingsModal } from '../SettingsModal';
 import { StatusModal } from '../StatusModal';
+import { LiveryStudioModal } from '../title/LiveryStudioModal';
 
 function GamePhaseModals({ game }: { readonly game: IMetroGameController }) {
   const { snapshot } = game;
@@ -18,7 +19,7 @@ function GamePhaseModals({ game }: { readonly game: IMetroGameController }) {
         <PhotoModeOverlay state={game.photoState} capturing={game.photoCapturing} savedNotice={game.photoSavedNotice} trainName={snapshot.trainModel.name} onFovChange={game.setPhotoFov} onTiltChange={game.setPhotoTilt} onFilterChange={game.setPhotoFilter} onResetCamera={game.resetPhotoCamera} onCapturePng={game.capturePhotoPng} onClose={game.exitPhotoMode} />
       )}
       {snapshot.phase === 'paused' && !game.photoModeActive && !game.replayState.active && !game.helpOpen && !game.settingsOpen && (
-        <StatusModal snapshot={snapshot} replayAvailable={game.replayState.frameCount >= 2} onResume={game.resumeGame} onRestart={game.restartGame} onOpenReplay={game.toggleReplay} onOpenPhotoMode={game.enterPhotoMode} onOpenSettings={game.openSettings} onOpenHelp={game.toggleHelp} onTitle={game.returnToTitle} />
+        <StatusModal snapshot={snapshot} replayAvailable={game.replayState.frameCount >= 2} exposurePercent={game.settings.exposurePercent ?? 100} onUpdateExposure={(exposurePercent) => game.updateSettings({ exposurePercent })} onResume={game.resumeGame} onRestart={game.restartGame} onOpenReplay={game.toggleReplay} onOpenPhotoMode={game.enterPhotoMode} onOpenSettings={game.openSettings} onOpenHelp={game.toggleHelp} onTitle={game.returnToTitle} />
       )}
       {snapshot.phase === 'gameover' && (
         <CourseSummaryModal snapshot={snapshot} isNewRecord={game.isNewRecord} xpReward={game.lastCourseXpReward} driverProfile={game.driverProfile} onEnterTurnaroundSiding={game.enterTurnaroundSiding} onRestart={game.restartGame} onTitle={game.returnToTitle} />
@@ -31,6 +32,19 @@ export function ModalsAndToastsLayer({ game }: { readonly game: IMetroGameContro
   return (
     <>
       <GamePhaseModals game={game} />
+      {game.liveryStudioOpen && game.snapshot.phase === 'title' && (
+        <LiveryStudioModal
+          open={game.liveryStudioOpen}
+          trainModelId={game.snapshot.trainModel.id}
+          trainName={game.snapshot.trainModel.name}
+          editingSlotId={game.editingLiverySlot}
+          store={game.customLiveries}
+          onSelectSlot={game.selectEditingLiverySlot}
+          onUpdateSlot={game.updateCustomLiverySlot}
+          onResetSlot={game.resetCustomLiverySlot}
+          onClose={game.closeLiveryStudio}
+        />
+      )}
       {game.achievementsOpen && <AchievementsModal catalog={game.achievementCatalog} unlockedRecords={game.unlockedAchievements} onClose={game.closeAchievements} />}
       {game.profileOpen && <DriverProfileModal profile={game.driverProfile} onReset={game.resetDriverProfile} onExportSave={game.exportCareerSave} onImportSave={game.importCareerSave} onClose={game.closeProfile} />}
       {game.lineBuilderDraft && <CustomLineBuilderModal initialDraft={game.lineBuilderDraft} isEditing={game.lineBuilderEditing} onSave={game.saveCustomLine} onClose={game.closeLineBuilder} />}

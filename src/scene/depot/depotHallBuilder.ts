@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DEPOT_HALL_BAY_LATERAL_X_M, DEPOT_TURNOUT_END_M, DEPOT_TURNOUT_START_M, evaluateDepotHallLateralX } from '../../domain/depotHallSystem';
 import { M1_SURFACE_ELEVATION_M } from '../../domain/trackAlignment';
+import { addInspectionPitCraneAndServiceBoard } from './depotServicePitBuilder';
 import { addShowcaseHallEnhancements } from './depotShowcaseDecor';
 
 const RAIL_GAUGE_M = 1.435;
@@ -32,8 +33,8 @@ function createHallSignTexture(title: string, subtitle: string, bgHex: string, a
 }
 
 function addHallShellAndTrusses(root: THREE.Group, surfY: number, maxAniso: number, disposables: Array<{ dispose(): void }>): void {
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78, metalness: 0.25 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.35 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78, metalness: 0.25, side: THREE.DoubleSide });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.35, side: THREE.DoubleSide });
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9, metalness: 0.08 });
   const trussMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.52, metalness: 0.65 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0xbae6fd, emissiveIntensity: 2.2 });
@@ -186,6 +187,7 @@ export function addStablingHallAndParkedFleet(
   const surfY = M1_SURFACE_ELEVATION_M;
   addHallShellAndTrusses(root, surfY, maxAniso, disposables);
   addHallTracksAndTurnout(root, surfY, disposables);
+  addInspectionPitCraneAndServiceBoard(root, surfY, maxAniso, disposables);
   addShowcaseHallEnhancements(root, surfY, disposables);
   // Parked Škoda Varsovia (Bay 2), Siemens Inspiro (Bay 3), and Seria 81 (east yard siding)
   addParkedTrainConsist(root, -9.8, 86, surfY, { body: 0xf1f5f9, stripe: 0xe11d48, lower: 0xfacc15, roof: 0x334155 }, disposables);

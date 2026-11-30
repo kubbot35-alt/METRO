@@ -1,11 +1,10 @@
 import { AchievementService } from './achievements';
 import { CUSTOM_LINES_STORAGE_KEY, sanitizeCustomLineDraft } from './customLineCompiler';
-import {
-  DRIVER_PROFILE_STORAGE_KEY,
-  EMPTY_DRIVER_PROFILE,
-  getRankForXp,
-  sanitizeDriverProfile,
-} from './driverProfile';
+import { sanitizeCustomLiveryStore } from './customLiveryStorage';
+import { CUSTOM_LIVERY_STORAGE_KEY, isCustomLiveryId, type CustomLiveryStore } from './customLiveryTypes';
+import { DRIVER_PROFILE_STORAGE_KEY, EMPTY_DRIVER_PROFILE, getRankForXp, sanitizeDriverProfile } from './driverProfile';
+import { sanitizeFleetMaintenanceStore } from './fleetMaintenanceSystem';
+import { FLEET_MAINTENANCE_STORAGE_KEY, type FleetMaintenanceStore } from './fleetMaintenanceTypes';
 import { GHOST_RECORDS_STORAGE_KEY } from './ghostDelta';
 import type { IKeyValueStorage } from './persistence/jsonStorageRepository';
 import { SETTINGS_STORAGE_KEY } from './settingsPresets';
@@ -45,6 +44,8 @@ export interface ICareerBackupPayload {
   readonly customLines: readonly ICustomLineDraft[];
   readonly dailyShift: IDailyShiftStreakState;
   readonly settings?: IGameSettings;
+  readonly customLiveries?: CustomLiveryStore;
+  readonly fleetMaintenance?: FleetMaintenanceStore;
 }
 
 export interface ICareerImportSummary {
@@ -86,7 +87,8 @@ function sanitizeDailyShift(raw: unknown): IDailyShiftStreakState {
 function sanitizeSelectedLiveries(raw: unknown): SelectedLiveryMap {
   const obj = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {};
   const valid = new Set<string>(TRAIN_LIVERIES.map((l) => l.id));
-  const pick = (val: unknown): TrainLiveryId => (typeof val === 'string' && valid.has(val) ? (val as TrainLiveryId) : 'default');
+  const pick = (val: unknown): TrainLiveryId =>
+    typeof val === 'string' && (valid.has(val) || isCustomLiveryId(val)) ? (val as TrainLiveryId) : 'default';
   return { seria81: pick(obj.seria81), inspiro: pick(obj.inspiro), varsovia: pick(obj.varsovia) };
 }
 
@@ -111,19 +113,12 @@ export function buildCareerBackupPayload(
     : [];
   const dailyShift = sanitizeDailyShift(readJsonKey(store, DAILY_SHIFT_STORAGE_KEY, null));
   const settings = sanitizeGameSettings(readJsonKey(store, SETTINGS_STORAGE_KEY, null));
+  const customLiveries = sanitizeCustomLiveryStore(readJsonKey(store, CUSTOM_LIVERY_STORAGE_KEY, null));
+  const fleetMaintenance = sanitizeFleetMaintenanceStore(readJsonKey(store, FLEET_MAINTENANCE_STORAGE_KEY, null));
   return {
-    schemaVersion: 1,
-    exportedAtIso: now.toISOString(),
-    driverProfile,
-    rankId: rank.id,
-    unlockedLiveries,
-    selectedLiveries,
-    achievements,
-    leaderboard,
-    ghostRecords: ghostRecords && typeof ghostRecords === 'object' ? ghostRecords : {},
-    customLines,
-    dailyShift,
-    settings,
+    schemaVersion: 1, exportedAtIso: now.toISOString(), driverProfile, rankId: rank.id, unlockedLiveries,
+    selectedLiveries, achievements, leaderboard, ghostRecords: ghostRecords && typeof ghostRecords === 'object' ? ghostRecords : {},
+    customLines, dailyShift, settings, customLiveries, fleetMaintenance,
   };
 }
 
@@ -176,6 +171,12 @@ export function importCareerBackupJson(
   writeJsonKey(store, DAILY_SHIFT_STORAGE_KEY, dailyShift);
   if (obj.settings && typeof obj.settings === 'object') {
     writeJsonKey(store, SETTINGS_STORAGE_KEY, sanitizeGameSettings(obj.settings));
+  }
+  if (obj.customLiveries && typeof obj.customLiveries === 'object') {
+    writeJsonKey(store, CUSTOM_LIVERY_STORAGE_KEY, sanitizeCustomLiveryStore(obj.customLiveries));
+  }
+  if (obj.fleetMaintenance && typeof obj.fleetMaintenance === 'object') {
+    writeJsonKey(store, FLEET_MAINTENANCE_STORAGE_KEY, sanitizeFleetMaintenanceStore(obj.fleetMaintenance));
   }
   const restored = buildCareerBackupPayload(store);
   return {

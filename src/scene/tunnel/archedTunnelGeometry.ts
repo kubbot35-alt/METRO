@@ -11,7 +11,7 @@ export interface ITunnelArchProfilePoint {
 
 // 17-point smooth vaulted TBM shield-tunnel cross-section (nx in [-1, 1], y in meters)
 export const ARCHED_TUNNEL_PROFILE: readonly ITunnelArchProfilePoint[] = [
-  { nx: -1.0, y: 0.0, v: 0.0 },
+  { nx: -1.0, y: -0.35, v: -0.14 },
   { nx: -1.0, y: 1.3, v: 0.48 },
   { nx: -0.99, y: 2.35, v: 0.88 },
   { nx: -0.945, y: 3.18, v: 1.24 },
@@ -27,7 +27,7 @@ export const ARCHED_TUNNEL_PROFILE: readonly ITunnelArchProfilePoint[] = [
   { nx: 0.945, y: 3.18, v: 4.96 },
   { nx: 0.99, y: 2.35, v: 5.32 },
   { nx: 1.0, y: 1.3, v: 5.72 },
-  { nx: 1.0, y: 0.0, v: 6.2 },
+  { nx: 1.0, y: -0.35, v: 6.34 },
 ];
 
 export function buildArchedTunnelSpanGeometry(
@@ -37,13 +37,14 @@ export function buildArchedTunnelSpanGeometry(
   alignment: TrackAlignment,
   stations: readonly IStationSpec[],
 ): THREE.BufferGeometry {
-  const steps = Math.max(1, Math.ceil((endM - startM) / 4));
+  const stepM = 3;
+  const steps = Math.max(1, Math.ceil((endM - startM) / stepM));
   const ringCount = ARCHED_TUNNEL_PROFILE.length;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= steps; i += 1) {
-    const d = Math.min(endM, startM + i * 4);
+    const d = Math.min(endM, startM + i * stepM);
     const leftX = getOppositeTrackX(d, stations) - 3.2;
     appendArchedRingVertices(positions, uvs, d, leftX, rightWallX, alignment);
     if (i < steps) appendRingQuadIndices(indices, i * ringCount, (i + 1) * ringCount, ringCount);

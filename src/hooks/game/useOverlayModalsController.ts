@@ -32,6 +32,7 @@ export interface IOverlayModalsDeps {
   readonly setDailyShiftState?: (streak: IDailyShiftStreakState) => void;
   readonly setLastTachographRecord?: (rec: ISavedTachographRecord | null) => void;
   readonly applyRouteVariant: (line: IMetroLineSpec, dir: RouteDirection, idx: number) => void;
+  readonly onReloadFleetAndLiveries?: () => void;
 }
 
 export interface IOverlayModalsState {

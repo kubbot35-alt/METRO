@@ -12,11 +12,14 @@ import { addChunkedTunnelInfraDetails, addEmergencyExitSigns } from './tunnel/tu
 import { addChunkedTunnelRibsAndLamps, addCurvedTunnelShells } from './tunnel/tunnelShellAndRibsBuilder';
 import { addCurveWarningSigns, addMeterMarkerPlaques, addSpeedLimitSigns } from './tunnel/tunnelSignageBuilder';
 import { addChunkedInstancedSleepers, addChunkedTrackBedAndRails } from './tunnel/tunnelTrackBedBuilder';
+import type { ITurnoutSwitchState } from '../domain/turnoutSwitchSystem';
 import { addTurnoutChambers } from './tunnel/turnoutChamberBuilder';
+import type { IAnimatedTurnoutRig } from './tunnel/turnoutBladesHelper';
 import type { ISceneResources } from './types';
 
 export interface IMetroTunnelRig extends ISceneResources {
   updateCulling(playerPosM: number, cullRangeM?: number): number;
+  syncTurnouts?(switches: readonly ITurnoutSwitchState[]): void;
 }
 
 interface ICullableSpan { readonly startM: number; readonly endM: number; readonly object: THREE.Object3D; visible: boolean; }
@@ -25,6 +28,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly cullables: ICullableSpan[] = [];
   private readonly root = new THREE.Group();
+  private turnoutRig: IAnimatedTurnoutRig | null = null;
 
   public constructor(
     private readonly scene: THREE.Scene,
@@ -40,6 +44,10 @@ class MetroTunnelRig implements IMetroTunnelRig {
 
   public updateCulling(playerPosM: number, cullRangeM = DEFAULT_SCENE_CULL_RANGE_M): number {
     return updateTunnelCulling(this.cullables, playerPosM, cullRangeM);
+  }
+
+  public syncTurnouts(switches: readonly ITurnoutSwitchState[]): void {
+    this.turnoutRig?.sync(switches);
   }
 
   public dispose(): void { this.scene.remove(this.root); this.disposables.forEach((item) => item.dispose()); }
@@ -65,7 +73,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addCurveWarningSigns(this.root, alignment, maxAnisotropy, this.disposables, register);
     addMeterMarkerPlaques(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);
     addConnectorTunnelDetails(this.root, alignment, stations, maxAnisotropy, this.disposables, register);
-    addTurnoutChambers(this.root, alignment, stations, tubingPbr, maxAnisotropy, this.disposables, register);
+    this.turnoutRig = addTurnoutChambers(this.root, alignment, stations, tubingPbr, maxAnisotropy, this.disposables, register);
   }
 }
 

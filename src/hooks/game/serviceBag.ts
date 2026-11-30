@@ -1,5 +1,6 @@
 import { AchievementService } from '../../domain/achievements';
 import { CustomLineStorageService } from '../../domain/customLines';
+import { CustomLiveryStorageService } from '../../domain/customLiveryStorage';
 import { DailyShiftService } from '../../domain/dailyShiftSystem';
 import { DriverProfileService, getRankForXp } from '../../domain/driverProfile';
 import { GhostRecordStorageService } from '../../domain/ghostDelta';
@@ -26,6 +27,7 @@ export function createGameServiceBag(): IGameServiceBag {
     driverProfile: new DriverProfileService(),
     ghostRecords: new GhostRecordStorageService(),
     liveries: new TrainLiveryStorageService(),
+    customLiveries: new CustomLiveryStorageService(),
     dailyShift: new DailyShiftService(),
     lastTachograph: new LastTachographService(),
   };
@@ -34,10 +36,14 @@ export function createGameServiceBag(): IGameServiceBag {
 export function createInitialSimulation(services: IGameServiceBag): IMetroSimulation {
   const sim = new MetroSimulationEngine(new MetroTrainPhysics(), new MetroScoringRules());
   sim.setTimeOfDay('rush');
+  const savedCustom = services.customLiveries.load();
   const savedLiveries = services.liveries.load();
   const initialRankId = getRankForXp(services.driverProfile.load().xp).id;
-  const initialLivery = savedLiveries[sim.getSnapshot().trainModel.id] ?? 'default';
-  if (isLiveryUnlockedByRank(initialLivery, initialRankId)) {
+  const initialModelId = sim.getSnapshot().trainModel.id;
+  const initialLivery = savedLiveries[initialModelId] ?? 'default';
+  if (initialLivery === 'custom_1' || initialLivery === 'custom_2' || initialLivery === 'custom_3') {
+    sim.setCustomLiveryConfig?.(savedCustom[initialModelId][initialLivery]);
+  } else if (isLiveryUnlockedByRank(initialLivery, initialRankId)) {
     sim.setTrainLivery(initialLivery);
   }
   if (hasAutostartParam()) {

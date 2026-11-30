@@ -44,7 +44,10 @@ export interface ISceneRendererContext {
   stationLightA: THREE.PointLight | null;
   stationLightB: THREE.PointLight | null;
   signalLight: THREE.PointLight | null;
-  oncomingLight: THREE.PointLight | null;
+  oncomingLight: THREE.SpotLight | null;
+  oncomingLightTarget: THREE.Object3D | null;
+  leadingLight: THREE.SpotLight | null;
+  leadingLightTarget: THREE.Object3D | null;
   cabFillLight: THREE.PointLight | null;
   cabRig: ICabRig | null;
   playerTrainRig: ITrainConsistRig | null;
@@ -105,7 +108,7 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     isSoftwareGl,
     renderer: null, scene: null, camera: null, headlight: null, headlightTarget: null,
     hemiLight: null, sunLight: null, stationLightA: null, stationLightB: null,
-    signalLight: null, oncomingLight: null, cabFillLight: null, cabRig: null,
+    signalLight: null, oncomingLight: null, oncomingLightTarget: null, leadingLight: null, leadingLightTarget: null, cabFillLight: null, cabRig: null,
     playerTrainRig: null, passengerInteriorRig: null, oncomingTrainRig: null, leadingTrainRig: null,
     semaphoreRig: null, passengerRig: null, trackworkRig: null, surfaceDepotRig: null,
     tunnelRig: null, stationsRig: null, rainRig: null, tunnelEffectsRig: null,

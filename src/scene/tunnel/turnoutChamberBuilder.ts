@@ -5,6 +5,12 @@ import { getOppositeTrackX } from '../../domain/trackGeometry';
 import { resolveTurnoutChambers, type ITurnoutChamberSpec } from '../../domain/turnoutChamberCatalog';
 import type { IStationSpec } from '../../domain/types';
 import type { IPbrTextureSet } from '../proceduralTextures';
+import {
+  appendAnimatedSwitchMechanism,
+  createAnimatedTurnoutRig,
+  type IAnimatedTurnoutEntry,
+  type IAnimatedTurnoutRig,
+} from './turnoutBladesHelper';
 import type { CullableRegistrar } from './tunnelTrackBedBuilder';
 
 interface ITurnoutSharedAssets {
@@ -16,6 +22,7 @@ interface ITurnoutSharedAssets {
   readonly bayLen: number;
   readonly wallGeo: THREE.BoxGeometry;
   readonly ceilingGeo: THREE.BoxGeometry;
+  readonly floorGeo: THREE.BoxGeometry;
   readonly trussGeo: THREE.BoxGeometry;
   readonly lampGeo: THREE.BoxGeometry;
   readonly pierGeo: THREE.BoxGeometry;
@@ -29,20 +36,21 @@ function createTurnoutAssets(
   const bayLen = 8;
   const concreteMat = new THREE.MeshStandardMaterial({
     map: tubingPbr.map, bumpMap: tubingPbr.bumpMap, bumpScale: 0.035,
-    roughnessMap: tubingPbr.roughnessMap, color: 0xb8c2d0, roughness: 0.85, metalness: 0.14,
+    roughnessMap: tubingPbr.roughnessMap, color: 0xb8c2d0, roughness: 0.85, metalness: 0.14, side: THREE.DoubleSide,
   });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.36, metalness: 0.72 });
   const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.88 });
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe0f2fe, emissiveIntensity: 2.5, roughness: 0.16 });
   const pointBoxMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.55 });
-  const wallGeo = new THREE.BoxGeometry(0.45, 6.2, bayLen + 0.15);
-  const ceilingGeo = new THREE.BoxGeometry(12.8, 0.42, bayLen + 0.15);
+  const wallGeo = new THREE.BoxGeometry(0.48, 6.6, bayLen + 0.45);
+  const ceilingGeo = new THREE.BoxGeometry(13.2, 0.45, bayLen + 0.45);
+  const floorGeo = new THREE.BoxGeometry(13.2, 0.36, bayLen + 0.45);
   const trussGeo = new THREE.BoxGeometry(12.2, 0.34, 0.36);
   const lampGeo = new RoundedBoxGeometry(0.24, 0.12, 2.8, 2, 0.02);
   const pierGeo = new RoundedBoxGeometry(0.55, 5.95, 0.78, 2, 0.06);
   const switchBoxGeo = new RoundedBoxGeometry(0.55, 0.28, 0.95, 2, 0.03);
-  disposables.push(concreteMat, steelMat, railMat, lampMat, pointBoxMat, wallGeo, ceilingGeo, trussGeo, lampGeo, pierGeo, switchBoxGeo);
-  return { concreteMat, steelMat, railMat, lampMat, pointBoxMat, bayLen, wallGeo, ceilingGeo, trussGeo, lampGeo, pierGeo, switchBoxGeo };
+  disposables.push(concreteMat, steelMat, railMat, lampMat, pointBoxMat, wallGeo, ceilingGeo, floorGeo, trussGeo, lampGeo, pierGeo, switchBoxGeo);
+  return { concreteMat, steelMat, railMat, lampMat, pointBoxMat, bayLen, wallGeo, ceilingGeo, floorGeo, trussGeo, lampGeo, pierGeo, switchBoxGeo };
 }
 
 function createLanternTexture(label: string, maxAnisotropy: number): THREE.CanvasTexture {
@@ -95,9 +103,10 @@ function appendChamberBays(
     const rightWallX = 4.15;
     const centerX = (leftWallX + rightWallX) * 0.5;
     const spanScale = (rightWallX - leftWallX) / 12.2;
-    placeLocalMesh(group, assets.wallGeo, assets.concreteMat, alignment, d, leftWallX, 3.05);
-    placeLocalMesh(group, assets.wallGeo, assets.concreteMat, alignment, d, rightWallX, 3.05);
+    placeLocalMesh(group, assets.wallGeo, assets.concreteMat, alignment, d, leftWallX, 2.95);
+    placeLocalMesh(group, assets.wallGeo, assets.concreteMat, alignment, d, rightWallX, 2.95);
     placeLocalMesh(group, assets.ceilingGeo, assets.concreteMat, alignment, d, centerX, 6.1, spanScale);
+    placeLocalMesh(group, assets.floorGeo, assets.concreteMat, alignment, d, centerX, -0.22, spanScale);
     placeLocalMesh(group, assets.trussGeo, assets.steelMat, alignment, d, centerX, 5.75, spanScale);
     placeLocalMesh(group, assets.lampGeo, assets.lampMat, alignment, d, 0, 5.58);
     placeLocalMesh(group, assets.lampGeo, assets.lampMat, alignment, d, oppX, 5.58);
@@ -156,14 +165,15 @@ export function addTurnoutChambers(
   maxAnisotropy: number,
   disposables: Array<{ dispose(): void }>,
   registerCullable: CullableRegistrar,
-): void {
+): IAnimatedTurnoutRig {
   const chambers = resolveTurnoutChambers(
     alignment.lineId,
     stations,
     alignment.tunnelPortalDistanceM !== null,
     alignment.tunnelPortalDistanceM,
   );
-  if (chambers.length === 0) return;
+  const animatedEntries: IAnimatedTurnoutEntry[] = [];
+  if (chambers.length === 0) return createAnimatedTurnoutRig(animatedEntries);
   const assets = createTurnoutAssets(tubingPbr, disposables);
   chambers.forEach((chamber) => {
     const chamberGroup = new THREE.Group();
@@ -171,7 +181,11 @@ export function addTurnoutChambers(
     appendChamberBays(chamberGroup, chamber, alignment, stations, assets);
     appendCrossoverSwitchRails(chamberGroup, chamber, alignment, stations, assets, disposables);
     appendSwitchLantern(chamberGroup, chamber, alignment, maxAnisotropy, disposables);
+    animatedEntries.push(
+      appendAnimatedSwitchMechanism(chamberGroup, chamber, alignment, assets.railMat, assets.steelMat, maxAnisotropy, disposables),
+    );
     root.add(chamberGroup);
-    registerCullable(chamber.startM - 24, chamber.endM + 24, chamberGroup);
+    registerCullable(chamber.startM - 28, chamber.endM + 28, chamberGroup);
   });
+  return createAnimatedTurnoutRig(animatedEntries);
 }

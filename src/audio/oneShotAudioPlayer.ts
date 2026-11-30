@@ -16,6 +16,7 @@ import {
   playRadioRogerBeep,
   playRadioSquelch,
   playRailJointTaDam,
+  playSwitchMotorThrow,
   playTone,
   playTurnoutThud,
 } from './oneShotMechanicalSounds';
@@ -65,6 +66,7 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     if (events.contactorClick) playContactorClick(ctx, trainBus);
     if (events.railJointPulse) playRailJointTaDam(ctx, snapshot.kinematics.speedKmh, trainBus);
     if (events.turnoutThud) playTurnoutThud(ctx, snapshot.kinematics.speedKmh, trainBus);
+    if (events.switchMotorThrow) playSwitchMotorThrow(ctx, trainBus);
     if (events.passingTrainWhoosh && ctx && trainBus) playPassingTrainWhoosh(ctx, trainBus);
   }
 

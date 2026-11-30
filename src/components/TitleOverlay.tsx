@@ -25,8 +25,13 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
     return (
       <TitleDepotTab
         selectedModelId={props.selectedModelId} selectedLiveryId={props.selectedLiveryId}
-        currentRankId={rankProgress.currentRank.id} licensedTrains={props.driverProfile.licensedTrains ?? []}
-        selectedGameMode={props.selectedGameMode} onSelectModel={props.onSelectModel} onSelectLivery={props.onSelectLivery}
+        currentRankId={rankProgress.currentRank.id} driverXp={props.driverProfile.xp}
+        licensedTrains={props.driverProfile.licensedTrains ?? []}
+        selectedGameMode={props.selectedGameMode} customLiveries={props.customLiveries}
+        maintenanceRecord={props.fleetMaintenanceStore[props.selectedModelId]}
+        onSelectModel={props.onSelectModel} onSelectLivery={props.onSelectLivery}
+        onOpenLiveryStudio={props.onOpenLiveryStudio}
+        onPerformFleetService={() => props.onPerformFleetService(props.selectedModelId)}
       />
     );
   }
@@ -46,6 +51,7 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
 
 export function TitleOverlay(props: ITitleOverlayProps) {
   const [activeTab, setActiveTab] = useState<MainMenuTabId>('play');
+  if (props.liveryStudioOpen) return null;
   return (
     <div className="fixed inset-0 z-20 pointer-events-none bg-gradient-to-r from-[#05080f]/82 via-[#05080f]/35 to-transparent p-3 sm:p-5 flex flex-col lg:flex-row gap-3 lg:gap-5 overflow-hidden">
       <div className="pointer-events-auto lg:h-full flex flex-col shrink-0">

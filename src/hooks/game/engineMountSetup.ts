@@ -39,7 +39,10 @@ export function configureRendererAndAudio(
   renderer.setCctvPreviewState?.(refs.cctvPreviewOpenRef.current, refs.cctvChannelRef.current, refs.cctvCanvasRef.current);
   audio.setAudioSettings?.(s.masterVolume, s.trainVolume, s.voiceVolume, s.alertsVolume);
   renderer.mount(container);
-  document.body.dataset.state = refs.sim.current.getSnapshot().phase;
+  const initialSnap = refs.sim.current.getSnapshot();
+  renderer.update(initialSnap, 0);
+  renderer.render();
+  document.body.dataset.state = initialSnap.phase;
 }
 
 export function attachGamepad(

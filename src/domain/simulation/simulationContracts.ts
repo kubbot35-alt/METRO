@@ -6,8 +6,11 @@ import type { IColdDarkController } from '../coldDarkSystem';
 import type { IPassengerComfortController } from '../comfortSystem';
 import type { IEcoDrivingController } from '../ecoDrivingSystem';
 import type { IEmergencyProceduresController } from '../emergencyProceduresSystem';
+import type { ICustomLiveryConfig } from '../customLiveryTypes';
 import type { ILicenseExamController } from '../examSystem';
 import type { IFeedbackTracker } from '../feedbackTracker';
+import type { IFleetMaintenanceController } from '../fleetMaintenanceTypes';
+import type { ITurnoutSwitchController } from '../turnoutSwitchSystem';
 import type { IWalkAroundController, IWalkAroundMoveInput } from '../walkAroundTypes';
 import type { IIncidentController } from '../incidentSystem';
 import type { ILeadingTrainController } from '../leadingTrainSystem';
@@ -83,6 +86,8 @@ export interface ISimulationSystems {
   readonly exam: ILicenseExamController;
   readonly walkAround: IWalkAroundController;
   readonly cabRadio: ICabRadioController;
+  readonly fleetMaintenance: IFleetMaintenanceController;
+  readonly turnoutSwitches: ITurnoutSwitchController;
 }
 
 export interface ISimulationState {
@@ -98,6 +103,7 @@ export interface ISimulationState {
   challengeId: ChallengeId;
   challengeOutcome: IChallengeOutcome | null;
   selectedLiveryId: TrainLiveryId;
+  customLiveryConfig: ICustomLiveryConfig | null;
   trainModel: ITrainModelSpec;
   timeOfDay: ITimeOfDaySpec;
   timeOfDayConfigured: boolean;

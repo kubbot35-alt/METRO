@@ -1,4 +1,6 @@
 import type { CabRadioActionId, CabRadioChannelId } from '../cabRadioCatalog';
+import type { ICustomLiveryConfig } from '../customLiveryTypes';
+import type { FleetMaintenanceStore, ITrainMaintenanceRecord } from '../fleetMaintenanceTypes';
 import type { TcmsFaultKind, TcmsResolutionAction } from '../tcmsSystem';
 import type { IWalkAroundMoveInput, IWalkInteractOutcome, WalkInteractableId } from '../walkAroundTypes';
 import type {
@@ -25,6 +27,10 @@ export interface IMetroSimulation {
   setWeatherMode?(mode: WeatherModeId): void;
   setTrainModel(modelId: TrainModelId): void;
   setTrainLivery?(liveryId: TrainLiveryId): void;
+  setCustomLiveryConfig?(config: ICustomLiveryConfig | null): void;
+  performFleetService?(trainModelId?: TrainModelId): ITrainMaintenanceRecord;
+  getFleetMaintenanceStore?(): FleetMaintenanceStore;
+  replaceFleetMaintenanceStore?(store: FleetMaintenanceStore): FleetMaintenanceStore;
   setTimeOfDay(timeOfDayId: TimeOfDayId): void;
   triggerSandboxOncomingTrain(): void;
   cycleSandboxNextSignal(): void;

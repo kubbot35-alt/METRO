@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { computeAdaptedExposure, computeTunnelFogDensity } from '../../domain/graphicsCalibration';
+import { computeAdaptedExposure, computeExposureMultiplier, computeTunnelFogDensity } from '../../domain/graphicsCalibration';
 import { computeSunDirectionVector, isNightOrEveningTime, resolveSkyAtmospherePreset } from '../../domain/skyAtmosphereCatalog';
 import { getStationPlatformLayout } from '../../domain/trackGeometry';
 import type { ISimulationSnapshot, IStationSpec, SignalAspect, TimeOfDayId, WeatherModeId } from '../../domain/types';
@@ -62,9 +62,10 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     if (ctx.renderer) {
       ctx.currentExposure = computeAdaptedExposure(ctx.currentExposure, b, timeOfDayId, weatherMode, dtSec);
       const visorDim = sunVisorDown ? THREE.MathUtils.lerp(1, 0.82, b) : 1;
-      ctx.renderer.toneMappingExposure = ctx.currentExposure * visorDim;
+      const userMult = computeExposureMultiplier(ctx.settings.exposurePercent);
+      ctx.renderer.toneMappingExposure = ctx.currentExposure * visorDim * userMult;
     }
-    this.applyHemiAndSunLights(ctx, b, timeOfDayId, tunnelAmbientIntensity, preset);
+    this.applyHemiAndSunLights(ctx, b, timeOfDayId, Math.max(0.42, tunnelAmbientIntensity), preset);
   }
 
   public syncTimeOfDayLighting(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void {
@@ -110,11 +111,12 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     const posM = snapshot.kinematics.positionM;
     const isHighBeam = snapshot.headlightMode === 'high';
     const headPos = ctx.alignment.toWorldPoint(posM + 1.45, 0, 1.52, false);
-    const headTgt = ctx.alignment.toWorldPoint(posM + (isHighBeam ? 128 : 60), 0, isHighBeam ? 0.92 : 0.62, false);
-    ctx.headlight.intensity = isHighBeam ? motionState.headlightIntensity * 1.18 : motionState.headlightIntensity;
-    ctx.headlight.distance = isHighBeam ? 290 : 145;
-    ctx.headlight.angle = isHighBeam ? Math.PI / 3.1 : Math.PI / 3.8;
-    ctx.headlight.penumbra = isHighBeam ? 0.62 : 0.55;
+    const headTgt = ctx.alignment.toWorldPoint(posM + (isHighBeam ? 132 : 76), 0, isHighBeam ? 0.92 : 0.68, false);
+    ctx.headlight.intensity = isHighBeam ? motionState.headlightIntensity * 1.22 : motionState.headlightIntensity * 1.08;
+    ctx.headlight.distance = isHighBeam ? 290 : 195;
+    ctx.headlight.decay = 1.2;
+    ctx.headlight.angle = isHighBeam ? Math.PI / 3.05 : Math.PI / 3.55;
+    ctx.headlight.penumbra = isHighBeam ? 0.62 : 0.56;
     ctx.headlight.position.set(headPos.x, headPos.y, headPos.z);
     ctx.headlightTarget.position.set(headTgt.x, headTgt.y, headTgt.z);
     ctx.headlightTarget.updateMatrixWorld();

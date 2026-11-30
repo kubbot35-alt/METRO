@@ -9,6 +9,7 @@ import { useCabRadioAndWalkController } from './game/useCabRadioAndWalkControlle
 import { useCctvAndPaController } from './game/useCctvAndPaController';
 import { useEngineMountEffect, type IEngineMountCallbacks } from './game/useEngineMountEffect';
 import { useGameRuntimeState } from './game/useGameRuntimeState';
+import { useLiveryAndMaintenanceController } from './game/useLiveryAndMaintenanceController';
 import { useOverlayModalsController } from './game/useOverlayModalsController';
 import { usePhotoModeController } from './game/usePhotoModeController';
 import { useReplayAndDroneController } from './game/useReplayAndDroneController';
@@ -110,12 +111,21 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
   const state = useGameRuntimeState();
   const syncNow = useSyncNow(state);
   const viewport = useViewportAndTouch(state.settings);
+  const liveryMaint = useLiveryAndMaintenanceController({
+    refs: state.refs, syncNow, setSelectedLiveries: state.setSelectedLiveries,
+    setDriverProfile: state.setDriverProfile, setHudToastText: state.setHudToastText,
+  });
   const cctvPa = useCctvAndPaController(state.refs, syncNow);
-  const radioWalk = useCabRadioAndWalkController(state.refs, syncNow);
+  const radioWalk = useCabRadioAndWalkController(state.refs, syncNow, () => {
+    liveryMaint.performFleetTechnicalService();
+  });
   const photo = usePhotoModeController(state.refs, state.setSnapshot, syncNow);
   const replay = useReplayAndDroneController(state.refs, state.setSnapshot, syncNow);
   const gameplay = useMemo(() => createGameplayQuickActions({ ...state, syncNow, togglePaPanel: cctvPa.togglePaPanel, toggleWalkAround: radioWalk.toggleWalkAround }), [cctvPa.togglePaPanel, radioWalk.toggleWalkAround, state, syncNow]);
-  const modals = useOverlayModalsController({ ...state, applyRouteVariant: gameplay.applyRouteVariant });
+  const modals = useOverlayModalsController({
+    ...state, applyRouteVariant: gameplay.applyRouteVariant,
+    onReloadFleetAndLiveries: liveryMaint.reloadFleetAndLiveriesFromStorage,
+  });
   const session = useMemo(
     () => createSessionLifecycleActions({ ...state, syncNow, ...cctvPa, setSettingsOpen: modals.setSettingsOpen }),
     [cctvPa, modals.setSettingsOpen, state, syncNow],
@@ -127,5 +137,5 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
   mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, hudAndDaily.cycleHudMode);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
-  return { ...buildTelemetrySnapshotFields(state, viewport, replay), ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
+  return { ...buildTelemetrySnapshotFields(state, viewport, replay), ...liveryMaint, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }

@@ -126,10 +126,14 @@ export function updateBrakeSqueal(nodes: IBrakeSquealNodes, snapshot: ISimulatio
     return;
   }
   const braking = serviceBrake > 0.12 || emergencyBrake;
-  const inBand = braking && speedKmh > 0.6 && speedKmh < 20;
-  const vol = inBand ? Math.sin((speedKmh / 20) * Math.PI) * (emergencyBrake ? 1 : serviceBrake) * 0.045 * (snapshot.trainModel.audio.brakeSquealScale ?? 1.0) : 0;
-  nodes.osc.frequency.setTargetAtTime(2520 + speedKmh * 18, now, 0.06);
-  nodes.filter.frequency.setTargetAtTime(2720, now, 0.06);
+  const inBand = braking && speedKmh > 0.6 && speedKmh < 24;
+  const brakesPct = snapshot.fleetMaintenance?.activeTrain.brakesPct ?? 100;
+  const wearBoost = brakesPct < 35 ? 1 + ((35 - brakesPct) / 35) * 0.95 : 1.0;
+  const vol = inBand
+    ? Math.sin((speedKmh / 24) * Math.PI) * (emergencyBrake ? 1 : serviceBrake) * 0.045 * (snapshot.trainModel.audio.brakeSquealScale ?? 1.0) * wearBoost
+    : 0;
+  nodes.osc.frequency.setTargetAtTime(2520 + speedKmh * 18 + (wearBoost > 1 ? 190 : 0), now, 0.06);
+  nodes.filter.frequency.setTargetAtTime(wearBoost > 1 ? 2920 : 2720, now, 0.06);
   nodes.gain.gain.setTargetAtTime(vol, now, 0.05);
 }
 

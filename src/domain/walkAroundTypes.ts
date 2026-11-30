@@ -3,7 +3,7 @@ import type { DoorSide, DoorState, GameModeId, GamePhase, TrainModelId, Turnarou
 export type WalkAroundLocation = 'depot' | 'station' | 'siding';
 export type WalkSurfaceType = 'concrete' | 'granite' | 'car_floor';
 export type InspectionPointId = 'coupler' | 'shoe' | 'lights_glass';
-export type WalkInteractableId = InspectionPointId | 'front_cab' | 'rear_cab';
+export type WalkInteractableId = InspectionPointId | 'front_cab' | 'rear_cab' | 'service_board';
 
 export interface IInspectionCheckpoint {
   readonly id: InspectionPointId;
@@ -74,7 +74,7 @@ export interface IWalkAroundStepResult {
 }
 
 export interface IWalkInteractOutcome {
-  readonly action: 'none' | 'inspected' | 'board_front_cab' | 'board_rear_cab';
+  readonly action: 'none' | 'inspected' | 'board_front_cab' | 'board_rear_cab' | 'service_board';
   readonly checkpointId?: InspectionPointId;
   readonly allCompletedNow?: boolean;
   readonly feedbackPl?: string;

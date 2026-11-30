@@ -1,5 +1,7 @@
 import type { ICareerBackupImportResult, IDailyShiftStreakState } from '../../domain/careerBackupService';
+import type { CustomLiverySlotId, CustomLiveryStore } from '../../domain/customLiveryTypes';
 import type { IDailyShiftAssignment } from '../../domain/dailyShiftSystem';
+import type { FleetMaintenanceStore } from '../../domain/fleetMaintenanceTypes';
 import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
 import type {
@@ -50,6 +52,9 @@ export interface ITitleOverlayProps {
   readonly dailyShiftState: IDailyShiftStreakState;
   readonly dailyShiftActive: boolean;
   readonly lastTachographRecord: ISavedTachographRecord | null;
+  readonly customLiveries: CustomLiveryStore;
+  readonly fleetMaintenanceStore: FleetMaintenanceStore;
+  readonly liveryStudioOpen: boolean;
   readonly onSelectLine: (lineId: MetroLineId) => void;
   readonly onSelectRouteDirection: (direction: RouteDirection) => void;
   readonly onSelectStartStation: (startIndex: number) => void;
@@ -60,6 +65,8 @@ export interface ITitleOverlayProps {
   readonly onDeleteCustomLine: (id: string) => void;
   readonly onSelectModel: (modelId: TrainModelId) => void;
   readonly onSelectLivery: (liveryId: TrainLiveryId) => void;
+  readonly onOpenLiveryStudio: (slotId?: CustomLiverySlotId) => void;
+  readonly onPerformFleetService: (modelId?: TrainModelId) => boolean;
   readonly onSelectTimeOfDay: (timeOfDayId: TimeOfDayId) => void;
   readonly onSelectWeatherMode: (mode: WeatherModeId) => void;
   readonly onSelectGameMode: (mode: GameModeId) => void;

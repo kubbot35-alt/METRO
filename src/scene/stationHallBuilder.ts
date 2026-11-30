@@ -45,9 +45,10 @@ export function buildStationHallShell(
 ): THREE.Group {
   const leftWallX = layout === 'island' ? ISLAND_HALL_LEFT_WALL_X : SIDE_HALL_LEFT_WALL_X;
   const rightWallX = layout === 'island' ? ISLAND_HALL_RIGHT_WALL_X : SIDE_HALL_RIGHT_WALL_X;
+  wallMat.side = THREE.DoubleSide;
   addHallWallsAndLights(group, layout, leftWallX, rightWallX, centerZ, hallLength, wallMat, accentGlowMat, mats, disposables, ceilingElevationBonusM);
-  if (layout === 'island') addIslandPlatformAndPortals(group, station, centerZ, hallLength, mats, disposables);
-  else addSidePlatformsAndPortals(group, station, centerZ, hallLength, mats, disposables);
+  if (layout === 'island') addIslandPlatformAndPortals(group, station, centerZ, hallLength, mats, disposables, ceilingElevationBonusM);
+  else addSidePlatformsAndPortals(group, station, centerZ, hallLength, mats, disposables, ceilingElevationBonusM);
   addStopZoneVisuals(group, station, layout, mats, disposables);
   addStationWallSigns(group, station, leftWallX, rightWallX, layout, signMat, disposables);
   const nightGroup = buildNightServiceFixtures(layout, centerZ, mats, disposables);

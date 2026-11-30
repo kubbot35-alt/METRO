@@ -3,6 +3,7 @@ import type { IAudioEngine } from '../../audio/types';
 import type { ISpeechAnnouncer } from '../../audio/speechAnnouncer';
 import type { IAchievementService } from '../../domain/achievements';
 import type { ICustomLineService } from '../../domain/customLines';
+import type { ICustomLiveryStorageService } from '../../domain/customLiveryTypes';
 import type { IDailyShiftService } from '../../domain/dailyShiftSystem';
 import type { IDriverProfileService } from '../../domain/driverProfile';
 import type { IGhostRecordService } from '../../domain/ghostDelta';
@@ -36,6 +37,7 @@ export interface IGameServiceBag {
   readonly driverProfile: IDriverProfileService;
   readonly ghostRecords: IGhostRecordService;
   readonly liveries: ITrainLiveryStorageService;
+  readonly customLiveries: ICustomLiveryStorageService;
   readonly dailyShift: IDailyShiftService;
   readonly lastTachograph: ILastTachographService;
 }

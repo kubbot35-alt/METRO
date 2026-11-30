@@ -14,6 +14,7 @@ function resolvePromptLabel(wa: IWalkAroundState, tr: (pl: string, en: string) =
   if (!id) return null;
   if (id === 'front_cab') return tr('[E] Wsiądź do kabiny czołowej', '[E] Board front cab');
   if (id === 'rear_cab') return tr('[E] Piesza zmiana kabiny — wsiądź do tylnej kabiny', '[E] Walk-around cab switch — board rear cab');
+  if (id === 'service_board') return tr('[E] Tablica Serwisowa STP — Wykonaj Przegląd Techniczny (120 XP)', '[E] STP Service Board — Technical Service (120 XP)');
   const cp = wa.checkpoints.find((c) => c.id === id);
   if (!cp) return null;
   return tr(`[E] Kontroluj: ${cp.labelPl}`, `[E] Inspect: ${cp.labelEn}`);

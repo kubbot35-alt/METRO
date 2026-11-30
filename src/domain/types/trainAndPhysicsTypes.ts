@@ -20,7 +20,10 @@ export type TrainLiveryId =
   | 'golden_legend'
   | 'depot_classic_81'
   | 'depot_metro_inspiro'
-  | 'depot_varsovia_pro';
+  | 'depot_varsovia_pro'
+  | 'custom_1'
+  | 'custom_2'
+  | 'custom_3';
 
 export interface ITrainVisualProfile {
   readonly bodyHex: number;
@@ -30,6 +33,10 @@ export interface ITrainVisualProfile {
   readonly cabAccentHex: number;
   readonly theme: TrainVisualTheme;
   readonly liveryId?: TrainLiveryId;
+  readonly paintFinish?: 'gloss' | 'matte' | 'metallic';
+  readonly customFleetNumber?: string;
+  readonly customSideText?: string;
+  readonly dirtRatio?: number;
 }
 
 export interface ITrainLiverySpec {

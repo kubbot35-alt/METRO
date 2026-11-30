@@ -189,10 +189,10 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       depotZone, passengerView: { seatId: state.passengerSeatId, carIndex: state.passengerCarIndex },
       trainspotting, powerOutage: sys.technicalEvents.getPowerOutageState(), fullShift,
       tcms, rescueTowing, trafficDispatcher, coldDark: sys.coldDark.getState(), emergencyProcedure, passengerLoad,
-      exam: state.gameMode === 'exam' ? sys.exam.getState(buildExamTelemetry(state, sys)) : null,
-      s1Aborted: state.s1Aborted,
-      walkAround: sys.walkAround.getState(buildWalkAroundContext(state, sys)),
-      cabRadio: sys.cabRadio.getState(),
+      exam: state.gameMode === 'exam' ? sys.exam.getState(buildExamTelemetry(state, sys)) : null, s1Aborted: state.s1Aborted,
+      walkAround: sys.walkAround.getState(buildWalkAroundContext(state, sys)), cabRadio: sys.cabRadio.getState(),
+      turnoutSwitches: sys.turnoutSwitches.getSwitches(),
+      fleetMaintenance: sys.fleetMaintenance.getSnapshot(state.trainModel.id, state.kinematics.speedKmh, state.kinematics.serviceBrake > 0.08 || state.kinematics.emergencyBrake, currentStation.distanceToTargetM),
     };
   }
 }

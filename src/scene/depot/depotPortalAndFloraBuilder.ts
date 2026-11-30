@@ -8,7 +8,7 @@ export function addTreesAndHorizonBlocks(root: THREE.Group, mats: IDepotMaterial
   const blockGeo = new THREE.BoxGeometry(22, 24, 14);
   const winBandGeo = new THREE.BoxGeometry(22.2, 1.1, 14.2);
   disposables.push(blockGeo, winBandGeo);
-  ([[-58, -375, 1.15], [-22, -395, 0.95], [18, -388, 1.25], [56, -370, 1.0], [48, -210, 0.88], [54, -120, 0.92]] as ReadonlyArray<[number, number, number]>).forEach(([bx, bz, sc]) => {
+  ([[-58, -375, 1.15], [-22, -395, 0.95], [18, -388, 1.25], [56, -370, 1.0], [48, -210, 0.88], [54, -120, 0.92], [-76, -160, 0.96], [-82, 40, 0.88], [72, 35, 0.94], [-42, 240, 1.05], [26, 255, 0.92]] as ReadonlyArray<[number, number, number]>).forEach(([bx, bz, sc]) => {
     const bGroup = new THREE.Group(); bGroup.position.set(bx, ySurf, bz);
     const b = new THREE.Mesh(blockGeo, mats.cityBlock); b.scale.set(1, sc, 1); b.position.y = 12 * sc;
     bGroup.add(b);
@@ -52,6 +52,7 @@ function addDepotForest(root: THREE.Group, ySurf: number, mats: IDepotMaterials,
     inst.instanceMatrix.needsUpdate = true;
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     inst.frustumCulled = false;
+    inst.computeBoundingSphere();
     root.add(inst);
   });
 }

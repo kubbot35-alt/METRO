@@ -48,9 +48,11 @@ export function buildWalkAroundVisualsRig(scene: THREE.Scene): IWalkAroundVisual
   frontCabHit.userData.walkInteractableId = 'front_cab';
   const rearCabHit = new THREE.Mesh(doorHitGeo, hitMat);
   rearCabHit.userData.walkInteractableId = 'rear_cab';
-  group.add(frontCabHit, rearCabHit);
+  const serviceBoardHit = new THREE.Mesh(doorHitGeo, hitMat);
+  serviceBoardHit.userData.walkInteractableId = 'service_board';
+  group.add(frontCabHit, rearCabHit, serviceBoardHit);
 
-  const interactiveMeshes: readonly THREE.Mesh[] = [...markers.map((m) => m.hitMesh), frontCabHit, rearCabHit];
+  const interactiveMeshes: readonly THREE.Mesh[] = [...markers.map((m) => m.hitMesh), frontCabHit, rearCabHit, serviceBoardHit];
   let clock = 0;
 
   return {
@@ -68,6 +70,9 @@ export function buildWalkAroundVisualsRig(scene: THREE.Scene): IWalkAroundVisual
       frontCabHit.position.set(fPt.x, fPt.y, fPt.z);
       const rPt = alignment.toWorldPoint(posM - 116.0, sideSign * 1.65, 1.7, false);
       rearCabHit.position.set(rPt.x, rPt.y, rPt.z);
+      const sbPt = alignment.toWorldPoint(posM + 4.2, -3.65, 1.58, false);
+      serviceBoardHit.position.set(sbPt.x, sbPt.y, sbPt.z);
+      serviceBoardHit.visible = wa.location === 'depot';
       const showCheckpoints = wa.location === 'depot';
       markers.forEach((m, idx) => {
         const cp = wa.checkpoints.find((c) => c.id === m.id);

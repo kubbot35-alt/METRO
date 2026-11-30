@@ -105,7 +105,7 @@ function addSosAndAedStations(
       i += 1;
     });
   });
-  [cols, sosFaces, btns, aeds, aedFaces].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); group.add(m); });
+  [cols, sosFaces, btns, aeds, aedFaces].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.computeBoundingSphere(); group.add(m); });
   disposables.push(colGeo, sosFaceGeo, btnGeo, aedBoxGeo, aedFaceGeo);
 }
 
@@ -139,7 +139,7 @@ function addBacklitRouteMapTotems(
       i += 1;
     });
   });
-  [frames, legs, faces].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); group.add(m); });
+  [frames, legs, faces].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.computeBoundingSphere(); group.add(m); });
   disposables.push(frameGeo, legGeo, faceGeo);
 }
 
@@ -195,6 +195,6 @@ function addMezzanineWithGatesAndZtm(
       zi += 1;
     });
   });
-  [gates, leds, pads, ztmBodies, ztmTops, ztmScreens].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.computeBoundingSphere(); group.add(m); });
+  [gates, leds, pads, ztmBodies, ztmTops, ztmScreens].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.computeBoundingSphere(); group.add(m); });
   disposables.push(deckGeo, railGeo, gateGeo, ledGeo, padGeo, ztmBodyGeo, ztmTopGeo, ztmScrGeo);
 }

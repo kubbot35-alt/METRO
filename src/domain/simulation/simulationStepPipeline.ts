@@ -17,6 +17,7 @@ import {
 import type { ISimulationState, ISimulationSystems } from './simulationState';
 import { stepTrainspottingSimulation } from './trainspottingStepHelper';
 import { stepWalkAroundAndRadio } from './walkAroundAndRadioStepHelper';
+import { stepFleetAndTurnoutSubsystems } from './fleetAndTurnoutStepHelper';
 
 export interface ISimulationStepPipeline {
   step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents;
@@ -106,6 +107,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       passengerBrakeAirHiss: step.em.passengerBrakeAirHiss, passengerBrakeResolvedChime: step.em.passengerBrakeResolvedChime,
       footstepSurface: step.walkRadio.footstepSurface, radioSquelchClick: step.walkRadio.radioSquelchClick,
       inspectionCheckChime: step.walkRadio.inspectionCheckChime,
+      switchMotorThrow: step.fleetTurnout.switchMotorThrow,
+      brakeSquealIntensity: step.fleetTurnout.brakeSquealIntensity,
     };
   }
 
@@ -130,20 +133,23 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const night = this.modeRules.evaluateNightInspection(state, sys);
     const { doorRes, boardingDone, acad } = this.stepDoorsAndAcademy(state, sys, eff, dt, inSiding, atp.cleared, inc.czuwakAckChime, radio.acknowledgedNow, inc.doorFaultResolvedClose);
     const sop2 = this.controls.evaluateSop2(state, sys, dt);
+    const wearImpact = sys.fleetMaintenance.getWearImpact(state.trainModel.id);
     const tcms = sys.tcms.step({
       enabled: state.gameMode === 'duty' || state.gameMode === 'full_shift' || state.gameMode === 'challenge',
       trainModelId: state.trainModel.id, speedKmh: state.kinematics.speedKmh, throttle: state.kinematics.throttle,
       serviceBrake: state.kinematics.serviceBrake, emergencyBrake: state.kinematics.emergencyBrake,
       doorState: state.doorState, doorFaultActive: sys.incidents.getDoorFaultState().phase !== 'none',
       powerOutageActive: sys.technicalEvents.getPowerOutageState().active, dtSec: dt,
+      faultChanceMultiplier: wearImpact.tcmsFaultChanceMultiplier,
     });
     if (tcms.faultTriggeredNow) sys.feedback.push(sys.tcms.getState().faultTitlePl, 0, 'warning');
     const em = stepEmergencyProcedures(state, sys, () => this.modeRules.advanceToNextStation(state, sys), dt);
     const cd = stepColdDarkSubsystem(state, sys, dt);
     const exam = stepExamSubstep(state, sys);
     const walkRadio = stepWalkAroundAndRadio(state, sys, state.walkAroundMoveInput, dt);
+    const fleetTurnout = stepFleetAndTurnoutSubsystems(state, sys, prevPosM, sop2.interventionTriggeredNow, dt);
     sys.tachograph.recordStep(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, computeEffectiveSpeedLimit(state, sys));
-    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio };
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout };
   }
 
   private stepTechnicalAndFullShift(state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number): ITunnelTechnicalStepResult {

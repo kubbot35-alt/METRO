@@ -27,6 +27,8 @@ import type { IPassengerLoadState } from '../passengerLoadPhysics';
 import type { IExamState } from '../examCatalog';
 import type { ICabRadioState } from '../cabRadioCatalog';
 import type { IWalkAroundState, WalkSurfaceType } from '../walkAroundTypes';
+import type { IFleetMaintenanceSnapshot } from '../fleetMaintenanceTypes';
+import type { ITurnoutSwitchState } from '../turnoutSwitchSystem';
 
 export interface IStopEvaluation {
   readonly points: number;
@@ -106,6 +108,8 @@ export interface IAudioEvents {
   readonly footstepSurface?: WalkSurfaceType | null;
   readonly radioSquelchClick?: boolean;
   readonly inspectionCheckChime?: boolean;
+  readonly switchMotorThrow?: boolean;
+  readonly brakeSquealIntensity?: number;
 }
 
 export interface ISimulationSnapshot {
@@ -192,8 +196,8 @@ export interface ISimulationSnapshot {
   readonly coldDark: IColdDarkState;
   readonly emergencyProcedure: IEmergencyProcedureState;
   readonly passengerLoad: IPassengerLoadState;
-  readonly exam?: IExamState | null;
-  readonly s1Aborted?: boolean;
-  readonly walkAround?: IWalkAroundState;
-  readonly cabRadio?: ICabRadioState;
+  readonly exam?: IExamState | null; readonly s1Aborted?: boolean;
+  readonly walkAround?: IWalkAroundState; readonly cabRadio?: ICabRadioState;
+  readonly turnoutSwitches?: readonly ITurnoutSwitchState[];
+  readonly fleetMaintenance?: IFleetMaintenanceSnapshot;
 }

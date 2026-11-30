@@ -116,6 +116,10 @@ function buildColdDarkAttrs(game: IMetroGameController): Record<string, string |
     'data-cab-radio-open': game.cabRadioOpen ? '1' : '0',
     'data-cab-radio-ch': game.snapshot.cabRadio?.activeChannel ?? 1,
     'data-cab-radio-tx': game.snapshot.cabRadio?.transmissionCount ?? 0,
+    'data-exposure-pct': game.settings.exposurePercent ?? 100,
+    'data-livery-studio': game.liveryStudioOpen ? '1' : '0',
+    'data-fleet-km': (game.snapshot.fleetMaintenance?.activeTrain.mileageKm ?? 0).toFixed(1),
+    'data-fleet-brakes': Math.round(game.snapshot.fleetMaintenance?.activeTrain.brakesPct ?? 100),
   };
 }
 

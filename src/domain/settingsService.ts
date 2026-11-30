@@ -105,6 +105,7 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     hudMode: parseHudMode(obj.hudMode),
     bloomEnabled: parseBool(obj.bloomEnabled, DEFAULT_GAME_SETTINGS.bloomEnabled ?? true),
     aoEnabled: parseBool(obj.aoEnabled, DEFAULT_GAME_SETTINGS.aoEnabled ?? true),
+    exposurePercent: Math.round(clampNum(obj.exposurePercent, 70, 150, DEFAULT_GAME_SETTINGS.exposurePercent ?? 100)),
     coldDarkHintsEnabled: parseBool(obj.coldDarkHintsEnabled, DEFAULT_GAME_SETTINGS.coldDarkHintsEnabled ?? true),
     language: parseLanguage(obj.language),
   };

@@ -42,33 +42,30 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     ctx.sunLight.position.set(60, 85, -140);
     ctx.sunLight.castShadow = !ctx.isSoftwareGl;
     ctx.sunLight.shadow.mapSize.set(2048, 2048);
-    ctx.sunLight.shadow.camera.near = 2;
-    ctx.sunLight.shadow.camera.far = 360;
-    ctx.sunLight.shadow.camera.left = -125;
-    ctx.sunLight.shadow.camera.right = 125;
-    ctx.sunLight.shadow.camera.top = 125;
-    ctx.sunLight.shadow.camera.bottom = -125;
+    Object.assign(ctx.sunLight.shadow.camera, { near: 2, far: 360, left: -125, right: 125, top: 125, bottom: -125 });
     ctx.sunLight.shadow.bias = SHADOW_BIAS;
     ctx.sunLight.shadow.normalBias = SHADOW_NORMAL_BIAS;
-    ctx.headlightTarget = new THREE.Object3D();
-    ctx.headlightTarget.position.set(0, 0.65, -52);
-    ctx.headlight = new THREE.SpotLight(0xfff1d6, 145, 130, Math.PI / 3.8, 0.55, 1.55);
-    ctx.headlight.position.set(0, 1.48, -1.45);
-    ctx.headlight.target = ctx.headlightTarget;
-    ctx.stationLightA = new THREE.PointLight(0xe0f2fe, 92, 58, 1.85);
-    ctx.stationLightB = new THREE.PointLight(0xd1fae5, 68, 48, 1.95);
-    ctx.signalLight = new THREE.PointLight(0x10b981, 14, 24, 1.8);
-    ctx.oncomingLight = new THREE.PointLight(0xfff1d6, 0, 68, 1.55);
+    ctx.headlightTarget = new THREE.Object3D(); ctx.headlightTarget.position.set(0, 0.65, -52);
+    ctx.headlight = new THREE.SpotLight(0xfff1d6, 155, 205, Math.PI / 3.6, 0.56, 1.2);
+    ctx.headlight.position.set(0, 1.48, -1.45); ctx.headlight.target = ctx.headlightTarget;
+    ctx.stationLightA = new THREE.PointLight(0xe0f2fe, 96, 62, 1.75);
+    ctx.stationLightB = new THREE.PointLight(0xd1fae5, 72, 52, 1.85);
+    ctx.signalLight = new THREE.PointLight(0x10b981, 14, 26, 1.7);
+    ctx.oncomingLightTarget = new THREE.Object3D();
+    ctx.oncomingLight = new THREE.SpotLight(0xfff3d4, 0, 195, Math.PI / 3.3, 0.65, 1.25);
+    ctx.oncomingLight.target = ctx.oncomingLightTarget;
+    ctx.leadingLightTarget = new THREE.Object3D();
+    ctx.leadingLight = new THREE.SpotLight(0xfff3d4, 0, 165, Math.PI / 3.5, 0.62, 1.25);
+    ctx.leadingLight.target = ctx.leadingLightTarget;
     atmosphere.updateStationLights(ctx, LINE_M1_STATIONS[0]);
-    scene.add(ctx.hemiLight, ctx.sunLight, ctx.headlightTarget, ctx.headlight, ctx.stationLightA, ctx.stationLightB, ctx.signalLight, ctx.oncomingLight);
+    scene.add(
+      ctx.hemiLight, ctx.sunLight, ctx.headlightTarget, ctx.headlight,
+      ctx.stationLightA, ctx.stationLightB, ctx.signalLight,
+      ctx.oncomingLightTarget, ctx.oncomingLight, ctx.leadingLightTarget, ctx.leadingLight,
+    );
   }
 
-  public setupWorldAndCab(
-    ctx: ISceneRendererContext,
-    renderer: THREE.WebGLRenderer,
-    scene: THREE.Scene,
-    camera: THREE.PerspectiveCamera,
-  ): void {
+  public setupWorldAndCab(ctx: ISceneRendererContext, renderer: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera): void {
     ctx.maxAniso = renderer.capabilities.getMaxAnisotropy();
     ctx.appliedLineSignature = `${METRO_LINE_M1.id}|initial`;
     ctx.alignment = getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS, {
@@ -110,11 +107,12 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
   }
 
   public syncTrainThemes(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void {
-    const modelSig = `${snapshot.trainModel.id}|${snapshot.trainModel.visual.liveryId ?? 'default'}`;
+    const v = snapshot.trainModel.visual;
+    const modelSig = `${snapshot.trainModel.id}|${v.liveryId ?? 'default'}|${v.bodyHex}|${v.stripeHex}|${v.roofHex}|${v.paintFinish ?? 'std'}|${v.customFleetNumber ?? ''}|${v.customSideText ?? ''}|${Math.round((v.dirtRatio ?? 0) * 20)}`;
     if (ctx.appliedModelSignature !== modelSig) {
       ctx.appliedModelSignature = modelSig;
-      ctx.playerTrainRig?.setTheme(snapshot.trainModel.visual);
-      ctx.cabRig?.setTheme(snapshot.trainModel.visual.theme);
+      ctx.playerTrainRig?.setTheme(v);
+      ctx.cabRig?.setTheme(v.theme);
       if (ctx.headlight) {
         ctx.headlight.color.setHex(snapshot.trainModel.id === 'seria81' ? 0xffe29a : snapshot.trainModel.id === 'varsovia' ? 0xe8f8ff : 0xf4f8ff);
       }

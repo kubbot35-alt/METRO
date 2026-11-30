@@ -19,7 +19,7 @@ export interface ISlidingRouteWindow {
   readonly beads: readonly ISlidingRouteBead[];
 }
 
-export const DEFAULT_SCENE_CULL_RANGE_M = 1200;
+export const DEFAULT_SCENE_CULL_RANGE_M = 1400;
 
 function emptyRouteWindow(): ISlidingRouteWindow {
   return {

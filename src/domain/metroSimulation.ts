@@ -19,6 +19,7 @@ import { applyColdDarkOnSessionStart, applyColdDarkStartConfig, executeColdDarkS
 import { executeResetPassengerBrake, executeTriggerClosedStation, executeTriggerPassengerBrake } from './simulation/emergencyStepHelper';
 import { applyExamPresetToState } from './simulation/examStepHelper';
 import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHelper';
+import { applyCustomLiveryToState, performFleetTechnicalService, resolveTrainSpecWithLiveryAndWear } from './simulation/fleetAndTurnoutStepHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
 import { executeSetCabRadioChannel, executeToggleWalkAround, executeTransmitCabRadio, executeWalkAroundInteract } from './simulation/walkAroundAndRadioStepHelper';
@@ -27,8 +28,8 @@ import type { ITachographRecorder } from './tachographSystem';
 import type { TcmsFaultKind } from './tcmsSystem';
 import type { DispatcherTimeScale, DispatcherTrackDirection } from './trafficDispatcherTypes';
 import type { ITrafficController } from './trafficSystem';
-import { getTrainModelSpec } from './trainCatalog';
-import { applyLiveryToTrainSpec } from './trainLiveryCatalog';
+import { isCustomLiveryId, type ICustomLiveryConfig } from './customLiveryTypes';
+import type { FleetMaintenanceStore } from './fleetMaintenanceTypes';
 import type { ITurnaroundController } from './turnaroundSystem';
 import type {
   ChallengeId, ColdDarkStepId, ExamId, GameModeId, HeadlightMode, IAudioEvents, IControlInput, IMetroLineSpec,
@@ -92,16 +93,11 @@ export class MetroSimulationEngine implements IMetroSimulation {
 
   public setExam(examId: ExamId): void {
     this.ctx.state.examId = examId;
-    if (this.ctx.state.gameMode === 'exam') {
-      applyExamPresetToState(this.ctx.state, this.ctx.sys, examId, (l) => this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l));
-      this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
-    }
+    if (this.ctx.state.gameMode !== 'exam') return;
+    applyExamPresetToState(this.ctx.state, this.ctx.sys, examId, (l) => this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l));
+    this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
   }
-
-  public setCaShpEnabled(enabled: boolean): void {
-    this.ctx.state.caShpSettingEnabled = enabled;
-    this.ctx.sys.incidents.setCaShpEnabled?.(this.ctx.state.gameMode === 'exam' ? true : enabled);
-  }
+  public setCaShpEnabled(enabled: boolean): void { this.ctx.state.caShpSettingEnabled = enabled; this.ctx.sys.incidents.setCaShpEnabled?.(this.ctx.state.gameMode === 'exam' ? true : enabled); }
 
   public toggleAto(): boolean { return this.ctx.commands.toggleAto(this.ctx.state, this.ctx.sys); }
   public cycleHeadlightMode(): HeadlightMode { return this.ctx.commands.cycleHeadlightMode(this.ctx.state, this.ctx.sys); }
@@ -116,8 +112,12 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public setWeatherMode(mode: WeatherModeId): void { this.ctx.sys.weather.setMode(mode); }
   public triggerSandboxOncomingTrain(): void { this.ctx.commands.triggerSandboxOncomingTrain(this.ctx.state, this.ctx.sys); }
   public cycleSandboxNextSignal(): void { this.ctx.commands.cycleSandboxNextSignal(this.ctx.state, this.ctx.sys); }
-  public setTrainModel(modelId: TrainModelId): void { this.ctx.commands.applyTrainModel(this.ctx.state, this.ctx.sys, modelId); }
-  public setTrainLivery(liveryId: TrainLiveryId): void { this.ctx.state.selectedLiveryId = liveryId; this.ctx.state.trainModel = applyLiveryToTrainSpec(getTrainModelSpec(this.ctx.state.trainModel.id), liveryId); }
+  public setTrainModel(modelId: TrainModelId): void { this.ctx.commands.applyTrainModel(this.ctx.state, this.ctx.sys, modelId); this.ctx.state.trainModel = resolveTrainSpecWithLiveryAndWear(modelId, this.ctx.state, this.ctx.sys); }
+  public setTrainLivery(liveryId: TrainLiveryId): void { this.ctx.state.selectedLiveryId = liveryId; if (!isCustomLiveryId(liveryId)) this.ctx.state.customLiveryConfig = null; this.ctx.state.trainModel = resolveTrainSpecWithLiveryAndWear(this.ctx.state.trainModel.id, this.ctx.state, this.ctx.sys); }
+  public setCustomLiveryConfig(config: ICustomLiveryConfig | null): void { applyCustomLiveryToState(this.ctx.state, this.ctx.sys, config); }
+  public performFleetService(trainModelId?: TrainModelId) { return performFleetTechnicalService(this.ctx.state, this.ctx.sys, trainModelId); }
+  public getFleetMaintenanceStore(): FleetMaintenanceStore { return this.ctx.sys.fleetMaintenance.loadStore(); }
+  public replaceFleetMaintenanceStore(store: FleetMaintenanceStore): FleetMaintenanceStore { const next = this.ctx.sys.fleetMaintenance.replaceStore(store); this.ctx.state.trainModel = resolveTrainSpecWithLiveryAndWear(this.ctx.state.trainModel.id, this.ctx.state, this.ctx.sys); return next; }
   public setTimeOfDay(timeOfDayId: TimeOfDayId): void { this.ctx.commands.applyTimeOfDay(this.ctx.state, this.ctx.sys, this.ctx.modeRules, timeOfDayId); }
   public setDepotHallStart(enabled: boolean): void { this.ctx.commands.setDepotHallStart(this.ctx.state, enabled); }
   public setPassengerSeat(seatId: PassengerSeatId): void { this.ctx.commands.setPassengerSeat(this.ctx.state, seatId); }
@@ -184,7 +184,6 @@ export class MetroSimulationEngine implements IMetroSimulation {
     this.ctx.modeRules.applyActiveModeOverrides(s, this.ctx.sys);
     s.phase = 'playing';
   }
-
   public pause(): void { if (this.ctx.state.phase === 'playing') this.ctx.state.phase = 'paused'; }
   public resume(): void { if (this.ctx.state.phase === 'paused') this.ctx.state.phase = 'playing'; }
   public reset(): void {

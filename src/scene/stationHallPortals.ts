@@ -59,7 +59,7 @@ function addNightBeacons(
 
 export function addIslandPlatformAndPortals(
   group: THREE.Group, station: IStationSpec, centerZ: number, hallLength: number,
-  mats: IHallMaterials, disposables: Array<{ dispose(): void }>,
+  mats: IHallMaterials, disposables: Array<{ dispose(): void }>, heightBonusM = 0,
 ): void {
   const platGeo = new THREE.BoxGeometry(ISLAND_PLATFORM_WIDTH, 1.08, station.platformLengthM);
   const platform = new THREE.Mesh(platGeo, mats.platform);
@@ -68,22 +68,26 @@ export function addIslandPlatformAndPortals(
   const copingR = new THREE.Mesh(copingGeo, mats.platform); copingR.position.set(ISLAND_PLATFORM_CENTER_X + ISLAND_PLATFORM_WIDTH * 0.5 - 0.1, 1.05, centerZ);
   const copingL = new THREE.Mesh(copingGeo, mats.platform); copingL.position.set(ISLAND_PLATFORM_CENTER_X - ISLAND_PLATFORM_WIDTH * 0.5 + 0.1, 1.05, centerZ);
   group.add(platform, copingR, copingL);
-  const centerBulkheadGeo = new THREE.BoxGeometry(5.6, 5.4, 0.6);
-  const lintelGeo = new THREE.BoxGeometry(17.0, 0.9, 0.6);
-  disposables.push(platGeo, copingGeo, centerBulkheadGeo, lintelGeo);
+  const lintelH = 1.2 + Math.max(0, heightBonusM);
+  const centerBulkheadGeo = new THREE.BoxGeometry(6.0, 5.5 + Math.max(0, heightBonusM), 0.72);
+  const lintelGeo = new THREE.BoxGeometry(17.8, lintelH, 0.72);
+  const cheekGeo = new THREE.BoxGeometry(1.1, 5.8 + Math.max(0, heightBonusM), 0.72);
+  disposables.push(platGeo, copingGeo, centerBulkheadGeo, lintelGeo, cheekGeo);
   [-1, 1].forEach((endDir) => {
     const endZ = centerZ + endDir * (hallLength * 0.5 - 0.25);
     const bulkhead = new THREE.Mesh(centerBulkheadGeo, mats.portalConcrete);
-    bulkhead.position.set(ISLAND_PLATFORM_CENTER_X, 2.7, endZ);
+    bulkhead.position.set(ISLAND_PLATFORM_CENTER_X, (5.5 + Math.max(0, heightBonusM)) * 0.5, endZ);
     const lintel = new THREE.Mesh(lintelGeo, mats.portalConcrete);
-    lintel.position.set(ISLAND_PLATFORM_CENTER_X, 5.1, endZ);
-    group.add(bulkhead, lintel);
+    lintel.position.set(ISLAND_PLATFORM_CENTER_X, 4.75 + lintelH * 0.5, endZ);
+    const cheekL = new THREE.Mesh(cheekGeo, mats.portalConcrete); cheekL.position.set(ISLAND_HALL_LEFT_WALL_X + 0.35, 2.9, endZ);
+    const cheekR = new THREE.Mesh(cheekGeo, mats.portalConcrete); cheekR.position.set(ISLAND_HALL_RIGHT_WALL_X - 0.35, 2.9, endZ);
+    group.add(bulkhead, lintel, cheekL, cheekR);
   });
 }
 
 export function addSidePlatformsAndPortals(
   group: THREE.Group, station: IStationSpec, centerZ: number, hallLength: number,
-  mats: IHallMaterials, disposables: Array<{ dispose(): void }>,
+  mats: IHallMaterials, disposables: Array<{ dispose(): void }>, heightBonusM = 0,
 ): void {
   const platGeo = new THREE.BoxGeometry(SIDE_PLATFORM_WIDTH, 1.08, station.platformLengthM);
   const rightPlat = new THREE.Mesh(platGeo, mats.platform); rightPlat.position.set(SIDE_RIGHT_PLATFORM_CENTER_X, 0.54, centerZ);
@@ -92,12 +96,13 @@ export function addSidePlatformsAndPortals(
   const rightCoping = new THREE.Mesh(copingGeo, mats.platform); rightCoping.position.set(SIDE_RIGHT_PLATFORM_CENTER_X - SIDE_PLATFORM_WIDTH * 0.5 + 0.1, 1.05, centerZ);
   const leftCoping = new THREE.Mesh(copingGeo, mats.platform); leftCoping.position.set(SIDE_LEFT_PLATFORM_CENTER_X + SIDE_PLATFORM_WIDTH * 0.5 - 0.1, 1.05, centerZ);
   group.add(rightPlat, leftPlat, rightCoping, leftCoping);
-  const dividerGeo = new THREE.CylinderGeometry(0.18, 0.22, 5.4, 16);
+  const pillarH = 5.45 + Math.max(0, heightBonusM);
+  const dividerGeo = new THREE.CylinderGeometry(0.18, 0.22, pillarH, 16);
   const pillarOffsets = [-56, -40, -24, -8, 8, 24, 40, 56];
   const pillars = new THREE.InstancedMesh(dividerGeo, mats.column, pillarOffsets.length);
   const dummy = new THREE.Object3D();
   pillarOffsets.forEach((offset, idx) => {
-    dummy.position.set(-2.2, 2.7, centerZ + offset);
+    dummy.position.set(-2.2, pillarH * 0.5, centerZ + offset);
     dummy.updateMatrix();
     pillars.setMatrixAt(idx, dummy.matrix);
   });
@@ -106,20 +111,23 @@ export function addSidePlatformsAndPortals(
   pillars.computeBoundingSphere();
   group.add(pillars);
   disposables.push(platGeo, copingGeo, dividerGeo);
-  addSidePlatformEndPortals(group, centerZ, hallLength, mats.portalConcrete, disposables);
+  addSidePlatformEndPortals(group, centerZ, hallLength, mats.portalConcrete, disposables, heightBonusM);
 }
 
 function addSidePlatformEndPortals(
-  group: THREE.Group, centerZ: number, hallLength: number, portalMat: THREE.MeshStandardMaterial, disposables: Array<{ dispose(): void }>,
+  group: THREE.Group, centerZ: number, hallLength: number, portalMat: THREE.MeshStandardMaterial,
+  disposables: Array<{ dispose(): void }>, heightBonusM = 0,
 ): void {
-  const sideEndWallGeo = new THREE.BoxGeometry(5.2, 5.4, 0.6);
-  const lintelGeo = new THREE.BoxGeometry(18.6, 0.9, 0.6);
+  const bulkH = 5.6 + Math.max(0, heightBonusM);
+  const lintelH = 1.2 + Math.max(0, heightBonusM);
+  const sideEndWallGeo = new THREE.BoxGeometry(5.6, bulkH, 0.72);
+  const lintelGeo = new THREE.BoxGeometry(19.2, lintelH, 0.72);
   disposables.push(sideEndWallGeo, lintelGeo);
   [-1, 1].forEach((endDir) => {
     const endZ = centerZ + endDir * (hallLength * 0.5 - 0.25);
-    const rightBulk = new THREE.Mesh(sideEndWallGeo, portalMat); rightBulk.position.set(4.5, 2.7, endZ);
-    const leftBulk = new THREE.Mesh(sideEndWallGeo, portalMat); leftBulk.position.set(-8.8, 2.7, endZ);
-    const lintel = new THREE.Mesh(lintelGeo, portalMat); lintel.position.set(-2.2, 5.1, endZ);
+    const rightBulk = new THREE.Mesh(sideEndWallGeo, portalMat); rightBulk.position.set(4.5, bulkH * 0.5, endZ);
+    const leftBulk = new THREE.Mesh(sideEndWallGeo, portalMat); leftBulk.position.set(-8.8, bulkH * 0.5, endZ);
+    const lintel = new THREE.Mesh(lintelGeo, portalMat); lintel.position.set(-2.2, 4.75 + lintelH * 0.5, endZ);
     group.add(rightBulk, leftBulk, lintel);
   });
 }

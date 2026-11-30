@@ -49,10 +49,12 @@ function stripOneShotControls(control: IControlInput): IControlInput {
 }
 
 function mergeAudioEvents(a: IAudioEvents, b: IAudioEvents): IAudioEvents {
-  const merged = { ...a } as Record<string, boolean | string | null | undefined>;
+  const merged = { ...a } as unknown as Record<string, boolean | number | string | null | undefined>;
   for (const key of Object.keys(b) as (keyof IAudioEvents)[]) {
-    if (key === 'doorToggledTo') {
-      merged[key] = a.doorToggledTo ?? b.doorToggledTo;
+    if (key === 'doorToggledTo' || key === 'footstepSurface') {
+      merged[key] = a[key] ?? b[key];
+    } else if (key === 'brakeSquealIntensity') {
+      merged[key] = Math.max(a.brakeSquealIntensity ?? 0, b.brakeSquealIntensity ?? 0);
     } else {
       merged[key] = Boolean(a[key]) || Boolean(b[key]);
     }

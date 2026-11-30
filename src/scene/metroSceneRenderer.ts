@@ -67,9 +67,8 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.applySettings(this.ctx.settings);
     this.atmosphere.applyAtmosphere(this.ctx, 1, 'rush', 'clear', 0.8, 0.0098);
     this.ctx.surfaceDepotRig?.sync(1, 'rush', 'clear', this.ctx.camera.position);
-    attachCanvasResizeObserver(this.ctx, container);
+    attachCanvasResizeObserver(this.ctx, container, () => this.render());
     this.ctx.scene.updateMatrixWorld(true);
-    this.render();
   }
 
   public applySettings(settings: IGameSettings): void {

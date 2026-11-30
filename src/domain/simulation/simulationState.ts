@@ -10,6 +10,8 @@ import { EmergencyProceduresSystem } from '../emergencyProceduresSystem';
 import { LicenseExamSystem } from '../examSystem';
 import { WalkAroundSystem } from '../walkAroundSystem';
 import { FeedbackTracker } from '../feedbackTracker';
+import { FleetMaintenanceSystem } from '../fleetMaintenanceSystem';
+import { TurnoutSwitchSystem } from '../turnoutSwitchSystem';
 import { MetroIncidentSystem } from '../incidentSystem';
 import { LeadingTrainSystem } from '../leadingTrainSystem';
 import { LightingAndSparksSystem } from '../lightingAndSparksSystem';
@@ -88,6 +90,8 @@ export function buildDefaultSystems(
     exam: overrides.exam ?? new LicenseExamSystem(),
     walkAround: overrides.walkAround ?? new WalkAroundSystem(),
     cabRadio: overrides.cabRadio ?? new CabRadioSystem(),
+    fleetMaintenance: overrides.fleetMaintenance ?? new FleetMaintenanceSystem(),
+    turnoutSwitches: overrides.turnoutSwitches ?? new TurnoutSwitchSystem(),
   };
 }
 
@@ -105,6 +109,7 @@ function createInitialModeAndConfig(stations: readonly IStationSpec[], speedZone
     challengeId: 'inverter_fault' as ChallengeId,
     challengeOutcome: null,
     selectedLiveryId: 'default' as TrainLiveryId,
+    customLiveryConfig: null,
     trainModel: applyLiveryToTrainSpec(getTrainModelSpec('inspiro'), 'default'),
     timeOfDay: RUSH_HOUR_SPEC,
     timeOfDayConfigured: false,
@@ -196,4 +201,5 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.exam.configure(state.gameMode === 'exam', state.examId);
   sys.walkAround.reset();
   sys.cabRadio.reset(state.line.id === 'M2' ? 2 : 1);
+  sys.turnoutSwitches.reset();
 }

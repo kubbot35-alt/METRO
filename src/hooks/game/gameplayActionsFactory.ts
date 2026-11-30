@@ -5,18 +5,11 @@ import type { PassengerSeatId } from '../../domain/passengerViewModel';
 import { getMetroLineSpec, METRO_LINE_M1 } from '../../domain/routeData';
 import { compileRouteVariant } from '../../domain/routeVariant';
 import type { DispatcherTimeScale, DispatcherTrackDirection } from '../../domain/trafficDispatcherTypes';
+import { isCustomLiveryId } from '../../domain/customLiveryTypes';
 import { isLiverySelectable, type SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type {
-  ChallengeId,
-  ColdDarkStepId,
-  GameModeId,
-  IMetroLineSpec,
-  MetroLineId,
-  RouteDirection,
-  TimeOfDayId,
-  TrainLiveryId,
-  TrainModelId,
-  WeatherModeId,
+  ChallengeId, ColdDarkStepId, GameModeId, IMetroLineSpec, MetroLineId,
+  RouteDirection, TimeOfDayId, TrainLiveryId, TrainModelId, WeatherModeId,
 } from '../../domain/types';
 import type { IGameRuntimeRefs } from './types';
 
@@ -37,6 +30,14 @@ function resolveEffectiveLivery(refs: IGameRuntimeRefs, modelId: TrainModelId, m
   const profile = refs.services.driverProfile.load();
   const rankId = getRankForXp(profile.xp).id;
   return isLiverySelectable(desired, modelId, rankId, mode, profile.licensedTrains ?? []) ? desired : 'default';
+}
+
+function applyLiveryToSim(refs: IGameRuntimeRefs, modelId: TrainModelId, liveryId: TrainLiveryId): void {
+  if (isCustomLiveryId(liveryId)) {
+    refs.sim.current.setCustomLiveryConfig?.(refs.services.customLiveries.load()[modelId][liveryId]);
+    return;
+  }
+  refs.sim.current.setTrainLivery?.(liveryId);
 }
 
 export function createRouteVariantApplicator(deps: IGameplayActionDeps) {
@@ -64,7 +65,7 @@ function createModeSelectionActions({ refs, syncNow, setDailyShiftActive }: IGam
       clearDailyFlag(refs, setDailyShiftActive);
       refs.sim.current.setGameMode(mode);
       const modelId = refs.sim.current.getSnapshot().trainModel.id;
-      refs.sim.current.setTrainLivery?.(resolveEffectiveLivery(refs, modelId, mode));
+      applyLiveryToSim(refs, modelId, resolveEffectiveLivery(refs, modelId, mode));
       syncNow();
     },
     selectChallenge: (id: ChallengeId): void => { clearDailyFlag(refs, setDailyShiftActive); refs.sim.current.setChallenge?.(id); syncNow(); },
@@ -79,7 +80,7 @@ function createTrainAndLiveryActions(deps: IGameplayActionDeps) {
     selectTrainModel: (modelId: TrainModelId): void => {
       refs.sim.current.setTrainModel(modelId);
       const mode = refs.sim.current.getSnapshot().gameMode;
-      refs.sim.current.setTrainLivery?.(resolveEffectiveLivery(refs, modelId, mode));
+      applyLiveryToSim(refs, modelId, resolveEffectiveLivery(refs, modelId, mode));
       syncNow();
     },
     selectTrainLivery: (liveryId: TrainLiveryId): void => {
@@ -90,7 +91,7 @@ function createTrainAndLiveryActions(deps: IGameplayActionDeps) {
       const updated = refs.services.liveries.saveForTrain(snap.trainModel.id, liveryId);
       refs.selectedLiveriesRef.current = updated;
       deps.setSelectedLiveries(updated);
-      refs.sim.current.setTrainLivery?.(liveryId);
+      applyLiveryToSim(refs, snap.trainModel.id, liveryId);
       syncNow();
     },
   };

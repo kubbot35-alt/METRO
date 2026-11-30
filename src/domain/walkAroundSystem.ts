@@ -126,6 +126,9 @@ export class WalkAroundSystem implements IWalkAroundController {
       this.exit();
       return { action: 'board_rear_cab', feedbackPl: 'Piesza zmiana kabiny — zajęto stanowisko w przeciwległej kabinie!' };
     }
+    if (target === 'service_board') {
+      return { action: 'service_board', feedbackPl: 'Tablica Serwisowa STP Kabaty — przegląd techniczny taboru' };
+    }
     return this.inspectPoint(target, ctx);
   }
 
@@ -180,6 +183,7 @@ export class WalkAroundSystem implements IWalkAroundController {
 
   private findNearbyInteractable(ctx: IWalkAroundContext): WalkInteractableId | null {
     if (this.location === 'depot') {
+      if (Math.hypot(this.localX + 3.65, this.localZ - 4.2) <= 3.1) return 'service_board';
       for (const cp of this.checkpoints) {
         if (!cp.inspected && Math.hypot(this.localX - cp.localX, this.localZ - cp.localZ) <= 3.35) return cp.id;
       }

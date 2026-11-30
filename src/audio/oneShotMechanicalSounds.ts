@@ -143,3 +143,10 @@ export function playPassengerBrakeResolved(ctx: AudioContext | null, trainBus: A
   playTone(ctx, 783.99, 0.18, 0.14, 'sine', 0.16, alertsBus);
 }
 
+export function playSwitchMotorThrow(ctx: AudioContext | null, trainBus: AudioNode | null): void {
+  playNoiseBurst(ctx, 0.09, 1380, 0.12, 0.0, trainBus);
+  playTone(ctx, 215, 0.24, 0.09, 'sawtooth', 0.02, trainBus);
+  playTone(ctx, 310, 0.2, 0.07, 'triangle', 0.05, trainBus);
+  playNoiseBurst(ctx, 0.055, 1950, 0.15, 0.24, trainBus);
+  playTone(ctx, 118, 0.06, 0.12, 'square', 0.25, trainBus);
+}

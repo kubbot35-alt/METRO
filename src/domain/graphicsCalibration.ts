@@ -5,14 +5,14 @@ import type {
   WeatherModeId,
 } from './types';
 
-export const CAMERA_NEAR_PLANE_M = 0.15;
-export const CAMERA_FAR_PLANE_M = 1200;
+export const CAMERA_NEAR_PLANE_M = 0.12;
+export const CAMERA_FAR_PLANE_M = 1400;
 export const RAIL_CROWN_HEIGHT_M = 0.22;
 export const MAX_SIMULATION_DT_SEC = 0.05;
 
 export const BLOOM_THRESHOLD = 0.92;
-export const BLOOM_STRENGTH_HIGH = 0.26;
-export const BLOOM_STRENGTH_ULTRA = 0.28;
+export const BLOOM_STRENGTH_HIGH = 0.24;
+export const BLOOM_STRENGTH_ULTRA = 0.26;
 export const BLOOM_RADIUS = 0.35;
 
 export const SHADOW_BIAS = -0.0004;
@@ -121,6 +121,13 @@ export function computeAdaptedExposure(
   }
   const alpha = 1 - Math.exp(-3.4 * clampedDt);
   return currentExposure + (target - currentExposure) * alpha;
+}
+
+export function computeExposureMultiplier(exposurePercent?: number): number {
+  if (typeof exposurePercent !== 'number' || !Number.isFinite(exposurePercent)) {
+    return 1.0;
+  }
+  return Math.max(0.7, Math.min(1.5, exposurePercent / 100));
 }
 
 export function computeTunnelFogDensity(

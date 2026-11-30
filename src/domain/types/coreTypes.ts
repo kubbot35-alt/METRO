@@ -137,6 +137,7 @@ export interface IGameSettings {
   readonly hudMode?: HudVisibilityMode;
   readonly bloomEnabled?: boolean;
   readonly aoEnabled?: boolean;
+  readonly exposurePercent?: number;
   readonly coldDarkHintsEnabled?: boolean;
   readonly language: LanguageId;
 }

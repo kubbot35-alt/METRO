@@ -5,6 +5,7 @@ import {
   type IKeyValueStorage,
 } from './persistence/jsonStorageRepository';
 import { TRAIN_LIVERIES } from './trainLiveryData';
+import { isCustomLiveryId } from './customLiveryTypes';
 import type {
   DriverRankId,
   GameModeId,
@@ -54,6 +55,7 @@ export function isLiveryUnlockedByRank(
   currentRankId: DriverRankId,
   licensedTrains: readonly TrainModelId[] = [],
 ): boolean {
+  if (isCustomLiveryId(liveryId)) return true;
   const spec = getLiverySpec(liveryId);
   if (spec.requiredLicenseTrain) {
     return licensedTrains.includes(spec.requiredLicenseTrain);
@@ -68,6 +70,7 @@ export function isLiverySelectable(
   gameMode: GameModeId,
   licensedTrains: readonly TrainModelId[] = [],
 ): boolean {
+  if (isCustomLiveryId(liveryId)) return true;
   if (!getLiverySpec(liveryId).supportedTrains.includes(trainModelId)) {
     return false;
   }
@@ -116,6 +119,9 @@ export function applyLiveryToTrainSpec(
 function sanitizeForTrain(trainModelId: TrainModelId, candidate: unknown): TrainLiveryId {
   if (typeof candidate !== 'string') {
     return 'default';
+  }
+  if (isCustomLiveryId(candidate)) {
+    return candidate;
   }
   const spec = TRAIN_LIVERIES.find((l) => l.id === candidate);
   return spec && spec.supportedTrains.includes(trainModelId) ? spec.id : 'default';

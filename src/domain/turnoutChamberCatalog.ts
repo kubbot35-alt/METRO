@@ -135,10 +135,11 @@ export function computeUndergroundShellSpans(
   ].sort((a, b) => a.startM - b.startM);
   const spans: IDistanceSpan[] = [];
   let cursor = startBoundary;
+  const overlapM = 4.5;
   for (let i = 0; i < cutouts.length; i += 1) {
     const cut = cutouts[i];
-    if (cut.startM > cursor + 2) spans.push({ startM: cursor, endM: cut.startM + 1 });
-    cursor = Math.max(cursor, cut.endM - 1);
+    if (cut.startM > cursor + 2) spans.push({ startM: cursor, endM: cut.startM + overlapM });
+    cursor = Math.max(cursor, cut.endM - overlapM);
   }
   if (endBoundary > cursor + 2) spans.push({ startM: cursor, endM: endBoundary });
   return spans;

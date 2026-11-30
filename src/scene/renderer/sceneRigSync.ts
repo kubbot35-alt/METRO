@@ -79,6 +79,7 @@ function syncTracksideEnvironmentRigs(
   const posM = snapshot.kinematics.positionM;
   const isNight = snapshot.timeOfDay.id === 'night_service';
   ctx.tunnelRig?.updateCulling(posM, DEFAULT_SCENE_CULL_RANGE_M);
+  ctx.tunnelRig?.syncTurnouts?.(snapshot.turnoutSwitches ?? []);
   ctx.stationsRig?.updateCulling(posM, DEFAULT_SCENE_CULL_RANGE_M);
   ctx.stationsRig?.setNightServiceMode(isNight, dtSec);
   ctx.stationsRig?.setClosedStationAlert?.(snapshot.emergencyProcedure?.closedStationIndex ?? null, dtSec);

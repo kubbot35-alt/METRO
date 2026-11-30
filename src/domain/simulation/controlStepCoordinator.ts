@@ -63,7 +63,8 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const massMult = sys.rescueTowing.getState(state.kinematics.positionM).massMultiplier * paxLoad.massMultiplier;
     const traction = (sys.technicalEvents.getPowerOutageState().active || coldDarkLocked) ? 0
       : ((getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip) / massMult;
-    const grip = Math.min(sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0, weatherGripMultiplier) / massMult;
+    const brakeWearMult = sys.fleetMaintenance.getWearImpact(state.trainModel.id).brakeDecelMultiplier;
+    const grip = (Math.min(sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0, weatherGripMultiplier) * brakeWearMult) / massMult;
     state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open' || coldDarkLocked, dt, sample.gradeFraction, traction, grip);
     if (state.atpActive && state.kinematics.speedKmh <= STOPPED_SPEED_KMH) {
       state.atpActive = false;

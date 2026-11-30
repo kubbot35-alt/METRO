@@ -194,8 +194,8 @@ test('computeSlidingRouteWindow shows 6 stations cleanly and shifts smoothly alo
   assert.equal(wEnd.beads[5].state, 'current');
 });
 
-test('3D distance culling helpers accurately cull stations and tunnel spans outside ~1200 m range', () => {
-  assert.equal(DEFAULT_SCENE_CULL_RANGE_M, 1200);
+test('3D distance culling helpers accurately cull stations and tunnel spans outside ~1400 m range', () => {
+  assert.equal(DEFAULT_SCENE_CULL_RANGE_M, 1400);
   assert.equal(isWithinCullingRange(600, 100, 1200), true);
   assert.equal(isWithinCullingRange(1300, 100, 1200), true);
   assert.equal(isWithinCullingRange(1800, 100, 1200), false);

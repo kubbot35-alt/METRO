@@ -29,6 +29,7 @@ export interface ITcmsStepContext {
   readonly serviceBrake: number; readonly emergencyBrake: boolean;
   readonly doorState: DoorState; readonly doorFaultActive: boolean;
   readonly powerOutageActive: boolean; readonly dtSec: number;
+  readonly faultChanceMultiplier?: number;
 }
 
 export interface ITcmsStepOutcome { readonly state: ITcmsState; readonly faultTriggeredNow: boolean; }
@@ -182,7 +183,8 @@ export class TcmsSystem implements ITcmsSystem {
     if (ctx.doorFaultActive && this.activeFault === 'none') { this.activeFault = 'car3_door_lock'; return true; }
     if (!ctx.enabled || this.activeFault !== 'none') return false;
     this.faultCooldownSec = Math.max(0, this.faultCooldownSec - dt);
-    if (this.faultCooldownSec <= 0 && ctx.speedKmh > 24 && this.rng() < dt * 0.035) {
+    const chanceScale = ctx.faultChanceMultiplier ?? 1;
+    if (this.faultCooldownSec <= 0 && ctx.speedKmh > 24 && this.rng() < dt * 0.035 * chanceScale) {
       this.activeFault = this.rng() < 0.55 ? 'inverter_overheat' : 'pressure_drop';
       this.faultCooldownSec = 65;
       return true;

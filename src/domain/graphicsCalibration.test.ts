@@ -21,8 +21,8 @@ import { DEFAULT_GAME_SETTINGS, sanitizeGameSettings } from './settingsService';
 
 describe('graphicsCalibration constants & resolution scaling', () => {
   it('exposes calibrated camera, rail contact, and bloom constants', () => {
-    assert.equal(CAMERA_NEAR_PLANE_M, 0.15);
-    assert.equal(CAMERA_FAR_PLANE_M, 1200);
+    assert.equal(CAMERA_NEAR_PLANE_M, 0.12);
+    assert.equal(CAMERA_FAR_PLANE_M, 1400);
     assert.equal(RAIL_CROWN_HEIGHT_M, 0.22);
     assert.equal(BLOOM_THRESHOLD, 0.92);
     assert.ok(BLOOM_STRENGTH_HIGH >= 0.2 && BLOOM_STRENGTH_HIGH <= 0.3);

@@ -103,12 +103,22 @@ export function SettingsGraphicsSubTab({ settings, onUpdate }: IProps) {
         <ToggleRow label={tr('Ambiencyjna okluzja (GTAO / AO)', 'Ambient Occlusion (GTAO / AO)')} desc={tr('Miękkie cienie stykowe w tunelu i wózkach na trybach Wysoka / Ultra', 'Soft contact shadows in tunnels and bogies on High / Ultra presets')} checked={aoOn} testId="toggle-ao-enabled" onToggle={() => onUpdate({ aoEnabled: !aoOn })} />
         <ToggleRow label={tr('Lusterka i kamery CCTV na żywo', 'Live Mirrors & CCTV Cameras')} desc={tr('Renderowanie lusterek (Seria 81) i monitorów CCTV (Inspiro / Varsovia)', 'Real-time side mirrors (Seria 81) and cab CCTV displays (Inspiro / Varsovia)')} checked={settings.liveMirrorsEnabled} testId="toggle-live-mirrors" badge={fpsBadge} onToggle={() => onUpdate({ liveMirrorsEnabled: !settings.liveMirrorsEnabled })} />
         <ToggleRow label={tr('Licznik wydajności (FPS / Draw Calls)', 'Performance Counter (FPS / Draw Calls)')} desc={tr('Dyskretny wskaźnik klatek na sekundę oraz liczby wywołań WebGL', 'Discreet corner FPS, frame time (ms), and WebGL Draw Calls badge')} checked={settings.showFps} testId="toggle-show-fps" onToggle={() => onUpdate({ showFps: !settings.showFps })} />
-        <div className="pt-2.5 border-t border-slate-800/80">
-          <div className="flex items-center justify-between text-xs mb-1">
-            <label htmlFor="setting-cab-fov" className="text-slate-100 font-medium">{tr('Kąt widzenia w kabinie (FOV)', 'Cab Field of View (FOV)')}</label>
-            <span data-testid="fov-value-label" className="font-mono-tabular font-bold text-[#f5c71a]">{settings.cabFovDeg}°</span>
+        <div className="pt-2.5 border-t border-slate-800/80 space-y-3">
+          <div>
+            <div className="flex items-center justify-between text-xs mb-1">
+              <label htmlFor="setting-cab-fov" className="text-slate-100 font-medium">{tr('Kąt widzenia w kabinie (FOV)', 'Cab Field of View (FOV)')}</label>
+              <span data-testid="fov-value-label" className="font-mono-tabular font-bold text-[#f5c71a]">{settings.cabFovDeg}°</span>
+            </div>
+            <input id="setting-cab-fov" data-testid="slider-cab-fov" type="range" min={60} max={95} step={1} value={settings.cabFovDeg} onChange={(e) => onUpdate({ cabFovDeg: Number(e.target.value) })} className="w-full accent-[#f5c71a] cursor-pointer" />
           </div>
-          <input id="setting-cab-fov" data-testid="slider-cab-fov" type="range" min={60} max={95} step={1} value={settings.cabFovDeg} onChange={(e) => onUpdate({ cabFovDeg: Number(e.target.value) })} className="w-full accent-[#f5c71a] cursor-pointer" />
+          <div className="pt-2 border-t border-slate-800/70">
+            <div className="flex items-center justify-between text-xs mb-1">
+              <label htmlFor="setting-exposure-pct" className="text-slate-100 font-medium">{tr('Jasność / Ekspozycja (70% – 150%)', 'Brightness / Exposure (70% – 150%)')}</label>
+              <span data-testid="exposure-value-label" className="font-mono-tabular font-bold text-[#f5c71a]">{settings.exposurePercent ?? 100}%</span>
+            </div>
+            <input id="setting-exposure-pct" data-testid="slider-exposure-percent" type="range" min={70} max={150} step={5} value={settings.exposurePercent ?? 100} onChange={(e) => onUpdate({ exposurePercent: Number(e.target.value) })} className="w-full accent-[#f5c71a] cursor-pointer" />
+            <p className="text-[10px] text-slate-400 mt-0.5">{tr('Na żywo dostraja ekspozycję ACES w tunelach i na stacjach (domyślnie 100%)', 'Live ACES tone-mapping exposure for tunnels and stations (default 100%)')}</p>
+          </div>
         </div>
       </section>
     </div>

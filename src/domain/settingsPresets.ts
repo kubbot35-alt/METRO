@@ -26,6 +26,7 @@ export const DEFAULT_GAME_SETTINGS: IGameSettings = {
   hudMode: 'full',
   bloomEnabled: true,
   aoEnabled: true,
+  exposurePercent: 100,
   coldDarkHintsEnabled: true,
   language: 'pl',
 };

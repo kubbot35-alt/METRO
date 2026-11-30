@@ -37,6 +37,7 @@ export interface IOverlayModalActionDeps {
   readonly setLineBuilderDraft: (d: ICustomLineDraft | null) => void;
   readonly setLineBuilderEditing: (v: boolean) => void;
   readonly applyRouteVariant: (line: IMetroLineSpec, dir: RouteDirection, idx: number) => void;
+  readonly onReloadFleetAndLiveries?: () => void;
 }
 
 function applySettingsSideEffects(refs: IGameRuntimeRefs, saved: IGameSettings): void {
@@ -116,6 +117,7 @@ function reloadCareerFromStorage(deps: IOverlayModalActionDeps): void {
   deps.setSettings(settings);
   deps.setDailyShiftState?.(refs.services.dailyShift.loadStreak());
   deps.setLastTachographRecord?.(refs.services.lastTachograph.load());
+  deps.onReloadFleetAndLiveries?.();
   applySettingsSideEffects(refs, settings);
 }
 

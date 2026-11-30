@@ -3,6 +3,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   CAMERA_FAR_PLANE_M,
   CAMERA_NEAR_PLANE_M,
+  computeExposureMultiplier,
   resolveEffectivePixelRatio,
 } from '../../domain/graphicsCalibration';
 import { getGraphicsQualityPreset } from '../../domain/settingsService';
@@ -29,9 +30,9 @@ export function createMetroScene(): THREE.Scene {
 export function createMetroWebGlRenderer(width: number, height: number, isSoftwareGl: boolean): THREE.WebGLRenderer {
   let renderer: THREE.WebGLRenderer;
   try {
-    renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance', preserveDrawingBuffer: isSoftwareGl });
   } catch {
-    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'default' });
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'default', preserveDrawingBuffer: isSoftwareGl });
   }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -99,6 +100,8 @@ export function applyGraphicsQualityToRenderer(ctx: ISceneRendererContext, setti
   if (ctx.sunLight) ctx.sunLight.castShadow = !ctx.isSoftwareGl && preset.enableShadows;
   if (ctx.renderer) {
     ctx.renderer.shadowMap.enabled = !ctx.isSoftwareGl && preset.enableShadows;
+    const baseExp = ctx.lastSnapshot?.trackProfile.outdoorBlend !== undefined && ctx.lastSnapshot.trackProfile.outdoorBlend > 0.4 ? 1.12 : 1.08;
+    ctx.renderer.toneMappingExposure = baseExp * computeExposureMultiplier(settings.exposurePercent);
   }
   if (ctx.container) {
     syncViewportDimensions(ctx, ctx.container);
@@ -109,10 +112,15 @@ export function applyGraphicsQualityToRenderer(ctx: ISceneRendererContext, setti
   });
 }
 
-export function attachCanvasResizeObserver(ctx: ISceneRendererContext, container: HTMLElement): void {
+export function attachCanvasResizeObserver(
+  ctx: ISceneRendererContext,
+  container: HTMLElement,
+  onResized?: () => void,
+): void {
   ctx.detachResizeListeners?.();
   const handleViewportChange = (): void => {
     syncViewportDimensions(ctx, container);
+    onResized?.();
   };
   ctx.resizeObserver = new ResizeObserver(handleViewportChange);
   ctx.resizeObserver.observe(container);
@@ -140,7 +148,7 @@ export function scheduleSoftwareGlFrame(renderer: THREE.WebGLRenderer, callback:
       return;
     }
     if (sync) gl.deleteSync(sync);
-    timerId = window.setTimeout(callback, 80);
+    timerId = window.setTimeout(callback, 220);
   };
   timerId = window.setTimeout(poll, 5);
   return timerId;

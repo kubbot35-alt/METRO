@@ -6,6 +6,11 @@ import { buildInspiroConsist } from './inspiroTrainBuilder';
 import { buildSeria81Consist } from './seria81TrainBuilder';
 import type { ITrainConsist } from './shared/baseTrainConsist';
 import { addTrainContactShadows, type IArticulatedContactShadows } from './shared/contactShadowFactory';
+import {
+  applyPaintFinishAndWearToConsist,
+  createCustomLiveryDecalOverlay,
+  type ICustomLiveryDecalOverlay,
+} from './shared/customLiveryCanvas';
 import { buildVarsoviaConsist } from './varsoviaTrainBuilder';
 
 export interface ITrainConsistRig {
@@ -30,6 +35,7 @@ class MetroConsistRig implements ITrainConsistRig {
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly contactShadows: IArticulatedContactShadows;
   private readonly glareRig: ITrainHeadlightGlareRig | null;
+  private readonly customDecalOverlay: ICustomLiveryDecalOverlay | null;
   private activeTheme: TrainVisualTheme;
   private lastPose: IArticulatedConsistPose | null = null;
   private highDetail = true;
@@ -51,6 +57,8 @@ class MetroConsistRig implements ITrainConsistRig {
     this.consists.forEach((consist) => this.group.add(consist.group));
     this.contactShadows = addTrainContactShadows(this.group, maxAnisotropy, this.disposables);
     this.glareRig = isAiTrain ? attachTrainHeadlightGlareSprites(this.group, maxAnisotropy) : null;
+    this.customDecalOverlay = isAiTrain ? null : createCustomLiveryDecalOverlay(maxAnisotropy);
+    if (this.customDecalOverlay) this.group.add(this.customDecalOverlay.group);
     this.setTheme(visual);
     this.scene.add(this.group);
   }
@@ -62,6 +70,8 @@ class MetroConsistRig implements ITrainConsistRig {
     });
     const active = this.consists.get(visual.theme);
     active?.setVisualProfile(visual);
+    if (active) applyPaintFinishAndWearToConsist(active.group, visual);
+    this.customDecalOverlay?.applyVisual(visual);
     if (this.lastPose) active?.applyArticulatedPose?.(this.lastPose);
   }
 
@@ -108,6 +118,7 @@ class MetroConsistRig implements ITrainConsistRig {
   public dispose(): void {
     this.scene.remove(this.group);
     this.glareRig?.dispose();
+    this.customDecalOverlay?.dispose();
     this.disposables.forEach((d) => d.dispose());
     this.consists.forEach((consist) => consist.dispose());
   }

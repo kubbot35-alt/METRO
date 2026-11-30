@@ -25,6 +25,7 @@ function syncWalkAroundBodyFlag(active: boolean): void {
 export function useCabRadioAndWalkController(
   refs: IGameRuntimeRefs,
   syncNow: () => void,
+  onServiceBoardInteract?: () => void,
 ): ICabRadioAndWalkController {
   const [cabRadioOpen, setCabRadioOpen] = useState<boolean>(false);
 
@@ -83,10 +84,13 @@ export function useCabRadioAndWalkController(
     refs.audio.current?.unlock();
     const res = refs.sim.current.interactWalkAround?.(target);
     if (res && res.action !== 'none') {
+      if (res.action === 'service_board') {
+        onServiceBoardInteract?.();
+      }
       syncWalkAroundBodyFlag(Boolean(refs.sim.current.getSnapshot().walkAround?.active));
       syncNow();
     }
-  }, [refs, syncNow]);
+  }, [onServiceBoardInteract, refs, syncNow]);
 
   const handleWalkAroundOrCzuwakKey = useCallback((): void => {
     const snap = refs.sim.current.getSnapshot();

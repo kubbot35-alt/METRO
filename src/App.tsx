@@ -22,11 +22,15 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       coldDarkStart={snapshot.coldDark.enabled} leaderboard={game.leaderboard}
       achievementCatalog={game.achievementCatalog} unlockedAchievements={game.unlockedAchievements}
       dailyShiftAssignment={game.dailyShiftAssignment} dailyShiftState={game.dailyShiftState} dailyShiftActive={game.dailyShiftActive}
-      lastTachographRecord={game.lastTachographRecord}
+      lastTachographRecord={game.lastTachographRecord} customLiveries={game.customLiveries}
+      fleetMaintenanceStore={snapshot.fleetMaintenance ? { ...game.fleetMaintenanceStore, [snapshot.fleetMaintenance.activeTrain.trainModelId]: snapshot.fleetMaintenance.activeTrain } : game.fleetMaintenanceStore}
+      liveryStudioOpen={game.liveryStudioOpen}
       onSelectLine={game.selectMetroLine} onSelectRouteDirection={game.selectRouteDirection} onSelectStartStation={game.selectStartStation}
       onToggleDepotHallStart={game.setDepotHallStart} onSelectTrainspottingSpot={game.selectTrainspottingSpot}
       onOpenLineBuilder={() => game.openLineBuilder()} onEditCustomLine={(draft) => game.openLineBuilder(draft)} onDeleteCustomLine={game.deleteCustomLine}
-      onSelectModel={game.selectTrainModel} onSelectLivery={game.selectTrainLivery} onSelectTimeOfDay={game.selectTimeOfDay}
+      onSelectModel={game.selectTrainModel} onSelectLivery={game.selectTrainLivery}
+      onOpenLiveryStudio={game.openLiveryStudio} onPerformFleetService={game.performFleetTechnicalService}
+      onSelectTimeOfDay={game.selectTimeOfDay}
       onSelectWeatherMode={game.selectWeatherMode} onSelectGameMode={game.selectGameMode} onSelectChallenge={game.selectChallenge}
       onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onStartLicenseExam={game.startLicenseExam} onLaunchSpecialMode={game.launchSpecialMode}
       onToggleColdDarkStart={game.setColdDarkStart} onResetCareer={game.resetDriverProfile}
