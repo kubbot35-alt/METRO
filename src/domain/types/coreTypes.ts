@@ -41,7 +41,7 @@ export type AtoStatus =
   | 'boarding'
   | 'departing';
 
-export type ChallengeId = 'inverter_fault' | 'technical_run' | 'black_series' | 'night_service' | 'rescue_towing';
+export type ChallengeId = 'inverter_fault' | 'technical_run' | 'black_series' | 'night_service' | 'rescue_towing' | 'stadium_match';
 
 export type WeatherModeId = 'clear' | 'rain' | 'snow';
 
@@ -80,6 +80,7 @@ export interface IWeatherState {
 export interface ILightingAndSparksState {
   readonly headlightMode: HeadlightMode;
   readonly cabLightOn: boolean;
+  readonly sunVisorDown: boolean;
   readonly dimHighBeamPromptActive: boolean;
   readonly highBeamCourtesyCount: number;
   readonly sparkIntensity: number;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { CabLightSweepCalculator, type ICabLightSweepCalculator } from '../../domain/cabLightSweepPhysics';
 import type { ISimulationSnapshot, TrainVisualTheme } from '../../domain/types';
 
 export interface IWindshieldGlassOptics {
@@ -20,11 +21,13 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
   private readonly reflCtx: CanvasRenderingContext2D;
   private readonly reflTex: THREE.CanvasTexture;
   private readonly reflMat: THREE.MeshBasicMaterial;
+  private readonly sweepCalc: ICabLightSweepCalculator;
   private enabled = true;
   private accumSec = 0;
   private lastSig = '';
 
-  public constructor() {
+  public constructor(sweepCalc: ICabLightSweepCalculator = new CabLightSweepCalculator()) {
+    this.sweepCalc = sweepCalc;
     this.group.name = 'WindshieldGlassOpticsGroup';
     this.smudgeGeo = new THREE.PlaneGeometry(1.9, 0.94);
     this.smudgeTex = createGlassSmudgeAndScratchTexture();
@@ -70,11 +73,22 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
     const isCab = snapshot.cameraMode === 'cab';
     this.group.visible = isCab;
     if (!isCab) return;
-    const tunnelDarkness = 1 - Math.max(0, Math.min(1, snapshot.trackProfile.outdoorBlend));
+    const sweep = this.sweepCalc.compute({
+      positionM: snapshot.kinematics.positionM,
+      speedKmh: snapshot.kinematics.speedKmh,
+      outdoorBlend: snapshot.trackProfile.outdoorBlend,
+      stationDistanceDeltaM: snapshot.currentStation.distanceToTargetM,
+      stationAccentHex: snapshot.currentStation.station.accentHex,
+      timeOfDayId: snapshot.timeOfDay.id,
+      weatherMode: snapshot.weather.mode,
+      cabLightOn: snapshot.cabLightOn,
+      sunVisorDown: snapshot.sunVisorDown,
+      powerOutageActive: snapshot.powerOutage.active,
+    });
     const stationProximity = Math.max(0, 1 - Math.abs(snapshot.currentStation.distanceToTargetM) / 95);
     const highBeamGlow = snapshot.headlightMode === 'high' ? 0.05 : snapshot.headlightMode === 'low' ? 0.025 : 0;
     this.smudgeMat.opacity = 0.065 + stationProximity * 0.085 + highBeamGlow + snapshot.weather.rainIntensity * 0.04;
-    this.reflMat.opacity = 0.05 + tunnelDarkness * (snapshot.cabLightOn ? 0.34 : 0.24);
+    this.reflMat.opacity = sweep.windshieldReflectionOpacity * 1.35;
     this.accumSec += Math.max(0.001, Math.min(dtSec, 0.06));
     if (this.accumSec < 0.07) return;
     this.accumSec = 0;
@@ -83,7 +97,7 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
     const sig = `${snapshot.trainModel.visual.theme}|${snapshot.openDoorSide ?? 'c'}|${pulse}|${snapshot.headlightMode}|${snapshot.cabLightOn ? 1 : 0}`;
     if (sig === this.lastSig) return;
     this.lastSig = sig;
-    paintDashboardGlassReflection(this.reflCtx, snapshot.trainModel.visual.theme, snapshot.openDoorSide !== null, pulse === 1, snapshot.headlightMode === 'high');
+    paintDashboardGlassReflection(this.reflCtx, snapshot.trainModel.visual.theme, snapshot.openDoorSide !== null, pulse === 1, snapshot.headlightMode === 'high', snapshot.cabLightOn);
     this.reflTex.needsUpdate = true;
   }
 
@@ -146,6 +160,7 @@ function paintDashboardGlassReflection(
   doorsOpen: boolean,
   alertPulse: boolean,
   highBeam: boolean,
+  cabLightOn: boolean,
 ): void {
   ctx.clearRect(0, 0, REFLECTION_W, REFLECTION_H);
   const primary = theme === 'retro' ? 'rgba(251, 191, 36, 0.34)' : theme === 'varsovia' ? 'rgba(56, 189, 248, 0.34)' : 'rgba(96, 165, 250, 0.3)';
@@ -156,7 +171,10 @@ function paintDashboardGlassReflection(
     ctx.fillStyle = g;
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
-  // Instrument cluster & TCMS screen reflections in lower glass
+  if (cabLightOn) {
+    drawGlow(108, 36, 86, 'rgba(255, 244, 214, 0.42)');
+    drawGlow(156, 62, 92, 'rgba(248, 250, 252, 0.24)');
+  }
   drawGlow(86, 114, 46, primary);
   drawGlow(134, 116, 42, theme === 'retro' ? 'rgba(245, 158, 11, 0.24)' : 'rgba(148, 210, 255, 0.24)');
   drawGlow(182, 114, 38, primary);

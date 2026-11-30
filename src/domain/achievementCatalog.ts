@@ -98,6 +98,12 @@ export const ACHIEVEMENT_CATALOG: readonly IAchievementSpec[] = [
     description: 'Przejedź bezpiecznie łącznicą techniczną Świętokrzyska (≤ 20 km/h) i włącz się do ruchu na linii M2.',
     category: 'course',
   },
+  {
+    id: 'master_match_driver',
+    title: 'Kierowca Mistrzów',
+    description: 'Ukończ scenariusz specjalny „Mecz na Narodowym (M2)” punktualnie i z komfortem ≥ 70%.',
+    category: 'challenge',
+  },
 ];
 
 function isNightInspectorPerfect(s: ISimulationSnapshot, totalViolations: number): boolean {
@@ -127,6 +133,7 @@ function evaluateCourseBadges(snapshot: ISimulationSnapshot, check: (id: Achieve
   check('night_inspector', isNightInspectorPerfect(snapshot, totalViolations));
   check('technical_rescue', challengeOk && snapshot.challenge?.id === 'rescue_towing' && snapshot.rescueTowing.damageCount === 0);
   check('m1_m2_connector', hasClearedConnectorToM2(snapshot));
+  check('master_match_driver', challengeOk && snapshot.challenge?.id === 'stadium_match');
 }
 
 export function evaluateUnlockedAchievementIds(

@@ -34,8 +34,22 @@ export function buildSkodaCarInterior(
   seatBaseIM.computeBoundingSphere();
   seatBackIM.computeBoundingSphere();
   intGroup.add(seatBaseIM, seatBackIM);
+  addOverheadLcdPanels(intGroup, g, m);
   addInteriorHandrails(intGroup, g, m, doorCentersZ, dummy);
   car.add(intGroup);
+}
+
+function addOverheadLcdPanels(intGroup: THREE.Group, g: ISkodaVarsoviaGeometries, m: ISkodaVarsoviaMaterials): void {
+  for (const pz of [-4.2, 4.2]) {
+    const casing = new THREE.Mesh(g.lcdCasing, m.blackBand);
+    casing.position.set(0, 3.02, pz);
+    const front = new THREE.Mesh(g.lcdScreenPlane, m.lcdScreen);
+    front.position.set(0, 3.02, pz + 0.032);
+    const back = new THREE.Mesh(g.lcdScreenPlane, m.lcdScreen);
+    back.position.set(0, 3.02, pz - 0.032);
+    back.rotation.y = Math.PI;
+    intGroup.add(casing, front, back);
+  }
 }
 
 function addInteriorHandrails(

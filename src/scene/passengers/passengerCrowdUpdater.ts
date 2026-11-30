@@ -3,9 +3,15 @@ import { DEFAULT_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../../domain/r
 import { computeEffectivePassengers } from '../../domain/timeOfDayCatalog';
 import type { ISimulationSnapshot } from '../../domain/types';
 import {
+  applyWaitingPassengerPose,
+  computeStationCrowdMultiplier,
+  isInterchangeHubStation,
+} from './interchangeCrowdBehavior';
+import {
   PLATFORM_TOP_Y,
   type IAlightingPassengerUnit,
   type IArticulatedPassengerRig,
+  type IPassengerAssets,
   type IPassengerUnit,
   type IStationCrowd,
 } from './passengerMeshFactory';
@@ -17,23 +23,46 @@ function setPassengerLimbPose(rig: IArticulatedPassengerRig, swingRad: number): 
   rig.rightArm.rotation.x = swingRad * 0.72;
 }
 
+function syncCrowdFanOutfits(crowd: IStationCrowd, isFanStation: boolean, assets?: IPassengerAssets): void {
+  if (!assets || crowd.appliedFanMode === isFanStation) return;
+  crowd.appliedFanMode = isFanStation;
+  const applyUnits = (list: readonly IArticulatedPassengerRig[]) => {
+    for (let i = 0; i < list.length; i += 1) {
+      const u = list[i];
+      const mat = isFanStation ? assets.fanCoatMats[u.coatIdx % assets.fanCoatMats.length] : assets.coatMats[u.coatIdx];
+      u.torsoMesh.material = mat;
+      u.leftArmMesh.material = mat;
+      u.rightArmMesh.material = mat;
+    }
+  };
+  applyUnits(crowd.playerUnits);
+  applyUnits(crowd.alightingUnits);
+  applyUnits(crowd.oppositeUnits);
+}
+
 export function syncStationCrowds(
   crowds: readonly IStationCrowd[],
   snapshot: ISimulationSnapshot,
   walkClock: number,
   dtSec: number,
   densityMultiplier: number,
+  assets?: IPassengerAssets,
 ): void {
   const playerPosM = snapshot.kinematics.positionM;
   if (snapshot.challenge?.skipStations || snapshot.nightInspection.active || snapshot.timeOfDay.passengerMultiplier <= 0) {
     crowds.forEach((c) => { c.stationGroup.visible = false; });
     return;
   }
-  const mult = snapshot.timeOfDay.passengerMultiplier * Math.max(0.25, Math.min(1, densityMultiplier));
+  const baseMult = snapshot.timeOfDay.passengerMultiplier * Math.max(0.25, Math.min(1, densityMultiplier));
+  const surge = snapshot.challenge?.stationSurge;
   const isFreshRun = snapshot.stationsServed === 0 && snapshot.currentStation.stationIndex === 0 && playerPosM < 5 && snapshot.doorState === 'closed';
-  if (isFreshRun) { resetAllCrowds(crowds, mult, playerPosM); return; }
+  if (isFreshRun) { resetAllCrowds(crowds, baseMult, playerPosM, surge?.stationName, surge?.waitingMultiplier, assets); return; }
   for (let i = 0; i < crowds.length; i += 1) {
-    updateSingleStationCrowd(crowds[i], snapshot, walkClock, dtSec, mult, playerPosM);
+    const crowd = crowds[i];
+    const isFan = Boolean(surge && crowd.stationName === surge.stationName);
+    syncCrowdFanOutfits(crowd, isFan, assets);
+    const mult = computeStationCrowdMultiplier(baseMult, crowd.stationName, surge?.stationName, surge?.waitingMultiplier);
+    updateSingleStationCrowd(crowd, snapshot, walkClock, dtSec, mult, playerPosM);
   }
 }
 
@@ -55,25 +84,26 @@ function updateSingleStationCrowd(
     return;
   }
   const activeIdx = snapshot.currentStation.stationIndex;
+  const isInterchange = isInterchangeHubStation(crowd.stationName);
   if (crowd.stationIndex < activeIdx && !crowd.cleared) {
     crowd.cleared = true;
     crowd.playerUnits.forEach((u) => { u.group.visible = false; });
   } else if (crowd.stationIndex === activeIdx) {
     const doorsOpen = snapshot.doorState === 'open';
-    updateUnitGroup(crowd.playerUnits, crowd.baseWaiting, mult, doorsOpen, snapshot.boardingCompletedForCurrent, snapshot.boardingProgress, walkClock);
+    updateUnitGroup(crowd.playerUnits, crowd.baseWaiting, mult, doorsOpen, snapshot.boardingCompletedForCurrent, snapshot.boardingProgress, walkClock, isInterchange);
     updateAlightingGroup(crowd.alightingUnits, crowd.baseWaiting, mult, doorsOpen, snapshot.boardingProgress, walkClock);
   }
-  updateOppositePlatformCrowd(crowd, snapshot, walkClock, dtSec, mult);
+  updateOppositePlatformCrowd(crowd, snapshot, walkClock, dtSec, mult, isInterchange);
 }
 
 function updateOppositePlatformCrowd(
-  crowd: IStationCrowd, snapshot: ISimulationSnapshot, walkClock: number, dtSec: number, mult: number,
+  crowd: IStationCrowd, snapshot: ISimulationSnapshot, walkClock: number, dtSec: number, mult: number, isInterchange: boolean,
 ): void {
   const oncoming = snapshot.oncomingTrain;
   const aiAtThisStation = oncoming.active && oncoming.stationIndex === crowd.stationIndex && oncoming.doorsOpen;
   if (aiAtThisStation) {
     crowd.aiBoardingProgress = Math.min(1, crowd.aiBoardingProgress + dtSec * 0.25);
-    updateUnitGroup(crowd.oppositeUnits, crowd.baseWaiting * 0.65, mult, true, crowd.aiBoardingProgress >= 1, crowd.aiBoardingProgress, walkClock);
+    updateUnitGroup(crowd.oppositeUnits, crowd.baseWaiting * 0.65, mult, true, crowd.aiBoardingProgress >= 1, crowd.aiBoardingProgress, walkClock, isInterchange);
     if (crowd.aiBoardingProgress >= 1) crowd.aiCleared = true;
     return;
   }
@@ -82,14 +112,13 @@ function updateOppositePlatformCrowd(
   for (let j = 0; j < crowd.oppositeUnits.length; j += 1) {
     const u = crowd.oppositeUnits[j];
     u.group.visible = j < oppActiveCount;
-    u.group.position.set(u.waitX, PLATFORM_TOP_Y, u.baseZ);
-    setPassengerLimbPose(u, 0);
+    if (u.group.visible) applyWaitingPassengerPose(u, walkClock, isInterchange, setPassengerLimbPose);
   }
 }
 
 function updateUnitGroup(
   units: readonly IPassengerUnit[], baseWaiting: number, multiplier: number,
-  doorsOpen: boolean, completed: boolean, progress: number, walkClock: number,
+  doorsOpen: boolean, completed: boolean, progress: number, walkClock: number, isInterchange: boolean,
 ): void {
   const activeCount = Math.min(units.length, computeEffectivePassengers(Math.round(baseWaiting), multiplier));
   for (let i = 0; i < units.length; i += 1) {
@@ -97,9 +126,7 @@ function updateUnitGroup(
     if (i >= activeCount || completed || (doorsOpen && progress >= u.endProgress)) { u.group.visible = false; continue; }
     if (!doorsOpen || progress <= u.startProgress) {
       u.group.visible = true;
-      u.group.position.set(u.waitX, PLATFORM_TOP_Y, u.baseZ);
-      u.group.rotation.y = u.faceYaw;
-      setPassengerLimbPose(u, 0);
+      applyWaitingPassengerPose(u, walkClock, isInterchange, setPassengerLimbPose);
       continue;
     }
     const moveT = (progress - u.startProgress) / Math.max(0.01, u.endProgress - u.startProgress);
@@ -136,12 +163,18 @@ function updateAlightingGroup(
   }
 }
 
-function resetAllCrowds(crowds: readonly IStationCrowd[], multiplier: number, playerPosM: number): void {
+function resetAllCrowds(
+  crowds: readonly IStationCrowd[], baseMult: number, playerPosM: number,
+  surgeStation?: string, surgeMult = 1, assets?: IPassengerAssets,
+): void {
   for (let i = 0; i < crowds.length; i += 1) {
     const crowd = crowds[i];
+    const isFan = Boolean(surgeStation && crowd.stationName === surgeStation);
+    syncCrowdFanOutfits(crowd, isFan, assets);
+    const mult = computeStationCrowdMultiplier(baseMult, crowd.stationName, surgeStation, surgeMult);
     crowd.stationGroup.visible = isWithinCullingRange(crowd.stationDistanceM, playerPosM, DEFAULT_SCENE_CULL_RANGE_M);
-    const activeCount = Math.min(crowd.playerUnits.length, computeEffectivePassengers(crowd.baseWaiting, multiplier));
-    const oppCount = Math.min(crowd.oppositeUnits.length, Math.max(3, computeEffectivePassengers(Math.round(crowd.baseWaiting * 0.65), multiplier)));
+    const activeCount = Math.min(crowd.playerUnits.length, computeEffectivePassengers(crowd.baseWaiting, mult));
+    const oppCount = Math.min(crowd.oppositeUnits.length, Math.max(3, computeEffectivePassengers(Math.round(crowd.baseWaiting * 0.65), mult)));
     crowd.cleared = false;
     crowd.aiBoardingProgress = 0;
     crowd.aiCleared = false;

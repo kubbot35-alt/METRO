@@ -82,3 +82,21 @@ function createFurnitureAndClockMaterials(
     exitSign: new THREE.MeshStandardMaterial({ map: exitSignTex, emissiveMap: exitSignTex, emissive: 0xffffff, emissiveIntensity: 1.35, roughness: 0.28, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   };
 }
+
+export function applyStationNightLighting(
+  active: boolean, sharedMats: ISharedStationMats, accentGlowMats: readonly THREE.MeshStandardMaterial[],
+  signMats: readonly THREE.MeshStandardMaterial[], nightGroups: readonly THREE.Group[],
+): void {
+  sharedMats.lightStrip.color.setHex(active ? 0x1e293b : 0xffffff);
+  sharedMats.lightStrip.emissive.setHex(active ? 0x0f172a : 0xe0f2fe);
+  sharedMats.lightStrip.emissiveIntensity = active ? 0.04 : 2.6;
+  sharedMats.clockScreenPlayer.emissiveIntensity = active ? 0.14 : 1.05;
+  sharedMats.clockScreenOpposite.emissiveIntensity = active ? 0.14 : 1.05;
+  sharedMats.liveDigitalClock.emissiveIntensity = active ? 0.55 : 1.25;
+  sharedMats.stopStrip.emissiveIntensity = active ? 0.45 : 1.9;
+  sharedMats.stopBoard.emissiveIntensity = active ? 0.65 : 1.15;
+  sharedMats.exitSign.emissiveIntensity = active ? 0.55 : 1.35;
+  accentGlowMats.forEach((m) => { m.emissiveIntensity = active ? 0.16 : 1.15; });
+  signMats.forEach((m) => { m.emissiveIntensity = active ? 0.24 : 0.82; });
+  nightGroups.forEach((ng) => { ng.visible = active; });
+}

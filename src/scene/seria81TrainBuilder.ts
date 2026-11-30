@@ -39,6 +39,10 @@ export class Seria81TrainConsist implements ITrainConsist {
     this.model.setDetailLevel(highDetail);
   }
 
+  public setPassengerLoad(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void {
+    this.model.setPassengerLoad(occupancyRatio, swayPitchRad, swayRollRad, matchFanRatio);
+  }
+
   public applyArticulatedPose(pose: IArticulatedConsistPose): void {
     this.model.applyArticulatedPose(pose);
   }

@@ -1,0 +1,91 @@
+import type { TimeOfDayId } from './types';
+
+export interface ISkylightDaylightState {
+  readonly isDaylight: boolean;
+  readonly beamOpacity: number;
+  readonly glassTintHex: number;
+  readonly glassEmissiveHex: number;
+  readonly glassEmissiveIntensity: number;
+}
+
+export const M1_NORTH_SKYLIGHT_PALETTES: Readonly<Record<string, {
+  readonly primaryHex: number;
+  readonly secondaryHex: number;
+  readonly supergraphicBgCss: string;
+  readonly supergraphicAccentCss: string;
+  readonly ceilingPanelHex: number;
+}>> = {
+  słodowiec: {
+    primaryHex: 0xd97706, secondaryHex: 0xfef3c7,
+    supergraphicBgCss: '#78350f', supergraphicAccentCss: '#fbbf24', ceilingPanelHex: 0xd97706,
+  },
+  'stare bielany': {
+    primaryHex: 0xea580c, secondaryHex: 0xffedd5,
+    supergraphicBgCss: '#7c2d12', supergraphicAccentCss: '#fb923c', ceilingPanelHex: 0xea580c,
+  },
+  wawrzyszew: {
+    primaryHex: 0xb45309, secondaryHex: 0xfde68a,
+    supergraphicBgCss: '#713f12', supergraphicAccentCss: '#f59e0b', ceilingPanelHex: 0xb45309,
+  },
+  młociny: {
+    primaryHex: 0x2563eb, secondaryHex: 0xe0f2fe,
+    supergraphicBgCss: '#1e3a8a', supergraphicAccentCss: '#38bdf8', ceilingPanelHex: 0x3b82f6,
+  },
+};
+
+export const M2_EAST_MODERN_PALETTES: Readonly<Record<string, {
+  readonly primaryHex: number;
+  readonly secondaryHex: number;
+  readonly supergraphicBgCss: string;
+  readonly supergraphicTextCss: string;
+  readonly supergraphicAccentCss: string;
+  readonly ceilingPanelHex: number;
+}>> = {
+  trocka: {
+    primaryHex: 0x3b82f6, secondaryHex: 0x1e3a8a,
+    supergraphicBgCss: '#1e3a8a', supergraphicTextCss: '#eff6ff',
+    supergraphicAccentCss: '#60a5fa', ceilingPanelHex: 0x1e293b,
+  },
+  zacisze: {
+    primaryHex: 0x10b981, secondaryHex: 0x065f46,
+    supergraphicBgCss: '#065f46', supergraphicTextCss: '#ecfdf5',
+    supergraphicAccentCss: '#34d399', ceilingPanelHex: 0x1e293b,
+  },
+  kondratowicza: {
+    primaryHex: 0x60a5fa, secondaryHex: 0x1d4ed8,
+    supergraphicBgCss: '#1e40af', supergraphicTextCss: '#f0f9ff',
+    supergraphicAccentCss: '#93c5fd', ceilingPanelHex: 0x334155,
+  },
+  bródno: {
+    primaryHex: 0xe2e8f0, secondaryHex: 0x475569,
+    supergraphicBgCss: '#cbd5e1', supergraphicTextCss: '#0f172a',
+    supergraphicAccentCss: '#38bdf8', ceilingPanelHex: 0x334155,
+  },
+};
+
+export function computeSkylightDaylightState(
+  clockSec: number,
+  nightServiceActive: boolean,
+  timeOfDayId?: TimeOfDayId,
+): ISkylightDaylightState {
+  const normSec = ((clockSec % 86400) + 86400) % 86400;
+  const hour = normSec / 3600;
+  const isNight = nightServiceActive || timeOfDayId === 'night_service' || timeOfDayId === 'evening' || hour >= 19.2 || hour < 6.0;
+  if (isNight) {
+    return {
+      isDaylight: false,
+      beamOpacity: 0.02,
+      glassTintHex: 0x0a1428,
+      glassEmissiveHex: 0x1e3a8a,
+      glassEmissiveIntensity: 0.25,
+    };
+  }
+  const isWarmSun = timeOfDayId === 'rush' || timeOfDayId === 'sunset' || hour < 8.5 || hour >= 16.5;
+  return {
+    isDaylight: true,
+    beamOpacity: isWarmSun ? 0.16 : 0.2,
+    glassTintHex: isWarmSun ? 0xfef3c7 : 0xe0f2fe,
+    glassEmissiveHex: isWarmSun ? 0xfbbf24 : 0xbae6fd,
+    glassEmissiveIntensity: isWarmSun ? 1.25 : 1.55,
+  };
+}

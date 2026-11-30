@@ -31,6 +31,7 @@ export interface IInputController {
   triggerEmergencyBrake(): void;
   triggerHeadlightsToggle(): void;
   triggerCabLightToggle(): void;
+  triggerSunVisorToggle?(): void;
   triggerWipersToggle(): void;
   triggerCzuwakAck(): void;
   triggerRadioAck(): void;

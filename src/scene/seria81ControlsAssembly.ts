@@ -11,17 +11,20 @@ export function addToggleSwitchBanks(
   const nutGeo = new THREE.CylinderGeometry(0.009, 0.011, 0.014, 6);
   nutGeo.rotateX(Math.PI / 2);
   const batGeo = new THREE.CylinderGeometry(0.0035, 0.0055, 0.034, 8);
+  const lampGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.01, 10);
+  lampGeo.rotateX(Math.PI / 2);
+  const warmLampMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.3, roughness: 0.35 });
   const rightBank = new THREE.Group();
   rightBank.position.set(0.64, -0.35, -0.89);
   rightBank.rotation.set(-0.35, -0.22, 0);
   rightBank.add(new THREE.Mesh(plateGeo, deskGreyMat));
   for (let row = 0; row < 2; row += 1) {
     for (let col = 0; col < 5; col += 1) {
-      addToggleSwitch(rightBank, -0.11 + col * 0.055, row === 0 ? 0.028 : -0.028, (col + row) % 2 === 0, nutGeo, batGeo, steelTrimMat);
+      addToggleSwitch(rightBank, -0.11 + col * 0.055, row === 0 ? 0.028 : -0.028, (col + row) % 2 === 0, nutGeo, batGeo, lampGeo, steelTrimMat, warmLampMat);
     }
   }
   group.add(rightBank);
-  disposables.push(plateGeo, nutGeo, batGeo);
+  disposables.push(plateGeo, nutGeo, batGeo, lampGeo, warmLampMat);
 }
 
 function addToggleSwitch(
@@ -31,14 +34,18 @@ function addToggleSwitch(
   up: boolean,
   nutGeo: THREE.CylinderGeometry,
   batGeo: THREE.CylinderGeometry,
+  lampGeo: THREE.CylinderGeometry,
   steelTrimMat: THREE.MeshStandardMaterial,
+  warmLampMat: THREE.MeshStandardMaterial,
 ): void {
   const nut = new THREE.Mesh(nutGeo, steelTrimMat);
   nut.position.set(sx, sy, 0.024);
   const bat = new THREE.Mesh(batGeo, steelTrimMat);
   bat.position.set(sx, sy, 0.04);
   bat.rotation.x = up ? 0.55 : -0.55;
-  bank.add(nut, bat);
+  const jewel = new THREE.Mesh(lampGeo, warmLampMat);
+  jewel.position.set(sx, sy + (sy > 0 ? 0.024 : -0.024), 0.022);
+  bank.add(nut, bat, jewel);
 }
 
 export function addHeavyMetalController(
@@ -128,4 +135,32 @@ function createWiperWing(
   pivot.add(arm, blade);
   pivot.rotation.z = parkRad;
   return pivot;
+}
+
+export function addPneumaticBrakeValve(
+  group: THREE.Group,
+  deskGreyMat: THREE.MeshStandardMaterial,
+  steelTrimMat: THREE.MeshStandardMaterial,
+  disposables: IDisposableResource[],
+): THREE.Group {
+  const baseGeo = new THREE.CylinderGeometry(0.058, 0.068, 0.075, 16);
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xb45309, roughness: 0.36, metalness: 0.78 });
+  const redGripMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.55, metalness: 0.25 });
+  const base = new THREE.Mesh(baseGeo, deskGreyMat);
+  base.position.set(0.42, -0.39, -0.8);
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.025, 14), brassMat);
+  collar.position.set(0.42, -0.345, -0.8);
+  const valvePivot = new THREE.Group();
+  valvePivot.name = 'Seria81PneumaticBrakeValve';
+  valvePivot.position.set(0.42, -0.33, -0.8);
+  const armGeo = new THREE.BoxGeometry(0.022, 0.018, 0.145);
+  const arm = new THREE.Mesh(armGeo, steelTrimMat);
+  arm.position.set(0, 0.01, 0.055);
+  const knobGeo = new THREE.CylinderGeometry(0.021, 0.017, 0.052, 12);
+  const knob = new THREE.Mesh(knobGeo, redGripMat);
+  knob.position.set(0, 0.032, 0.12);
+  valvePivot.add(arm, knob);
+  group.add(base, collar, valvePivot);
+  disposables.push(baseGeo, collar.geometry, brassMat, redGripMat, armGeo, knobGeo);
+  return valvePivot;
 }

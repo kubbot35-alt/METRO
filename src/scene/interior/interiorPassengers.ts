@@ -10,7 +10,14 @@ export interface IBoardingWalker {
   readonly phase: number;
 }
 
+export interface IStandingRider {
+  readonly group: THREE.Group;
+  readonly torso: THREE.Mesh;
+  readonly baseMatIdx: number;
+}
+
 const COAT_PALETTE = [0x1e3a5f, 0x334155, 0x7c2d12, 0x3f3f46, 0x1e40af, 0x4c1d95];
+const FAN_PALETTE = [0xf8fafc, 0xdc2626, 0xf8fafc, 0xb91c1c, 0xef4444, 0xf1f5f9];
 
 export function buildSeatedPassengers(root: THREE.Group, disposables: Array<{ dispose(): void }>): readonly THREE.Group[] {
   const legsGeo = new THREE.BoxGeometry(0.28, 0.44, 0.32);
@@ -35,6 +42,40 @@ export function buildSeatedPassengers(root: THREE.Group, disposables: Array<{ di
     root.add(pax);
     return pax;
   });
+}
+
+export function buildStandingPassengers(
+  root: THREE.Group,
+  disposables: Array<{ dispose(): void }>,
+): { readonly riders: readonly IStandingRider[]; readonly regularMats: readonly THREE.MeshStandardMaterial[]; readonly fanMats: readonly THREE.MeshStandardMaterial[] } {
+  const legsGeo = new THREE.BoxGeometry(0.24, 0.74, 0.2);
+  const torsoGeo = new THREE.CylinderGeometry(0.16, 0.21, 0.68, 7);
+  const headGeo = new THREE.SphereGeometry(0.135, 8, 8);
+  const legsMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 });
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xd6b89c, roughness: 0.78 });
+  const regularMats = COAT_PALETTE.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.82 }));
+  const fanMats = FAN_PALETTE.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
+  disposables.push(legsGeo, torsoGeo, headGeo, legsMat, headMat, ...regularMats, ...fanMats);
+  const standSlots: ReadonlyArray<[number, number, number]> = [
+    [-0.36, 5.8, 0.4], [0.34, 6.2, -0.5], [-0.28, 7.6, 0.2], [0.38, 9.6, -0.3],
+    [-0.34, 11.4, 0.6], [0.32, 12.1, -0.2], [-0.25, 13.7, 0.1], [0.35, 15.6, -0.4],
+    [0.08, 7.0, 0.9], [-0.14, 12.9, -0.8],
+  ];
+  const riders = standSlots.map(([sx, sz, yaw], idx) => {
+    const g = new THREE.Group();
+    const legs = new THREE.Mesh(legsGeo, legsMat); legs.position.y = 0.37;
+    const baseMatIdx = idx % regularMats.length;
+    const torso = new THREE.Mesh(torsoGeo, regularMats[baseMatIdx]); torso.position.y = 1.07;
+    const head = new THREE.Mesh(headGeo, headMat); head.position.y = 1.54;
+    g.add(legs, torso, head);
+    g.position.set(sx, INTERIOR_FLOOR_Y, sz);
+    g.rotation.order = 'YXZ';
+    g.rotation.y = yaw;
+    g.visible = false;
+    root.add(g);
+    return { group: g, torso, baseMatIdx };
+  });
+  return { riders, regularMats, fanMats };
 }
 
 export function buildDoorwayWalkers(root: THREE.Group, disposables: Array<{ dispose(): void }>): readonly IBoardingWalker[] {

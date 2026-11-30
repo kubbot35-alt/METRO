@@ -46,7 +46,7 @@ function makeCarPaintMat(color: number, roughness: number, metalness: number): T
   });
 }
 
-function createSkodaLightAndGlassMaterials(ledTexture: THREE.CanvasTexture) {
+function createSkodaLightAndGlassMaterials(ledTexture: THREE.CanvasTexture, lcdTexture?: THREE.Texture) {
   return {
     windowGlass: new THREE.MeshPhysicalMaterial({
       color: 0x0b1118, roughness: 0.05, metalness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.04,
@@ -58,6 +58,7 @@ function createSkodaLightAndGlassMaterials(ledTexture: THREE.CanvasTexture) {
     }),
     ceilingLed: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e5, emissiveIntensity: 1.8, roughness: 0.2 }),
     ledBoard: new THREE.MeshStandardMaterial({ map: ledTexture, emissiveMap: ledTexture, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.1 }),
+    lcdScreen: new THREE.MeshStandardMaterial({ map: lcdTexture ?? null, emissiveMap: lcdTexture ?? null, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.4, roughness: 0.2 }),
     frontHeadlight: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 3.2, roughness: 0.1 }),
     frontMarker: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 2.5, roughness: 0.1 }),
     rearHeadlight: new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff1111, emissiveIntensity: 2.6, roughness: 0.1 }),
@@ -66,7 +67,7 @@ function createSkodaLightAndGlassMaterials(ledTexture: THREE.CanvasTexture) {
   };
 }
 
-export function createSkodaMaterials(ledTexture: THREE.CanvasTexture): ISkodaVarsoviaMaterials {
+export function createSkodaMaterials(ledTexture: THREE.CanvasTexture, lcdTexture?: THREE.Texture): ISkodaVarsoviaMaterials {
   return {
     whiteBody: makeCarPaintMat(0xf2f4f7, 0.2, 0.16),
     roofSilver: makeCarPaintMat(0xb5bcc4, 0.28, 0.55),
@@ -80,7 +81,7 @@ export function createSkodaMaterials(ledTexture: THREE.CanvasTexture): ISkodaVar
     interiorWall: makeStandardMat(0xe3e7ec, 0.5, 0.08),
     seatRed: makeStandardMat(0xc81e2b, 0.72, 0.04),
     handrailYellow: makeStandardMat(0xf5c71a, 0.18, 0.55),
-    ...createSkodaLightAndGlassMaterials(ledTexture),
+    ...createSkodaLightAndGlassMaterials(ledTexture, lcdTexture),
   };
 }
 
@@ -159,5 +160,7 @@ export function createSkodaGeometries(): ISkodaVarsoviaGeometries {
     doorFrame: createDoorFrameGeometry(),
     doorGlass, wheel, axle, horizRail,
     verticalPole: new THREE.CylinderGeometry(0.02, 0.02, 2.28, 8),
+    lcdCasing: new THREE.BoxGeometry(0.68, 0.24, 0.06),
+    lcdScreenPlane: new THREE.PlaneGeometry(0.62, 0.2),
   };
 }

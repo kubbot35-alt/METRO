@@ -56,7 +56,7 @@ function ChallengeStrip({ selectedChallengeId, onSelectChallenge, onStartChallen
           {tr('Uruchom wybrane wyzwanie', 'Start Selected Challenge')}
         </button>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
         {CHALLENGE_CATALOG.map((c) => {
           const loc = getLocalizedChallenge(lang, c.id, c);
           const active = c.id === selectedChallengeId;
@@ -72,9 +72,28 @@ function ChallengeStrip({ selectedChallengeId, onSelectChallenge, onStartChallen
   );
 }
 
+function ObserverLaunchStrip({ activeLine, selectedGameMode, trainspottingSpotIndex, onSelectGameMode, onSelectTrainspottingSpot, onStart }: Pick<ITitleSpecialModesTabProps, 'activeLine' | 'selectedGameMode' | 'trainspottingSpotIndex' | 'onSelectGameMode' | 'onSelectTrainspottingSpot' | 'onStart'>) {
+  const { tr } = useI18n();
+  const isSpotting = selectedGameMode === 'trainspotting';
+  const launchObserver = (): void => {
+    if (selectedGameMode !== 'passenger' && selectedGameMode !== 'trainspotting') onSelectGameMode('passenger');
+    onStart();
+  };
+  return (
+    <div className="rounded-xl border border-emerald-500/35 bg-[#090d16]/85 p-3.5 space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-emerald-300 font-bold">{tr('Tryb Obserwatora: Pasażer / Trainspotting', 'Observer Mode: Passenger / Trainspotting')}</p>
+        <button type="button" data-testid="launch-observer-mode-btn" onClick={launchObserver} className="px-3 py-1 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-display font-bold cursor-pointer">
+          {isSpotting ? tr('Uruchom Trainspotting', 'Start Trainspotting') : tr('Uruchom Jazdę Pasażera', 'Start Passenger Ride')}
+        </button>
+      </div>
+      <PassengerAndSpottingPanel activeLine={activeLine} selectedGameMode={selectedGameMode} selectedSpotIndex={trainspottingSpotIndex} onSelectGameMode={onSelectGameMode} onSelectTrainspottingSpot={onSelectTrainspottingSpot} />
+    </div>
+  );
+}
+
 export function TitleSpecialModesTab(props: ITitleSpecialModesTabProps) {
   const { tr } = useI18n();
-  const isObserver = props.selectedGameMode === 'passenger' || props.selectedGameMode === 'trainspotting';
   return (
     <section data-testid="title-special-tab" className="w-full max-w-[920px] metro-glass-panel rounded-xl p-4 sm:p-5 space-y-4 shadow-2xl">
       <div>
@@ -86,10 +105,8 @@ export function TitleSpecialModesTab(props: ITitleSpecialModesTabProps) {
           <SpecialModeCard key={card.id} id={card.id} accentHex={card.accentHex} badge={tr(card.badgePl, card.badgeEn)} title={tr(card.titlePl, card.titleEn)} desc={tr(card.descPl, card.descEn)} cta={tr(card.ctaPl, card.ctaEn)} onLaunch={() => props.onLaunchSpecialMode(card.id)} />
         ))}
       </div>
+      <ObserverLaunchStrip activeLine={props.activeLine} selectedGameMode={props.selectedGameMode} trainspottingSpotIndex={props.trainspottingSpotIndex} onSelectGameMode={props.onSelectGameMode} onSelectTrainspottingSpot={props.onSelectTrainspottingSpot} onStart={props.onStart} />
       <ChallengeStrip selectedChallengeId={props.selectedChallengeId} onSelectChallenge={(id) => { props.onSelectGameMode('challenge'); props.onSelectChallenge(id); }} onStartChallenge={() => { props.onSelectGameMode('challenge'); props.onStart(); }} />
-      {isObserver && (
-        <PassengerAndSpottingPanel activeLine={props.activeLine} selectedGameMode={props.selectedGameMode} selectedSpotIndex={props.trainspottingSpotIndex} onSelectGameMode={props.onSelectGameMode} onSelectTrainspottingSpot={props.onSelectTrainspottingSpot} />
-      )}
     </section>
   );
 }

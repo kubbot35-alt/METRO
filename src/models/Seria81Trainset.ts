@@ -2,27 +2,17 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import type { ITrainVisualProfile } from '../domain/types';
+import { InTrainPassengersRig } from '../scene/interior/inTrainPassengersRig';
 import {
-  applyCarsAndGangwaysPose,
-  setCarDoorInstanceMatrix,
-  syncBoundInstancedMeshes,
-  type IBoundInstancedMesh,
-  type ICarMatrixEntry,
+  applyCarsAndGangwaysPose, setCarDoorInstanceMatrix, syncBoundInstancedMeshes,
+  type IBoundInstancedMesh, type ICarMatrixEntry,
 } from './articulatedModelHelper';
 import type { IDisposableAsset } from './siemensInspiroAssets';
-import {
-  applySeria81LiveryProfile,
-  createCorrugatedBumpTexture,
-  createSeria81HeadsignTexture,
-  createSeria81Materials,
-} from './seria81Assets';
+import { applySeria81LiveryProfile, createCorrugatedBumpTexture, createSeria81HeadsignTexture, createSeria81Materials } from './seria81Assets';
 import { buildSeria81CarUnit, buildSeria81CouplerLink, type ISeria81CarBuildContext } from './seria81CarBuilder';
 import {
-  DEFAULT_SERIA81_CONFIG,
-  type ISeria81Config,
-  type ISeria81DoorInstance,
-  type ISeria81Materials,
-  type Seria81DoorSide,
+  DEFAULT_SERIA81_CONFIG, type ISeria81Config, type ISeria81DoorInstance,
+  type ISeria81Materials, type Seria81DoorSide,
 } from './seria81Types';
 
 export class Seria81Trainset {
@@ -36,6 +26,7 @@ export class Seria81Trainset {
   private readonly doorInstances: ISeria81DoorInstance[] = [];
   private readonly boundMeshes: IBoundInstancedMesh[] = [];
   private readonly interiorMeshes: THREE.InstancedMesh[] = [];
+  private readonly passengersRig: InTrainPassengersRig;
   private doorFrameMesh!: THREE.InstancedMesh;
   private doorGlassMesh!: THREE.InstancedMesh;
   private lastPose: IArticulatedConsistPose | null = null;
@@ -53,6 +44,13 @@ export class Seria81Trainset {
     this.disposables.push(bumpTex, headsignTex);
     this.materials = createSeria81Materials(bumpTex, headsignTex, this.disposables);
     this.buildTrainConsist();
+    this.passengersRig = new InTrainPassengersRig(this.mesh, {
+      floorY: 1.08,
+      seatHalfX: 0.82,
+      poleCentersZ: [-4.2, 0, 4.2],
+      carCount: this.config.carCount,
+    });
+    this.disposables.push(this.passengersRig);
   }
 
   public setDoorsOpen(isOpen: boolean, side: Seria81DoorSide = 'both'): void {
@@ -72,9 +70,12 @@ export class Seria81Trainset {
   }
 
   public setDetailLevel(highDetail: boolean): void {
-    for (let i = 0; i < this.interiorMeshes.length; i += 1) {
-      this.interiorMeshes[i].visible = highDetail;
-    }
+    for (let i = 0; i < this.interiorMeshes.length; i += 1) this.interiorMeshes[i].visible = highDetail;
+    this.passengersRig.setDetailLevel(highDetail);
+  }
+
+  public setPassengerLoad(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void {
+    this.passengersRig.update(this.cars, occupancyRatio, swayPitchRad, swayRollRad, matchFanRatio);
   }
 
   public applyArticulatedPose(pose: IArticulatedConsistPose): void {

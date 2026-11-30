@@ -55,6 +55,7 @@ export class KeyboardInputController implements IInputController {
       toggleDoorsRightPressed: !isolated && this.queuedActions.has('doorRight'),
       toggleHeadlightsPressed: !isolated && this.queuedActions.has('headlights'),
       toggleCabLightPressed: !isolated && this.queuedActions.has('cabLight'),
+      toggleSunVisorPressed: !isolated && this.queuedActions.has('sunVisor'),
       toggleWipersPressed: !isolated && this.queuedActions.has('wipers'),
       acknowledgeCzuwakPressed: !isolated && this.queuedActions.has('czuwak'),
       acknowledgeRadioPressed: !isolated && this.queuedActions.has('radio'),
@@ -75,6 +76,7 @@ export class KeyboardInputController implements IInputController {
   public triggerEmergencyBrake(): void { this.queueAction('emergencyBrake'); }
   public triggerHeadlightsToggle(): void { this.queueAction('headlights'); }
   public triggerCabLightToggle(): void { this.queueAction('cabLight'); }
+  public triggerSunVisorToggle(): void { this.queueAction('sunVisor'); }
   public triggerWipersToggle(): void { this.queueAction('wipers'); }
   public triggerCzuwakAck(): void { this.queueAction('czuwak'); }
   public triggerRadioAck(): void { this.queueAction('radio'); }

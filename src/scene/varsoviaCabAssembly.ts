@@ -79,8 +79,11 @@ function addVarsoviaDeskShell(
   const deskLedGeo = new THREE.BoxGeometry(1.36, 0.012, 0.014);
   const deskLed = new THREE.Mesh(deskLedGeo, ambientLedMat);
   deskLed.position.set(0, -0.208, -0.915);
-  group.add(mainDeck, hood, lip, deskLed);
-  disposables.push(mainDeckGeo, hoodGeo, lipGeo, deskLedGeo);
+  const trimStripGeo = new RoundedBoxGeometry(2.04, 0.016, 0.032, 1, 0.004);
+  const trimStrip = new THREE.Mesh(trimStripGeo, bezelMat);
+  trimStrip.position.set(0, -0.375, -0.68);
+  group.add(mainDeck, hood, lip, deskLed, trimStrip);
+  disposables.push(mainDeckGeo, hoodGeo, lipGeo, deskLedGeo, trimStripGeo);
 }
 
 function addVarsoviaTouchDisplays(
@@ -115,8 +118,15 @@ function addVarsoviaRightTouchPod(
   const stopCapGeo = new THREE.CylinderGeometry(0.026, 0.02, 0.024, 12);
   const stopCap = new THREE.Mesh(stopCapGeo, lamps.warnMat);
   stopCap.position.set(0.73, -0.352, -0.77);
+  const microBtnGeo = new RoundedBoxGeometry(0.022, 0.014, 0.022, 1, 0.003);
+  const microBtnMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xe0f2fe, emissiveIntensity: 0.75, roughness: 0.35 });
+  for (let i = 0; i < 4; i += 1) {
+    const m = new THREE.Mesh(microBtnGeo, microBtnMat);
+    m.position.set(0.67 + i * 0.036, -0.365, -0.9);
+    group.add(m);
+  }
   group.add(btnDoor, btnLight, stopCap);
-  disposables.push(btnGeo, stopCapGeo);
+  disposables.push(btnGeo, stopCapGeo, microBtnGeo, microBtnMat);
 }
 
 export function addPrecisionMasterLever(
@@ -136,10 +146,15 @@ export function addPrecisionMasterLever(
   slot.position.set(base.x, base.y + 0.015, base.z);
   const ledGuideGeo = new THREE.BoxGeometry(0.008, 0.006, 0.2);
   const ledGuide = new THREE.Mesh(ledGuideGeo, ambientLedMat);
-  ledGuide.position.set(base.x + 0.036, base.y + 0.022, base.z);
+  const tickGeo = new THREE.BoxGeometry(0.016, 0.007, 0.01);
+  for (let t = -2; t <= 2; t += 1) {
+    const tick = new THREE.Mesh(tickGeo, ambientLedMat);
+    tick.position.set(base.x + 0.038, base.y + 0.022, base.z + t * 0.044);
+    group.add(tick);
+  }
   const pivot = createVarsoviaLeverPivot(base, steelMat, ambientLedMat, disposables);
   group.add(pod, slot, ledGuide, pivot);
-  disposables.push(podGeo, slotGeo, slotMat, ledGuideGeo);
+  disposables.push(podGeo, slotGeo, slotMat, ledGuideGeo, tickGeo);
   return pivot;
 }
 
@@ -155,23 +170,27 @@ function createVarsoviaLeverPivot(
   shaft.position.set(0, 0.088, 0);
   pivot.add(shaft);
   disposables.push(shaftGeo);
-  addVarsoviaLeverGrip(pivot, ambientLedMat, disposables);
+  addVarsoviaLeverGrip(pivot, steelMat, ambientLedMat, disposables);
   return pivot;
 }
 
-function addVarsoviaLeverGrip(pivot: THREE.Group, ambientLedMat: THREE.MeshStandardMaterial, disposables: IDisposableResource[]): void {
-  const gripGeo = new THREE.CylinderGeometry(0.019, 0.019, 0.14, 14);
-  const gripMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.55, metalness: 0.35 });
+function addVarsoviaLeverGrip(
+  pivot: THREE.Group, steelMat: THREE.MeshStandardMaterial, ambientLedMat: THREE.MeshStandardMaterial, disposables: IDisposableResource[],
+): void {
+  const gripGeo = new RoundedBoxGeometry(0.145, 0.036, 0.056, 2, 0.012);
+  const gripMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.4 });
   const grip = new THREE.Mesh(gripGeo, gripMat);
-  grip.rotation.z = Math.PI / 2;
   grip.position.set(0, 0.176, 0);
-  const ringGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.014, 12);
-  ([-0.062, 0.062] as const).forEach((xOff) => {
+  const ribGeo = new THREE.BoxGeometry(0.085, 0.008, 0.06);
+  const rib = new THREE.Mesh(ribGeo, steelMat);
+  rib.position.set(0, 0.192, 0);
+  const ringGeo = new THREE.CylinderGeometry(0.02, 0.02, 0.012, 12);
+  ([-0.068, 0.068] as const).forEach((xOff) => {
     const ring = new THREE.Mesh(ringGeo, ambientLedMat);
     ring.rotation.z = Math.PI / 2;
     ring.position.set(xOff, 0.176, 0);
     pivot.add(ring);
   });
-  pivot.add(grip);
-  disposables.push(gripGeo, gripMat, ringGeo);
+  pivot.add(grip, rib);
+  disposables.push(gripGeo, gripMat, ribGeo, ringGeo);
 }

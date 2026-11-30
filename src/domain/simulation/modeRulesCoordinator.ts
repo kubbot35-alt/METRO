@@ -1,6 +1,7 @@
 import { ACADEMY_SEMAPHORE_SPECS } from '../academySystem';
 import { evaluateChallengeOutcome } from '../challengeCatalog';
 import { FULL_SHIFT_STAGE2_BONUS_PTS, FULL_SHIFT_STAGE3_BONUS_PTS } from '../fullShiftSystem';
+import { getMetroLineSpec } from '../routeData';
 import { buildSemaphoreDistances } from '../signalSystem';
 import { getTimeOfDaySpec } from '../timeOfDayCatalog';
 import { getLineTrackAlignment } from '../trackAlignment';
@@ -74,6 +75,9 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
       return;
     }
     const challenge = getActiveChallenge(state);
+    if (challenge?.forceLineId && state.line.id !== challenge.forceLineId) {
+      this.applyLineSpec(state, sys, getMetroLineSpec(challenge.forceLineId));
+    }
     if (challenge?.forceTimeOfDay && state.timeOfDay.id !== challenge.forceTimeOfDay) {
       state.timeOfDay = getTimeOfDaySpec(challenge.forceTimeOfDay);
       state.timeOfDayConfigured = true;
@@ -97,7 +101,7 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     const isDutyOrFullShift = state.gameMode === 'duty' || state.gameMode === 'full_shift';
     const wantColdDark = state.coldDarkStart && isDutyOrFullShift;
     if (state.phase === 'title' && sys.coldDark.isEnabled() !== wantColdDark) sys.coldDark.setEnabled(wantColdDark);
-    sys.leadingTrain.setEnabled(isDutyOrFullShift && state.timeOfDay.id === 'rush');
+    sys.leadingTrain.setEnabled(Boolean(challenge?.forceLeadingTrain) || (isDutyOrFullShift && state.timeOfDay.id === 'rush'));
     const lead = sys.leadingTrain.getState();
     sys.signals.syncLeadingTrainBlocks?.(lead.active ? lead.positionM : null);
     sys.rescueTowing.configure(state.gameMode === 'challenge' && state.challengeId === 'rescue_towing', state.stations, state.kinematics.positionM);
@@ -181,6 +185,7 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
       czuwakViolations: state.czuwakViolations, nightCrewTotal: nightState.totalCount,
       nightCrewPassed: nightState.passedCount, nightCrewViolated: nightState.violatedCount,
       rescueCoupled: rescue.coupled, rescueCompleted: rescue.phase === 'completed', rescueDamageCount: rescue.damageCount,
+      comfortAveragePercent: sys.comfort.getState().averagePercent,
     });
   }
 }

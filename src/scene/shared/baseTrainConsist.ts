@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { IArticulatedConsistPose } from '../../domain/articulatedConsistMath';
-import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../../domain/types';
+import type { DoorSide, ISimulationSnapshot, ITrainVisualProfile, LanguageId, MetroLineId } from '../../domain/types';
 
 export interface IDisposableResource {
   dispose(): void;
@@ -20,6 +20,8 @@ export interface ITrainConsist {
   setHeadlights(on: boolean): void;
   setLine(lineId: MetroLineId, destinationLed: string): void;
   setDetailLevel?(highDetail: boolean): void;
+  setPassengerLoad?(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void;
+  setRouteDisplay?(snapshot: ISimulationSnapshot, lang: LanguageId): void;
   applyArticulatedPose?(pose: IArticulatedConsistPose): void;
   updateMotion(speedMs: number, dtSec: number): void;
   dispose(): void;

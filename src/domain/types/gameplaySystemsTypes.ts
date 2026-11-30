@@ -1,4 +1,4 @@
-import type { ChallengeId, DoorSide, FeedbackTone, TimeOfDayId } from './coreTypes';
+import type { ChallengeId, DoorSide, FeedbackTone, MetroLineId, TimeOfDayId } from './coreTypes';
 import type { AchievementId } from './telemetryAndCareerTypes';
 
 export interface IAchievementSpec {
@@ -20,6 +20,9 @@ export interface IChallengeSpec {
   readonly stationPassLimitKmh: number | null;
   readonly maxAllowedDelaySec: number | null;
   readonly forceTimeOfDay: TimeOfDayId | null;
+  readonly forceLineId?: MetroLineId | null;
+  readonly forceLeadingTrain?: boolean;
+  readonly stationSurge?: { readonly stationName: string; readonly waitingMultiplier: number } | null;
   readonly redSignalProbability: number | null;
   readonly doorFaultProbability: number | null;
   readonly czuwakMinSec: number | null;

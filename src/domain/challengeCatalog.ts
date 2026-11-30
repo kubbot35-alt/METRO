@@ -96,6 +96,28 @@ export const CHALLENGE_CATALOG: readonly IChallengeSpec[] = [
     czuwakMaxSec: null,
     rewardAchievementId: 'technical_rescue',
   },
+  {
+    id: 'stadium_match',
+    title: 'Mecz na Narodowym (M2)',
+    shortLabel: '23:30 · 100% Obciążenie · Duży ruch',
+    badge: 'MECZE · 280 T',
+    description:
+      'Wieczorny rozładunek kibiców po meczu na linii M2. Na Stadionie Narodowym do pociągu wsiada tłum (masa rośnie do 280 t!), co wydłuża drogę hamowania przy ciasnym takcie pociągu poprzedzającego.',
+    objectiveSummary: 'Linia M2 · Pełne obciążenie (280 t) · Punktualnie ≤ 25 s i komfort ≥ 70%',
+    tractionMultiplier: 1.0,
+    skipStations: false,
+    stationPassLimitKmh: null,
+    maxAllowedDelaySec: 25,
+    forceTimeOfDay: 'evening',
+    forceLineId: 'M2',
+    forceLeadingTrain: true,
+    stationSurge: { stationName: 'Stadion Narodowy', waitingMultiplier: 7.5 },
+    redSignalProbability: 0.36,
+    doorFaultProbability: null,
+    czuwakMinSec: null,
+    czuwakMaxSec: null,
+    rewardAchievementId: 'master_match_driver',
+  },
 ];
 
 export function getChallengeSpec(id: ChallengeId): IChallengeSpec {
@@ -118,6 +140,7 @@ export interface IChallengeEvalInput {
   readonly rescueCoupled?: boolean;
   readonly rescueCompleted?: boolean;
   readonly rescueDamageCount?: number;
+  readonly comfortAveragePercent?: number;
 }
 
 function evaluateInverterFault(input: IChallengeEvalInput): IChallengeOutcome {
@@ -163,10 +186,19 @@ function evaluateRescueTowing(input: IChallengeEvalInput): IChallengeOutcome {
   return { passed: true, reason: 'Bezbłędna akcja ratunkowa! Sprzęg Scharfenberga połączony płynnie, a uszkodzony skład odholowany bezpiecznie (≤ 30 km/h).' };
 }
 
+function evaluateStadiumMatch(input: IChallengeEvalInput): IChallengeOutcome {
+  if (input.stationsMissed > 0) return { passed: false, reason: `Pominięto stacje (${input.stationsMissed}) podczas rozwożenia kibiców.` };
+  if ((input.comfortAveragePercent ?? 100) < 70) return { passed: false, reason: `Zbyt niski komfort (${Math.round(input.comfortAveragePercent ?? 0)}% < 70%) przy pełnym obciążeniu 280 t.` };
+  const worstDelay = Math.max(input.averageDeviationSec, input.finalDeviationSec);
+  if (worstDelay > 25) return { passed: false, reason: `Opóźnienie ${Math.round(worstDelay)} s przekroczyło limit 25 s.` };
+  return { passed: true, reason: 'Mistrzowski rozładunek Stadionu Narodowego! Płynna jazda składem 280 t.' };
+}
+
 export function evaluateChallengeOutcome(input: IChallengeEvalInput): IChallengeOutcome {
   const id = input.challenge.id;
   if (id === 'inverter_fault') return evaluateInverterFault(input);
   if (id === 'technical_run') return evaluateTechnicalRun(input);
   if (id === 'rescue_towing') return evaluateRescueTowing(input);
+  if (id === 'stadium_match') return evaluateStadiumMatch(input);
   return id === 'night_service' ? evaluateNightService(input) : evaluateBlackSeries(input);
 }

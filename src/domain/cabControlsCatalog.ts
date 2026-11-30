@@ -13,7 +13,10 @@ export type CabControlId =
   | 'cd_battery'
   | 'cd_third_rail'
   | 'cd_brake_test'
-  | 'cd_reverser_sip';
+  | 'cd_reverser_sip'
+  | 'sun_visor'
+  | 'cab_light'
+  | 'e_timetable';
 
 export interface ICabControlSpec {
   readonly id: CabControlId;
@@ -50,6 +53,9 @@ export const CAB_CONTROLS_CATALOG: readonly ICabControlSpec[] = [
   { id: 'cd_third_rail', labelPl: 'Odbieraki 3. szyny 750V DC', labelEn: '750V Third-Rail Collector', keyHint: '2', baseHex: 0x78350f, activeHex: 0xf59e0b },
   { id: 'cd_brake_test', labelPl: 'Próba hamulca / Postojowy', labelEn: 'Brake Test / Parking Brake', keyHint: '3', baseHex: 0x064e3b, activeHex: 0x22c55e },
   { id: 'cd_reverser_sip', labelPl: 'Nawrotnik (Przód) + SIP', labelEn: 'Reverser (Fwd) + SIP', keyHint: '4', baseHex: 0x312e81, activeHex: 0xa78bfa },
+  { id: 'sun_visor', labelPl: 'Roleta przeciwsłoneczna', labelEn: 'Sun Visor Blind', keyHint: 'O', baseHex: 0x1e293b, activeHex: 0xf59e0b },
+  { id: 'cab_light', labelPl: 'Lampka kabiny', labelEn: 'Cab Dome Light', keyHint: 'K', baseHex: 0x334155, activeHex: 0xfde047 },
+  { id: 'e_timetable', labelPl: 'Tablet E-Rozkład (karta)', labelEn: 'E-Timetable Tablet', keyHint: 'Klik', baseHex: 0x0f172a, activeHex: 0x38bdf8 },
 ];
 
 export function getCabControlSpec(id: CabControlId): ICabControlSpec {
@@ -167,5 +173,12 @@ export function computeCabLampStates(
     cd_third_rail: computeColdDarkButtonLamp(cd.thirdRail750vOn, cd.activeStep === 'third_rail', 0x22c55e, 0xf59e0b, blinkSlow),
     cd_brake_test: computeColdDarkButtonLamp(cd.brakeTestDone, cd.activeStep === 'brake_test', 0x22c55e, 0x38bdf8, blinkSlow),
     cd_reverser_sip: computeColdDarkButtonLamp(cd.reverserForward && cd.sipBoardSet, cd.activeStep === 'reverser_sip', 0xa78bfa, 0x22d3ee, blinkSlow),
+    sun_visor: snapshot.sunVisorDown
+      ? { emissiveHex: 0xf59e0b, intensity: 1.1, active: true }
+      : { emissiveHex: 0x1e293b, intensity: 0.12, active: false },
+    cab_light: snapshot.cabLightOn
+      ? { emissiveHex: 0xfde047, intensity: 1.85, active: true }
+      : { emissiveHex: 0x334155, intensity: 0.15, active: false },
+    e_timetable: darkDesk ? offLamp : { emissiveHex: 0x38bdf8, intensity: 1.15, active: true },
   };
 }

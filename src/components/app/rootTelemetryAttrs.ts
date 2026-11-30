@@ -12,6 +12,7 @@ function buildCoreDriveAttrs(game: IMetroGameController): Record<string, string 
     'data-station': s.currentStation.station.code, 'data-platform-side': getStationPlatformSide(s.currentStation.station),
     'data-platform-layout': getStationPlatformLayout(s.currentStation.station), 'data-signal': s.nextSignal?.signal.aspect ?? 'none',
     'data-atp': s.atpActive ? '1' : '0', 'data-headlights': s.headlightMode, 'data-cab-light': s.cabLightOn ? 'on' : 'off',
+    'data-sun-visor': s.sunVisorDown ? '1' : '0',
   };
 }
 
@@ -97,6 +98,9 @@ function buildColdDarkAttrs(game: IMetroGameController): Record<string, string |
     'data-closed-station': em.closedStationIndex ?? 'none',
     'data-pax-ebrake': em.passengerBrakeActive ? '1' : '0',
     'data-pipe-bar': em.brakePipeBar.toFixed(1),
+    'data-load-pct': Math.round(game.snapshot.passengerLoad.occupancyPercent),
+    'data-mass-tonnes': Math.round(game.snapshot.passengerLoad.massTonnes),
+    'data-heavy-load': game.snapshot.passengerLoad.heavyLoadActive ? '1' : '0',
   };
 }
 

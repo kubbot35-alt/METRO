@@ -30,7 +30,7 @@ const MODE_OPTIONS: ReadonlyArray<{ readonly id: GameModeId; readonly titlePl: s
   { id: 'duty', titlePl: 'Tryb Służbowy', titleEn: 'Duty Mode', badgePl: 'REKORDY', badgeEn: 'RECORDS', descPl: 'Rozkład jazdy, punktacja, czuwak, roboty torowe 25 km/h i zapis w TOP 5.', descEn: 'Timetable, scoring, Czuwak vigilance, 25 km/h trackwork, and TOP 5 records.' },
   { id: 'full_shift', titlePl: 'Pełna Służba', titleEn: 'Full Shift', badgePl: '3 ETAPY · +150% XP', badgeEn: '3 STAGES · +150% XP', descPl: 'Etap 1: Wyjazd z hali STP i myjnia · Etap 2: Kurs z pasażerami · Etap 3: Obrót [T] i powrót.', descEn: 'Stage 1: STP hall exit & wash · Stage 2: Passenger leg · Stage 3: Siding turnaround [T] & return.' },
   { id: 'sandbox', titlePl: 'Wolna Jazda', titleEn: 'Sandbox', badgePl: 'BEZ KAR · ATO', badgeEn: 'NO PENALTY · ATO', descPl: 'Swobodna jazda bez kar, sterowanie semaforami i opcjonalny Autopilot [A].', descEn: 'Free driving without penalties, signal control, and optional ATO Autopilot [A].' },
-  { id: 'challenge', titlePl: 'Wyzwania', titleEn: 'Challenges', badgePl: '5 SCENARIUSZY', badgeEn: '5 SCENARIOS', descPl: 'Scenariusze specjalne (w tym Holowanie Techniczne [G]) z odznakami.', descEn: 'Special scenarios (including Rescue Towing [G]) with dedicated badges.' },
+  { id: 'challenge', titlePl: 'Wyzwania', titleEn: 'Challenges', badgePl: '6 SCENARIUSZY', badgeEn: '6 SCENARIOS', descPl: 'Scenariusze specjalne (w tym Holowanie Techniczne [G] i Mecz na Narodowym) z odznakami.', descEn: 'Special scenarios (including Rescue Towing [G] and National Stadium Match) with badges.' },
   { id: 'passenger', titlePl: 'Pasażer / Spotting', titleEn: 'Passenger / Spotting', badgePl: 'ATO · PERON', badgeEn: 'ATO · PLATFORM', descPl: 'Jazda w 6-wagonowym składzie lub obserwacja pociągów AI na peronie.', descEn: 'Ride inside the 6-car train or watch live AI trains from any station platform.' },
   { id: 'dispatcher', titlePl: 'Dyspozytor Ruchu', titleEn: 'Traffic Dispatcher', badgePl: 'NASTAWNIA SBL', badgeEn: 'CTC CONSOLE', descPl: 'Steruj ruchem pociągów AI, semaforami SBL i taktem na schemacie linii (5 min).', descEn: 'Manage AI trains, block semaphores, and headway on the live line schematic (5 min).' },
 ];
@@ -132,7 +132,7 @@ function GameModeSelectorBlock({ activeLine, selectedGameMode, selectedChallenge
       </div>
       <ColdDarkStartToggle selectedGameMode={selectedGameMode} coldDarkStart={coldDarkStart} onToggleColdDarkStart={onToggleColdDarkStart} />
       {selectedGameMode === 'challenge' && (
-        <div data-testid="challenge-selector" className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+        <div data-testid="challenge-selector" className="mt-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
           {CHALLENGE_CATALOG.map((challenge) => <ChallengeScenarioCard key={challenge.id} spec={challenge} selected={challenge.id === selectedChallengeId} onSelect={() => onSelectChallenge(challenge.id)} />)}
         </div>
       )}

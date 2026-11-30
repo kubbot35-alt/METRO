@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
-import type { DoorSide, ITrainVisualProfile, MetroLineId, TrainVisualTheme } from '../domain/types';
+import type { DoorSide, ISimulationSnapshot, ITrainVisualProfile, LanguageId, MetroLineId, TrainVisualTheme } from '../domain/types';
 import { attachTrainHeadlightGlareSprites, type ITrainHeadlightGlareRig } from './effects/lensGlareHelper';
 import { buildInspiroConsist } from './inspiroTrainBuilder';
 import { buildSeria81Consist } from './seria81TrainBuilder';
@@ -15,6 +15,8 @@ export interface ITrainConsistRig {
   setHeadlights(on: boolean): void;
   setLine?(lineId: MetroLineId, destinationLed: string): void;
   setDetailLevel?(highDetail: boolean): void;
+  setPassengerLoad?(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void;
+  setRouteDisplay?(snapshot: ISimulationSnapshot, lang: LanguageId): void;
   applyArticulatedPose?(pose: IArticulatedConsistPose): void;
   updateHeadlightGlare?(distanceM: number, outdoorBlend: number, headlightsOn: boolean): void;
   updateMotion?(speedMs: number, dtSec: number): void;
@@ -79,6 +81,14 @@ class MetroConsistRig implements ITrainConsistRig {
     if (this.highDetail === highDetail) return;
     this.highDetail = highDetail;
     this.consists.forEach((consist) => consist.setDetailLevel?.(highDetail));
+  }
+
+  public setPassengerLoad(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void {
+    this.consists.get(this.activeTheme)?.setPassengerLoad?.(occupancyRatio, swayPitchRad, swayRollRad, matchFanRatio);
+  }
+
+  public setRouteDisplay(snapshot: ISimulationSnapshot, lang: LanguageId): void {
+    this.consists.get(this.activeTheme)?.setRouteDisplay?.(snapshot, lang);
   }
 
   public applyArticulatedPose(pose: IArticulatedConsistPose): void {

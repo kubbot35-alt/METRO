@@ -91,6 +91,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public setOnCctvMonitorClick(callback: ((side: DoorSide) => void) | null): void { this.ctx.onCctvMonitorClick = callback; }
   public setOnCabControlHover(callback: ((tooltip: ICabHoverTooltip | null) => void) | null): void { this.ctx.onCabControlHover = callback; }
   public setOnCabControlClick(callback: ((controlId: CabControlId) => void) | null): void { this.ctx.onCabControlClick = callback; }
+  public cycleTimetablePage(): void { this.ctx.cabRig?.cycleTimetablePage?.(); }
 
   public update(snapshot: ISimulationSnapshot, dtSec: number): void {
     if (!this.ctx.camera || !this.ctx.cabRig) return;
@@ -105,7 +106,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     const frame = this.ctx.alignment.sample(posM);
     const outBlend = snapshot.phase === 'title' ? 1 : snapshot.trackProfile.outdoorBlend;
     this.cameras.updateCameraView(this.ctx, snapshot, posM, frame, state, dtSec);
-    this.atmosphere.applyAtmosphere(this.ctx, outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity, dtSec, snapshot.headlightMode === 'high' || snapshot.phase === 'title');
+    this.atmosphere.applyAtmosphere(this.ctx, outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity, dtSec, snapshot.headlightMode === 'high' || snapshot.phase === 'title', snapshot.sunVisorDown && snapshot.cameraMode === 'cab');
     this.ctx.surfaceDepotRig?.sync(outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, this.ctx.camera.position);
     this.ctx.rainRig?.update(snapshot, this.ctx.camera.position, dtSec);
     if (snapshot.phase !== 'title') this.atmosphere.updateHeadlightPose(this.ctx, snapshot, state);

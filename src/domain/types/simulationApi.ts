@@ -28,6 +28,7 @@ export interface IMetroSimulation {
   cycleSandboxNextSignal(): void;
   toggleAto?(): boolean;
   toggleCabLight?(): boolean;
+  toggleSunVisor?(): boolean;
   cycleHeadlightMode?(): HeadlightMode;
   setSop2InterventionEnabled?(enabled: boolean): void;
   triggerPaAnnouncement?(id: PaAnnouncementId): {

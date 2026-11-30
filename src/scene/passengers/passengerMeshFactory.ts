@@ -13,6 +13,10 @@ const TRAIN_DOOR_Z_OFFSETS = [7, 15, 25, 34, 44, 53, 63, 72, 82, 91, 101, 110];
 
 export interface IArticulatedPassengerRig {
   readonly group: THREE.Group;
+  readonly torsoMesh: THREE.Mesh;
+  readonly leftArmMesh: THREE.Mesh;
+  readonly rightArmMesh: THREE.Mesh;
+  readonly coatIdx: number;
   readonly leftLeg: THREE.Group; readonly rightLeg: THREE.Group;
   readonly leftArm: THREE.Group; readonly rightArm: THREE.Group;
 }
@@ -32,12 +36,12 @@ export interface IAlightingPassengerUnit extends IArticulatedPassengerRig {
 }
 
 export interface IStationCrowd {
-  readonly stationIndex: number; readonly stationDistanceM: number;
+  readonly stationIndex: number; readonly stationName: string; readonly stationDistanceM: number;
   readonly stationGroup: THREE.Group; readonly baseWaiting: number;
   readonly playerUnits: readonly IPassengerUnit[];
   readonly alightingUnits: readonly IAlightingPassengerUnit[];
   readonly oppositeUnits: readonly IPassengerUnit[];
-  cleared: boolean; aiBoardingProgress: number; aiCleared: boolean;
+  cleared: boolean; aiBoardingProgress: number; aiCleared: boolean; appliedFanMode: boolean;
 }
 
 export interface IPassengerAssets {
@@ -48,6 +52,7 @@ export interface IPassengerAssets {
   readonly skinMats: readonly THREE.MeshStandardMaterial[];
   readonly hairMats: readonly THREE.MeshStandardMaterial[];
   readonly coatMats: readonly THREE.MeshStandardMaterial[];
+  readonly fanCoatMats: readonly THREE.MeshStandardMaterial[];
 }
 
 export function createPassengerAssets(disposables: Array<{ dispose(): void }>): IPassengerAssets {
@@ -62,8 +67,9 @@ export function createPassengerAssets(disposables: Array<{ dispose(): void }>): 
   const skinMats = SKIN_COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72, metalness: 0.02 }));
   const hairMats = HAIR_COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.82, metalness: 0.05 }));
   const coatMats = COAT_COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.78, metalness: 0.06 }));
-  disposables.push(legGeo, armGeo, torsoGeo, headGeo, hairGeo, bagGeo, trousersMat, bagMat, ...skinMats, ...hairMats, ...coatMats);
-  return { legGeo, armGeo, torsoGeo, headGeo, hairGeo, bagGeo, trousersMat, bagMat, skinMats, hairMats, coatMats };
+  const fanCoatMats = [0xf8fafc, 0xdc2626, 0xf8fafc, 0xb91c1c].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72, metalness: 0.06 }));
+  disposables.push(legGeo, armGeo, torsoGeo, headGeo, hairGeo, bagGeo, trousersMat, bagMat, ...skinMats, ...hairMats, ...coatMats, ...fanCoatMats);
+  return { legGeo, armGeo, torsoGeo, headGeo, hairGeo, bagGeo, trousersMat, bagMat, skinMats, hairMats, coatMats, fanCoatMats };
 }
 
 export function createStationCrowd(
@@ -89,8 +95,8 @@ export function createStationCrowd(
     isIsland ? -7.55 : -6.65, isIsland ? 1 : -1, isIsland ? -8.28 : -5.92, isIsland ? -Math.PI / 2 : Math.PI / 2, 29, assets,
   );
   return {
-    stationIndex, stationDistanceM: station.distanceM, stationGroup, baseWaiting: station.waitingPassengers,
-    playerUnits, alightingUnits, oppositeUnits, cleared: false, aiBoardingProgress: 0, aiCleared: false,
+    stationIndex, stationName: station.name, stationDistanceM: station.distanceM, stationGroup, baseWaiting: station.waitingPassengers,
+    playerUnits, alightingUnits, oppositeUnits, cleared: false, aiBoardingProgress: 0, aiCleared: false, appliedFanMode: false,
   };
 }
 
@@ -153,35 +159,36 @@ function spawnAlightingUnits(
   return units;
 }
 
-function makeLimbPivot(geo: THREE.BufferGeometry, mat: THREE.Material, pivotX: number, pivotY: number, meshOffsetY: number): THREE.Group {
+function makeLimbPivot(geo: THREE.BufferGeometry, mat: THREE.Material, pivotX: number, pivotY: number, meshOffsetY: number): { pivot: THREE.Group; mesh: THREE.Mesh } {
   const pivot = new THREE.Group();
   pivot.position.set(pivotX, pivotY, 0);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.y = meshOffsetY;
   pivot.add(mesh);
-  return pivot;
+  return { pivot, mesh };
 }
 
 function buildArticulatedPassenger(assets: IPassengerAssets, seed: number, scaleY: number): IArticulatedPassengerRig {
   const group = new THREE.Group();
-  const coatMat = assets.coatMats[seed % assets.coatMats.length];
-  const leftLeg = makeLimbPivot(assets.legGeo, assets.trousersMat, -0.095, 0.74, -0.37);
-  const rightLeg = makeLimbPivot(assets.legGeo, assets.trousersMat, 0.095, 0.74, -0.37);
-  const leftArm = makeLimbPivot(assets.armGeo, coatMat, -0.235, 1.32, -0.25);
-  const rightArm = makeLimbPivot(assets.armGeo, coatMat, 0.235, 1.32, -0.25);
-  const torso = new THREE.Mesh(assets.torsoGeo, coatMat);
-  torso.position.y = 1.08;
-  torso.scale.set(1.06, 1.0, 0.76);
+  const coatIdx = seed % assets.coatMats.length;
+  const coatMat = assets.coatMats[coatIdx];
+  const leftLeg = makeLimbPivot(assets.legGeo, assets.trousersMat, -0.095, 0.74, -0.37).pivot;
+  const rightLeg = makeLimbPivot(assets.legGeo, assets.trousersMat, 0.095, 0.74, -0.37).pivot;
+  const la = makeLimbPivot(assets.armGeo, coatMat, -0.235, 1.32, -0.25);
+  const ra = makeLimbPivot(assets.armGeo, coatMat, 0.235, 1.32, -0.25);
+  const torsoMesh = new THREE.Mesh(assets.torsoGeo, coatMat);
+  torsoMesh.position.y = 1.08;
+  torsoMesh.scale.set(1.06, 1.0, 0.76);
   const head = new THREE.Mesh(assets.headGeo, assets.skinMats[seed % assets.skinMats.length]);
   head.position.y = 1.59;
   const hair = new THREE.Mesh(assets.hairGeo, assets.hairMats[seed % assets.hairMats.length]);
   hair.position.set(0, 1.605, -0.01);
-  group.add(leftLeg, rightLeg, leftArm, rightArm, torso, head, hair);
+  group.add(leftLeg, rightLeg, la.pivot, ra.pivot, torsoMesh, head, hair);
   if (seed % 3 !== 0) {
     const bag = new THREE.Mesh(assets.bagGeo, assets.bagMat);
     bag.position.set(0, 1.12, -0.185);
     group.add(bag);
   }
   group.scale.set(1, scaleY, 1);
-  return { group, leftLeg, rightLeg, leftArm, rightArm };
+  return { group, torsoMesh, leftArmMesh: la.mesh, rightArmMesh: ra.mesh, coatIdx, leftLeg, rightLeg, leftArm: la.pivot, rightArm: ra.pivot };
 }

@@ -63,6 +63,11 @@ function addLeverHandleMeshes(
     cap.position.set(xOff, 0.18, 0);
     pivot.add(cap);
   });
-  pivot.add(shaft, grip);
-  disposables.push(shaftGeo, gripGeo, gripMat, capGeo, capMat);
+  const deadmanGeo = new THREE.CylinderGeometry(0.0245, 0.0245, 0.022, 14);
+  const deadmanMat = createGlowMaterial(0x0ea5e9, 0x7dd3fc, 1.45);
+  const deadmanRing = new THREE.Mesh(deadmanGeo, deadmanMat);
+  deadmanRing.rotation.z = Math.PI / 2;
+  deadmanRing.position.set(0, 0.18, 0);
+  pivot.add(shaft, grip, deadmanRing);
+  disposables.push(shaftGeo, gripGeo, gripMat, capGeo, capMat, deadmanGeo, deadmanMat);
 }

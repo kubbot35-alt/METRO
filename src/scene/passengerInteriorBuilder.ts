@@ -4,8 +4,9 @@ import { formatClockTime } from '../domain/scheduleSystem';
 import type { ISimulationSnapshot, LanguageId, TrainVisualTheme } from '../domain/types';
 import type { IAdTexturePool } from './adTexturePool';
 import { buildInteriorAdFrames, createOverheadLedDisplay, type IOverheadLedDisplay } from './interior/interiorDisplaysAndAds';
-import { applyInteriorThemePalette, createInteriorMaterials, INTERIOR_HALF_W } from './interior/interiorMaterials';
-import { buildDoorwayWalkers, buildSeatedPassengers, syncDoorwayWalkers } from './interior/interiorPassengers';
+import { InteriorLcdRouteDisplay } from './interior/interiorLcdRoutePainter';
+import { applyInteriorThemePalette, createInteriorMaterials, INTERIOR_CEIL_Y, INTERIOR_HALF_W } from './interior/interiorMaterials';
+import { buildDoorwayWalkers, buildSeatedPassengers, buildStandingPassengers, syncDoorwayWalkers } from './interior/interiorPassengers';
 import { animateInteriorDoors, buildSaloonLights, buildSeatsAndHandrails, buildShellAndWindows, buildSlidingDoors } from './interior/interiorShellBuilder';
 
 export interface IPassengerInteriorRig {
@@ -14,22 +15,43 @@ export interface IPassengerInteriorRig {
   dispose(): void;
 }
 
+function mountInteriorRouteLcdScreens(root: THREE.Group, tex: THREE.CanvasTexture, disposables: Array<{ dispose(): void }>): void {
+  const frameGeo = new THREE.BoxGeometry(0.92, 0.3, 0.07);
+  const faceGeo = new THREE.PlaneGeometry(0.86, 0.26);
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.35, roughness: 0.22 });
+  disposables.push(frameGeo, faceGeo, frameMat, faceMat);
+  for (const z of [5.4, 13.0]) {
+    const housing = new THREE.Mesh(frameGeo, frameMat);
+    housing.position.set(0, INTERIOR_CEIL_Y - 0.26, z);
+    const front = new THREE.Mesh(faceGeo, faceMat);
+    front.position.set(0, INTERIOR_CEIL_Y - 0.26, z + 0.038);
+    const back = new THREE.Mesh(faceGeo, faceMat);
+    back.position.set(0, INTERIOR_CEIL_Y - 0.26, z - 0.038);
+    back.rotation.y = Math.PI;
+    root.add(housing, front, back);
+  }
+}
+
 class PassengerInteriorRig implements IPassengerInteriorRig {
   public readonly group = new THREE.Group();
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly mats = createInteriorMaterials(this.disposables);
   private readonly led: IOverheadLedDisplay;
+  private readonly lcdRoute: InteriorLcdRouteDisplay;
   private readonly leftDoors: ReturnType<typeof buildSlidingDoors>;
   private readonly rightDoors: ReturnType<typeof buildSlidingDoors>;
   private readonly treeHandrails: THREE.Group;
   private readonly interiorLights: readonly THREE.PointLight[];
   private readonly seatedPassengers: readonly THREE.Object3D[];
+  private readonly standingPax: ReturnType<typeof buildStandingPassengers>;
   private readonly walkers: ReturnType<typeof buildDoorwayWalkers>;
   private appliedTheme: TrainVisualTheme | null = null;
   private leftDoorOpen = 0;
   private rightDoorOpen = 0;
   private walkClock = 0;
   private lastLedKey = '';
+  private lastFanMode = false;
 
   public constructor(private readonly scene: THREE.Scene, maxAnisotropy: number, adPool?: IAdTexturePool) {
     this.group.name = 'PassengerInteriorCar1';
@@ -37,6 +59,9 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
     this.group.visible = false;
     this.scene.add(this.group);
     this.led = createOverheadLedDisplay(this.group, maxAnisotropy, this.disposables);
+    this.lcdRoute = new InteriorLcdRouteDisplay(maxAnisotropy);
+    this.disposables.push(this.lcdRoute);
+    mountInteriorRouteLcdScreens(this.group, this.lcdRoute.texture, this.disposables);
     buildShellAndWindows(this.group, this.mats, this.disposables);
     if (adPool) buildInteriorAdFrames(this.group, adPool, this.disposables);
     this.leftDoors = buildSlidingDoors(this.group, -INTERIOR_HALF_W + 0.05, this.mats, this.disposables);
@@ -44,6 +69,7 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
     this.treeHandrails = buildSeatsAndHandrails(this.group, this.mats, this.disposables);
     this.interiorLights = buildSaloonLights(this.group);
     this.seatedPassengers = buildSeatedPassengers(this.group, this.disposables);
+    this.standingPax = buildStandingPassengers(this.group, this.disposables);
     this.walkers = buildDoorwayWalkers(this.group, this.disposables);
   }
 
@@ -52,13 +78,32 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
     const theme = snapshot.trainModel.visual.theme;
     this.syncThemeAndDoors(snapshot, theme, dtSec);
     const isTechnical = snapshot.challenge?.skipStations === true;
-    const visibleSeated = isTechnical ? 0 : Math.min(this.seatedPassengers.length, Math.floor(snapshot.passengersCarried / 6));
-    this.seatedPassengers.forEach((p, idx) => { p.visible = idx < visibleSeated; });
+    this.syncInteriorPassengers(snapshot, isTechnical);
     syncDoorwayWalkers(this.walkers, snapshot, this.walkClock, isTechnical);
     this.lastLedKey = syncOverheadDisplay(this.led, snapshot, lang, isTechnical, theme, this.lastLedKey);
+    this.lcdRoute.update(snapshot, lang);
   }
 
   public dispose(): void { this.scene.remove(this.group); this.led.dispose(); this.disposables.forEach((d) => d.dispose()); }
+
+  private syncInteriorPassengers(snapshot: ISimulationSnapshot, isTechnical: boolean): void {
+    const ratio = isTechnical ? 0 : snapshot.passengerLoad.occupancyPercent / 100;
+    const visibleSeated = Math.min(this.seatedPassengers.length, Math.round(this.seatedPassengers.length * Math.min(1, ratio * 1.35)));
+    this.seatedPassengers.forEach((p, idx) => { p.visible = idx < visibleSeated; });
+    const standRatio = ratio > 0.18 ? (ratio - 0.18) / 0.82 : 0;
+    const visibleStand = Math.min(this.standingPax.riders.length, Math.round(this.standingPax.riders.length * standRatio));
+    const fanMode = snapshot.passengerLoad.matchFanRatio >= 0.4;
+    if (fanMode !== this.lastFanMode) {
+      this.lastFanMode = fanMode;
+      const mats = fanMode ? this.standingPax.fanMats : this.standingPax.regularMats;
+      this.standingPax.riders.forEach((r) => { r.torso.material = mats[r.baseMatIdx % mats.length]; });
+    }
+    this.standingPax.riders.forEach((r, idx) => {
+      r.group.visible = idx < visibleStand;
+      r.group.rotation.x = snapshot.passengerLoad.standingSwayRad;
+      r.group.rotation.z = snapshot.passengerLoad.lateralSwayRad;
+    });
+  }
 
   private syncThemeAndDoors(snapshot: ISimulationSnapshot, theme: TrainVisualTheme, dtSec: number): void {
     const emergencyDim = snapshot.powerOutage?.emergencyLightingActive === true;
@@ -73,9 +118,8 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
     const step = Math.min(1, dtSec * 3.8);
     this.leftDoorOpen += ((snapshot.openDoorSide === 'left' ? 1 : 0) - this.leftDoorOpen) * step;
     this.rightDoorOpen += ((snapshot.openDoorSide === 'right' ? 1 : 0) - this.rightDoorOpen) * step;
-    const isPocket = theme === 'retro';
-    animateInteriorDoors(this.leftDoors, this.leftDoorOpen, isPocket);
-    animateInteriorDoors(this.rightDoors, this.rightDoorOpen, isPocket);
+    animateInteriorDoors(this.leftDoors, this.leftDoorOpen, theme === 'retro');
+    animateInteriorDoors(this.rightDoors, this.rightDoorOpen, theme === 'retro');
   }
 }
 

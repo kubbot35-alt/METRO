@@ -10,18 +10,26 @@ import {
 } from './stationHallPortals';
 import { createM2WallSupergraphicTexture } from './textures/m2WallSupergraphicTexture';
 
-export interface IWilsonaDomeController {
-  updateTimeOfDay(clockSec: number, nightServiceActive: boolean): void;
-}
+import {
+  buildM1NorthSkylightArchitecture,
+  buildM2EastModernArchitecture,
+  buildSwietokrzyskaInterchangeSigns,
+  type IStationDynamicLightController,
+} from './station/stationWave2Architecture';
+
+export type IWilsonaDomeController = IStationDynamicLightController;
 
 export function addSignatureStationArchitecture(
   group: THREE.Group, station: IStationSpec, layout: PlatformLayout, centerZ: number, hallLength: number,
   spec: IStationSignatureSpec, maxAnisotropy: number, disposables: Array<{ dispose(): void }>,
-): IWilsonaDomeController | null {
+): IStationDynamicLightController | null {
+  if (spec.hasInterchangeM1M2Signs) buildSwietokrzyskaInterchangeSigns(group, layout, centerZ, maxAnisotropy, disposables);
   if (spec.kind === 'plac_wilsona') return buildPlacWilsonaUfoDome(group, layout, centerZ, spec.hallHeightBoostM, disposables);
+  if (spec.kind === 'm1_north_skylight') return buildM1NorthSkylightArchitecture(group, layout, centerZ, hallLength, spec, disposables);
   if (spec.kind === 'centrum') buildCentrumMezzanineGalleries(group, layout, centerZ, hallLength, spec, disposables);
   else if (spec.kind === 'stadion_narodowy') buildStadionSpatialCeilingTruss(group, layout, centerZ, hallLength, spec, disposables);
   else if (spec.kind === 'm2_central') buildM2CentralSupergraphicsAndPanels(group, station, layout, centerZ, hallLength, spec, maxAnisotropy, disposables);
+  else if (spec.kind === 'm2_east_modern') buildM2EastModernArchitecture(group, station, layout, centerZ, hallLength, spec, maxAnisotropy, disposables);
   return null;
 }
 

@@ -181,7 +181,8 @@ export function drawInspiroRightLcd(ctx: CanvasRenderingContext2D, snapshot: ISi
   ctx.fillText(`INSPIRO DIAG · ${lineBadge}`, 22, 34);
   ctx.fillStyle = '#cbd5e1';
   ctx.textAlign = 'right';
-  ctx.fillText(formatClockTime(snapshot.schedule.currentClockSec), 488, 34);
+  ctx.font = 'bold 16px "JetBrains Mono", monospace';
+  ctx.fillText(`${Math.round(snapshot.passengerLoad.massTonnes)}t · ${formatClockTime(snapshot.schedule.currentClockSec)}`, 488, 34);
   drawVoltageCard(ctx, snapshot);
   drawDoorSchematic(ctx, snapshot.doorState === 'open', snapshot.doorFault.phase !== 'none', snapshot);
   ctx.textAlign = 'left';

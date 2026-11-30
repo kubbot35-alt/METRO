@@ -1,7 +1,7 @@
 import { createStraightArticulatedPose, type IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import { RAIL_CROWN_HEIGHT_M } from '../domain/graphicsCalibration';
 import { SkodaVarsovia } from '../models/SkodaVarsovia';
-import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../domain/types';
+import type { DoorSide, ISimulationSnapshot, ITrainVisualProfile, LanguageId, MetroLineId } from '../domain/types';
 import { BaseTrainConsist, type ITrainConsist } from './shared/baseTrainConsist';
 
 const DEFAULT_VARSOVIA_COLORS = {
@@ -84,6 +84,14 @@ export class VarsoviaTrainConsist extends BaseTrainConsist {
 
   public setDetailLevel(highDetail: boolean): void {
     this.varsovia.setDetailLevel(highDetail);
+  }
+
+  public setPassengerLoad(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void {
+    this.varsovia.setPassengerLoad(occupancyRatio, swayPitchRad, swayRollRad, matchFanRatio);
+  }
+
+  public setRouteDisplay(snapshot: ISimulationSnapshot, lang: LanguageId): void {
+    this.varsovia.setRouteDisplay(snapshot, lang);
   }
 
   public applyArticulatedPose(pose: IArticulatedConsistPose): void {

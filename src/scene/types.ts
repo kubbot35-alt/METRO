@@ -34,6 +34,7 @@ export interface IMetroSceneRenderer {
   setOnCctvMonitorClick?(callback: ((side: DoorSide) => void) | null): void;
   setOnCabControlHover?(callback: ((tooltip: ICabHoverTooltip | null) => void) | null): void;
   setOnCabControlClick?(callback: ((controlId: CabControlId) => void) | null): void;
+  cycleTimetablePage?(): void;
   update(snapshot: ISimulationSnapshot, dtSec: number): void;
   getPhotoAnchorPose?(snapshot: ISimulationSnapshot): IPhotoAnchorPose | null;
   setPhotoModePose?(

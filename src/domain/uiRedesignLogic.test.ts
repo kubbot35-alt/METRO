@@ -27,8 +27,8 @@ describe('HUD visibility modes & special modes catalog', () => {
     assert.match(getHudModeToastLabel('clean', 'en'), /\[F1\]/);
   });
 
-  it('provides all 6 special mode cards and 3 train technical specs', () => {
-    assert.equal(SPECIAL_MODE_CARDS.length, 6);
+  it('provides all 7 special mode cards and 3 train technical specs', () => {
+    assert.equal(SPECIAL_MODE_CARDS.length, 7);
     assert.equal(getTrainTechnicalSpecs('varsovia').maxSpeedKmh, 90);
     assert.equal(getTrainTechnicalSpecs('inspiro').manufacturer, 'Siemens Mobility / Newag');
     assert.equal(getTrainTechnicalSpecs('seria81').massTons, 204);

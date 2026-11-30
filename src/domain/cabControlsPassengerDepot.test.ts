@@ -48,8 +48,8 @@ function createIdleInput(): IControlInput {
 }
 
 describe('Interactive 3D Cab Controls & Lamp State Engine', () => {
-  it('exposes all 13 desk controls (including Cold & Dark switches) with localized PL and EN labels', () => {
-    assert.equal(CAB_CONTROLS_CATALOG.length, 13);
+  it('exposes all 16 desk controls (including Cold & Dark switches and cab accessories) with localized PL and EN labels', () => {
+    assert.equal(CAB_CONTROLS_CATALOG.length, 16);
     assert.equal(formatCabControlLabel('doors_left', 'pl'), 'Drzwi lewe [Q]');
     assert.equal(formatCabControlLabel('doors_left', 'en'), 'Left doors [Q]');
     assert.equal(formatCabControlLabel('intercom', 'en'), 'Passenger Intercom (PA) [I]');

@@ -96,6 +96,12 @@ export class MetroSimulationEngine implements IMetroSimulation {
     return next;
   }
 
+  public toggleSunVisor(): boolean {
+    const next = this.ctx.sys.lighting.toggleSunVisor?.() ?? false;
+    this.ctx.sys.feedback.push(next ? 'Roleta przeciwsłoneczna: OPUSZCZONA [O]' : 'Roleta przeciwsłoneczna: PODNIESIONA [O]', 0, 'neutral');
+    return next;
+  }
+
   public setSop2InterventionEnabled(enabled: boolean): void {
     this.ctx.state.sop2SettingEnabled = enabled;
     this.ctx.state.sop2SandboxOverride = this.ctx.state.gameMode === 'sandbox';

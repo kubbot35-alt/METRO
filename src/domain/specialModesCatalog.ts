@@ -1,4 +1,5 @@
 export type SpecialModeCardId =
+  | 'stadium_match'
   | 'rescue_towing'
   | 'dispatcher'
   | 'passenger_spotting'
@@ -20,6 +21,16 @@ export interface ISpecialModeCardSpec {
 }
 
 const RAW_CARDS: ReadonlyArray<Omit<ISpecialModeCardSpec, 'ctaPl' | 'ctaEn'>> = [
+  {
+    id: 'stadium_match',
+    accentHex: '#dc2626',
+    badgePl: 'M2 · 23:30 · 280 T',
+    badgeEn: 'M2 · 23:30 · 280 T',
+    titlePl: 'Mecz na Narodowym (M2)',
+    titleEn: 'Match at Narodowy (M2)',
+    descPl: 'Tłum kibiców po meczu na Stadionie Narodowym (100% obciążenia, 280 t) i ciasny takt na M2.',
+    descEn: 'Post-match fan surge at Stadion Narodowy (100% crush load, 280 t) and tight M2 headway.',
+  },
   {
     id: 'rescue_towing',
     accentHex: '#f59e0b',

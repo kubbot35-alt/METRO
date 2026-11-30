@@ -7,6 +7,7 @@ interface ITrackedHudFields {
   readonly openDoorSide: string | null;
   readonly headlightMode: string;
   readonly cabLightOn: boolean;
+  readonly sunVisorDown: boolean;
   readonly dimPrompt: boolean;
   readonly nightPassed: number;
   readonly nightViolated: number;
@@ -15,6 +16,7 @@ interface ITrackedHudFields {
   readonly wheelSlip: boolean;
   readonly sanderActive: boolean;
   readonly passengersCarried: number;
+  readonly loadPct: number;
   readonly annId: number;
   readonly czuwakActive: boolean;
   readonly radioActive: boolean;
@@ -47,11 +49,13 @@ function extractCabAndRouteFields(snap: ISimulationSnapshot) {
     openDoorSide: snap.openDoorSide,
     headlightMode: snap.headlightMode,
     cabLightOn: snap.cabLightOn,
+    sunVisorDown: snap.sunVisorDown,
     dimPrompt: snap.lightingEffects.dimHighBeamPromptActive,
     wipersOn: snap.weather.wipersOn,
     wheelSlip: snap.weather.wheelSlipActive,
     sanderActive: snap.weather.sanderActive,
     passengersCarried: snap.passengersCarried,
+    loadPct: Math.round(snap.passengerLoad.occupancyPercent),
     cameraMode: snap.cameraMode,
     cameraNoticeId: snap.cameraNotice?.id ?? -1,
     lineId: snap.line.id,

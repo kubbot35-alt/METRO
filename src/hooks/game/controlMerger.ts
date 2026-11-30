@@ -38,6 +38,7 @@ function stripOneShotControls(control: IControlInput): IControlInput {
     toggleDoorsRightPressed: false,
     toggleHeadlightsPressed: false,
     toggleCabLightPressed: false,
+    toggleSunVisorPressed: false,
     toggleWipersPressed: false,
     toggleAtoPressed: false,
     coupleConsistPressed: false,

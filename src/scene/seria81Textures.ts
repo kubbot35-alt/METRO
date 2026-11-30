@@ -59,7 +59,7 @@ export function createAnalogManometerDialTexture(maxAnisotropy: number): THREE.C
   drawColoredArc(ctx, cx, cy, r - 24, 0.375, 0.6, '#d97706', 14);
   drawColoredArc(ctx, cx, cy, r - 24, 0.6, 0.72, '#16a34a', 14);
   drawDialTicks(ctx, cx, cy, r - 18, 16, 2, (idx) => String(idx * 0.5));
-  drawDialFooter(ctx, cx, cy, 'BAR', 'PRZEWÓD HAMULCOWY', '#fef08a');
+  drawDialFooter(ctx, cx, cy, 'BAR', 'MAGISTRALA · CYLINDER', '#fef08a');
   texture.needsUpdate = true;
   return texture;
 }

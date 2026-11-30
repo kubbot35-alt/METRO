@@ -20,6 +20,7 @@ export interface IReplayFrame {
   readonly doorState: DoorState;
   readonly headlightMode: HeadlightMode;
   readonly cabLightOn: boolean;
+  readonly sunVisorDown?: boolean;
   readonly wiperPhaseRad: number;
   readonly sparkIntensity: number;
   readonly sparkSide: DoorSide;
@@ -77,6 +78,7 @@ export function applyReplayFrameToSnapshot(
     },
     leverTarget: frame.leverTarget, openDoorSide: frame.openDoorSide, doorState: frame.doorState,
     headlightMode: frame.headlightMode, headlightsOn: frame.headlightMode !== 'off', cabLightOn: frame.cabLightOn,
+    sunVisorDown: frame.sunVisorDown ?? false,
     weather: { ...base.weather, wiperPhaseRad: frame.wiperPhaseRad, wheelSlipActive: frame.wheelSlipActive },
     lightingEffects: { ...base.lightingEffects, sparkIntensity: frame.sparkIntensity, sparkSide: frame.sparkSide, sparkEventId: frame.sparkEventId },
     oncomingTrain: { ...base.oncomingTrain, active: frame.oncomingActive, positionM: frame.oncomingPosM, doorsOpen: frame.oncomingDoorsOpen, doorSide: frame.oncomingDoorSide, headlightsOn: frame.oncomingHeadlightsOn },

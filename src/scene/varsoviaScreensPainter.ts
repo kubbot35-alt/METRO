@@ -125,22 +125,27 @@ export function drawVarsoviaCenterScreen(ctx: CanvasRenderingContext2D, s: ISimu
   const color = s.emergencyProcedure?.passengerBrakeActive ? '#ef4444' : volts >= 650 ? '#38bdf8' : '#f59e0b';
   drawVarsoviaScreenHeader(ctx, title, formatClockTime(s.schedule.currentClockSec), color);
   drawVarsoviaConsistCards(ctx, s);
-  drawVarsoviaPowerBar(ctx, s.leverTarget);
+  drawVarsoviaPowerBar(ctx, s);
   drawVarsoviaStationPanel(ctx, s);
 }
 
-function drawVarsoviaPowerBar(ctx: CanvasRenderingContext2D, lever: number): void {
+function drawVarsoviaPowerBar(ctx: CanvasRenderingContext2D, s: ISimulationSnapshot): void {
+  const lever = s.leverTarget;
   const kw = Math.round(Math.abs(lever) * (lever >= 0 ? 1850 : 1420));
-  const modeText = lever > 0.05 ? `NAPĘD: +${kw} kW` : lever < -0.05 ? `REKUPERACJA: -${kw} kW` : 'WYBIEG: 0 kW';
+  const modeText = lever > 0.05 ? `NAPĘD: +${kw} kW` : lever < -0.05 ? `REKUP.: -${kw} kW` : 'WYBIEG: 0 kW';
   ctx.fillStyle = '#0d192b';
   ctx.fillRect(22, 128, 468, 48);
   ctx.fillStyle = lever < -0.05 ? '#22d3ee' : lever > 0.05 ? '#10b981' : '#64748b';
   const fillW = Math.min(220, Math.abs(lever) * 220);
   ctx.fillRect(lever >= 0 ? 256 : 256 - fillW, 158, fillW, 10);
   ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 16px "JetBrains Mono", monospace';
+  ctx.font = 'bold 15px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
   ctx.fillText(modeText, 34, 150);
+  ctx.fillStyle = '#38bdf8';
+  ctx.textAlign = 'right';
+  ctx.fillText(`${Math.round(s.passengerLoad.massTonnes)}t · ${s.passengerLoad.occupancyPercent}%`, 478, 150);
+  ctx.textAlign = 'left';
 }
 
 function drawVarsoviaStationPanel(ctx: CanvasRenderingContext2D, s: ISimulationSnapshot): void {

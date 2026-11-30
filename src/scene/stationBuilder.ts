@@ -3,61 +3,57 @@ import { DEFAULT_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../domain/rout
 import { resolveStationSignatureSpec } from '../domain/stationSignatureCatalog';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import { getStationPlatformLayout } from '../domain/trackGeometry';
-import type { IMetroLineSpec, IStationSpec } from '../domain/types';
+import type { IMetroLineSpec, ISimulationSnapshot, IStationSpec, LanguageId, TimeOfDayId } from '../domain/types';
 import type { IAdTexturePool } from './adTexturePool';
-import {
-  createGranitePlatformPbrSet,
-  createPlatformClockTexture,
-  createStationSignTexture,
-  createStationWallPbrSet,
-  createStopMarkerTexture,
-  createTactileSafetyStripPbrSet,
-  resolveStationWallFinish,
-} from './proceduralTextures';
+import { createGranitePlatformPbrSet, createPlatformClockTexture, createStationSignTexture, createStationWallPbrSet, createStopMarkerTexture, createTactileSafetyStripPbrSet, resolveStationWallFinish } from './proceduralTextures';
 import { addStationAdvertisements, createStationAdsContext } from './stationAdsBuilder';
-import { addPlatformFurniture } from './stationFurnitureBuilder';
+import { addPlatformFurniture, type IStationSipMaterialPair } from './stationFurnitureBuilder';
 import { buildStationHallShell } from './stationHallBuilder';
-import { createSharedStationMaterials, type ISharedStationMats } from './stationMaterials';
+import { applyStationNightLighting, createSharedStationMaterials, type ISharedStationMats } from './stationMaterials';
 import { addSignatureStationArchitecture, type IWilsonaDomeController } from './stationSignatureBuilder';
+import { buildStationClosedAlertGroup, createClosedAlertMaterials, updateClosedStationAlertVisuals, type IClosedAlertMaterials } from './stationClosedAlertBuilder';
+import { createStationSipPair, LiveSipBoardUpdater, type ILiveSipBoardUpdater, type IStationSipPair } from './station/liveSipBoardUpdater';
 import { createExitSignTexture } from './textures/exitSignTexture';
 import { LivePlatformClockDisplay, type ILivePlatformClock } from './textures/platformClockDisplay';
-import { buildStationClosedAlertGroup, createClosedAlertMaterials, updateClosedStationAlertVisuals, type IClosedAlertMaterials } from './stationClosedAlertBuilder';
 import type { ISceneResources } from './types';
 
 export interface IMetroStationsRig extends ISceneResources {
   setNightServiceMode(active: boolean, dtSec: number): void;
   setClosedStationAlert?(closedStationIndex: number | null, dtSec: number): void;
-  updateClock(clockSec: number): void;
+  updateClock(clockSec: number, timeOfDayId?: TimeOfDayId): void;
+  updateSipBoards?(snapshot: ISimulationSnapshot, lang: LanguageId): void;
   updateCulling(playerPosM: number, cullRangeM?: number): number;
 }
 
 interface IStationEntry { readonly distanceM: number; readonly group: THREE.Group; visible: boolean; }
+type LineHeaderSpec = Pick<IMetroLineSpec, 'id' | 'badgeCode' | 'destinationLed' | 'oppositeDestinationLed' | 'cssColor'>;
 
 export function buildMetroStations(
-  scene: THREE.Scene,
-  alignment: TrackAlignment,
-  stations: readonly IStationSpec[],
-  maxAnisotropy: number,
-  lineSpec?: Pick<IMetroLineSpec, 'id' | 'badgeCode' | 'destinationLed' | 'oppositeDestinationLed' | 'cssColor'>,
-  adPool?: IAdTexturePool,
+  scene: THREE.Scene, alignment: TrackAlignment, stations: readonly IStationSpec[],
+  maxAnisotropy: number, lineSpec?: LineHeaderSpec, adPool?: IAdTexturePool,
 ): IMetroStationsRig {
   const disposables: Array<{ dispose(): void }> = [];
   const root = new THREE.Group();
   root.name = 'MetroStationsGroup';
   scene.add(root);
   const lineBadge = lineSpec?.badgeCode ?? lineSpec?.id ?? 'M1';
+  const destLed = lineSpec?.destinationLed ?? 'MŁOCINY';
+  const oppDestLed = lineSpec?.oppositeDestinationLed ?? (lineBadge === 'M2' ? 'BEMOWO' : 'KABATY');
+  const lineCss = lineSpec?.cssColor ?? '#2563eb';
   const liveClock = new LivePlatformClockDisplay(maxAnisotropy);
-  const sharedMats = initSharedAssets(lineSpec, lineBadge, maxAnisotropy, liveClock, disposables);
+  const sharedMats = initSharedAssets(lineBadge, destLed, oppDestLed, lineCss, maxAnisotropy, liveClock, disposables);
   const adsCtx = createStationAdsContext();
   disposables.push(...adsCtx.resources.geometries, ...adsCtx.resources.materials);
   const alertMats = createClosedAlertMaterials(disposables);
-  const built = buildStationEntries(root, stations, alignment, lineBadge, sharedMats, alertMats, maxAnisotropy, disposables, adPool, adsCtx.ctx);
-  return new MetroStationsRig(scene, root, disposables, sharedMats, alertMats, liveClock, built.stationEntries, built.nightGroups, built.closedGroups, built.accentGlowMats, built.signMats, built.domeControllers);
+  const built = buildStationEntries(root, stations, alignment, lineBadge, destLed, oppDestLed, lineCss, sharedMats, alertMats, maxAnisotropy, disposables, adPool, adsCtx.ctx);
+  const sipUpdater = new LiveSipBoardUpdater(built.sipPairs, lineBadge, destLed, oppDestLed);
+  return new MetroStationsRig(scene, root, disposables, sharedMats, alertMats, liveClock, sipUpdater, built.stationEntries, built.nightGroups, built.closedGroups, built.accentGlowMats, built.signMats, built.domeControllers);
 }
 
 function buildStationEntries(
-  root: THREE.Group, stations: readonly IStationSpec[], alignment: TrackAlignment, lineBadge: string, sharedMats: ISharedStationMats, alertMats: IClosedAlertMaterials,
-  maxAnisotropy: number, disposables: Array<{ dispose(): void }>, adPool: IAdTexturePool | undefined, adsCtx: ReturnType<typeof createStationAdsContext>['ctx'],
+  root: THREE.Group, stations: readonly IStationSpec[], alignment: TrackAlignment, lineBadge: string, destLed: string, oppDestLed: string, lineCss: string,
+  sharedMats: ISharedStationMats, alertMats: IClosedAlertMaterials, maxAnisotropy: number,
+  disposables: Array<{ dispose(): void }>, adPool: IAdTexturePool | undefined, adsCtx: ReturnType<typeof createStationAdsContext>['ctx'],
 ) {
   const stationEntries: IStationEntry[] = [];
   const nightGroups: THREE.Group[] = [];
@@ -65,8 +61,11 @@ function buildStationEntries(
   const accentGlowMats: THREE.MeshStandardMaterial[] = [];
   const signMats: THREE.MeshStandardMaterial[] = [];
   const domeControllers: IWilsonaDomeController[] = [];
+  const sipPairs: IStationSipPair[] = [];
   stations.forEach((station, idx) => {
-    const built = createSingleStation(station, alignment, lineBadge, sharedMats, maxAnisotropy, disposables);
+    const sipPair = createStationSipPair(station, idx, lineBadge, destLed, oppDestLed, lineCss, maxAnisotropy, disposables);
+    sipPairs.push(sipPair);
+    const built = createSingleStation(station, alignment, lineBadge, sharedMats, sipPair, maxAnisotropy, disposables);
     if (adPool) addStationAdvertisements(built.group, station, idx, adPool, adsCtx);
     closedGroups.push(buildStationClosedAlertGroup(built.group, station, alertMats, disposables));
     root.add(built.group);
@@ -76,16 +75,13 @@ function buildStationEntries(
     signMats.push(built.signMat);
     if (built.domeCtrl) domeControllers.push(built.domeCtrl);
   });
-  return { stationEntries, nightGroups, closedGroups, accentGlowMats, signMats, domeControllers };
+  return { stationEntries, nightGroups, closedGroups, accentGlowMats, signMats, domeControllers, sipPairs };
 }
 
 function initSharedAssets(
-  lineSpec: Pick<IMetroLineSpec, 'id' | 'badgeCode' | 'destinationLed' | 'oppositeDestinationLed' | 'cssColor'> | undefined,
-  lineBadge: string, maxAnisotropy: number, liveClock: ILivePlatformClock, disposables: Array<{ dispose(): void }>,
+  lineBadge: string, destLed: string, oppDestLed: string, lineCss: string,
+  maxAnisotropy: number, liveClock: ILivePlatformClock, disposables: Array<{ dispose(): void }>,
 ): ISharedStationMats {
-  const destLed = lineSpec?.destinationLed ?? 'MŁOCINY';
-  const oppDestLed = lineSpec?.oppositeDestinationLed ?? (lineBadge === 'M2' ? 'BEMOWO' : 'KABATY');
-  const lineCss = lineSpec?.cssColor ?? '#2563eb';
   const platformPbr = createGranitePlatformPbrSet(maxAnisotropy);
   const tactilePbr = createTactileSafetyStripPbrSet(maxAnisotropy);
   const stopTex = createStopMarkerTexture(maxAnisotropy);
@@ -102,11 +98,14 @@ class MetroStationsRig implements IMetroStationsRig {
   private alertClock = 0;
   private lastNightActive = false;
   private lastClockSec = 8 * 3600;
+  private lastTimeOfDayId?: TimeOfDayId;
+  private visibleIndices: number[] = [];
 
   public constructor(
     private readonly scene: THREE.Scene, private readonly root: THREE.Group,
     private readonly disposables: Array<{ dispose(): void }>, private readonly sharedMats: ISharedStationMats,
     private readonly alertMats: IClosedAlertMaterials, private readonly liveClock: ILivePlatformClock,
+    private readonly sipUpdater: ILiveSipBoardUpdater,
     private readonly stationEntries: readonly IStationEntry[], private readonly nightGroups: readonly THREE.Group[],
     private readonly closedGroups: readonly THREE.Group[], private readonly accentGlowMats: readonly THREE.MeshStandardMaterial[],
     private readonly signMats: readonly THREE.MeshStandardMaterial[], private readonly domeControllers: readonly IWilsonaDomeController[],
@@ -115,8 +114,9 @@ class MetroStationsRig implements IMetroStationsRig {
   public setNightServiceMode(active: boolean, dtSec: number): void {
     if (active !== this.lastNightActive) {
       this.lastNightActive = active;
+      this.sipUpdater.setNightMode(active);
       applyStationNightLighting(active, this.sharedMats, this.accentGlowMats, this.signMats, this.nightGroups);
-      this.domeControllers.forEach((d) => d.updateTimeOfDay(this.lastClockSec, active));
+      this.domeControllers.forEach((d) => d.updateTimeOfDay(this.lastClockSec, active, this.lastTimeOfDayId));
     }
     if (active) {
       this.nightClock += Math.max(0, Math.min(dtSec, 0.1));
@@ -131,54 +131,40 @@ class MetroStationsRig implements IMetroStationsRig {
     updateClosedStationAlertVisuals(this.closedGroups, this.alertMats, closedStationIndex, this.alertClock);
   }
 
-  public updateClock(clockSec: number): void {
+  public updateClock(clockSec: number, timeOfDayId?: TimeOfDayId): void {
     this.lastClockSec = clockSec;
+    if (timeOfDayId) this.lastTimeOfDayId = timeOfDayId;
     this.liveClock.update(clockSec);
-    this.domeControllers.forEach((d) => d.updateTimeOfDay(clockSec, this.lastNightActive));
+    this.domeControllers.forEach((d) => d.updateTimeOfDay(clockSec, this.lastNightActive, this.lastTimeOfDayId));
+  }
+
+  public updateSipBoards(snapshot: ISimulationSnapshot, lang: LanguageId): void {
+    this.sipUpdater.update(snapshot, lang, this.visibleIndices);
   }
 
   public updateCulling(playerPosM: number, cullRangeM = DEFAULT_SCENE_CULL_RANGE_M): number {
-    return updateStationCulling(this.stationEntries, playerPosM, cullRangeM);
+    return updateStationCulling(this.stationEntries, this.visibleIndices, playerPosM, cullRangeM);
   }
 
   public dispose(): void { this.scene.remove(this.root); this.disposables.forEach((d) => d.dispose()); }
 }
 
-function applyStationNightLighting(
-  active: boolean,
-  sharedMats: ISharedStationMats,
-  accentGlowMats: readonly THREE.MeshStandardMaterial[],
-  signMats: readonly THREE.MeshStandardMaterial[],
-  nightGroups: readonly THREE.Group[],
-): void {
-  sharedMats.lightStrip.color.setHex(active ? 0x1e293b : 0xffffff);
-  sharedMats.lightStrip.emissive.setHex(active ? 0x0f172a : 0xe0f2fe);
-  sharedMats.lightStrip.emissiveIntensity = active ? 0.04 : 2.6;
-  sharedMats.clockScreenPlayer.emissiveIntensity = active ? 0.14 : 1.05;
-  sharedMats.clockScreenOpposite.emissiveIntensity = active ? 0.14 : 1.05;
-  sharedMats.liveDigitalClock.emissiveIntensity = active ? 0.55 : 1.25;
-  sharedMats.stopStrip.emissiveIntensity = active ? 0.45 : 1.9;
-  sharedMats.stopBoard.emissiveIntensity = active ? 0.65 : 1.15;
-  sharedMats.exitSign.emissiveIntensity = active ? 0.55 : 1.35;
-  accentGlowMats.forEach((m) => { m.emissiveIntensity = active ? 0.16 : 1.15; });
-  signMats.forEach((m) => { m.emissiveIntensity = active ? 0.24 : 0.82; });
-  nightGroups.forEach((ng) => { ng.visible = active; });
-}
-
-function updateStationCulling(stationEntries: readonly IStationEntry[], playerPosM: number, cullRangeM: number): number {
-  let visibleCount = 0;
+function updateStationCulling(
+  stationEntries: readonly IStationEntry[], visibleIndices: number[], playerPosM: number, cullRangeM: number,
+): number {
+  visibleIndices.length = 0;
   for (let i = 0; i < stationEntries.length; i += 1) {
     const entry = stationEntries[i];
     const nextVis = isWithinCullingRange(entry.distanceM, playerPosM, cullRangeM);
     if (entry.visible !== nextVis) { entry.visible = nextVis; entry.group.visible = nextVis; }
-    if (nextVis) visibleCount += 1;
+    if (nextVis) visibleIndices.push(i);
   }
-  return visibleCount;
+  return visibleIndices.length;
 }
 
 function createSingleStation(
   station: IStationSpec, alignment: TrackAlignment, lineId: string,
-  mats: ISharedStationMats, maxAnisotropy: number, disposables: Array<{ dispose(): void }>,
+  mats: ISharedStationMats, sipPair: IStationSipMaterialPair, maxAnisotropy: number, disposables: Array<{ dispose(): void }>,
 ) {
   const group = new THREE.Group();
   const frame = alignment.sample(station.distanceM);
@@ -201,6 +187,6 @@ function createSingleStation(
   const [platformCenterZ, hallLength] = [58.5, station.platformLengthM + 10];
   const nightGroup = buildStationHallShell(group, localStation, layout, platformCenterZ, hallLength, wallMat, accentGlowMat, signMat, mats, disposables, sigSpec.hallHeightBoostM);
   const domeCtrl = addSignatureStationArchitecture(group, localStation, layout, platformCenterZ, hallLength, sigSpec, maxAnisotropy, disposables);
-  addPlatformFurniture(group, localStation, layout, platformCenterZ, mats, disposables);
+  addPlatformFurniture(group, localStation, layout, platformCenterZ, mats, disposables, sipPair);
   return { group, nightGroup, accentGlowMat, signMat, domeCtrl };
 }

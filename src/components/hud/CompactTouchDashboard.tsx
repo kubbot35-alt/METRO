@@ -73,6 +73,7 @@ function CompactStationStrip({ snapshot, dividerClass }: { readonly snapshot: IS
 export function CompactTouchDashboard({ snapshot, panelClasses, dividerClass, paPanelOpen, onTogglePaPanel }: ICompactTouchDashboardProps) {
   const { lang, tr } = useI18n();
   const supportsRegen = trainSupportsRegeneration(snapshot.trainModel.id);
+  const load = snapshot.passengerLoad;
   return (
     <div className="fixed bottom-0 inset-x-0 z-10 pointer-events-none flex justify-center px-2 pb-1.5">
       <section aria-label={tr('Kompaktowy pulpit maszynisty', 'Compact driver dashboard')} data-testid="compact-touch-hud" data-theme={snapshot.trainModel.visual.theme} className={`pointer-events-auto w-full max-w-[780px] ${panelClasses} border rounded-lg px-2.5 py-1.5 shadow-2xl flex items-center justify-between gap-2.5`}>
@@ -82,6 +83,9 @@ export function CompactTouchDashboard({ snapshot, panelClasses, dividerClass, pa
         <div className={`border-l ${dividerClass} pl-2 flex items-center gap-1.5 shrink-0`}>
           <ComfortGaugeWidget comfort={snapshot.comfort} compact />
           <EcoDrivingWidget eco={snapshot.ecoDriving} supportsRegen={supportsRegen} compact />
+          <span data-testid="compact-load-badge" className={`hidden sm:inline-block px-1.5 py-0.5 rounded border text-[9px] font-mono-tabular font-bold whitespace-nowrap ${load.heavyLoadActive ? 'border-amber-400/80 bg-amber-500/20 text-amber-200' : 'border-slate-600 bg-slate-800 text-cyan-200'}`}>
+            {Math.round(load.occupancyPercent)}%·{Math.round(load.massTonnes)}t
+          </span>
           {onTogglePaPanel && (
             <button type="button" data-testid="compact-pa-toggle" aria-pressed={paPanelOpen} onClick={(e) => { e.currentTarget.blur(); onTogglePaPanel(); }} className={`px-1.5 py-1 rounded text-[9.5px] font-mono-tabular font-bold border cursor-pointer ${paPanelOpen ? 'bg-cyan-500/30 border-cyan-300 text-cyan-100' : 'bg-slate-800 border-slate-600 text-cyan-200'}`}>PA</button>
           )}

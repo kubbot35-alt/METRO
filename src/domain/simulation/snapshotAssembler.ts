@@ -1,5 +1,6 @@
 import { computeDepotZoneState } from '../depotHallSystem';
 import { buildFullShiftState } from '../fullShiftSystem';
+import { computePassengerLoadState } from '../passengerLoadPhysics';
 import { SOP2_LOOKAHEAD_M, resolveSop2Target } from '../sop2TargetResolver';
 import { getStationPlatformSide } from '../trackGeometry';
 import { buildTrainspottingSpots, buildTrainspottingState } from '../trainspottingSystem';
@@ -91,6 +92,7 @@ function buildTrainSubsystemsSnapshot(state: ISimulationState, sys: ISimulationS
     headlightsOn: lightingState.headlightMode !== 'off',
     headlightMode: lightingState.headlightMode,
     cabLightOn: lightingState.cabLightOn,
+    sunVisorDown: lightingState.sunVisorDown,
     lightingEffects: lightingState,
     nightInspection: sys.nightInspection.getState(),
     comfort: sys.comfort.getState(),
@@ -169,6 +171,12 @@ export class SnapshotAssembler implements ISnapshotAssembler {
     const emergencyProcedure = sys.emergencyProcedures.getState();
     const rawTcms = sys.tcms.getState();
     const tcms = emergencyProcedure.passengerBrakeActive ? { ...rawTcms, mainPipePressureBar: emergencyProcedure.brakePipeBar } : rawTcms;
+    const trackProfile = buildTrackProfileSnapshot(state, posM);
+    const passengerLoad = computePassengerLoadState({
+      passengersCarried: state.passengersCarried, stationIndex: state.stationIndex,
+      challengeId: getActiveChallenge(state)?.id ?? null, netAccelerationMs2: state.kinematics.netAccelerationMs2,
+      curvatureRadPerM: trackProfile.curvatureRadPerM, speedMs: state.kinematics.speedMs, skipStations: shouldSkipPassengerStations(state),
+    });
     return {
       phase: state.phase, gameMode: state.gameMode,
       atoEnabled: state.atoEnabled, atoStatus: state.atoEnabled ? state.atoStatus : 'off',
@@ -177,14 +185,14 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       line: state.line, stations: state.stations, trainModel: state.trainModel, timeOfDay: state.timeOfDay,
       cameraMode: state.cameraMode, cameraNotice: state.cameraNotice,
       oncomingTrain: sys.traffic.getState(), leadingTrain: sys.leadingTrain.getState(), kinematics: state.kinematics,
-      trackProfile: buildTrackProfileSnapshot(state, posM),
+      trackProfile,
       ...buildDoorSignalSnapshot(state, sys, currentStation, speedLimitKmh),
       ...buildTrainSubsystemsSnapshot(state, sys, posM),
       ...buildWorldAndIncidentsSnapshot(state, sys, currentStation, posM),
       ...buildRunSummarySnapshot(state, sys),
       depotZone, passengerView: { seatId: state.passengerSeatId, carIndex: state.passengerCarIndex },
       trainspotting, powerOutage: sys.technicalEvents.getPowerOutageState(), fullShift,
-      tcms, rescueTowing, trafficDispatcher, coldDark: sys.coldDark.getState(), emergencyProcedure,
+      tcms, rescueTowing, trafficDispatcher, coldDark: sys.coldDark.getState(), emergencyProcedure, passengerLoad,
     };
   }
 }

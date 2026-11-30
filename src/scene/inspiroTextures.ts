@@ -56,13 +56,13 @@ class InspiroCabScreens implements IInspiroCabScreens {
   private lastOpenDoorSide: DoorSide | null | undefined = undefined;
 
   public constructor(maxAnisotropy: number) {
-    this.left = createCanvasTextureSurface({ width: 512, height: 320, maxAnisotropy });
-    this.right = createCanvasTextureSurface({ width: 512, height: 320, maxAnisotropy });
-    this.monitor = createCanvasTextureSurface({ width: 512, height: 300, maxAnisotropy });
+    this.left = createCanvasTextureSurface({ width: 1024, height: 640, maxAnisotropy });
+    this.right = createCanvasTextureSurface({ width: 1024, height: 640, maxAnisotropy });
+    this.monitor = createCanvasTextureSurface({ width: 1024, height: 600, maxAnisotropy });
     this.leftLcdTexture = this.left.texture;
     this.rightLcdTexture = this.right.texture;
     this.mirrorMonitorTexture = this.monitor.texture;
-    drawCctvDualCameraOverlay(this.monitor.ctx, null);
+    this.paintScaled(this.monitor.ctx, () => drawCctvDualCameraOverlay(this.monitor.ctx, null));
     this.monitor.texture.needsUpdate = true;
   }
 
@@ -70,15 +70,22 @@ class InspiroCabScreens implements IInspiroCabScreens {
     this.elapsed += dtSec;
     if (snapshot.openDoorSide !== this.lastOpenDoorSide) {
       this.lastOpenDoorSide = snapshot.openDoorSide;
-      drawCctvDualCameraOverlay(this.monitor.ctx, snapshot.openDoorSide);
+      this.paintScaled(this.monitor.ctx, () => drawCctvDualCameraOverlay(this.monitor.ctx, snapshot.openDoorSide));
       this.monitor.texture.needsUpdate = true;
     }
     if (this.elapsed < 0.14) return;
     this.elapsed = 0;
-    drawInspiroLeftLcd(this.left.ctx, snapshot);
-    drawInspiroRightLcd(this.right.ctx, snapshot);
+    this.paintScaled(this.left.ctx, () => drawInspiroLeftLcd(this.left.ctx, snapshot));
+    this.paintScaled(this.right.ctx, () => drawInspiroRightLcd(this.right.ctx, snapshot));
     this.left.texture.needsUpdate = true;
     this.right.texture.needsUpdate = true;
+  }
+
+  private paintScaled(ctx: CanvasRenderingContext2D, draw: () => void): void {
+    ctx.save();
+    ctx.scale(2, 2);
+    draw();
+    ctx.restore();
   }
 
   public dispose(): void {

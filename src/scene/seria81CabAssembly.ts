@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IDisposableResource } from './shared/baseTrainConsist';
 import { createGlowMaterial } from './shared/canvasTextureFactory';
-export { addDualRetroWipers, addHeavyMetalController, addToggleSwitchBanks } from './seria81ControlsAssembly';
+export { addDualRetroWipers, addHeavyMetalController, addPneumaticBrakeValve, addToggleSwitchBanks } from './seria81ControlsAssembly';
 
 export interface IRetroLamps {
   readonly doorMat: THREE.MeshStandardMaterial;
@@ -57,13 +57,17 @@ export function addRetroConsoleAndGauges(
   pressTex: THREE.CanvasTexture,
   lamps: IRetroLamps,
   disposables: IDisposableResource[],
-): { speedNeedle: THREE.Group; pressureNeedle: THREE.Group } {
+): { speedNeedle: THREE.Group; pressureNeedle: THREE.Group; cylinderNeedle: THREE.Group } {
   addRetroDeskBox(group, cabGreenMat, deskGreyMat, disposables);
-  const speedGauge = buildAnalogGaugeUnit(speedTex, steelTrimMat, 0xef4444, -0.21, -0.33, -0.895, disposables);
-  const pressGauge = buildAnalogGaugeUnit(pressTex, steelTrimMat, 0xfacc15, 0.21, -0.33, -0.895, disposables);
+  const speedGauge = buildAnalogGaugeUnit(speedTex, steelTrimMat, 0xfef3c7, -0.21, -0.33, -0.895, disposables, null);
+  const pressGauge = buildAnalogGaugeUnit(pressTex, steelTrimMat, 0xfacc15, 0.21, -0.33, -0.895, disposables, 0xef4444);
   group.add(speedGauge.unit, pressGauge.unit);
   addRetroIndicatorBulbs(group, steelTrimMat, lamps, disposables);
-  return { speedNeedle: speedGauge.needlePivot, pressureNeedle: pressGauge.needlePivot };
+  return {
+    speedNeedle: speedGauge.needlePivot,
+    pressureNeedle: pressGauge.needlePivot,
+    cylinderNeedle: pressGauge.secondaryNeedlePivot!,
+  };
 }
 
 function addRetroDeskBox(
@@ -120,7 +124,8 @@ function buildAnalogGaugeUnit(
   y: number,
   z: number,
   disposables: IDisposableResource[],
-): { unit: THREE.Group; needlePivot: THREE.Group } {
+  secondaryNeedleHex: number | null,
+): { unit: THREE.Group; needlePivot: THREE.Group; secondaryNeedlePivot: THREE.Group | null } {
   const unit = new THREE.Group();
   unit.position.set(x, y, z);
   unit.rotation.x = -0.28;
@@ -133,19 +138,22 @@ function buildAnalogGaugeUnit(
   });
   const face = new THREE.Mesh(faceGeo, faceMat);
   face.position.set(0, 0, 0.023);
-  const needlePivot = createGaugeNeedlePivot(needleHex, steelTrimMat, disposables);
+  const needlePivot = createGaugeNeedlePivot(needleHex, steelTrimMat, disposables, 0.031);
+  const secondaryNeedlePivot = secondaryNeedleHex !== null ? createGaugeNeedlePivot(secondaryNeedleHex, steelTrimMat, disposables, 0.036) : null;
   unit.add(new THREE.Mesh(rimGeo, steelTrimMat), face, needlePivot);
+  if (secondaryNeedlePivot) unit.add(secondaryNeedlePivot);
   disposables.push(rimGeo, faceGeo, faceMat);
-  return { unit, needlePivot };
+  return { unit, needlePivot, secondaryNeedlePivot };
 }
 
 function createGaugeNeedlePivot(
   needleHex: number,
   steelTrimMat: THREE.MeshStandardMaterial,
   disposables: IDisposableResource[],
+  zOffset: number,
 ): THREE.Group {
   const needlePivot = new THREE.Group();
-  needlePivot.position.set(0, 0, 0.031);
+  needlePivot.position.set(0, 0, zOffset);
   const needleGeo = new THREE.BoxGeometry(0.008, 0.086, 0.004);
   const needleMat = createGlowMaterial(needleHex, needleHex, 0.65, 0.3);
   const needle = new THREE.Mesh(needleGeo, needleMat);

@@ -2,13 +2,10 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import { getOppositeTrackX, isWithinStationHall } from '../../domain/trackGeometry';
+import { computeUndergroundShellSpans, isInsideTurnoutChamber, resolveTurnoutChambers, type ITurnoutChamberSpec } from '../../domain/turnoutChamberCatalog';
 import type { IStationSpec } from '../../domain/types';
 import type { IPbrTextureSet } from '../proceduralTextures';
-import {
-  buildArchedTunnelSpanGeometry,
-  createFireSuppressionPipeGeometry,
-  createTubingArchRingGeometry,
-} from './archedTunnelGeometry';
+import { buildArchedTunnelSpanGeometry, createFireSuppressionPipeGeometry, createTubingArchRingGeometry } from './archedTunnelGeometry';
 import type { CullableRegistrar } from './tunnelTrackBedBuilder';
 
 const BAY_LENGTH_M = 16;
@@ -48,16 +45,8 @@ export function addCurvedTunnelShells(
 function computeUndergroundTunnelSpans(alignment: TrackAlignment, routeLengthM: number, stations: readonly IStationSpec[]) {
   const startBoundary = alignment.tunnelPortalDistanceM ?? -112;
   const endBoundary = routeLengthM + 24;
-  const spans: Array<{ readonly startM: number; readonly endM: number }> = [];
-  let cursor = startBoundary;
-  for (let i = 0; i < stations.length; i += 1) {
-    const hallStart = stations[i].distanceM - 98;
-    const hallEnd = stations[i].distanceM + 28;
-    if (hallStart > cursor + 2) spans.push({ startM: cursor, endM: hallStart + 1 });
-    cursor = Math.max(cursor, hallEnd - 1);
-  }
-  if (endBoundary > cursor + 2) spans.push({ startM: cursor, endM: endBoundary });
-  return spans;
+  const chambers = resolveTurnoutChambers(alignment.lineId, stations, alignment.tunnelPortalDistanceM !== null, alignment.tunnelPortalDistanceM);
+  return computeUndergroundShellSpans(startBoundary, endBoundary, stations, chambers);
 }
 
 export function addChunkedTunnelRibsAndLamps(
@@ -70,13 +59,14 @@ export function addChunkedTunnelRibsAndLamps(
 ): void {
   const startBoundary = alignment.tunnelPortalDistanceM !== null ? alignment.tunnelPortalDistanceM + 8 : -112;
   const endBoundary = routeLengthM + 16;
+  const chambers = resolveTurnoutChambers(alignment.lineId, stations, alignment.tunnelPortalDistanceM !== null, alignment.tunnelPortalDistanceM);
   const assets = createRibAssets(disposables);
   const dummy = new THREE.Object3D();
   dummy.rotation.order = 'YXZ';
   for (let chunkStart = startBoundary; chunkStart < endBoundary; chunkStart += TRACK_CHUNK_LENGTH_M) {
     const chunkEnd = Math.min(endBoundary, chunkStart + TRACK_CHUNK_LENGTH_M);
-    const bayDistances = collectStepDistances(chunkStart, chunkEnd, BAY_LENGTH_M, stations);
-    const ringDistances = collectStepDistances(chunkStart, chunkEnd, RING_SPACING_M, stations);
+    const bayDistances = collectStepDistances(chunkStart, chunkEnd, BAY_LENGTH_M, stations, chambers);
+    const ringDistances = collectStepDistances(chunkStart, chunkEnd, RING_SPACING_M, stations, chambers);
     if (bayDistances.length > 0 || ringDistances.length > 0) {
       const chunkGroup = buildRibChunkGroup(bayDistances, ringDistances, alignment, stations, assets, dummy);
       root.add(chunkGroup);
@@ -101,10 +91,12 @@ function createRibAssets(disposables: Array<{ dispose(): void }>) {
   return { baseWidth, colGeo, archRingGeo, cableGeo, firePipeGeo, lampGeo, colMat, ringMat, cableMat, firePipeMat, lampMat };
 }
 
-function collectStepDistances(chunkStart: number, chunkEnd: number, stepM: number, stations: readonly IStationSpec[]): number[] {
+function collectStepDistances(
+  chunkStart: number, chunkEnd: number, stepM: number, stations: readonly IStationSpec[], chambers: readonly ITurnoutChamberSpec[],
+): number[] {
   const out: number[] = [];
   for (let distM = chunkStart; distM < chunkEnd; distM += stepM) {
-    if (!isWithinStationHall(distM, stations)) out.push(distM);
+    if (!isWithinStationHall(distM, stations) && !isInsideTurnoutChamber(chambers, distM, 2)) out.push(distM);
   }
   return out;
 }

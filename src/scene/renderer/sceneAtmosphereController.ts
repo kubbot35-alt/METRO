@@ -24,6 +24,7 @@ export interface ISceneAtmosphereController {
     tunnelFogDensity: number,
     dtSec?: number,
     highBeamOn?: boolean,
+    sunVisorDown?: boolean,
   ): void;
   syncTimeOfDayLighting(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void;
   updateStationLights(ctx: ISceneRendererContext, station: IStationSpec): void;
@@ -45,6 +46,7 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     tunnelFogDensity: number,
     dtSec = 0,
     highBeamOn = false,
+    sunVisorDown = false,
   ): void {
     if (!ctx.scene || !ctx.hemiLight || !ctx.sunLight) return;
     const b = Math.max(0, Math.min(1, outdoorBlend));
@@ -59,7 +61,8 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     }
     if (ctx.renderer) {
       ctx.currentExposure = computeAdaptedExposure(ctx.currentExposure, b, timeOfDayId, weatherMode, dtSec);
-      ctx.renderer.toneMappingExposure = ctx.currentExposure;
+      const visorDim = sunVisorDown ? THREE.MathUtils.lerp(1, 0.82, b) : 1;
+      ctx.renderer.toneMappingExposure = ctx.currentExposure * visorDim;
     }
     this.applyHemiAndSunLights(ctx, b, timeOfDayId, tunnelAmbientIntensity, preset);
   }

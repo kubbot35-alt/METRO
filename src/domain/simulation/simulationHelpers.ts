@@ -78,31 +78,25 @@ export function canToggleDoorsNow(state: ISimulationState, progress: IStationPro
 
 export function computeDynamicBoardingDurationSec(effectiveWaiting: number): number {
   if (effectiveWaiting <= 0) return 4.0;
+  const cap = effectiveWaiting >= 75 ? 11.5 : 9.0;
   const raw = 4.6 + effectiveWaiting * 0.105;
-  return Math.max(4.0, Math.min(9.0, Math.round(raw * 10) / 10));
+  return Math.max(4.0, Math.min(cap, Math.round(raw * 10) / 10));
 }
 
 export function getActiveBoardingDurationSec(state: ISimulationState): number {
-  if (state.gameMode === 'academy') {
-    return 3.0;
-  }
+  if (state.gameMode === 'academy') return 3.0;
   const station = state.stations[state.stationIndex];
-  if (!state.timeOfDayConfigured || !station) {
-    return BOARDING_DURATION_SEC;
-  }
+  if (!state.timeOfDayConfigured || !station) return BOARDING_DURATION_SEC;
   return computeDynamicBoardingDurationSec(getEffectiveWaitingPassengers(state, station));
 }
 
-export function getEffectiveWaitingPassengers(
-  state: ISimulationState,
-  station: IStationSpec,
-): number {
-  if (shouldSkipPassengerStations(state)) {
-    return 0;
-  }
-  return state.timeOfDayConfigured
+export function getEffectiveWaitingPassengers(state: ISimulationState, station: IStationSpec): number {
+  if (shouldSkipPassengerStations(state)) return 0;
+  const base = state.timeOfDayConfigured
     ? computeEffectivePassengers(station.waitingPassengers, state.timeOfDay.passengerMultiplier)
     : station.waitingPassengers;
+  const surge = getActiveChallenge(state)?.stationSurge;
+  return surge && station.name === surge.stationName ? Math.round(base * surge.waitingMultiplier) : base;
 }
 
 export function computeEffectiveSpeedLimit(

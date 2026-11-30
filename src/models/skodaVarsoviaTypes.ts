@@ -52,6 +52,7 @@ export interface ISkodaVarsoviaMaterials {
   readonly handrailYellow: THREE.MeshStandardMaterial;
   readonly ceilingLed: THREE.MeshStandardMaterial;
   readonly ledBoard: THREE.MeshStandardMaterial;
+  readonly lcdScreen: THREE.MeshStandardMaterial;
   readonly frontHeadlight: THREE.MeshStandardMaterial;
   readonly frontMarker: THREE.MeshStandardMaterial;
   readonly rearHeadlight: THREE.MeshStandardMaterial;
@@ -92,6 +93,8 @@ export interface ISkodaVarsoviaGeometries {
   readonly gangwaySide: THREE.BoxGeometry;
   readonly gangwayTop: THREE.BoxGeometry;
   readonly gangwayFloor: THREE.BoxGeometry;
+  readonly lcdCasing: THREE.BoxGeometry;
+  readonly lcdScreenPlane: THREE.PlaneGeometry;
 }
 
 export interface ISkodaCabLightRef {

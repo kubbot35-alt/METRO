@@ -113,6 +113,7 @@ function createCabSystemActions(refs: IGameRuntimeRefs, syncNow: () => void) {
   return {
     toggleHeadlights: (): void => { refs.audio.current?.unlock(); refs.sim.current.cycleHeadlightMode?.(); syncNow(); },
     toggleCabLight: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleCabLight?.(); syncNow(); },
+    toggleSunVisor: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleSunVisor?.(); syncNow(); },
     toggleAto: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleAto?.(); syncNow(); },
     coupleRescueTrain: (): void => { refs.audio.current?.unlock(); refs.sim.current.coupleRescueTrain?.(); syncNow(); },
     dispatchTrafficTrain: (direction: DispatcherTrackDirection): void => { refs.audio.current?.unlock(); refs.sim.current.dispatchTrafficTrain?.(direction); syncNow(); },
@@ -148,6 +149,9 @@ function createObserverAndDepotActions(deps: IGameplayActionDeps) {
       else if (controlId === 'doors_left') refs.input.current?.triggerDoorLeftToggle();
       else if (controlId === 'doors_right') refs.input.current?.triggerDoorRightToggle();
       else if (controlId === 'lights') { refs.sim.current.cycleHeadlightMode?.(); syncNow(); }
+      else if (controlId === 'cab_light') { refs.sim.current.toggleCabLight?.(); syncNow(); }
+      else if (controlId === 'sun_visor') { refs.sim.current.toggleSunVisor?.(); syncNow(); }
+      else if (controlId === 'e_timetable') { refs.renderer.current?.cycleTimetablePage?.(); syncNow(); }
       else if (controlId === 'wipers') refs.input.current?.triggerWipersToggle();
       else if (controlId === 'czuwak') refs.input.current?.triggerCzuwakAck();
       else if (controlId === 'emergency') refs.input.current?.triggerEmergencyBrake();

@@ -91,6 +91,14 @@ export const CHALLENGE_EN: Record<ChallengeId, ILocalizedChallengeSpec> = {
       'Technical rescue train without passengers. Approach the disabled consist in the tunnel (10 km/h from 100 m, ≤ 5 km/h on the last 15 m), lock the Scharfenberg coupler [G], and push both trains (2x mass, max 30 km/h) to the target station.',
     objectiveSummary: 'Approach ≤ 5 km/h · Scharfenberg Coupler [G] · Tow 2x mass ≤ 30 km/h',
   },
+  stadium_match: {
+    title: 'Match at Narodowy (M2)',
+    shortLabel: '23:30 · 100% Load (280 t) · Tight Headway',
+    badge: 'STADIUM · 280 T',
+    description:
+      'Post-match evening crowd dispersal on Line M2. A huge fan surge boards at Stadion Narodowy (train mass climbs to 280 t!), extending braking distances behind a tight leading train.',
+    objectiveSummary: 'Line M2 · Full Crush Load (280 t) · Delay ≤ 25 s & Comfort ≥ 70%',
+  },
 };
 
 export const RANK_EN: Record<DriverRankId, ILocalizedTitleDesc> = {

@@ -12,6 +12,7 @@ import { addChunkedTunnelInfraDetails, addEmergencyExitSigns } from './tunnel/tu
 import { addChunkedTunnelRibsAndLamps, addCurvedTunnelShells } from './tunnel/tunnelShellAndRibsBuilder';
 import { addCurveWarningSigns, addMeterMarkerPlaques, addSpeedLimitSigns } from './tunnel/tunnelSignageBuilder';
 import { addChunkedInstancedSleepers, addChunkedTrackBedAndRails } from './tunnel/tunnelTrackBedBuilder';
+import { addTurnoutChambers } from './tunnel/turnoutChamberBuilder';
 import type { ISceneResources } from './types';
 
 export interface IMetroTunnelRig extends ISceneResources {
@@ -64,6 +65,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addCurveWarningSigns(this.root, alignment, maxAnisotropy, this.disposables, register);
     addMeterMarkerPlaques(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);
     addConnectorTunnelDetails(this.root, alignment, stations, maxAnisotropy, this.disposables, register);
+    addTurnoutChambers(this.root, alignment, stations, tubingPbr, maxAnisotropy, this.disposables, register);
   }
 }
 

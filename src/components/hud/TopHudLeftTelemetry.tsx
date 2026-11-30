@@ -76,7 +76,7 @@ function ChallengeObjectiveCard({ snapshot }: { readonly snapshot: ISimulationSn
   return (
     <div
       data-testid="challenge-objective-bar"
-      className="mt-1.5 px-3 py-1.5 rounded-md border border-fuchsia-400/70 bg-[#1d1026]/92 text-fuchsia-100 text-[11px] font-mono-tabular shadow-lg max-w-[360px]"
+      className="mt-1.5 px-2.5 sm:px-3 py-1.5 rounded-md border border-fuchsia-400/70 bg-[#1d1026]/92 text-fuchsia-100 text-[10px] sm:text-[11px] font-mono-tabular shadow-lg max-w-[205px] sm:max-w-[360px]"
     >
       <div className="flex items-center justify-between gap-2">
         <span className="font-bold uppercase tracking-wider text-fuchsia-300">
@@ -128,6 +128,9 @@ function PassengerAtoBadge({ active }: { readonly active: boolean }) {
 export function TopHudLeftTelemetry({ snapshot, ghostDelta, barClasses, onSandboxSpawnTrain, onSandboxCycleSignal }: ITopHudLeftTelemetryProps) {
   const { tr } = useI18n();
   const stationVal = `${snapshot.currentStation.stationIndex + 1} / ${snapshot.totalStations}`;
+  const load = snapshot.passengerLoad;
+  const loadVal = `${Math.round(load.occupancyPercent)}% · ${Math.round(load.massTonnes)}t`;
+  const loadCls = load.heavyLoadActive ? 'text-xs sm:text-sm font-bold text-amber-300' : 'text-xs sm:text-sm text-cyan-300';
   return (
     <div className="flex flex-col items-start shrink-0">
       <div className={`${barClasses} border rounded-md px-2 sm:px-3 py-1.5 sm:py-2 flex items-center gap-2 sm:gap-3`}>
@@ -136,6 +139,10 @@ export function TopHudLeftTelemetry({ snapshot, ghostDelta, barClasses, onSandbo
         <HudMetricCell label={tr('Stacja', 'Station')} value={stationVal} valueClass="text-sm sm:text-base text-amber-300" />
         <div className="h-6 sm:h-7 w-px bg-slate-700/80" aria-hidden="true" />
         <HudMetricCell label={tr('Pasaż.', 'Pax')} value={String(snapshot.passengersCarried)} valueClass="text-sm sm:text-base text-emerald-300" testId="passengers-counter" />
+        <div className="h-6 sm:h-7 w-px bg-slate-700/80 hidden sm:block" aria-hidden="true" />
+        <div className="hidden sm:block">
+          <HudMetricCell label={tr('Obciążenie', 'Load')} value={loadVal} valueClass={loadCls} testId="hud-passenger-load" />
+        </div>
         <div className="h-7 w-px bg-slate-700/80 hidden lg:block" aria-hidden="true" />
         <TrainAndLegSummary snapshot={snapshot} />
       </div>

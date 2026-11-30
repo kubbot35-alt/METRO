@@ -129,7 +129,7 @@ export function TopHudCenterAlerts({ snapshot, onAcknowledgeRadio }: ITopHudCent
   const { lang } = useI18n();
   const cameraLabel = snapshot.cameraNotice ? getLocalizedCameraLabel(lang, snapshot.cameraMode, snapshot.cameraNotice.label) : null;
   return (
-    <div className="flex-1 min-w-0 flex flex-col items-center gap-1.5 max-w-[44vw]">
+    <div className="order-last basis-full sm:order-none sm:basis-auto flex-1 min-w-0 flex flex-col items-center gap-1.5 max-w-full sm:max-w-[44vw]">
       <RouteLineStrip snapshot={snapshot} />
       <MetroLedDisplay announcement={snapshot.announcement} lineId={snapshot.line.badgeCode ?? snapshot.line.id} lineCssColor={snapshot.line.cssColor} />
       <Sop2InterventionBanner active={snapshot.sop2.interventionActive} limitKmh={snapshot.sop2.currentLimitKmh} />

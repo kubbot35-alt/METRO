@@ -33,7 +33,7 @@ function getThemeBarClasses(theme: TrainVisualTheme): string {
 export function TopHudBar(props: ITopHudBarProps) {
   const barClasses = getThemeBarClasses(props.snapshot.trainModel.visual.theme);
   return (
-    <div className="fixed top-0 inset-x-0 z-10 pointer-events-none px-2 sm:px-4 pt-2 flex items-start justify-between gap-2 sm:gap-3">
+    <div className="fixed top-0 inset-x-0 z-10 pointer-events-none px-2 sm:px-4 pt-2 flex flex-wrap sm:flex-nowrap items-start justify-between gap-2 sm:gap-3">
       <TopHudLeftTelemetry
         snapshot={props.snapshot} ghostDelta={props.ghostDelta} barClasses={barClasses}
         onSandboxSpawnTrain={props.onSandboxSpawnTrain} onSandboxCycleSignal={props.onSandboxCycleSignal}

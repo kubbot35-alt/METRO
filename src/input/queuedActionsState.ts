@@ -7,6 +7,7 @@ export type QueuedInputAction =
   | 'emergencyBrake'
   | 'headlights'
   | 'cabLight'
+  | 'sunVisor'
   | 'wipers'
   | 'czuwak'
   | 'radio'
@@ -17,7 +18,7 @@ export type QueuedInputAction =
 const DIRECT_ACTION_MAP: Readonly<Record<string, QueuedInputAction>> = {
   KeyQ: 'doorLeft',
   KeyE: 'doorRight',
-  KeyO: 'doorToggle',
+  KeyZ: 'doorToggle',
   KeyB: 'emergencyBrake',
   KeyL: 'headlights',
   KeyK: 'cabLight',
@@ -59,6 +60,10 @@ export function dispatchOneShotKey(
   queued: Set<QueuedInputAction>,
   callbacks: IInputActionCallbacks | null,
 ): void {
+  if (code === 'KeyO') {
+    queued.add(shiftKey ? 'doorToggle' : 'sunVisor');
+    return;
+  }
   const direct = DIRECT_ACTION_MAP[code];
   if (direct) {
     queued.add(direct);

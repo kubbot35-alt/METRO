@@ -7,7 +7,8 @@ export type AchievementId =
   | 'punctual_clockwork' | 'flawless_duty' | 'classic_driver' | 'm2_master' | 'night_owl'
   | 'nerves_of_steel' | 'first_station_stop' | 'precision_stop' | 'passenger_carrier'
   | 'challenge_inverter_fault' | 'challenge_technical_run' | 'challenge_black_series'
-  | 'academy_license' | 'night_inspector' | 'technical_rescue' | 'm1_m2_connector';
+  | 'academy_license' | 'night_inspector' | 'technical_rescue' | 'm1_m2_connector'
+  | 'master_match_driver';
 
 export type TachographViolationKind = 'overspeed' | 'red_signal' | 'czuwak';
 

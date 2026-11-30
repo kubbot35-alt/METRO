@@ -50,7 +50,7 @@ function createExteriorMaterials(): Pick<
   };
 }
 
-function createInteriorAndLightMaterials(ledTexture: THREE.CanvasTexture): Omit<
+function createInteriorAndLightMaterials(ledTexture: THREE.CanvasTexture, lcdTexture?: THREE.Texture): Omit<
   ISiemensInspiroMaterials,
   'bodyPrimary' | 'bodyRedWedge' | 'bodyYellowStripe' | 'roofSilver' | 'darkMask' | 'windowGlass' | 'bogieDark' | 'springYellow' | 'rubberBellows'
 > {
@@ -60,7 +60,7 @@ function createInteriorAndLightMaterials(ledTexture: THREE.CanvasTexture): Omit<
     seatRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.48, metalness: 0.08 }),
     handrailYellow: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.35 }),
     ceilingLed: new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe2e8f0, emissiveIntensity: 1.5, roughness: 0.2 }),
-    lcdScreen: new THREE.MeshStandardMaterial({ color: 0x0ea5e9, emissive: 0x38bdf8, emissiveIntensity: 1.35, roughness: 0.22 }),
+    lcdScreen: new THREE.MeshStandardMaterial({ map: lcdTexture ?? null, emissiveMap: lcdTexture ?? null, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.45, roughness: 0.22 }),
     frontHeadlight: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 3.4, roughness: 0.15 }),
     frontTaillight: new THREE.MeshStandardMaterial({ color: 0x3a0808, emissive: 0xff1a1a, emissiveIntensity: 0, roughness: 0.25 }),
     rearHeadlight: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xe0f2fe, emissiveIntensity: 0, roughness: 0.15 }),
@@ -72,10 +72,11 @@ function createInteriorAndLightMaterials(ledTexture: THREE.CanvasTexture): Omit<
 export function createSiemensInspiroMaterials(
   ledTexture: THREE.CanvasTexture,
   disposables: IDisposableAsset[],
+  lcdTexture?: THREE.Texture,
 ): ISiemensInspiroMaterials {
   const mats: ISiemensInspiroMaterials = {
     ...createExteriorMaterials(),
-    ...createInteriorAndLightMaterials(ledTexture),
+    ...createInteriorAndLightMaterials(ledTexture, lcdTexture),
   };
   disposables.push(...Object.values(mats));
   return mats;

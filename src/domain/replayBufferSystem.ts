@@ -34,7 +34,7 @@ function captureFrameFromSnapshot(s: ISimulationSnapshot): IReplayFrame {
     throttle: s.kinematics.throttle, serviceBrake: s.kinematics.serviceBrake,
     emergencyBrake: s.kinematics.emergencyBrake, leverTarget: s.leverTarget,
     openDoorSide: s.openDoorSide, doorState: s.doorState,
-    headlightMode: s.headlightMode, cabLightOn: s.cabLightOn,
+    headlightMode: s.headlightMode, cabLightOn: s.cabLightOn, sunVisorDown: s.sunVisorDown,
     wiperPhaseRad: s.weather.wiperPhaseRad, sparkIntensity: s.lightingEffects.sparkIntensity,
     sparkSide: s.lightingEffects.sparkSide, sparkEventId: s.lightingEffects.sparkEventId,
     wheelSlipActive: s.weather.wheelSlipActive, stationIndex: s.currentStation.stationIndex,

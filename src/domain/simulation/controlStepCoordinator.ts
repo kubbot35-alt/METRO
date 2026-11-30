@@ -1,3 +1,4 @@
+import { computePassengerLoadState } from '../passengerLoadPhysics';
 import { SOP2_INTERVENTION_PENALTY, type ISop2StepOutcome } from '../sop2System';
 import { SOP2_LOOKAHEAD_M } from '../sop2TargetResolver';
 import type { IControlInput, ITrackSample } from '../types';
@@ -46,12 +47,8 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
   }
 
   public advancePhysics(
-    state: ISimulationState,
-    sys: ISimulationSystems,
-    input: IControlInput,
-    dt: number,
-    weatherGripMultiplier: number,
-    weatherTractionGrip = 1.0,
+    state: ISimulationState, sys: ISimulationSystems, input: IControlInput,
+    dt: number, weatherGripMultiplier: number, weatherTractionGrip = 1.0,
   ): boolean {
     const prevEmergency = state.kinematics.emergencyBrake;
     const sop2Intervening = sys.sop2.getState().interventionActive;
@@ -59,24 +56,21 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const coldDarkLocked = !sys.coldDark.getState().tractionUnlocked || paxBrakeLocked;
     const effectiveInput: IControlInput = state.atpActive || sop2Intervening || paxBrakeLocked
       ? { ...input, forceEmergencyBrake: true }
-      : coldDarkLocked
-        ? { ...input, throttleUp: false, throttleDown: false, serviceBrake: true, manualLeverAxis: 0 }
-        : input;
-    const gradeFraction = state.alignment.sample(state.kinematics.positionM).gradeFraction;
-    const outageActive = sys.technicalEvents.getPowerOutageState().active;
-    const massMult = sys.rescueTowing.getState(state.kinematics.positionM).massMultiplier;
-    const baseTraction = (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip;
-    const tractionMultiplier = outageActive || coldDarkLocked ? 0 : baseTraction / massMult;
-    const radioSlipFactor = sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0;
-    const brakeGripMultiplier = Math.min(radioSlipFactor, weatherGripMultiplier) / massMult;
-    state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open' || coldDarkLocked, dt, gradeFraction, tractionMultiplier, brakeGripMultiplier);
-    if (state.atpActive && state.kinematics.speedKmh <= STOPPED_SPEED_KMH) {
-      state.atpActive = false;
-    }
+      : coldDarkLocked ? { ...input, throttleUp: false, throttleDown: false, serviceBrake: true, manualLeverAxis: 0 } : input;
+    const sample = state.alignment.sample(state.kinematics.positionM);
+    const paxLoad = computePassengerLoadState({
+      passengersCarried: state.passengersCarried, stationIndex: state.stationIndex, challengeId: getActiveChallenge(state)?.id ?? null,
+      netAccelerationMs2: state.kinematics.netAccelerationMs2, curvatureRadPerM: sample.curvatureRadPerM,
+      speedMs: state.kinematics.speedMs, skipStations: shouldSkipPassengerStations(state),
+    });
+    const massMult = sys.rescueTowing.getState(state.kinematics.positionM).massMultiplier * paxLoad.massMultiplier;
+    const traction = (sys.technicalEvents.getPowerOutageState().active || coldDarkLocked) ? 0
+      : ((getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip) / massMult;
+    const grip = Math.min(sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0, weatherGripMultiplier) / massMult;
+    state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open' || coldDarkLocked, dt, sample.gradeFraction, traction, grip);
+    if (state.atpActive && state.kinematics.speedKmh <= STOPPED_SPEED_KMH) state.atpActive = false;
     const triggered = !prevEmergency && state.kinematics.emergencyBrake && !state.atpActive && !sop2Intervening;
-    if (triggered && state.kinematics.speedKmh > 5) {
-      applyPenalty(state, sys, sys.scoring.getEmergencyBrakePenalty(), 'Hamowanie awaryjne', 'warning');
-    }
+    if (triggered && state.kinematics.speedKmh > 5) applyPenalty(state, sys, sys.scoring.getEmergencyBrakePenalty(), 'Hamowanie awaryjne', 'warning');
     return triggered;
   }
 
@@ -171,6 +165,7 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
       oncomingTrain: sys.traffic.getState(),
       toggleHeadlightsPressed: Boolean(input.toggleHeadlightsPressed),
       toggleCabLightPressed: Boolean(input.toggleCabLightPressed),
+      toggleSunVisorPressed: Boolean(input.toggleSunVisorPressed),
       dtSec: dt,
     };
   }

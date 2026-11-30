@@ -1,3 +1,4 @@
+import type { IPassengerLoadState } from '../domain/passengerLoadPhysics';
 import type { ITcmsCarDiagnostic, ITcmsState } from '../domain/tcmsSystem';
 import type { ISimulationSnapshot, TrainVisualTheme } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
@@ -47,37 +48,29 @@ function getDoorBadgeSpec(doorStatus: ITcmsCarDiagnostic['doorStatus'], tr: (pl:
   return { dot: 'bg-emerald-400', badge: 'bg-emerald-950/80 border-emerald-500/60 text-emerald-200', label: tr('ZAMKNIĘTE', 'CLOSED') };
 }
 
-function TcmsTopTelemetryGauges({ tcms, theme }: { readonly tcms: ITcmsState; readonly theme: TrainVisualTheme }) {
+function TcmsTopTelemetryGauges({ tcms, load, theme }: { readonly tcms: ITcmsState; readonly load: IPassengerLoadState; readonly theme: TrainVisualTheme }) {
   const { tr } = useI18n();
   const isRetro = theme === 'retro';
   const vOk = tcms.lineVoltageV >= 600;
   const pOk = tcms.mainPipePressureBar >= 4.4;
   const tOk = tcms.meanInverterTempC < 78;
   return (
-    <div className="grid grid-cols-3 gap-2">
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
       <div className={`rounded border p-2.5 ${vOk ? 'bg-[#0f1722] border-slate-700' : 'bg-rose-950/90 border-rose-500'}`}>
-        <div className="text-[10px] font-mono-tabular uppercase text-slate-400">
-          {isRetro ? tr('WOLTOMIERZ 3. SZYNY', '3RD RAIL VOLTMETER') : tr('NAPIĘCIE 3. SZYNY', '3RD RAIL VOLTAGE')}
-        </div>
-        <div data-testid="tcms-voltage-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${vOk ? 'text-emerald-300' : 'text-rose-300'}`}>
-          {tcms.lineVoltageV} V DC
-        </div>
+        <div className="text-[10px] font-mono-tabular uppercase text-slate-400">{isRetro ? tr('WOLTOMIERZ 3. SZYNY', '3RD RAIL VOLTMETER') : tr('NAPIĘCIE 3. SZYNY', '3RD RAIL VOLTAGE')}</div>
+        <div data-testid="tcms-voltage-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${vOk ? 'text-emerald-300' : 'text-rose-300'}`}>{tcms.lineVoltageV} V DC</div>
       </div>
       <div className={`rounded border p-2.5 ${pOk ? 'bg-[#0f1722] border-slate-700' : 'bg-amber-950/90 border-amber-500'}`}>
-        <div className="text-[10px] font-mono-tabular uppercase text-slate-400">
-          {isRetro ? tr('MANOMETR PRZEWODU', 'BRAKE PIPE GAUGE') : tr('CIŚNIENIE HAMULCA', 'BRAKE PRESSURE')}
-        </div>
-        <div data-testid="tcms-pressure-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${pOk ? 'text-cyan-300' : 'text-amber-300'}`}>
-          {tcms.mainPipePressureBar.toFixed(1)} bar
-        </div>
+        <div className="text-[10px] font-mono-tabular uppercase text-slate-400">{isRetro ? tr('MANOMETR PRZEWODU', 'BRAKE PIPE GAUGE') : tr('CIŚNIENIE HAMULCA', 'BRAKE PRESSURE')}</div>
+        <div data-testid="tcms-pressure-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${pOk ? 'text-cyan-300' : 'text-amber-300'}`}>{tcms.mainPipePressureBar.toFixed(1)} bar</div>
       </div>
       <div className={`rounded border p-2.5 ${tOk ? 'bg-[#0f1722] border-slate-700' : 'bg-rose-950/90 border-rose-500'}`}>
-        <div className="text-[10px] font-mono-tabular uppercase text-slate-400">
-          {isRetro ? tr('TEMP. OPORNIKÓW / SILN.', 'MOTOR / RESISTOR TEMP') : tr('TEMP. FALOWNIKA IGBT', 'IGBT INVERTER TEMP')}
-        </div>
-        <div data-testid="tcms-temp-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${tOk ? 'text-amber-200' : 'text-rose-300'}`}>
-          {tcms.meanInverterTempC} °C
-        </div>
+        <div className="text-[10px] font-mono-tabular uppercase text-slate-400">{isRetro ? tr('TEMP. OPORNIKÓW / SILN.', 'MOTOR / RESISTOR TEMP') : tr('TEMP. FALOWNIKA IGBT', 'IGBT INVERTER TEMP')}</div>
+        <div data-testid="tcms-temp-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${tOk ? 'text-amber-200' : 'text-rose-300'}`}>{tcms.meanInverterTempC} °C</div>
+      </div>
+      <div className={`rounded border p-2.5 ${load.heavyLoadActive ? 'bg-amber-950/75 border-amber-500' : 'bg-[#0f1722] border-slate-700'}`}>
+        <div className="text-[10px] font-mono-tabular uppercase text-slate-400">{tr('MASA · ZAPEŁNIENIE', 'CONSIST MASS · LOAD')}</div>
+        <div data-testid="tcms-mass-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${load.heavyLoadActive ? 'text-amber-300' : 'text-cyan-200'}`}>{Math.round(load.massTonnes)} t ({Math.round(load.occupancyPercent)}%)</div>
       </div>
     </div>
   );
@@ -184,7 +177,7 @@ export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBra
             {tr('ZAMKNIJ [T / Esc]', 'CLOSE [T / Esc]')}
           </button>
         </div>
-        <TcmsTopTelemetryGauges tcms={snapshot.tcms} theme={theme} />
+        <TcmsTopTelemetryGauges tcms={snapshot.tcms} load={snapshot.passengerLoad} theme={theme} />
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
           {snapshot.tcms.cars.map((car) => (
             <TcmsCarCard key={car.carNumber} car={car} lineVoltageV={snapshot.tcms.lineVoltageV} cardBg={styles.cardBg} />

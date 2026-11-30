@@ -23,6 +23,7 @@ import type { ITrafficDispatcherState } from '../trafficDispatcherTypes';
 import type { ITrainspottingState } from '../trainspottingSystem';
 import type { IPowerOutageState } from '../tunnelTechnicalEvents';
 import type { IEmergencyProcedureState } from '../emergencyProceduresSystem';
+import type { IPassengerLoadState } from '../passengerLoadPhysics';
 
 export interface IStopEvaluation {
   readonly points: number;
@@ -133,6 +134,7 @@ export interface ISimulationSnapshot {
   readonly headlightsOn: boolean;
   readonly headlightMode: HeadlightMode;
   readonly cabLightOn: boolean;
+  readonly sunVisorDown: boolean;
   readonly lightingEffects: ILightingAndSparksState;
   readonly nightInspection: INightInspectionState;
   readonly comfort: IPassengerComfortState;
@@ -182,4 +184,5 @@ export interface ISimulationSnapshot {
   readonly trafficDispatcher: ITrafficDispatcherState;
   readonly coldDark: IColdDarkState;
   readonly emergencyProcedure: IEmergencyProcedureState;
+  readonly passengerLoad: IPassengerLoadState;
 }

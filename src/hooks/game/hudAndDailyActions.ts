@@ -42,9 +42,12 @@ function applyDailyShiftPreset(deps: IHudAndDailyDeps): void {
   deps.setDailyShiftActive(true);
 }
 
-function launchChallengeMode(deps: IHudAndDailyDeps, id: 'rescue_towing' | 'night_service'): void {
+function launchChallengeMode(deps: IHudAndDailyDeps, id: 'rescue_towing' | 'night_service' | 'stadium_match'): void {
   deps.refs.dailyShiftActiveRef.current = false;
   deps.setDailyShiftActive(false);
+  if (id === 'stadium_match') {
+    deps.applyRouteVariant(getMetroLineSpec('M2'), 'normal', 0);
+  }
   deps.refs.sim.current.setGameMode('challenge');
   deps.refs.sim.current.setChallenge?.(id);
   deps.startGame();
@@ -73,9 +76,11 @@ export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
       deps.startGame();
     },
     launchSpecialMode: (id: SpecialModeCardId): void => {
-      if (id === 'rescue_towing' || id === 'night_service') return launchChallengeMode(deps, id);
+      if (id === 'stadium_match' || id === 'rescue_towing' || id === 'night_service') return launchChallengeMode(deps, id);
       if (id === 'academy') return deps.startAcademy();
-      if (id === 'passenger_spotting') return deps.startPassengerAto();
+      if (id === 'passenger_spotting') {
+        return deps.refs.sim.current.getSnapshot().gameMode === 'trainspotting' ? deps.startGame() : deps.startPassengerAto();
+      }
       if (id === 'line_builder') return deps.openLineBuilder();
       deps.refs.dailyShiftActiveRef.current = false;
       deps.setDailyShiftActive(false);

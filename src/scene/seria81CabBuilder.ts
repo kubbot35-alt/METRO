@@ -4,11 +4,13 @@ import { addSeria81CabWingMirrors, type ICabMirrorHardware } from './cabMirrorAt
 import {
   addDualRetroWipers,
   addHeavyMetalController,
+  addPneumaticBrakeValve,
   addRetroConsoleAndGauges,
   addSplitWindshieldFrame,
   addToggleSwitchBanks,
   type IRetroLamps,
 } from './seria81CabAssembly';
+import { createSeria81SteelPbrSet } from './seria81PbrTextures';
 import {
   createAnalogManometerDialTexture,
   createAnalogSpeedometerDialTexture,
@@ -26,11 +28,14 @@ export class Seria81CabInterior extends BaseCabInterior {
   private readonly wiperLeftPivot: THREE.Group;
   private readonly speedNeedle: THREE.Group;
   private readonly pressureNeedle: THREE.Group;
+  private readonly cylinderNeedle: THREE.Group;
+  private readonly brakeValvePivot: THREE.Group;
   private readonly lamps: IRetroLamps;
   private readonly sop2Display: IRetroSop2Display;
   private gaugeGlow: THREE.PointLight | null = null;
   private smoothedSpeed = 0;
   private smoothedPressureBar = 5.2;
+  private smoothedCylinderBar = 0;
 
   public constructor(maxAnisotropy: number) {
     super('Seria81RetroCabInterior', { parkRad: 1.26, sweepRad: -0.84 });
@@ -43,8 +48,10 @@ export class Seria81CabInterior extends BaseCabInterior {
     );
     this.speedNeedle = gauges.speedNeedle;
     this.pressureNeedle = gauges.pressureNeedle;
+    this.cylinderNeedle = gauges.cylinderNeedle;
     addToggleSwitchBanks(this.group, mats.deskGreyMat, mats.steelTrimMat, this.disposables);
     this.leverPivot = addHeavyMetalController(this.group, mats.deskGreyMat, mats.steelTrimMat, this.disposables);
+    this.brakeValvePivot = addPneumaticBrakeValve(this.group, mats.deskGreyMat, mats.steelTrimMat, this.disposables);
     const wipers = addDualRetroWipers(this.group, mats.gasketMat, this.disposables);
     this.wiperLeftPivot = wipers.pivotL;
     this.wiperPivot = wipers.pivotR;
@@ -58,14 +65,10 @@ export class Seria81CabInterior extends BaseCabInterior {
     const safeDt = Math.max(dtSec, 0.016);
     const powered = !snapshot.coldDark.enabled || snapshot.coldDark.batteryOn;
     const scale = powered ? 1 : 0.03;
-    if (this.gaugeGlow) this.gaugeGlow.intensity = powered ? 0.65 : 0;
+    if (this.gaugeGlow) this.gaugeGlow.intensity = powered ? 0.72 : 0;
     this.smoothedSpeed = THREE.MathUtils.damp(this.smoothedSpeed, snapshot.kinematics.speedKmh, 9, safeDt);
     this.speedNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedSpeed / 100);
-    const coldBar = snapshot.coldDark.enabled && !snapshot.coldDark.brakeTestDone ? snapshot.coldDark.brakePipeBar : 5.2 - snapshot.kinematics.serviceBrake * 2.4;
-    const baseBar = snapshot.emergencyProcedure?.passengerBrakeActive ? snapshot.emergencyProcedure.brakePipeBar : coldBar;
-    const targetBar = snapshot.emergencyProcedure?.passengerBrakeActive ? baseBar : snapshot.kinematics.emergencyBrake ? 0.4 : baseBar;
-    this.smoothedPressureBar = THREE.MathUtils.damp(this.smoothedPressureBar, targetBar, 6, safeDt);
-    this.pressureNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedPressureBar / 8);
+    this.updatePneumaticGaugesAndValve(snapshot, safeDt);
     this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 3.2 : 0.03) * scale;
     const flashAlarm = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 4.8 : 0.2) : 3.8;
     this.lamps.warnMat.emissiveIntensity = (this.isWarningActive(snapshot) ? flashAlarm : 0.03) * scale;
@@ -73,6 +76,20 @@ export class Seria81CabInterior extends BaseCabInterior {
     this.lamps.czuwakMat.emissiveIntensity = (snapshot.czuwak.active ? 4.2 : 0.03) * scale;
     this.wiperLeftPivot.rotation.z = THREE.MathUtils.lerp(-1.26, 0.84, snapshot.weather.wiperPhaseRad);
     this.sop2Display.update(snapshot.sop2, snapshot.coldDark);
+  }
+
+  private updatePneumaticGaugesAndValve(snapshot: ISimulationSnapshot, safeDt: number): void {
+    const paxBrake = snapshot.emergencyProcedure?.passengerBrakeActive === true;
+    const coldBar = snapshot.coldDark.enabled && !snapshot.coldDark.brakeTestDone
+      ? snapshot.coldDark.brakePipeBar : 5.2 - snapshot.kinematics.serviceBrake * 2.2;
+    const targetBar = paxBrake ? snapshot.emergencyProcedure.brakePipeBar : snapshot.kinematics.emergencyBrake ? 0.5 : coldBar;
+    this.smoothedPressureBar = THREE.MathUtils.damp(this.smoothedPressureBar, targetBar, 6, safeDt);
+    this.pressureNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedPressureBar / 8);
+    const brakeLoad = snapshot.kinematics.emergencyBrake || paxBrake ? 4.2 : Math.max(0, snapshot.kinematics.serviceBrake) * 3.4;
+    this.smoothedCylinderBar = THREE.MathUtils.damp(this.smoothedCylinderBar, brakeLoad, 7, safeDt);
+    this.cylinderNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedCylinderBar / 8);
+    const valveYaw = snapshot.kinematics.emergencyBrake || paxBrake ? -0.68 : -0.45 * snapshot.kinematics.serviceBrake;
+    this.brakeValvePivot.rotation.y = THREE.MathUtils.damp(this.brakeValvePivot.rotation.y, valveYaw, 10, safeDt);
   }
 
   private createCabMaterials(maxAnisotropy: number): {
@@ -83,21 +100,22 @@ export class Seria81CabInterior extends BaseCabInterior {
     speedDialTex: THREE.CanvasTexture;
     pressDialTex: THREE.CanvasTexture;
   } {
-    const cabGreenMat = new THREE.MeshStandardMaterial({ color: 0x2c4239, roughness: 0.62, metalness: 0.36 });
-    const deskGreyMat = new THREE.MeshStandardMaterial({ color: 0x242c30, roughness: 0.72, metalness: 0.32 });
+    const steelPbr = createSeria81SteelPbrSet(maxAnisotropy);
+    const cabGreenMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: steelPbr.cabGreenMap, bumpMap: steelPbr.bumpMap, bumpScale: 0.008, roughnessMap: steelPbr.roughnessMap, roughness: 0.72, metalness: 0.28 });
+    const deskGreyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: steelPbr.deskGreyMap, bumpMap: steelPbr.bumpMap, bumpScale: 0.009, roughnessMap: steelPbr.roughnessMap, roughness: 0.78, metalness: 0.26 });
     const steelTrimMat = new THREE.MeshStandardMaterial({ color: 0x9aa7b4, roughness: 0.28, metalness: 0.84 });
     const gasketMat = new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: 0.92, metalness: 0.08 });
     const speedDialTex = createAnalogSpeedometerDialTexture(maxAnisotropy);
     const pressDialTex = createAnalogManometerDialTexture(maxAnisotropy);
     this.registerDisposables(
-      cabGreenMat, deskGreyMat, steelTrimMat, gasketMat, speedDialTex, pressDialTex,
+      steelPbr, cabGreenMat, deskGreyMat, steelTrimMat, gasketMat, speedDialTex, pressDialTex,
       this.lamps.doorMat, this.lamps.warnMat, this.lamps.headlightMat, this.lamps.czuwakMat,
     );
     return { cabGreenMat, deskGreyMat, steelTrimMat, gasketMat, speedDialTex, pressDialTex };
   }
 
   private addWarmGaugeLighting(): void {
-    const gaugeGlow = new THREE.PointLight(0xffdca8, 0.65, 1.5, 2.0);
+    const gaugeGlow = new THREE.PointLight(0xffdca8, 0.72, 1.5, 2.0);
     gaugeGlow.position.set(0, -0.18, -0.66);
     this.gaugeGlow = gaugeGlow;
     this.group.add(gaugeGlow);

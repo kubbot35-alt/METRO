@@ -105,8 +105,15 @@ function addInspiroDeskShell(
   const hoodLip = new THREE.Mesh(hoodLipGeo, bezelMat);
   hoodLip.position.set(0, -0.205, -0.99);
   hoodLip.rotation.x = 0.04;
+  const cheekGeo = new RoundedBoxGeometry(0.16, 0.2, 0.36, 2, 0.032);
+  ([-1, 1] as const).forEach((s) => {
+    const cheek = new THREE.Mesh(cheekGeo, panelMat);
+    cheek.position.set(s * 0.72, -0.39, -0.88);
+    cheek.rotation.set(0.14, -s * 0.24, 0);
+    group.add(cheek);
+  });
   group.add(mainDeck, instrumentHood, hoodLip);
-  disposables.push(mainDeckGeo, instrumentHoodGeo, hoodLipGeo);
+  disposables.push(mainDeckGeo, instrumentHoodGeo, hoodLipGeo, cheekGeo);
 }
 
 function addInspiroLcdUnits(

@@ -1,32 +1,20 @@
 import * as THREE from 'three';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
-import type { DoorSide } from '../domain/types';
+import type { DoorSide, ISimulationSnapshot, LanguageId } from '../domain/types';
+import { InTrainPassengersRig } from '../scene/interior/inTrainPassengersRig';
+import { InteriorLcdRouteDisplay } from '../scene/interior/interiorLcdRoutePainter';
 import type { ILedDestinationDisplay } from '../scene/shared/ledMatrixPainter';
 import { applyCarsAndGangwaysPose } from './articulatedModelHelper';
-import {
-  createSkodaGeometries,
-  createSkodaLedDisplay,
-  createSkodaMaterials,
-} from './skodaVarsoviaAssets';
+import { createSkodaGeometries, createSkodaLedDisplay, createSkodaMaterials } from './skodaVarsoviaAssets';
 import { applySkodaCabLightState } from './skodaVarsoviaCabBuilder';
 import { buildSkodaCar, buildSkodaGangway } from './skodaVarsoviaCarBuilder';
 import {
-  VARSOVIA_DIMENSIONS,
-  type ISkodaCabLightRef,
-  type ISkodaDoorAxisState,
-  type ISkodaDoorInstanceGroup,
-  type ISkodaVarsoviaGeometries,
-  type ISkodaVarsoviaMaterials,
-  type ISkodaVarsoviaOptions,
-  type SkodaLightsMode,
+  VARSOVIA_DIMENSIONS, type ISkodaCabLightRef, type ISkodaDoorAxisState,
+  type ISkodaDoorInstanceGroup, type ISkodaVarsoviaGeometries, type ISkodaVarsoviaMaterials,
+  type ISkodaVarsoviaOptions, type SkodaLightsMode,
 } from './skodaVarsoviaTypes';
 
-export type {
-  ISkodaCabLightRef,
-  ISkodaVarsoviaMaterials,
-  ISkodaVarsoviaOptions,
-  SkodaLightsMode,
-} from './skodaVarsoviaTypes';
+export type { ISkodaCabLightRef, ISkodaVarsoviaMaterials, ISkodaVarsoviaOptions, SkodaLightsMode } from './skodaVarsoviaTypes';
 
 export class SkodaVarsovia extends THREE.Group {
   public readonly carCount: number;
@@ -51,6 +39,8 @@ export class SkodaVarsovia extends THREE.Group {
     right: { target: 0, current: 0 },
   };
   private readonly ledDisplay: ILedDestinationDisplay;
+  private readonly lcdDisplay: InteriorLcdRouteDisplay;
+  private readonly passengersRig: InTrainPassengersRig;
   private readonly extraGeometries: THREE.BufferGeometry[] = [];
   private readonly doorDummy = new THREE.Object3D();
   private doorsDirty = true;
@@ -62,9 +52,16 @@ export class SkodaVarsovia extends THREE.Group {
     this.ledLine = options.line ?? 'M1';
     this.ledDestination = options.destination ?? 'KABATY';
     this.ledDisplay = createSkodaLedDisplay(options.maxAnisotropy ?? 4);
-    this.materials = createSkodaMaterials(this.ledDisplay.texture);
+    this.lcdDisplay = new InteriorLcdRouteDisplay(options.maxAnisotropy ?? 4);
+    this.materials = createSkodaMaterials(this.ledDisplay.texture, this.lcdDisplay.texture);
     this.geometries = createSkodaGeometries();
     this.buildTrainset(options.enableSpotLights ?? true);
+    this.passengersRig = new InTrainPassengersRig(this, {
+      floorY: VARSOVIA_DIMENSIONS.floorY + 0.07,
+      seatHalfX: 0.88,
+      poleCentersZ: VARSOVIA_DIMENSIONS.doorCentersZ,
+      carCount: this.carCount,
+    });
     this.setLedDisplay(this.ledLine, this.ledDestination);
     this.setLightsMode(this.lightsMode);
     this.setInteriorLights(this.interiorLightsOn);
@@ -102,13 +99,20 @@ export class SkodaVarsovia extends THREE.Group {
   }
 
   public setDetailLevel(highDetail: boolean): void {
-    for (const light of this.interiorLights) {
-      light.visible = highDetail;
-    }
+    for (const light of this.interiorLights) light.visible = highDetail;
     for (const car of this.cars) {
       const details = car.getObjectByName('CarInteriorDetails');
       if (details) details.visible = highDetail;
     }
+    this.passengersRig.setDetailLevel(highDetail);
+  }
+
+  public setPassengerLoad(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void {
+    this.passengersRig.update(this.cars, occupancyRatio, swayPitchRad, swayRollRad, matchFanRatio);
+  }
+
+  public setRouteDisplay(snapshot: ISimulationSnapshot, lang: LanguageId): void {
+    this.lcdDisplay.update(snapshot, lang);
   }
 
   public update(dt: number): void {
@@ -118,12 +122,8 @@ export class SkodaVarsovia extends THREE.Group {
     for (const side of ['left', 'right'] as const) {
       const st = this.doorsState[side];
       const diff = st.target - st.current;
-      if (Math.abs(diff) > 0.0005) {
-        st.current += Math.sign(diff) * Math.min(Math.abs(diff), dt * speed);
-        stillMoving = true;
-      } else {
-        st.current = st.target;
-      }
+      if (Math.abs(diff) > 0.0005) { st.current += Math.sign(diff) * Math.min(Math.abs(diff), dt * speed); stillMoving = true; }
+      else st.current = st.target;
     }
     this.updateDoorMatrices();
     this.doorsDirty = stillMoving;
@@ -135,6 +135,8 @@ export class SkodaVarsovia extends THREE.Group {
 
   public dispose(): void {
     this.ledDisplay.dispose();
+    this.lcdDisplay.dispose();
+    this.passengersRig.dispose();
     Object.values(this.materials).forEach((mat) => mat.dispose());
     Object.values(this.geometries).forEach((geo) => geo.dispose());
     this.extraGeometries.forEach((geo) => geo.dispose());
@@ -150,15 +152,9 @@ export class SkodaVarsovia extends THREE.Group {
 
   private mountCarAtIndex(index: number, zPos: number, carPitch: number, enableSpotLights: boolean): void {
     const result = buildSkodaCar({
-      index,
-      isFrontCab: index === 0,
-      isRearCab: index === this.carCount - 1,
-      geometries: this.geometries,
-      materials: this.materials,
-      extraGeometries: this.extraGeometries,
-      interiorLights: this.interiorLights,
-      doorInstances: this.doorInstances,
-      enableSpotLights,
+      index, isFrontCab: index === 0, isRearCab: index === this.carCount - 1,
+      geometries: this.geometries, materials: this.materials, extraGeometries: this.extraGeometries,
+      interiorLights: this.interiorLights, doorInstances: this.doorInstances, enableSpotLights,
     });
     result.car.position.z = zPos;
     this.add(result.car);
@@ -183,11 +179,7 @@ export class SkodaVarsovia extends THREE.Group {
         const popOffset = popT * popT * (3 - 2 * popT) * 0.065;
         const slideT = Math.max(0, Math.min(1, (p - 0.2) / 0.8));
         const slideOffset = slideT * slideT * (3 - 2 * slideT) * 0.62;
-        dummy.position.set(
-          leaf.baseX + leaf.sideSign * popOffset,
-          leaf.baseY,
-          leaf.baseZ + leaf.leafDir * slideOffset,
-        );
+        dummy.position.set(leaf.baseX + leaf.sideSign * popOffset, leaf.baseY, leaf.baseZ + leaf.leafDir * slideOffset);
         dummy.rotation.set(0, 0, 0);
         dummy.updateMatrix();
         carDoors.frameMesh.setMatrixAt(idx, dummy.matrix);

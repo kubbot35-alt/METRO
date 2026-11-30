@@ -21,7 +21,7 @@ export function buildStationPassengers(scene: THREE.Scene, alignment: TrackAlign
   return {
     sync: (snapshot, dtSec, densityMultiplier = 1) => {
       walkClock += dtSec;
-      syncStationCrowds(crowds, snapshot, walkClock, dtSec, densityMultiplier);
+      syncStationCrowds(crowds, snapshot, walkClock, dtSec, densityMultiplier, shared);
     },
     dispose: () => {
       scene.remove(root);

@@ -19,6 +19,11 @@ const BIN_OFFSETS = [-42, -28, -14, 0, 14, 28, 42];
 const SIP_CLOCK_OFFSETS = [-42, -14, 14, 42];
 const ESCALATOR_END_OFFSET = 57;
 
+export interface IStationSipMaterialPair {
+  readonly playerMat: THREE.MeshStandardMaterial;
+  readonly oppMat: THREE.MeshStandardMaterial;
+}
+
 export function addPlatformFurniture(
   group: THREE.Group,
   station: IStationSpec,
@@ -26,14 +31,15 @@ export function addPlatformFurniture(
   centerZ: number,
   mats: IStationFurnitureMaterials,
   disposables: Array<{ dispose(): void }>,
+  sipMats?: IStationSipMaterialPair,
 ): void {
   addInstancedCeilingBaffles(group, layout, centerZ, mats, disposables);
-  if (layout === 'island') addIslandFurniture(group, station.platformLengthM, centerZ, mats, disposables);
-  else addSidePlatformsFurniture(group, station.platformLengthM, centerZ, mats, disposables);
+  if (layout === 'island') addIslandFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats);
+  else addSidePlatformsFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats);
 }
 
 function addIslandFurniture(
-  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>,
+  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair,
 ): void {
   addSafetyEdgeStrip(group, -1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addSafetyEdgeStrip(group, -8.12, platformLengthM, centerZ, mats.safetyYellow, disposables);
@@ -49,12 +55,12 @@ function addIslandFurniture(
     centerZ, mats, disposables,
   );
   addInstancedTrashBins(group, [{ xPos: ISLAND_PLATFORM_CENTER_X, offsets: BIN_OFFSETS }], centerZ, mats, disposables);
-  addDepartureClockBoards(group, -3.15, SIP_CLOCK_OFFSETS, centerZ, mats.clockScreenPlayer, mats, disposables);
-  addDepartureClockBoards(group, -6.65, SIP_CLOCK_OFFSETS, centerZ, mats.clockScreenOpposite, mats, disposables);
+  addDepartureClockBoards(group, -3.15, SIP_CLOCK_OFFSETS, centerZ, sipMats?.playerMat ?? mats.clockScreenPlayer, mats, disposables);
+  addDepartureClockBoards(group, -6.65, SIP_CLOCK_OFFSETS, centerZ, sipMats?.oppMat ?? mats.clockScreenOpposite, mats, disposables);
 }
 
 function addSidePlatformsFurniture(
-  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>,
+  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair,
 ): void {
   addSafetyEdgeStrip(group, 1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addSafetyEdgeStrip(group, -6.08, platformLengthM, centerZ, mats.safetyYellow, disposables);
@@ -79,8 +85,8 @@ function addSidePlatformsFurniture(
     ],
     centerZ, mats, disposables,
   );
-  addDepartureClockBoards(group, 3.35, SIP_CLOCK_OFFSETS, centerZ, mats.clockScreenPlayer, mats, disposables);
-  addDepartureClockBoards(group, -7.75, SIP_CLOCK_OFFSETS, centerZ, mats.clockScreenOpposite, mats, disposables);
+  addDepartureClockBoards(group, 3.35, SIP_CLOCK_OFFSETS, centerZ, sipMats?.playerMat ?? mats.clockScreenPlayer, mats, disposables);
+  addDepartureClockBoards(group, -7.75, SIP_CLOCK_OFFSETS, centerZ, sipMats?.oppMat ?? mats.clockScreenOpposite, mats, disposables);
 }
 
 function addSafetyEdgeStrip(

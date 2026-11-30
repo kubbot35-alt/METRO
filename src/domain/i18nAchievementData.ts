@@ -73,4 +73,9 @@ export const ACHIEVEMENT_EN: Record<AchievementId, ILocalizedTitleDesc> = {
     description:
       'Safely traverse the Świętokrzyska technical connector track (≤ 20 km/h) and merge onto Line M2.',
   },
+  master_match_driver: {
+    title: 'Master Match Driver',
+    description:
+      'Complete the "Match at Narodowy (M2)" special scenario on time with passenger comfort ≥ 70%.',
+  },
 };

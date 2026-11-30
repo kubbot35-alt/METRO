@@ -52,13 +52,13 @@ class VarsoviaCabScreens implements IVarsoviaCabScreens {
   private accumSec = 1;
 
   public constructor(maxAnisotropy: number) {
-    const left = createCanvasTextureSurface({ width: 512, height: 300, maxAnisotropy });
-    const center = createCanvasTextureSurface({ width: 512, height: 300, maxAnisotropy });
-    const right = createCanvasTextureSurface({ width: 512, height: 300, maxAnisotropy });
+    const left = createCanvasTextureSurface({ width: 1024, height: 600, maxAnisotropy });
+    const center = createCanvasTextureSurface({ width: 1024, height: 600, maxAnisotropy });
+    const right = createCanvasTextureSurface({ width: 1024, height: 600, maxAnisotropy });
     this.leftScreenTexture = left.texture; this.leftCtx = left.ctx;
     this.centerScreenTexture = center.texture; this.centerCtx = center.ctx;
     this.rightScreenTexture = right.texture; this.rightCtx = right.ctx;
-    drawCctvDualCameraOverlay(this.rightCtx, null);
+    this.paintScaled(this.rightCtx, () => drawCctvDualCameraOverlay(this.rightCtx, null));
     this.rightScreenTexture.needsUpdate = true;
   }
 
@@ -66,12 +66,19 @@ class VarsoviaCabScreens implements IVarsoviaCabScreens {
     this.accumSec += Math.max(dtSec, 0.016);
     if (this.accumSec < 0.085) return;
     this.accumSec = 0;
-    drawVarsoviaLeftScreen(this.leftCtx, snapshot);
-    drawVarsoviaCenterScreen(this.centerCtx, snapshot);
-    drawCctvDualCameraOverlay(this.rightCtx, snapshot.openDoorSide);
+    this.paintScaled(this.leftCtx, () => drawVarsoviaLeftScreen(this.leftCtx, snapshot));
+    this.paintScaled(this.centerCtx, () => drawVarsoviaCenterScreen(this.centerCtx, snapshot));
+    this.paintScaled(this.rightCtx, () => drawCctvDualCameraOverlay(this.rightCtx, snapshot.openDoorSide));
     this.leftScreenTexture.needsUpdate = true;
     this.centerScreenTexture.needsUpdate = true;
     this.rightScreenTexture.needsUpdate = true;
+  }
+
+  private paintScaled(ctx: CanvasRenderingContext2D, draw: () => void): void {
+    ctx.save();
+    ctx.scale(2, 2);
+    draw();
+    ctx.restore();
   }
 
   public dispose(): void {

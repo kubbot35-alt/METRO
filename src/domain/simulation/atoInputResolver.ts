@@ -66,6 +66,7 @@ function buildAtoControlInput(
     toggleDoorsRightPressed: Boolean(input.toggleDoorsRightPressed) || cmd.toggleDoorsRight,
     toggleHeadlightsPressed: Boolean(input.toggleHeadlightsPressed) || cmd.toggleHeadlights,
     toggleCabLightPressed: input.toggleCabLightPressed,
+    toggleSunVisorPressed: input.toggleSunVisorPressed,
     toggleWipersPressed: Boolean(input.toggleWipersPressed) || cmd.toggleWipers,
     acknowledgeCzuwakPressed: Boolean(input.acknowledgeCzuwakPressed) || cmd.acknowledgeCzuwak,
     acknowledgeRadioPressed: Boolean(input.acknowledgeRadioPressed) || cmd.acknowledgeRadio,

@@ -16,12 +16,14 @@ export interface ILightingStepContext {
   readonly oncomingTrain: IOncomingTrainState;
   readonly toggleHeadlightsPressed: boolean;
   readonly toggleCabLightPressed: boolean;
+  readonly toggleSunVisorPressed?: boolean;
   readonly dtSec: number;
 }
 
 export interface ILightingStepResult {
   readonly headlightChangedTo: HeadlightMode | null;
   readonly cabLightChangedTo: boolean | null;
+  readonly sunVisorChangedTo: boolean | null;
   readonly dimCourtesyBonusAwarded: boolean;
   readonly courtesyBonusPoints: number;
   readonly sparkTriggeredNow: boolean;
@@ -32,6 +34,7 @@ export interface ILightingAndSparksController {
   setHeadlightMode(mode: HeadlightMode): void;
   cycleHeadlightMode(): HeadlightMode;
   toggleCabLight(): boolean;
+  toggleSunVisor?(): boolean;
   step(ctx: ILightingStepContext): ILightingStepResult;
   getState(): ILightingAndSparksState;
 }
@@ -55,6 +58,7 @@ export class LightingAndSparksSystem implements ILightingAndSparksController {
   private readonly rng: () => number;
   private headlightMode: HeadlightMode = 'low';
   private cabLightOn = false;
+  private sunVisorDown = false;
   private dimHighBeamPromptActive = false;
   private highBeamCourtesyCount = 0;
   private encounterRewarded = false;
@@ -70,6 +74,7 @@ export class LightingAndSparksSystem implements ILightingAndSparksController {
   public reset(initialHeadlightMode: HeadlightMode = 'low'): void {
     this.headlightMode = initialHeadlightMode;
     this.cabLightOn = false;
+    this.sunVisorDown = false;
     this.dimHighBeamPromptActive = false;
     this.highBeamCourtesyCount = 0;
     this.encounterRewarded = false;
@@ -93,16 +98,23 @@ export class LightingAndSparksSystem implements ILightingAndSparksController {
     return this.cabLightOn;
   }
 
+  public toggleSunVisor(): boolean {
+    this.sunVisorDown = !this.sunVisorDown;
+    return this.sunVisorDown;
+  }
+
   public step(ctx: ILightingStepContext): ILightingStepResult {
     const dt = Math.max(0, Math.min(ctx.dtSec, 0.1));
     const prevMode = this.headlightMode;
     const headlightChangedTo = ctx.toggleHeadlightsPressed ? this.cycleHeadlightMode() : null;
     const cabLightChangedTo = ctx.toggleCabLightPressed ? this.toggleCabLight() : null;
+    const sunVisorChangedTo = ctx.toggleSunVisorPressed ? this.toggleSunVisor() : null;
     const dimCourtesyBonusAwarded = this.evaluateGlareCourtesy(ctx, prevMode);
     const sparkTriggeredNow = this.stepThirdRailSparks(ctx, dt);
     return {
       headlightChangedTo,
       cabLightChangedTo,
+      sunVisorChangedTo,
       dimCourtesyBonusAwarded,
       courtesyBonusPoints: dimCourtesyBonusAwarded ? HIGH_BEAM_COURTESY_BONUS_PTS : 0,
       sparkTriggeredNow,
@@ -113,6 +125,7 @@ export class LightingAndSparksSystem implements ILightingAndSparksController {
     return {
       headlightMode: this.headlightMode,
       cabLightOn: this.cabLightOn,
+      sunVisorDown: this.sunVisorDown,
       dimHighBeamPromptActive: this.dimHighBeamPromptActive,
       highBeamCourtesyCount: this.highBeamCourtesyCount,
       sparkIntensity: this.sparkIntensity,

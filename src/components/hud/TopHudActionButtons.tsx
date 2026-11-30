@@ -64,7 +64,7 @@ function DispatchMapIcon() {
 }
 
 const SQ_BTN = 'w-8 h-8 sm:w-9 sm:h-9 rounded-lg metro-glass-hud hover:border-[#f5c71a]/60 flex items-center justify-center cursor-pointer transition-colors';
-const PILL_BTN = 'h-8 sm:h-9 px-2 rounded-lg border flex items-center gap-1 cursor-pointer text-[11px] font-mono-tabular font-semibold transition-colors backdrop-blur-md';
+const PILL_BTN = 'h-8 sm:h-9 px-2 rounded-lg border flex items-center gap-1 cursor-pointer text-[11px] font-mono-tabular font-semibold transition-colors';
 
 function SystemButtonsRow(p: ITopHudActionButtonsProps) {
   const { tr } = useI18n();
@@ -92,7 +92,7 @@ export function TopHudActionButtons(p: ITopHudActionButtonsProps) {
   const mapCls = p.dispatchMapOpen ? 'bg-cyan-500/25 border-cyan-400 text-cyan-200' : 'bg-[#0b1019]/78 hover:border-slate-500 border-slate-700/80 text-slate-200';
   const tcmsCls = p.tcmsFaultActive ? 'bg-[#d61f2c]/90 border-rose-300 text-white animate-pulse' : p.tcmsPanelOpen ? 'bg-[#f5c71a]/25 border-[#f5c71a] text-amber-200' : 'bg-[#0b1019]/78 hover:border-slate-500 border-slate-700/80 text-slate-200';
   return (
-    <div className="pointer-events-auto flex items-center gap-1 sm:gap-1.5 shrink-0">
+    <div className="pointer-events-auto flex flex-wrap justify-end items-center gap-1 sm:gap-1.5 max-w-[54vw] sm:max-w-none shrink-0">
       <ToolbarActionButton testId="tcms-toggle-btn" pressed={p.tcmsPanelOpen} label={tr('TCMS [T]', 'TCMS [T]')} onClick={p.onToggleTcmsPanel} className={`${PILL_BTN} ${tcmsCls}`}><span>TCMS</span><span className="hidden sm:inline">[T]</span></ToolbarActionButton>
       <ToolbarActionButton testId="dispatch-map-toggle-btn" pressed={p.dispatchMapOpen} label={tr('Mapa [Tab]', 'Map [Tab]')} onClick={p.onToggleDispatchMap} className={`${PILL_BTN} ${mapCls}`}><DispatchMapIcon /><span className="hidden sm:inline">[Tab]</span></ToolbarActionButton>
       <ToolbarActionButton testId="cctv-toggle-btn" pressed={p.cctvPreviewOpen} label={tr('CCTV [M]', 'CCTV [M]')} onClick={p.onToggleCctvPreview} className={`${PILL_BTN} ${cctvCls}`}><span>CCTV</span><span className="hidden sm:inline">[M]</span></ToolbarActionButton>

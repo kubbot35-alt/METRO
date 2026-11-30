@@ -93,6 +93,7 @@ export interface IControlInput {
   readonly toggleDoorsRightPressed?: boolean;
   readonly toggleHeadlightsPressed?: boolean;
   readonly toggleCabLightPressed?: boolean;
+  readonly toggleSunVisorPressed?: boolean;
   readonly toggleWipersPressed?: boolean;
   readonly acknowledgeCzuwakPressed?: boolean;
   readonly acknowledgeRadioPressed?: boolean;

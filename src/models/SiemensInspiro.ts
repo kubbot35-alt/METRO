@@ -1,28 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
-import type { ITrainVisualProfile } from '../domain/types';
-import {
-  applyCarsAndGangwaysPose,
-  setCarDoorInstanceMatrix,
-  syncBoundInstancedMeshes,
-  type IBoundInstancedMesh,
-  type ICarMatrixEntry,
-} from './articulatedModelHelper';
-import {
-  applyInspiroLiveryProfile,
-  createInspiroLedTexture,
-  createSiemensInspiroMaterials,
-  type IDisposableAsset,
-} from './siemensInspiroAssets';
+import type { ISimulationSnapshot, ITrainVisualProfile, LanguageId } from '../domain/types';
+import { InTrainPassengersRig } from '../scene/interior/inTrainPassengersRig';
+import { InteriorLcdRouteDisplay } from '../scene/interior/interiorLcdRoutePainter';
+import { applyCarsAndGangwaysPose, setCarDoorInstanceMatrix, syncBoundInstancedMeshes, type IBoundInstancedMesh, type ICarMatrixEntry } from './articulatedModelHelper';
+import { applyInspiroLiveryProfile, createInspiroLedTexture, createSiemensInspiroMaterials, type IDisposableAsset } from './siemensInspiroAssets';
 import { buildInspiroCarUnit, buildOpenInspiroGangway, type IInspiroCarBuildContext } from './siemensInspiroCarBuilder';
-import {
-  DEFAULT_INSPIRO_CONFIG,
-  type IInspiroDoorInstance,
-  type ISiemensInspiroConfig,
-  type ISiemensInspiroMaterials,
-  type InspiroDoorSide,
-} from './siemensInspiroTypes';
+import { DEFAULT_INSPIRO_CONFIG, type IInspiroDoorInstance, type ISiemensInspiroConfig, type ISiemensInspiroMaterials, type InspiroDoorSide } from './siemensInspiroTypes';
 
 export class SiemensInspiro {
   public readonly mesh: THREE.Group;
@@ -35,6 +20,8 @@ export class SiemensInspiro {
   private readonly doorInstances: IInspiroDoorInstance[] = [];
   private readonly boundMeshes: IBoundInstancedMesh[] = [];
   private readonly interiorMeshes: THREE.InstancedMesh[] = [];
+  private readonly passengersRig: InTrainPassengersRig;
+  private readonly lcdDisplay: InteriorLcdRouteDisplay;
   private doorFrameMesh!: THREE.InstancedMesh;
   private doorGlassMesh!: THREE.InstancedMesh;
   private lastPose: IArticulatedConsistPose | null = null;
@@ -48,9 +35,17 @@ export class SiemensInspiro {
     this.mesh = new THREE.Group();
     this.mesh.name = 'SiemensInspiro_Consist';
     const ledTexture = createInspiroLedTexture(destinationText);
-    this.disposables.push(ledTexture);
-    this.materials = createSiemensInspiroMaterials(ledTexture, this.disposables);
+    this.lcdDisplay = new InteriorLcdRouteDisplay(4);
+    this.disposables.push(ledTexture, this.lcdDisplay);
+    this.materials = createSiemensInspiroMaterials(ledTexture, this.disposables, this.lcdDisplay.texture);
     this.buildTrainConsist();
+    this.passengersRig = new InTrainPassengersRig(this.mesh, {
+      floorY: 0.92,
+      seatHalfX: 0.84,
+      poleCentersZ: [-6.6, -2.2, 2.2, 6.6],
+      carCount: this.config.carCount,
+    });
+    this.disposables.push(this.passengersRig);
   }
 
   public setDoorsOpen(isOpen: boolean, side: InspiroDoorSide = 'both'): void {
@@ -70,9 +65,16 @@ export class SiemensInspiro {
   }
 
   public setDetailLevel(highDetail: boolean): void {
-    for (let i = 0; i < this.interiorMeshes.length; i += 1) {
-      this.interiorMeshes[i].visible = highDetail;
-    }
+    for (let i = 0; i < this.interiorMeshes.length; i += 1) this.interiorMeshes[i].visible = highDetail;
+    this.passengersRig.setDetailLevel(highDetail);
+  }
+
+  public setPassengerLoad(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void {
+    this.passengersRig.update(this.cars, occupancyRatio, swayPitchRad, swayRollRad, matchFanRatio);
+  }
+
+  public setRouteDisplay(snapshot: ISimulationSnapshot, lang: LanguageId): void {
+    this.lcdDisplay.update(snapshot, lang);
   }
 
   public applyArticulatedPose(pose: IArticulatedConsistPose): void {
@@ -108,22 +110,23 @@ export class SiemensInspiro {
     };
     const pitch = this.config.carLength + this.config.gangwayGap;
     const startZ = ((this.config.carCount - 1) * pitch) / 2;
-    for (let i = 0; i < this.config.carCount; i += 1) {
-      const zPos = startZ - i * pitch;
-      const built = buildInspiroCarUnit(ctx, i, zPos);
-      built.carGroup.updateMatrix();
-      this.mesh.add(built.carGroup);
-      this.cars.push(built.carGroup);
-      this.bogiePairs.push(built.bogies);
-      if (i < this.config.carCount - 1) {
-        const gw = buildOpenInspiroGangway(this.config, this.materials, this.disposables);
-        gw.position.z = zPos - pitch / 2;
-        this.mesh.add(gw);
-        this.gangways.push(gw);
-      }
-    }
+    for (let i = 0; i < this.config.carCount; i += 1) this.appendCarAndGangway(ctx, i, startZ - i * pitch, pitch);
     this.buildInstancedDoors();
     this.buildInstancedWheelsAndInterior(wheelEntries, seatEntries, treeStemEntries, treeBranchEntries);
+  }
+
+  private appendCarAndGangway(ctx: IInspiroCarBuildContext, i: number, zPos: number, pitch: number): void {
+    const built = buildInspiroCarUnit(ctx, i, zPos);
+    built.carGroup.updateMatrix();
+    this.mesh.add(built.carGroup);
+    this.cars.push(built.carGroup);
+    this.bogiePairs.push(built.bogies);
+    if (i < this.config.carCount - 1) {
+      const gw = buildOpenInspiroGangway(this.config, this.materials, this.disposables);
+      gw.position.z = zPos - pitch / 2;
+      this.mesh.add(gw);
+      this.gangways.push(gw);
+    }
   }
 
   private buildInstancedDoors(): void {
