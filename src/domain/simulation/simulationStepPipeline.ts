@@ -16,6 +16,7 @@ import {
 } from './simulationHelpers';
 import type { ISimulationState, ISimulationSystems } from './simulationState';
 import { stepTrainspottingSimulation } from './trainspottingStepHelper';
+import { stepWalkAroundAndRadio } from './walkAroundAndRadioStepHelper';
 
 export interface ISimulationStepPipeline {
   step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents;
@@ -103,6 +104,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       coldDarkBatteryClick: step.cd.batteryClick, coldDarkBreakerThump: step.cd.breakerThump,
       coldDarkBrakeTestHiss: step.cd.brakeTestHiss, coldDarkReadyChime: step.cd.readyChime,
       passengerBrakeAirHiss: step.em.passengerBrakeAirHiss, passengerBrakeResolvedChime: step.em.passengerBrakeResolvedChime,
+      footstepSurface: step.walkRadio.footstepSurface, radioSquelchClick: step.walkRadio.radioSquelchClick,
+      inspectionCheckChime: step.walkRadio.inspectionCheckChime,
     };
   }
 
@@ -138,8 +141,9 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const em = stepEmergencyProcedures(state, sys, () => this.modeRules.advanceToNextStation(state, sys), dt);
     const cd = stepColdDarkSubsystem(state, sys, dt);
     const exam = stepExamSubstep(state, sys);
+    const walkRadio = stepWalkAroundAndRadio(state, sys, state.walkAroundMoveInput, dt);
     sys.tachograph.recordStep(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, computeEffectiveSpeedLimit(state, sys));
-    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam };
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio };
   }
 
   private stepTechnicalAndFullShift(state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number): ITunnelTechnicalStepResult {

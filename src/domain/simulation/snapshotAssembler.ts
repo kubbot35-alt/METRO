@@ -7,17 +7,12 @@ import { buildTrainspottingSpots, buildTrainspottingState } from '../trainspotti
 import type { ISimulationSnapshot, ISop2State, IStationProgress } from '../types';
 import { buildExamTelemetry } from './examStepHelper';
 import {
-  OVERSPEED_TOLERANCE_KMH,
-  buildNextSignalProgress,
-  buildStationProgress,
-  canToggleDoorsNow,
-  computeEffectiveSpeedLimit,
-  getActiveBoardingDurationSec,
-  getActiveChallenge,
-  getEffectiveWaitingPassengers,
-  shouldSkipPassengerStations,
+  OVERSPEED_TOLERANCE_KMH, buildNextSignalProgress, buildStationProgress, canToggleDoorsNow,
+  computeEffectiveSpeedLimit, getActiveBoardingDurationSec, getActiveChallenge,
+  getEffectiveWaitingPassengers, shouldSkipPassengerStations,
 } from './simulationHelpers';
 import type { ISimulationState, ISimulationSystems } from './simulationState';
+import { buildWalkAroundContext } from './walkAroundAndRadioStepHelper';
 
 export interface ISnapshotAssembler {
   assemble(state: ISimulationState, sys: ISimulationSystems): ISimulationSnapshot;
@@ -196,6 +191,8 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       tcms, rescueTowing, trafficDispatcher, coldDark: sys.coldDark.getState(), emergencyProcedure, passengerLoad,
       exam: state.gameMode === 'exam' ? sys.exam.getState(buildExamTelemetry(state, sys)) : null,
       s1Aborted: state.s1Aborted,
+      walkAround: sys.walkAround.getState(buildWalkAroundContext(state, sys)),
+      cabRadio: sys.cabRadio.getState(),
     };
   }
 }

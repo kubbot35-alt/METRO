@@ -98,14 +98,16 @@ function resolveModeXpMultiplier(snapshot: ISimulationSnapshot, isAcademyComplet
   if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) return 0;
   if (isAcademyCompleted) return 1.0;
   const coldDarkBonus = snapshot.coldDark?.completedWithBonus ? snapshot.coldDark.xpBonusMultiplier : 1.0;
-  if (snapshot.gameMode === 'full_shift') return Number((2.5 * coldDarkBonus).toFixed(2));
+  const inspBonus = 1 + (snapshot.walkAround?.inspectionXpBonusPct ?? 0) / 100;
+  const combinedColdBonus = Number((coldDarkBonus * inspBonus).toFixed(2));
+  if (snapshot.gameMode === 'full_shift') return Number((2.5 * combinedColdBonus).toFixed(2));
   if (snapshot.gameMode === 'dispatcher') return 1.6;
   if (snapshot.gameMode === 'sandbox') return 0.55;
   if (snapshot.gameMode === 'challenge') {
     if (snapshot.challenge?.id === 'rescue_towing' && snapshot.challengeOutcome?.passed) return 2.0;
     return snapshot.challengeOutcome?.passed ? 1.5 : 1.15;
   }
-  return coldDarkBonus;
+  return combinedColdBonus;
 }
 
 function calculateDispatcherXp(

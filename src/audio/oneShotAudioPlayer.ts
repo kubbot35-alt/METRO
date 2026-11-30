@@ -20,6 +20,7 @@ import {
   playTurnoutThud,
 } from './oneShotMechanicalSounds';
 import { playPassingTrainWhoosh } from './squealAndEchoLayers';
+import { playFootstepSound, playInspectionCheckChime, playRadioChannelClick } from './walkAndRadioAudio';
 
 export interface IAudioMixerBuses {
   readonly ctx: AudioContext | null;
@@ -116,6 +117,9 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
       playTone(ctx, 523.25, 0.1, 0.12, 'triangle', 0.05, alertsBus);
       playTone(ctx, 783.99, 0.18, 0.14, 'sine', 0.15, alertsBus);
     }
+    if (events.footstepSurface) playFootstepSound(ctx, events.footstepSurface, trainGain ?? trainBus);
+    if (events.radioSquelchClick) playRadioChannelClick(ctx, alertsBus);
+    if (events.inspectionCheckChime) playInspectionCheckChime(ctx, alertsBus);
   }
 
   private triggerEmergencyAndColdDark(events: IAudioEvents, buses: IAudioMixerBuses): void {

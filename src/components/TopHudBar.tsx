@@ -11,11 +11,14 @@ interface ITopHudBarProps {
   readonly cctvPreviewOpen: boolean;
   readonly dispatchMapOpen: boolean;
   readonly tcmsPanelOpen: boolean;
+  readonly cabRadioOpen: boolean;
   readonly onCycleHudMode: () => void;
   readonly onToggleMute: () => void;
   readonly onToggleCctvPreview: () => void;
   readonly onToggleDispatchMap: () => void;
   readonly onToggleTcmsPanel: () => void;
+  readonly onToggleCabRadio: () => void;
+  readonly onToggleWalkAround: () => void;
   readonly onCycleCamera: () => void;
   readonly onToggleHelp: () => void;
   readonly onPause: () => void;
@@ -42,11 +45,13 @@ export function TopHudBar(props: ITopHudBarProps) {
       <TopHudActionButtons
         muted={props.muted} hudMode={props.hudMode} cctvPreviewOpen={props.cctvPreviewOpen}
         dispatchMapOpen={props.dispatchMapOpen} tcmsPanelOpen={props.tcmsPanelOpen}
-        tcmsFaultActive={props.snapshot.tcms.activeFault !== 'none'} onCycleHudMode={props.onCycleHudMode}
-        onToggleMute={props.onToggleMute} onToggleCctvPreview={props.onToggleCctvPreview}
-        onToggleDispatchMap={props.onToggleDispatchMap} onToggleTcmsPanel={props.onToggleTcmsPanel}
-        onCycleCamera={props.onCycleCamera} onToggleHelp={props.onToggleHelp}
-        onPause={props.onPause} onRestart={props.onRestart}
+        tcmsFaultActive={props.snapshot.tcms.activeFault !== 'none'}
+        cabRadioOpen={props.cabRadioOpen} canWalkAround={Boolean(props.snapshot.walkAround?.canEnter)}
+        onCycleHudMode={props.onCycleHudMode} onToggleMute={props.onToggleMute}
+        onToggleCctvPreview={props.onToggleCctvPreview} onToggleDispatchMap={props.onToggleDispatchMap}
+        onToggleTcmsPanel={props.onToggleTcmsPanel} onToggleCabRadio={props.onToggleCabRadio}
+        onToggleWalkAround={props.onToggleWalkAround} onCycleCamera={props.onCycleCamera}
+        onToggleHelp={props.onToggleHelp} onPause={props.onPause} onRestart={props.onRestart}
       />
     </div>
   );

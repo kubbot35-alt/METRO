@@ -115,17 +115,30 @@ export class PaIntercomSystem implements IPaIntercomController {
         effectFeedbackPl: 'Interkom PA: ostrzeżenie na deszczu (+4% komfortu)', effectTone: 'success',
       };
     }
+    if (id === 'terminus_exit' && ctx.doorState === 'open') {
+      return {
+        comfortBonus: 3, boardingSpeedupSec: 1.5, doorFaultProtectionApplied: false,
+        effectFeedbackPl: 'Interkom PA: stacja końcowa — przyspieszono opuszczanie wagonów (+3% komfortu)', effectTone: 'success',
+      };
+    }
+    if (id === 'nonstop_pass' && ctx.speedKmh >= 15) {
+      return {
+        comfortBonus: 3, boardingSpeedupSec: 0, doorFaultProtectionApplied: false,
+        effectFeedbackPl: 'Interkom PA: ostrzeżenie o przejeździe bez zatrzymania (+3% komfortu)', effectTone: 'success',
+      };
+    }
     return NEUTRAL_PA_EFFECT;
   }
 
   private applyStandClearEffect(ctx: IPaTriggerContext): PaEffectDelta {
     const alreadyApplied = this.doorSpeedupStations.has(ctx.stationIndex);
     this.doorProtectedStations.add(ctx.stationIndex);
-    if (!alreadyApplied && ctx.timeOfDayId === 'rush' && !ctx.boardingCompleted) {
+    if (!alreadyApplied && !ctx.boardingCompleted) {
       this.doorSpeedupStations.add(ctx.stationIndex);
+      const speedup = ctx.timeOfDayId === 'rush' ? 1.5 : 1.2;
       return {
-        comfortBonus: 0, boardingSpeedupSec: 1.5, doorFaultProtectionApplied: true,
-        effectFeedbackPl: 'Interkom PA: szybsza wymiana pasażerów (-1,5 s) i ochrona drzwi', effectTone: 'success',
+        comfortBonus: 0, boardingSpeedupSec: speedup, doorFaultProtectionApplied: true,
+        effectFeedbackPl: 'Interkom PA: szybsza wymiana pasażerów i zamykanie drzwi (-1,5 s)', effectTone: 'success',
       };
     }
     return {

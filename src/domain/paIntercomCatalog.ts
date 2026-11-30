@@ -83,8 +83,32 @@ export const PA_ANNOUNCEMENT_SPECS: readonly IPaAnnouncementSpec[] = [
   },
 ];
 
+export const PA_TERMINUS_SPEC: IPaAnnouncementSpec = {
+  id: 'terminus_exit',
+  shortTitlePl: 'Stacja końcowa — opuścić pociąg',
+  shortTitleEn: 'Terminus — please leave the train',
+  textPl: 'Stacja końcowa, proszę opuścić pociąg.',
+  textEn: 'Terminus station, please leave the train.',
+  effectHintPl: 'Na stacji końcowej: przyspiesza opuszczanie składu (+3% komfortu)',
+  effectHintEn: 'At terminus station: speeds up train exit (+3% comfort)',
+  cooldownSec: 5.0,
+};
+
+export const PA_NONSTOP_SPEC: IPaAnnouncementSpec = {
+  id: 'nonstop_pass',
+  shortTitlePl: 'Przejazd bez zatrzymania',
+  shortTitleEn: 'Non-stop pass-through',
+  textPl: 'Uwaga, przejazd bez zatrzymania.',
+  textEn: 'Attention, non-stop pass-through.',
+  effectHintPl: 'Stacja wyłączona / przejazd techniczny: +3% komfortu pasażerów',
+  effectHintEn: 'Closed station / express pass-through: +3% passenger comfort',
+  cooldownSec: 5.0,
+};
+
 export function getPaAnnouncementSpec(id: PaAnnouncementId): IPaAnnouncementSpec {
   if (id === 'passenger_ebrake_check') return PA_EMERGENCY_SPEC;
+  if (id === 'terminus_exit') return PA_TERMINUS_SPEC;
+  if (id === 'nonstop_pass') return PA_NONSTOP_SPEC;
   return PA_ANNOUNCEMENT_SPECS.find((item) => item.id === id) ?? PA_ANNOUNCEMENT_SPECS[0];
 }
 
@@ -100,5 +124,7 @@ export function isPaBonusConditionMet(id: PaAnnouncementId, ctx: IPaTriggerConte
       ctx.nextSignal.distanceAheadM <= 190
     );
   }
+  if (id === 'terminus_exit') return ctx.doorState === 'open';
+  if (id === 'nonstop_pass') return ctx.speedKmh >= 15;
   return ctx.weatherMode === 'rain';
 }

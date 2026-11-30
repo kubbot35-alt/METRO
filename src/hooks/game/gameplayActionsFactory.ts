@@ -29,6 +29,7 @@ export interface IGameplayActionDeps {
   readonly setSelectedLiveries: (map: SelectedLiveryMap) => void;
   readonly setDailyShiftActive?: (active: boolean) => void;
   readonly togglePaPanel?: () => void;
+  readonly toggleWalkAround?: () => void;
 }
 
 function resolveEffectiveLivery(refs: IGameRuntimeRefs, modelId: TrainModelId, mode: GameModeId): TrainLiveryId {
@@ -158,6 +159,7 @@ function createObserverAndDepotActions(deps: IGameplayActionDeps) {
       else if (controlId === 'czuwak') refs.input.current?.triggerCzuwakAck();
       else if (controlId === 'emergency') refs.input.current?.triggerEmergencyBrake();
       else if (controlId === 'intercom') deps.togglePaPanel?.();
+      else if (controlId === 'cab_door') deps.toggleWalkAround?.();
       else if (controlId === 'sander') refs.input.current?.triggerSanderPulse?.();
       else if (controlId === 'horn') {
         refs.input.current?.setVirtualHorn(true);

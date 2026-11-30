@@ -3,9 +3,11 @@ import { MetroAudioEngine } from '../../audio/metroAudioEngine';
 import { WebSpeechAnnouncer } from '../../audio/speechAnnouncer';
 import type { CabControlId, ICabHoverTooltip } from '../../domain/cabControlsCatalog';
 import type { ColdDarkStepId, DoorSide, IGamepadStatus } from '../../domain/types';
+import type { WalkInteractableId } from '../../domain/walkAroundTypes';
 import { BrowserGamepadController } from '../../input/gamepadController';
 import { KeyboardInputController } from '../../input/keyboardInputController';
 import { MetroSceneRenderer } from '../../scene/metroSceneRenderer';
+import { attachGamepad, attachKeyboard, configureRendererAndAudio, invokePauseToggle } from './engineMountSetup';
 import { SimulationFrameRunner, type IFrameRunnerCallbacks } from './simulationFrameRunner';
 import type { IGamepadToastState, IGameRuntimeRefs } from './types';
 
@@ -24,6 +26,11 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
   readonly stepReplaySeek: (dir: -1 | 1) => void;
   readonly toggleCctvPreview: () => void;
   readonly togglePaPanel: () => void;
+  readonly toggleCabRadioFromKey: () => void;
+  readonly closeCabRadio: () => void;
+  readonly handleWalkAroundOrCzuwakKey: () => void;
+  readonly exitWalkAround: () => void;
+  readonly interactWalkAround: (target?: WalkInteractableId) => void;
   readonly toggleDispatchMap: () => void;
   readonly closeDispatchMap: () => void;
   readonly toggleTcmsPanel: () => void;
@@ -41,20 +48,6 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
   readonly setCabHoverTooltip: (tooltip: ICabHoverTooltip | null) => void;
   readonly handle3dCabControlClick: (controlId: CabControlId) => void;
   readonly triggerColdDarkStep: (step: ColdDarkStepId) => void;
-}
-
-function invokePauseToggle(refs: IGameRuntimeRefs, cb: IEngineMountCallbacks): void {
-  if (refs.freeCamActiveRef.current) return cb.exitFreeCam();
-  if (refs.replayActiveRef.current) return cb.exitReplay();
-  if (refs.photoModeActiveRef.current) return cb.exitPhotoMode();
-  if (refs.tcmsPanelOpenRef.current) return cb.closeTcmsPanel();
-  if (refs.dispatchMapOpenRef.current) return cb.closeDispatchMap();
-  if (refs.paPanelOpenRef.current) return cb.closePaPanel();
-  if (refs.settingsOpenRef.current) return cb.closeSettings();
-  if (refs.helpOpenRef.current) return cb.closeHelp();
-  const phase = refs.sim.current.getSnapshot().phase;
-  if (phase === 'playing') cb.pauseGame();
-  else if (phase === 'paused') cb.resumeGame();
 }
 
 function createDynamicRunnerCallbacks(refs: IGameRuntimeRefs, cbRef: RefObject<IEngineMountCallbacks>): IFrameRunnerCallbacks {
@@ -77,66 +70,6 @@ function createDynamicRunnerCallbacks(refs: IGameRuntimeRefs, cbRef: RefObject<I
     setFreeCamState: (v) => cbRef.current.setFreeCamState?.(v),
     handlePauseToggle: () => invokePauseToggle(refs, cbRef.current),
   };
-}
-
-function configureRendererAndAudio(
-  container: HTMLDivElement,
-  refs: IGameRuntimeRefs,
-  cbRef: RefObject<IEngineMountCallbacks>,
-  renderer: MetroSceneRenderer,
-  audio: MetroAudioEngine,
-): void {
-  const s = refs.settingsRef.current;
-  refs.sim.current.setSop2InterventionEnabled?.(s.sop2InterventionEnabled);
-  refs.sim.current.setCaShpEnabled?.(s.caShpEnabled !== false);
-  renderer.applySettings?.(s);
-  renderer.setOnCctvMonitorClick?.((side) => cbRef.current.handle3dMonitorClick(side));
-  renderer.setOnCabControlHover?.((tooltip) => cbRef.current.setCabHoverTooltip(tooltip));
-  renderer.setOnCabControlClick?.((controlId) => cbRef.current.handle3dCabControlClick(controlId));
-  renderer.setCctvPreviewState?.(refs.cctvPreviewOpenRef.current, refs.cctvChannelRef.current, refs.cctvCanvasRef.current);
-  audio.setAudioSettings?.(s.masterVolume, s.trainVolume, s.voiceVolume, s.alertsVolume);
-  renderer.mount(container);
-  document.body.dataset.state = refs.sim.current.getSnapshot().phase;
-}
-
-function attachGamepad(cbRef: RefObject<IEngineMountCallbacks>, gamepad: BrowserGamepadController, toastTimerRef: RefObject<number | null>): void {
-  gamepad.attach({
-    onStatusChanged: (status, justConnected) => {
-      cbRef.current.setGamepadStatus(status);
-      if (!justConnected || !status.connected) return;
-      cbRef.current.setGamepadToast({ name: status.name, brand: status.brand });
-      if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
-      (toastTimerRef as { current: number | null }).current = window.setTimeout(() => cbRef.current.setGamepadToast(null), 4200);
-    },
-  });
-}
-
-function attachKeyboard(refs: IGameRuntimeRefs, cbRef: RefObject<IEngineMountCallbacks>, input: KeyboardInputController): void {
-  input.attach({
-    onStartRequested: () => cbRef.current.startGame(),
-    onHudModeCycle: () => cbRef.current.cycleHudMode(),
-    onHelpToggle: () => cbRef.current.toggleHelp(),
-    onPhotoModeToggle: () => cbRef.current.togglePhotoMode(),
-    onFreeCamToggle: () => cbRef.current.toggleFreeCam(),
-    onReplayToggle: () => cbRef.current.toggleReplay(),
-    onReplayTogglePlay: () => cbRef.current.toggleReplayPlay(),
-    onReplaySeekStep: (dir) => cbRef.current.stepReplaySeek(dir),
-    onCctvPreviewToggle: () => cbRef.current.toggleCctvPreview(),
-    onPaPanelToggle: () => cbRef.current.togglePaPanel(),
-    onDispatchMapToggle: () => cbRef.current.toggleDispatchMap(),
-    onSwitchCabRequested: () => {
-      const snap = refs.sim.current.getSnapshot();
-      if (snap.turnaround.phase === 'ready_to_switch') cbRef.current.triggerCabSwitch();
-      else cbRef.current.toggleTcmsPanel();
-    },
-    onColdDarkStep: (step) => {
-      if (refs.sim.current.getSnapshot().coldDark.enabled) cbRef.current.triggerColdDarkStep(step);
-    },
-    onPauseToggle: () => invokePauseToggle(refs, cbRef.current),
-    onMuteToggle: () => cbRef.current.toggleMute(),
-    onRestartRequested: () => { if (refs.sim.current.getSnapshot().phase !== 'title') cbRef.current.restartGame(); },
-    onFirstInteraction: () => refs.audio.current?.unlock(),
-  });
 }
 
 function startEngineLoop(renderer: MetroSceneRenderer, runner: SimulationFrameRunner): () => void {

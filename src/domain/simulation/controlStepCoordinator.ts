@@ -6,15 +6,10 @@ import { AtoInputResolver, type IAtoInputResolver } from './atoInputResolver';
 import { SignalIncidentEvaluator, type ISignalEvalOutcome, type ISignalIncidentEvaluator } from './signalIncidentEvaluator';
 import type { ISimulationState, ISimulationSystems } from './simulationContracts';
 import {
-  STOPPED_SPEED_KMH,
-  applyPenalty,
-  buildNextSignalProgress,
-  buildStationProgress,
-  computeEffectiveSpeedLimit,
-  getActiveChallenge,
-  isFreeRideMode,
-  shouldSkipPassengerStations,
+  STOPPED_SPEED_KMH, applyPenalty, buildNextSignalProgress, buildStationProgress,
+  computeEffectiveSpeedLimit, getActiveChallenge, isFreeRideMode, shouldSkipPassengerStations,
 } from './simulationHelpers';
+import { isWaitingAtRedSignal } from './walkAroundAndRadioStepHelper';
 
 export type { ISignalEvalOutcome };
 
@@ -134,6 +129,7 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
       leverTarget: state.leverTarget, emergencyBrake: state.kinematics.emergencyBrake,
       curvatureRadPerM: postSample.curvatureRadPerM, curveLimitKmh: state.alignment.getCurveSpeedLimitAt(state.kinematics.positionM),
       distanceToStationM: comfortProgress.distanceToTargetM, doorsOpen: state.doorState === 'open',
+      waitingAtRedS1: isWaitingAtRedSignal(state, sys), comfortDecayPaused: sys.cabRadio.getState().comfortDecayShieldActive,
     });
     if (comfortRes.event && !(emergencyTriggered && comfortRes.event.kind === 'emergency_brake')) {
       sys.feedback.push(comfortRes.event.messagePl, 0, 'warning');

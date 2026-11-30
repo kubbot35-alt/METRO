@@ -5,6 +5,7 @@ import type { IMetroGameController } from '../../hooks/useMetroGame';
 import { useI18n } from '../../i18n/LanguageContext';
 import { AcademyGuidePanel } from '../AcademyGuidePanel';
 import { CabDashboardHud } from '../CabDashboardHud';
+import { CabRadioPanel } from '../CabRadioPanel';
 import { CctvPreviewOverlay } from '../CctvPreviewOverlay';
 import { ColdDarkChecklistHud } from '../ColdDarkChecklistHud';
 import { CabControlTooltip } from '../hud/CabControlTooltip';
@@ -13,6 +14,7 @@ import { MinimalHudOverlay } from '../hud/MinimalHudOverlay';
 import { PassengerHudOverlay } from '../hud/PassengerHudOverlay';
 import { RescueTowingHudBanner } from '../hud/RescueTowingHudBanner';
 import { TrainspottingHudOverlay } from '../hud/TrainspottingHudOverlay';
+import { WalkAroundHudOverlay } from '../hud/WalkAroundHudOverlay';
 import { EmergencyProcedureBanner } from '../EmergencyProcedureBanner';
 import { FreeCamHudPill } from '../FreeCamHudPill';
 import { LiveDispatchMapOverlay } from '../LiveDispatchMapOverlay';
@@ -74,6 +76,7 @@ function ActiveOverlaysAndControls({ game }: { readonly game: IMetroGameControll
       {game.dispatchMapOpen && snapshot.phase === 'playing' && <LiveDispatchMapOverlay snapshot={snapshot} onClose={game.closeDispatchMap} />}
       {game.tcmsPanelOpen && snapshot.phase === 'playing' && <TcmsOverlayPanel snapshot={snapshot} onResolveFault={game.resolveTcmsFault} onResetPassengerBrake={game.resetPassengerEmergencyBrake} onSimulateFault={game.simulateTcmsFault} onClose={game.closeTcmsPanel} />}
       {game.paPanelOpen && snapshot.phase === 'playing' && <PaIntercomPanel snapshot={snapshot} onTriggerAnnouncement={game.triggerPaAnnouncement} onClose={game.closePaPanel} />}
+      {game.cabRadioOpen && snapshot.phase === 'playing' && <CabRadioPanel snapshot={snapshot} onSelectChannel={game.selectCabRadioChannel} onTransmit={game.transmitCabRadio} onClose={game.closeCabRadio} />}
     </>
   );
 }
@@ -84,7 +87,7 @@ function FullDriveHud({ game }: { readonly game: IMetroGameController }) {
   const showColdHints = game.settings.coldDarkHintsEnabled !== false && !isPassenger && snapshot.phase === 'playing';
   return (
     <>
-      <TopHudBar snapshot={snapshot} ghostDelta={game.ghostDelta} muted={game.muted} hudMode={game.hudMode} cctvPreviewOpen={game.cctvPreviewOpen} dispatchMapOpen={game.dispatchMapOpen} tcmsPanelOpen={game.tcmsPanelOpen} onCycleHudMode={game.cycleHudMode} onToggleMute={game.toggleMute} onToggleCctvPreview={game.toggleCctvPreview} onToggleDispatchMap={game.toggleDispatchMap} onToggleTcmsPanel={game.toggleTcmsPanel} onCycleCamera={game.cycleCamera} onToggleHelp={game.toggleHelp} onPause={game.pauseGame} onRestart={game.restartGame} onAcknowledgeRadio={game.acknowledgeRadio} onSandboxSpawnTrain={game.triggerSandboxOncomingTrain} onSandboxCycleSignal={game.cycleSandboxNextSignal} />
+      <TopHudBar snapshot={snapshot} ghostDelta={game.ghostDelta} muted={game.muted} hudMode={game.hudMode} cctvPreviewOpen={game.cctvPreviewOpen} dispatchMapOpen={game.dispatchMapOpen} tcmsPanelOpen={game.tcmsPanelOpen} cabRadioOpen={game.cabRadioOpen} onCycleHudMode={game.cycleHudMode} onToggleMute={game.toggleMute} onToggleCctvPreview={game.toggleCctvPreview} onToggleDispatchMap={game.toggleDispatchMap} onToggleTcmsPanel={game.toggleTcmsPanel} onToggleCabRadio={game.toggleCabRadio} onToggleWalkAround={game.toggleWalkAround} onCycleCamera={game.cycleCamera} onToggleHelp={game.toggleHelp} onPause={game.pauseGame} onRestart={game.restartGame} onAcknowledgeRadio={game.acknowledgeRadio} onSandboxSpawnTrain={game.triggerSandboxOncomingTrain} onSandboxCycleSignal={game.cycleSandboxNextSignal} />
       <FullShiftStageBanner fullShift={snapshot.fullShift} />
       <DepotZoneBanner depotZone={snapshot.depotZone} />
       <PowerOutageBanner powerOutage={snapshot.powerOutage} />
@@ -129,6 +132,14 @@ export function PlayingHudLayer({ game }: { readonly game: IMetroGameController 
   }
   if (snapshot.gameMode === 'dispatcher') return <TrafficDispatcherOverlay snapshot={snapshot} onDispatchTrain={game.dispatchTrafficTrain} onToggleSignal={game.toggleDispatcherSignal} onToggleTrainHold={game.toggleDispatcherTrainHold} onResolveIncident={game.resolveDispatcherIncident} onSetTimeScale={game.setDispatcherTimeScale} onFinishShift={game.finishDispatcherShift} onReturnToTitle={game.returnToTitle} />;
   if (snapshot.gameMode === 'trainspotting') return <TrainspottingHudOverlay snapshot={snapshot} muted={game.muted} onSelectSpot={game.selectTrainspottingSpot} onWalkStep={game.stepTrainspottingWalk} onEnterPhotoMode={game.enterPhotoMode} onToggleMute={game.toggleMute} onReturnToTitle={game.returnToTitle} />;
+  if (snapshot.walkAround?.active && !game.freeCamState.active) {
+    return (
+      <>
+        <WalkAroundHudOverlay snapshot={snapshot} onExitWalkAround={game.exitWalkAround} onInteract={game.interactWalkAround} onToggleRadio={game.toggleCabRadio} />
+        {game.cabRadioOpen && snapshot.phase === 'playing' && <CabRadioPanel snapshot={snapshot} onSelectChannel={game.selectCabRadioChannel} onTransmit={game.transmitCabRadio} onClose={game.closeCabRadio} />}
+      </>
+    );
+  }
   return (
     <>
       {game.freeCamState.active && <FreeCamHudPill boostActive={game.freeCamState.boostActive} belowTopHud={game.hudMode === 'full'} onExit={game.exitFreeCam} />}

@@ -1,12 +1,14 @@
 import type { IAcademyController } from '../academySystem';
 import type { IAnnouncementTracker } from '../announcementTracker';
 import type { IAtoController } from '../atoSystem';
+import type { ICabRadioController } from '../cabRadioSystem';
 import type { IColdDarkController } from '../coldDarkSystem';
 import type { IPassengerComfortController } from '../comfortSystem';
 import type { IEcoDrivingController } from '../ecoDrivingSystem';
 import type { IEmergencyProceduresController } from '../emergencyProceduresSystem';
 import type { ILicenseExamController } from '../examSystem';
 import type { IFeedbackTracker } from '../feedbackTracker';
+import type { IWalkAroundController, IWalkAroundMoveInput } from '../walkAroundTypes';
 import type { IIncidentController } from '../incidentSystem';
 import type { ILeadingTrainController } from '../leadingTrainSystem';
 import type { ILightingAndSparksController } from '../lightingAndSparksSystem';
@@ -79,6 +81,8 @@ export interface ISimulationSystems {
   readonly coldDark: IColdDarkController;
   readonly emergencyProcedures: IEmergencyProceduresController;
   readonly exam: ILicenseExamController;
+  readonly walkAround: IWalkAroundController;
+  readonly cabRadio: ICabRadioController;
 }
 
 export interface ISimulationState {
@@ -164,4 +168,7 @@ export interface ISimulationState {
   s1Aborted: boolean;
   examScriptedFaultTriggered: boolean;
   examScriptedCzuwakTriggered: boolean;
+  walkAroundMoveInput: IWalkAroundMoveInput;
+  pendingRadioSquelch: boolean;
+  pendingInspectionChime: boolean;
 }

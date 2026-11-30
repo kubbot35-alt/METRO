@@ -131,9 +131,13 @@ export function syncAudioAndSpeechEffects(refs: IGameRuntimeRefs, snap: ISimulat
     return;
   }
   const radioVol = s.masterVolume * (s.alertsVolume ?? s.voiceVolume);
+  const cabTx = snap.cabRadio?.lastTransmission ?? null;
   if (events.radioDispatchTriggered && snap.radio.active) {
     const loc = localizeRadioDispatch(s.language, snap.radio);
     speech.announce(10000 + snap.radio.messageId, loc.spokenText, audio.isMuted(), radioVol, s.language);
+  } else if (cabTx && cabTx.channel !== 4) {
+    const spoken = s.language === 'en' ? cabTx.replyEn : cabTx.replyPl;
+    speech.announce(20000 + cabTx.id, spoken, audio.isMuted(), radioVol, s.language);
   } else if (snap.announcement) {
     const loc = localizeAnnouncement(s.language, snap.announcement);
     const spoken = loc?.spokenText ?? snap.announcement.spokenText ?? snap.announcement.text;

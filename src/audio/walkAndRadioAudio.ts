@@ -1,0 +1,36 @@
+import type { WalkSurfaceType } from '../domain/walkAroundTypes';
+import { playNoiseBurst, playTone } from './oneShotMechanicalSounds';
+
+export function playFootstepSound(
+  ctx: AudioContext | null,
+  surface: WalkSurfaceType,
+  destination: AudioNode | null,
+): void {
+  if (!ctx || !destination) return;
+  const jitter = 0.92 + Math.random() * 0.16;
+  if (surface === 'granite') {
+    playNoiseBurst(ctx, 0.052, 2250 * jitter, 0.075, 0, destination);
+    playTone(ctx, 165 * jitter, 0.042, 0.085, 'triangle', 0, destination);
+    return;
+  }
+  if (surface === 'car_floor') {
+    playNoiseBurst(ctx, 0.045, 780 * jitter, 0.045, 0, destination);
+    playTone(ctx, 112 * jitter, 0.048, 0.07, 'sine', 0, destination);
+    return;
+  }
+  playNoiseBurst(ctx, 0.058, 1380 * jitter, 0.068, 0, destination);
+  playTone(ctx, 128 * jitter, 0.05, 0.09, 'triangle', 0, destination);
+}
+
+export function playRadioChannelClick(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playNoiseBurst(ctx, 0.065, 2900, 0.095, 0, destination);
+  playTone(ctx, 1860, 0.042, 0.085, 'sine', 0.012, destination);
+  playTone(ctx, 1420, 0.038, 0.06, 'triangle', 0.055, destination);
+}
+
+export function playInspectionCheckChime(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playTone(ctx, 587.33, 0.085, 0.11, 'triangle', 0, destination);
+  playTone(ctx, 880, 0.14, 0.13, 'sine', 0.075, destination);
+}

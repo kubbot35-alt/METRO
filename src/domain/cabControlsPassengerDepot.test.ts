@@ -48,13 +48,14 @@ function createIdleInput(): IControlInput {
 }
 
 describe('Interactive 3D Cab Controls & Lamp State Engine', () => {
-  it('exposes all 16 desk controls (including Cold & Dark switches and cab accessories) with localized PL and EN labels', () => {
-    assert.equal(CAB_CONTROLS_CATALOG.length, 16);
+  it('exposes all 17 desk controls (including Cold & Dark switches, cab accessories, and cab door) with localized PL and EN labels', () => {
+    assert.equal(CAB_CONTROLS_CATALOG.length, 17);
     assert.equal(formatCabControlLabel('doors_left', 'pl'), 'Drzwi lewe [Q]');
     assert.equal(formatCabControlLabel('doors_left', 'en'), 'Left doors [Q]');
     assert.equal(formatCabControlLabel('intercom', 'en'), 'Passenger Intercom (PA) [I]');
     assert.equal(formatCabControlLabel('sander', 'pl'), 'Piasecznica (przyczepność) [P]');
     assert.equal(formatCabControlLabel('cd_battery', 'en'), 'Battery 24V/110V (Cold & Dark) [1]');
+    assert.equal(formatCabControlLabel('cab_door', 'en'), 'Cab Door (Walk-Around FPP) [C]');
   });
 
   it('lights and blinks 3D lamps according to doors, lights, wipers, horn, and emergency/SOP-2 state', () => {

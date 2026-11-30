@@ -15,6 +15,8 @@ import { syncTrainAndWorldRigs } from './renderer/sceneRigSync';
 import { captureFilteredScreenshotPng, pickCctvMonitorAtPointer } from './renderer/sceneScreenshotAndCctv';
 import { SceneWorldBuilder, type ISceneWorldBuilder } from './renderer/sceneWorldBuilder';
 import { applyGraphicsQualityToRenderer, attachCanvasResizeObserver, createMetroScene, createMetroWebGlRenderer, detectSoftwareWebGl, scheduleSoftwareGlFrame, setupSceneEnvironment } from './renderer/webGlLifecycle';
+import type { WalkInteractableId } from '../domain/walkAroundTypes';
+import { pickWalkAroundInteractableAtPointer } from './renderer/sceneWalkAroundHelper';
 import type { IMetroSceneRenderer, IPhotoAnchorPose } from './types';
 
 export class MetroSceneRenderer implements IMetroSceneRenderer {
@@ -37,12 +39,9 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     freeLook: IFreeLookController = new PointerFreeLookController(),
   ) {
     this.ctx = createRendererContext(detectSoftwareWebGl());
-    this.motion = motion;
-    this.atmosphere = atmosphere;
-    this.cameras = cameras;
-    this.world = world;
-    this.cabRaycaster = cabRaycaster;
-    this.freeLook = freeLook;
+    this.motion = motion; this.atmosphere = atmosphere;
+    this.cameras = cameras; this.world = world;
+    this.cabRaycaster = cabRaycaster; this.freeLook = freeLook;
   }
 
   public mount(container: HTMLElement): void {
@@ -91,6 +90,8 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public setOnCctvMonitorClick(callback: ((side: DoorSide) => void) | null): void { this.ctx.onCctvMonitorClick = callback; }
   public setOnCabControlHover(callback: ((tooltip: ICabHoverTooltip | null) => void) | null): void { this.ctx.onCabControlHover = callback; }
   public setOnCabControlClick(callback: ((controlId: CabControlId) => void) | null): void { this.ctx.onCabControlClick = callback; }
+  public setOnWalkAroundInteract(callback: ((id: WalkInteractableId) => void) | null): void { this.ctx.onWalkAroundInteract = callback; }
+  public getFreeLookAngles(): { readonly yawRad: number; readonly pitchRad: number } { return { yawRad: this.ctx.freeLookYawRad, pitchRad: this.ctx.freeLookPitchRad }; }
   public cycleTimetablePage(): void { this.ctx.cabRig?.cycleTimetablePage?.(); }
 
   public update(snapshot: ISimulationSnapshot, dtSec: number): void {
@@ -170,19 +171,18 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   }
 
   private syncFreeLookState(snapshot: ISimulationSnapshot, dtSec: number): void {
-    const canLook = snapshot.phase === 'playing' && (snapshot.cameraMode === 'interior' || snapshot.gameMode === 'trainspotting');
+    const waActive = Boolean(snapshot.walkAround?.active);
+    const canLook = snapshot.phase === 'playing' && (waActive || snapshot.cameraMode === 'interior' || snapshot.gameMode === 'trainspotting');
     this.freeLook.setEnabled(canLook);
-    const sig = `${snapshot.gameMode}|${snapshot.passengerView.seatId}|${snapshot.trainspotting.spotId}`;
-    if (this.ctx.lastSeatSpotSig !== sig) {
-      this.ctx.lastSeatSpotSig = sig;
-      this.freeLook.reset();
-    }
+    const sig = `${snapshot.gameMode}|${snapshot.passengerView.seatId}|${snapshot.trainspotting.spotId}|${waActive ? 1 : 0}`;
+    if (this.ctx.lastSeatSpotSig !== sig) { this.ctx.lastSeatSpotSig = sig; this.freeLook.reset(); }
     const angles = this.freeLook.step(dtSec);
     this.ctx.freeLookYawRad = canLook ? angles.yawRad : 0;
     this.ctx.freeLookPitchRad = canLook ? angles.pitchRad : 0;
   }
 
   private readonly handleCanvasPointerDown = (event: PointerEvent): void => {
+    if (pickWalkAroundInteractableAtPointer(this.ctx, event, this.raycaster, this.pointerNdc)) return;
     if (this.cabRaycaster.handlePointerDown(this.ctx, event)) return;
     pickCctvMonitorAtPointer(this.ctx, event, this.raycaster, this.pointerNdc);
   };

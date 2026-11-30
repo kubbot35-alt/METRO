@@ -1,4 +1,5 @@
 import type { IControlInput, IPhotoMoveInput } from '../domain/types';
+import type { IWalkAroundMoveInput } from '../domain/walkAroundTypes';
 import { dispatchOneShotKey, type QueuedInputAction } from './queuedActionsState';
 import type { IInputActionCallbacks, IInputController } from './types';
 
@@ -41,9 +42,19 @@ export class KeyboardInputController implements IInputController {
     };
   }
 
+  public getWalkAroundMoveInput(): IWalkAroundMoveInput {
+    return {
+      forward: this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp'),
+      backward: this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown'),
+      left: this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft'),
+      right: this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight'),
+      sprint: this.heldKeys.has('ShiftLeft') || this.heldKeys.has('ShiftRight'),
+    };
+  }
+
   public sampleControlInput(): IControlInput {
     const isolated = typeof document !== 'undefined'
-      && (document.body.dataset.freeCam === '1' || document.body.dataset.replayMode === '1');
+      && (document.body.dataset.freeCam === '1' || document.body.dataset.replayMode === '1' || document.body.dataset.walkAround === '1');
     const pulseActive = typeof performance !== 'undefined' && performance.now() < this.sanderPulseUntilMs;
     const input: IControlInput = {
       throttleUp: !isolated && (this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp')),
@@ -142,6 +153,13 @@ export class KeyboardInputController implements IInputController {
     if (!event.repeat && event.code === 'F8' && !isTitle && !isModalOpen) { event.preventDefault(); this.callbacks?.onFreeCamToggle?.(); return; }
     if (!event.repeat && event.code === 'F9' && !isTitle) { event.preventDefault(); this.callbacks?.onReplayToggle?.(); return; }
     if (this.handleIsolatedOverlayKey(event, document.body.dataset.freeCam === '1', document.body.dataset.replayMode === '1')) return;
+    if (document.body.dataset.walkAround === '1' && !isModalOpen) {
+      if (!event.repeat && (event.code === 'KeyC' || event.code === 'Escape')) { this.callbacks?.onWalkAroundExit?.(); return; }
+      if (!event.repeat && event.code === 'KeyE') { this.callbacks?.onWalkAroundInteract?.(); return; }
+      if (!event.repeat && event.code === 'KeyR' && !event.shiftKey) { this.callbacks?.onCabRadioToggle?.(); return; }
+      this.heldKeys.add(event.code);
+      return;
+    }
     if (['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown', 'Space'].includes(event.code)) this.virtualLeverAxis = null;
     if (document.body.dataset.photoMode === '1') { if (!event.repeat && (event.code === 'KeyF' || event.code === 'Escape')) this.callbacks?.onPhotoModeToggle?.(); return; }
     if (isTitle && !isModalOpen && !this.isInteractiveTarget(event.target) && (event.code === 'Enter' || event.code === 'Space')) { this.callbacks?.onStartRequested(); return; }

@@ -16,7 +16,8 @@ export type CabControlId =
   | 'cd_reverser_sip'
   | 'sun_visor'
   | 'cab_light'
-  | 'e_timetable';
+  | 'e_timetable'
+  | 'cab_door';
 
 export interface ICabControlSpec {
   readonly id: CabControlId;
@@ -56,6 +57,7 @@ export const CAB_CONTROLS_CATALOG: readonly ICabControlSpec[] = [
   { id: 'sun_visor', labelPl: 'Roleta przeciwsłoneczna', labelEn: 'Sun Visor Blind', keyHint: 'O', baseHex: 0x1e293b, activeHex: 0xf59e0b },
   { id: 'cab_light', labelPl: 'Lampka kabiny', labelEn: 'Cab Dome Light', keyHint: 'K', baseHex: 0x334155, activeHex: 0xfde047 },
   { id: 'e_timetable', labelPl: 'Tablet E-Rozkład (karta)', labelEn: 'E-Timetable Tablet', keyHint: 'Klik', baseHex: 0x0f172a, activeHex: 0x38bdf8 },
+  { id: 'cab_door', labelPl: 'Drzwi kabiny (Wyjdź pieszo)', labelEn: 'Cab Door (Walk-Around FPP)', keyHint: 'C', baseHex: 0x1e293b, activeHex: 0x22c55e },
 ];
 
 export function getCabControlSpec(id: CabControlId): ICabControlSpec {
@@ -184,5 +186,8 @@ export function computeCabLampStates(
       ? { emissiveHex: 0xfde047, intensity: 1.85, active: true }
       : { emissiveHex: 0x334155, intensity: 0.15, active: false },
     e_timetable: darkDesk ? offLamp : { emissiveHex: 0x38bdf8, intensity: 1.15, active: true },
+    cab_door: snapshot.walkAround?.canEnter
+      ? { emissiveHex: 0x22c55e, intensity: 1.15, active: true }
+      : { emissiveHex: 0x1e293b, intensity: 0.1, active: false },
   };
 }

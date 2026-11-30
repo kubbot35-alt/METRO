@@ -5,8 +5,10 @@ import type { IFreeCamDroneState } from '../../domain/freeCamDroneController';
 import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import type { PassengerSeatId } from '../../domain/passengerViewModel';
 import type { IReplayPlaybackState, ReplayCameraPreset, ReplaySpeedMultiplier } from '../../domain/replayBufferSystem';
+import type { CabRadioActionId, CabRadioChannelId } from '../../domain/cabRadioCatalog';
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
 import type { DispatcherTimeScale, DispatcherTrackDirection } from '../../domain/trafficDispatcherTypes';
+import type { WalkInteractableId } from '../../domain/walkAroundTypes';
 import type {
   CctvPreviewChannel, ChallengeId, ColdDarkStepId, ExamId, GameModeId, GamepadBrand, HudVisibilityMode,
   IAchievementRecord, IAchievementSpec, IAchievementToast, ICourseXpReward, ICustomLineDraft, IDriverProfileStats,
@@ -56,6 +58,7 @@ export interface IMetroGameState {
   readonly cctvPreviewOpen: boolean;
   readonly cctvChannel: CctvPreviewChannel;
   readonly paPanelOpen: boolean;
+  readonly cabRadioOpen: boolean;
   readonly dispatchMapOpen: boolean;
   readonly tcmsPanelOpen: boolean;
   readonly selectedLiveryId: TrainLiveryId;
@@ -74,6 +77,13 @@ export interface IMetroGameActions {
   togglePaPanel: () => void;
   closePaPanel: () => void;
   triggerPaAnnouncement: (id: PaAnnouncementId) => void;
+  toggleCabRadio: () => void;
+  closeCabRadio: () => void;
+  selectCabRadioChannel: (channel: CabRadioChannelId) => void;
+  transmitCabRadio: (actionId: CabRadioActionId) => void;
+  toggleWalkAround: () => void;
+  exitWalkAround: () => void;
+  interactWalkAround: (target?: WalkInteractableId) => void;
   toggleDispatchMap: () => void;
   closeDispatchMap: () => void;
   toggleTcmsPanel: () => void;

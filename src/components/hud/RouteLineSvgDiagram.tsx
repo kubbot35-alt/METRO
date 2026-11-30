@@ -42,17 +42,17 @@ export function RouteLineHeader({ snapshot, badgeLabel, lineHex }: { readonly sn
   const { line, currentStation, nextSignal, trackworkZones } = snapshot;
   const sigStyle = getSignalStyle(nextSignal?.signal.aspect);
   return (
-    <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular">
-      <div className="flex items-center gap-1.5 min-w-0">
+    <div className="flex items-center justify-between gap-2 text-[11px] font-mono-tabular min-w-0">
+      <div className="flex items-center gap-1.5 min-w-0 overflow-hidden">
         <span className="px-1.5 py-0.5 rounded-xs text-[10px] font-bold tracking-wider shrink-0 text-white" style={{ backgroundColor: lineHex }}>{badgeLabel}</span>
-        <span className="text-[10px] text-slate-400 hidden sm:inline shrink-0">→ {line.destinationLed}</span>
+        <span className="text-[10px] text-slate-400 hidden xl:inline truncate max-w-[96px]">→ {line.destinationLed}</span>
         <span className="text-slate-100 font-semibold truncate">{currentStation.station.name}</span>
         <span className="text-amber-300 shrink-0">{Math.max(0, Math.round(currentStation.distanceToTargetM))} m</span>
       </div>
-      <div className="flex items-center gap-2 shrink-0" data-testid="koralik-signal">
-        {trackworkZones.length > 0 && <span className="text-[10px] text-amber-300 font-semibold hidden sm:inline">{tr('ROBOTY', 'WORKS')}</span>}
+      <div className="flex items-center gap-1.5 shrink-0" data-testid="koralik-signal">
+        {trackworkZones.length > 0 && <span className="text-[10px] text-amber-300 font-semibold hidden xl:inline">{tr('ROBOTY', 'WORKS')}</span>}
         <span className={`w-2.5 h-2.5 rounded-full inline-block ${sigStyle.dotClass}`} aria-hidden="true" />
-        <span className={`text-[10px] font-bold ${sigStyle.textClass}`}>
+        <span className={`text-[10px] font-bold whitespace-nowrap ${sigStyle.textClass}`}>
           {nextSignal ? `${tr('SEM', 'SIG')} ${Math.max(0, Math.round(nextSignal.distanceAheadM))}m` : tr('KONIEC', 'END')}
         </span>
       </div>

@@ -19,7 +19,32 @@ export interface IStationFurnitureMaterials {
   readonly exitSign: THREE.MeshStandardMaterial;
 }
 
+export interface IEscalatorAnimator {
+  readonly steps: THREE.InstancedMesh;
+  readonly stepCount: number;
+  readonly runLength: number;
+  readonly riseHeight: number;
+  readonly direction: 1 | -1;
+  phase: number;
+}
+
 const STEP_DUMMY = new THREE.Object3D();
+
+export function updateEscalatorAnimators(animators: readonly IEscalatorAnimator[], dtSec: number): void {
+  const dt = Math.max(0, Math.min(dtSec, 0.05));
+  for (let a = 0; a < animators.length; a += 1) {
+    const esc = animators[a];
+    esc.phase = (esc.phase + dt * 0.58 * esc.direction + 1) % 1;
+    for (let i = 0; i < esc.stepCount; i += 1) {
+      const t = (i + esc.phase) / esc.stepCount;
+      STEP_DUMMY.position.set(0, t * esc.riseHeight + 0.08, esc.runLength * 0.5 - t * esc.runLength);
+      STEP_DUMMY.rotation.set(0, 0, 0);
+      STEP_DUMMY.updateMatrix();
+      esc.steps.setMatrixAt(i, STEP_DUMMY.matrix);
+    }
+    esc.steps.instanceMatrix.needsUpdate = true;
+  }
+}
 
 export function addEscalatorStructure(
   group: THREE.Group,
@@ -29,6 +54,7 @@ export function addEscalatorStructure(
   mats: IStationFurnitureMaterials,
   disposables: Array<{ dispose(): void }>,
   facingDirZ: 1 | -1 = 1,
+  animatorsOut?: IEscalatorAnimator[],
 ): void {
   const runLength = 12.6;
   const riseHeight = 4.35;
@@ -37,8 +63,10 @@ export function addEscalatorStructure(
   const escGroup = new THREE.Group();
   escGroup.position.set(centerX, 1.08, centerZ);
   escGroup.rotation.y = facingDirZ === 1 ? 0 : Math.PI;
-  addEscalatorTrussAndSteps(escGroup, totalWidth, runLength, riseHeight, slopeLen, pitchRad, mats, disposables);
+  const anim = addEscalatorTrussAndSteps(escGroup, totalWidth, runLength, riseHeight, slopeLen, pitchRad, mats, disposables, facingDirZ);
+  if (animatorsOut) animatorsOut.push(anim);
   addEscalatorRailsAndLanding(escGroup, totalWidth, runLength, riseHeight, slopeLen, pitchRad, mats, disposables);
+  addDirectionIndicatorLights(escGroup, totalWidth, runLength, disposables);
   addExitSignboard(escGroup, totalWidth, runLength, riseHeight, mats, disposables);
   group.add(escGroup);
 }
@@ -46,7 +74,8 @@ export function addEscalatorStructure(
 function addEscalatorTrussAndSteps(
   escGroup: THREE.Group, totalWidth: number, runLength: number, riseHeight: number,
   slopeLen: number, pitchRad: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>,
-): void {
+  direction: 1 | -1,
+): IEscalatorAnimator {
   const trussGeo = new THREE.BoxGeometry(totalWidth, 0.58, slopeLen);
   const truss = new THREE.Mesh(trussGeo, mats.escalatorMetal);
   truss.position.set(0, riseHeight * 0.5 - 0.1, 0);
@@ -67,6 +96,7 @@ function addEscalatorTrussAndSteps(
   steps.computeBoundingSphere();
   escGroup.add(steps);
   disposables.push(trussGeo, stepGeo);
+  return { steps, stepCount, runLength, riseHeight, direction, phase: 0 };
 }
 
 function addEscalatorRailsAndLanding(
@@ -75,16 +105,34 @@ function addEscalatorRailsAndLanding(
 ): void {
   addEscalatorBalustrades(escGroup, totalWidth, riseHeight, slopeLen, pitchRad, mats, disposables);
   const landingGeo = new THREE.BoxGeometry(totalWidth + 0.2, 0.06, 1.4);
+  const combGeo = new THREE.BoxGeometry(totalWidth - 0.18, 0.03, 0.28);
   const bottomLanding = new THREE.Mesh(landingGeo, mats.escalatorMetal);
   bottomLanding.position.set(0, 0.03, runLength * 0.5 + 0.65);
+  const combPlate = new THREE.Mesh(combGeo, mats.safetyYellow);
+  combPlate.position.set(0, 0.068, runLength * 0.5 + 0.12);
   const archBeamGeo = new THREE.BoxGeometry(totalWidth + 0.6, 0.26, 0.4);
   const archGlowGeo = new THREE.BoxGeometry(totalWidth + 0.2, 0.14, 0.44);
   const topArch = new THREE.Mesh(archBeamGeo, mats.clockFrame);
   topArch.position.set(0, riseHeight + 0.05, -runLength * 0.5);
   const topGlow = new THREE.Mesh(archGlowGeo, mats.exitGlow);
   topGlow.position.set(0, riseHeight - 0.12, -runLength * 0.5);
-  escGroup.add(bottomLanding, topArch, topGlow);
-  disposables.push(landingGeo, archBeamGeo, archGlowGeo);
+  escGroup.add(bottomLanding, combPlate, topArch, topGlow);
+  disposables.push(landingGeo, combGeo, archBeamGeo, archGlowGeo);
+}
+
+function addDirectionIndicatorLights(
+  escGroup: THREE.Group, totalWidth: number, runLength: number, disposables: Array<{ dispose(): void }>,
+): void {
+  const lampGeo = new THREE.BoxGeometry(0.14, 0.18, 0.04);
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 2.4, roughness: 0.2 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 2.2, roughness: 0.2 });
+  const zFront = runLength * 0.5 + 0.42;
+  const leftLamp = new THREE.Mesh(lampGeo, greenMat);
+  leftLamp.position.set(-totalWidth * 0.5, 0.66, zFront);
+  const rightLamp = new THREE.Mesh(lampGeo, redMat);
+  rightLamp.position.set(totalWidth * 0.5, 0.66, zFront);
+  escGroup.add(leftLamp, rightLamp);
+  disposables.push(lampGeo, greenMat, redMat);
 }
 
 function addExitSignboard(

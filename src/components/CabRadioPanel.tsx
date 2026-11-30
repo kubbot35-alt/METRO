@@ -1,0 +1,123 @@
+import {
+  CAB_RADIO_CHANNELS,
+  getCabRadioActionsForChannel,
+  type CabRadioActionId,
+  type CabRadioChannelId,
+} from '../domain/cabRadioCatalog';
+import type { ISimulationSnapshot } from '../domain/types';
+import { useI18n } from '../i18n/LanguageContext';
+
+interface ICabRadioPanelProps {
+  readonly snapshot: ISimulationSnapshot;
+  readonly onSelectChannel: (channel: CabRadioChannelId) => void;
+  readonly onTransmit: (actionId: CabRadioActionId) => void;
+  readonly onClose: () => void;
+}
+
+export function CabRadioPanel({ snapshot, onSelectChannel, onTransmit, onClose }: ICabRadioPanelProps) {
+  const { tr } = useI18n();
+  const radio = snapshot.cabRadio;
+  if (!radio) return null;
+  const activeChannelSpec = CAB_RADIO_CHANNELS.find((c) => c.id === radio.activeChannel) ?? CAB_RADIO_CHANNELS[0];
+  const actions = getCabRadioActionsForChannel(radio.activeChannel);
+  const lastTx = radio.lastTransmission;
+
+  return (
+    <aside
+      data-testid="cab-radio-panel"
+      className="fixed right-3 top-14 sm:top-16 z-30 w-[332px] max-w-[94vw] rounded-xl border-2 border-cyan-500/75 bg-[#09111d]/96 text-slate-100 shadow-2xl pointer-events-auto overflow-hidden"
+    >
+      <div className="flex items-center justify-between px-3 py-2 bg-[#0e1a2b] border-b border-cyan-500/35">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+          <span className="text-[11px] font-mono-tabular font-bold tracking-wider text-cyan-300 uppercase truncate">
+            {tr('RADIOTELEFON KABINOWY', 'CAB RADIO TRANSCEIVER')}
+          </span>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <span className="text-[10px] font-mono-tabular font-bold px-1.5 py-0.5 rounded bg-slate-900 border border-cyan-500/40 text-cyan-200">
+            {activeChannelSpec.freqLabel}
+          </span>
+          <button
+            type="button"
+            data-testid="cab-radio-close-btn"
+            onClick={onClose}
+            className="text-xs font-mono-tabular font-bold text-slate-300 hover:text-white px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 cursor-pointer"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-4 gap-1 p-2 bg-[#070d16] border-b border-slate-800">
+        {CAB_RADIO_CHANNELS.map((ch) => {
+          const active = ch.id === radio.activeChannel;
+          return (
+            <button
+              key={ch.id}
+              type="button"
+              data-testid={`cab-radio-ch-${ch.id}`}
+              onClick={() => onSelectChannel(ch.id)}
+              className={`px-1.5 py-1.5 rounded-lg border text-center cursor-pointer transition-colors ${
+                active
+                  ? 'bg-cyan-600/30 border-cyan-400 text-cyan-100 font-bold'
+                  : 'bg-slate-900/90 border-slate-700/80 text-slate-400 hover:text-slate-100 hover:border-slate-500'
+              }`}
+            >
+              <div className="text-[10px] font-mono-tabular font-bold">{ch.code}</div>
+              <div className="text-[9px] truncate">{tr(ch.shortNamePl, ch.shortNameEn)}</div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="px-3 pt-2 pb-1 flex items-center justify-between text-[10px] font-mono-tabular">
+        <span className="text-slate-300 font-semibold truncate">
+          {tr(activeChannelSpec.namePl, activeChannelSpec.nameEn)}
+        </span>
+        {radio.comfortDecayShieldActive ? (
+          <span className="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-400/70 text-emerald-200 font-bold shrink-0">
+            {tr('KOMFORT CHRONIONY', 'COMFORT SHIELD')} ({radio.comfortDecayShieldRemainingSec.toFixed(0)}s)
+          </span>
+        ) : (
+          <span className="text-emerald-300 font-bold shrink-0">{tr('GOTOWY DO NADAWANIA', 'TX READY')}</span>
+        )}
+      </div>
+
+      <div className="p-2 space-y-1.5">
+        {actions.map((act) => (
+          <button
+            key={act.id}
+            type="button"
+            data-testid={`cab-radio-tx-${act.id}`}
+            onClick={() => onTransmit(act.id)}
+            className="w-full text-left px-2.5 py-2 rounded-lg border border-slate-700/90 bg-[#101c2e] hover:border-cyan-400/80 hover:bg-[#15253d] cursor-pointer transition-colors"
+          >
+            <div className="text-[11px] font-bold text-slate-100 leading-snug">
+              {tr(act.labelPl, act.labelEn)}
+            </div>
+            {(act.effectBadgePl || act.effectBadgeEn) && (
+              <div className="text-[10px] text-cyan-200/85 leading-tight mt-0.5">
+                {tr(act.effectBadgePl ?? '', act.effectBadgeEn ?? '')}
+              </div>
+            )}
+          </button>
+        ))}
+      </div>
+
+      {lastTx && (
+        <div data-testid="cab-radio-last-tx" className="px-3 py-2 bg-[#060c14] border-t border-slate-800 space-y-1">
+          <div className="text-[9px] font-mono-tabular uppercase tracking-wider text-cyan-400 font-bold">
+            CH {lastTx.channel} · {tr('OSTATNIA ŁĄCZNOŚĆ', 'LAST TRANSMISSION')}
+          </div>
+          <div className="text-[11px] text-slate-200 leading-snug">
+            “{tr(lastTx.txPl, lastTx.txEn)}”
+          </div>
+          <div className="text-[10px] text-emerald-300 font-mono-tabular leading-snug">
+            ↳ {tr(lastTx.replyPl, lastTx.replyEn)}
+          </div>
+        </div>
+      )}
+    </aside>
+  );
+}

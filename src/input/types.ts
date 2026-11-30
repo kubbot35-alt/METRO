@@ -1,4 +1,5 @@
 import type { ColdDarkStepId, IControlInput, IPhotoMoveInput } from '../domain/types';
+import type { IWalkAroundMoveInput } from '../domain/walkAroundTypes';
 
 export interface IInputActionCallbacks {
   readonly onStartRequested: () => void;
@@ -10,6 +11,10 @@ export interface IInputActionCallbacks {
   readonly onReplaySeekStep?: (dir: -1 | 1) => void;
   readonly onCctvPreviewToggle?: () => void;
   readonly onPaPanelToggle?: () => void;
+  readonly onCabRadioToggle?: () => void;
+  readonly onWalkAroundOrCzuwak?: () => void;
+  readonly onWalkAroundInteract?: () => void;
+  readonly onWalkAroundExit?: () => void;
   readonly onDispatchMapToggle?: () => void;
   readonly onSwitchCabRequested?: () => void;
   readonly onColdDarkStep?: (step: ColdDarkStepId) => void;
@@ -25,6 +30,7 @@ export interface IInputController {
   detach(): void;
   sampleControlInput(): IControlInput;
   getDroneMoveInput?(): IPhotoMoveInput;
+  getWalkAroundMoveInput?(): IWalkAroundMoveInput;
   triggerDoorToggle(): void;
   triggerDoorLeftToggle(): void;
   triggerDoorRightToggle(): void;

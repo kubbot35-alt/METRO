@@ -10,6 +10,8 @@ export interface IComfortStepInput {
   readonly curveLimitKmh: number | null;
   readonly distanceToStationM: number;
   readonly doorsOpen: boolean;
+  readonly waitingAtRedS1?: boolean;
+  readonly comfortDecayPaused?: boolean;
 }
 
 export interface IComfortEvent {

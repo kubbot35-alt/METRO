@@ -9,6 +9,7 @@ import type { ICabMotionController } from '../cabMotionController';
 import type { IPhotoAnchorPose } from '../types';
 import type { ISceneRendererContext } from './rendererContext';
 import { applyFreeCamDronePose } from './sceneDroneCameraHelper';
+import { applyWalkAroundCamera } from './sceneWalkAroundHelper';
 import { applyTitleHallShowcaseCamera } from './titleShowcaseCamera';
 
 export interface ISceneCameraController {
@@ -25,6 +26,7 @@ export class SceneCameraController implements ISceneCameraController {
     if (!ctx.camera || !ctx.cabRig || !ctx.playerTrainRig) return;
     if (snapshot.phase === 'title') { applyTitleHallShowcaseCamera(ctx, dtSec); return; }
     if (ctx.freeCamPose?.active) { applyFreeCamDronePose(ctx, ctx.freeCamPose, snapshot); return; }
+    if (snapshot.walkAround?.active) { applyWalkAroundCamera(ctx, snapshot, posM, dtSec); return; }
     if (snapshot.gameMode === 'trainspotting') { this.applyTrainspottingCamera(ctx, snapshot, dtSec); return; }
     if (snapshot.cameraMode === 'cab') { this.applyCabCamera(ctx, snapshot, posM, frame, state, dtSec); return; }
     ctx.cabRig.group.visible = false;

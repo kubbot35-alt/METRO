@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { ISimulationSnapshot, LanguageId } from '../../domain/types';
 import type { IDisposableResource } from '../shared/baseTrainConsist';
+import { buildCabDoorHandleUnit } from './cabDoorHandleBuilder';
 import { paintETimetableTablet } from './eTimetablePainter';
 
 export interface ICabAccessoriesRig {
@@ -141,13 +142,14 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
     const visor = buildSunVisorUnit(this.disposables);
     const tablet = buildTabletUnit(maxAnisotropy, this.disposables);
     const dome = buildDomeLightPod(this.disposables);
+    const doorHandle = buildCabDoorHandleUnit(this.disposables);
     this.visorCurtain = visor.curtain;
     this.tabletCtx = tablet.ctx;
     this.tabletTex = tablet.tex;
     this.domeBulbMat = dome.bulbMat;
     this.domeLight = dome.domeLight;
-    this.interactiveMeshes = [visor.hitMesh, tablet.hitMesh, dome.hitMesh];
-    this.group.add(visor.group, tablet.group, dome.group);
+    this.interactiveMeshes = [visor.hitMesh, tablet.hitMesh, dome.hitMesh, doorHandle.hitMesh];
+    this.group.add(visor.group, tablet.group, dome.group, doorHandle.group);
   }
 
   public cycleTimetablePage(): void {

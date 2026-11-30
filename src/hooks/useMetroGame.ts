@@ -5,6 +5,7 @@ import { createGameplayQuickActions } from './game/gameplayActionsFactory';
 import { createHudAndDailyActions } from './game/hudAndDailyActions';
 import { createSessionLifecycleActions } from './game/sessionActionsFactory';
 import type { IGamepadToastState, IMetroGameController } from './game/types';
+import { useCabRadioAndWalkController } from './game/useCabRadioAndWalkController';
 import { useCctvAndPaController } from './game/useCctvAndPaController';
 import { useEngineMountEffect, type IEngineMountCallbacks } from './game/useEngineMountEffect';
 import { useGameRuntimeState } from './game/useGameRuntimeState';
@@ -50,6 +51,7 @@ function buildSetterCallbacks(
 function buildMountCallbacks(
   state: ReturnType<typeof useGameRuntimeState>,
   cctvPa: ReturnType<typeof useCctvAndPaController>,
+  radioWalk: ReturnType<typeof useCabRadioAndWalkController>,
   modals: ReturnType<typeof useOverlayModalsController>,
   photo: ReturnType<typeof usePhotoModeController>,
   replay: ReturnType<typeof useReplayAndDroneController>,
@@ -63,7 +65,10 @@ function buildMountCallbacks(
     togglePhotoMode: photo.togglePhotoMode, toggleFreeCam: replay.toggleFreeCam, exitFreeCam: replay.exitFreeCam,
     toggleReplay: replay.toggleReplay, exitReplay: replay.exitReplay, toggleReplayPlay: replay.toggleReplayPlay,
     stepReplaySeek: replay.stepReplaySeek, toggleCctvPreview: cctvPa.toggleCctvPreview,
-    togglePaPanel: cctvPa.togglePaPanel, toggleDispatchMap: cctvPa.toggleDispatchMap,
+    togglePaPanel: cctvPa.togglePaPanel, toggleCabRadioFromKey: radioWalk.toggleCabRadioFromKey,
+    closeCabRadio: radioWalk.closeCabRadio, handleWalkAroundOrCzuwakKey: radioWalk.handleWalkAroundOrCzuwakKey,
+    exitWalkAround: radioWalk.exitWalkAround, interactWalkAround: radioWalk.interactWalkAround,
+    toggleDispatchMap: cctvPa.toggleDispatchMap,
     closeDispatchMap: cctvPa.closeDispatchMap, toggleTcmsPanel: cctvPa.toggleTcmsPanel,
     closeTcmsPanel: cctvPa.closeTcmsPanel, triggerCabSwitch: session.triggerCabSwitch,
     toggleMute: session.toggleMute, restartGame: session.restartGame, pauseGame: session.pauseGame,
@@ -106,9 +111,10 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
   const syncNow = useSyncNow(state);
   const viewport = useViewportAndTouch(state.settings);
   const cctvPa = useCctvAndPaController(state.refs, syncNow);
+  const radioWalk = useCabRadioAndWalkController(state.refs, syncNow);
   const photo = usePhotoModeController(state.refs, state.setSnapshot, syncNow);
   const replay = useReplayAndDroneController(state.refs, state.setSnapshot, syncNow);
-  const gameplay = useMemo(() => createGameplayQuickActions({ ...state, syncNow, togglePaPanel: cctvPa.togglePaPanel }), [cctvPa.togglePaPanel, state, syncNow]);
+  const gameplay = useMemo(() => createGameplayQuickActions({ ...state, syncNow, togglePaPanel: cctvPa.togglePaPanel, toggleWalkAround: radioWalk.toggleWalkAround }), [cctvPa.togglePaPanel, radioWalk.toggleWalkAround, state, syncNow]);
   const modals = useOverlayModalsController({ ...state, applyRouteVariant: gameplay.applyRouteVariant });
   const session = useMemo(
     () => createSessionLifecycleActions({ ...state, syncNow, ...cctvPa, setSettingsOpen: modals.setSettingsOpen }),
@@ -119,7 +125,7 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
     [gameplay.applyRouteVariant, gameplay.selectTrainModel, modals.openLineBuilder, modals.updateSettings, session.startAcademy, session.startGame, session.startPassengerAto, state, syncNow],
   );
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
-  mountCbRef.current = buildMountCallbacks(state, cctvPa, modals, photo, replay, session, gameplay, hudAndDaily.cycleHudMode);
+  mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, hudAndDaily.cycleHudMode);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
-  return { ...buildTelemetrySnapshotFields(state, viewport, replay), ...cctvPa, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
+  return { ...buildTelemetrySnapshotFields(state, viewport, replay), ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }

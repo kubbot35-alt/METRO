@@ -109,6 +109,13 @@ function buildColdDarkAttrs(game: IMetroGameController): Record<string, string |
     'data-exam-id': game.snapshot.exam?.examId ?? 'none',
     'data-exam-score': game.snapshot.exam?.liveScore ?? 0,
     'data-s1-aborted': game.snapshot.s1Aborted ? '1' : '0',
+    'data-walk-around': game.snapshot.walkAround?.active ? '1' : '0',
+    'data-walk-loc': game.snapshot.walkAround?.location ?? 'none',
+    'data-walk-inspected': `${game.snapshot.walkAround?.inspectedCount ?? 0}/${game.snapshot.walkAround?.totalCheckpoints ?? 3}`,
+    'data-walk-xp-bonus': game.snapshot.walkAround?.inspectionXpBonusPct ?? 0,
+    'data-cab-radio-open': game.cabRadioOpen ? '1' : '0',
+    'data-cab-radio-ch': game.snapshot.cabRadio?.activeChannel ?? 1,
+    'data-cab-radio-tx': game.snapshot.cabRadio?.transmissionCount ?? 0,
   };
 }
 

@@ -75,6 +75,7 @@ export interface IGameRuntimeRefs {
   readonly cctvChannelRef: RefObject<CctvPreviewChannel>;
   readonly cctvCanvasRef: RefObject<HTMLCanvasElement | null>;
   readonly paPanelOpenRef: RefObject<boolean>;
+  readonly cabRadioOpenRef: RefObject<boolean>;
   readonly dispatchMapOpenRef: RefObject<boolean>;
   readonly tcmsPanelOpenRef: RefObject<boolean>;
   readonly cabSwitchAppliedRef: RefObject<boolean>;

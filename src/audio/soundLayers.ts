@@ -20,6 +20,12 @@ import {
   updateCurveFlangeSqueal,
   updateTunnelEcho,
 } from './squealAndEchoLayers';
+import {
+  buildStationAmbientLayer,
+  silenceStationAmbientLayer,
+  stopStationAmbientLayer,
+  updateStationAmbientLayer,
+} from './stationAmbientLayer';
 
 export { playPassingTrainWhoosh };
 
@@ -41,6 +47,7 @@ function buildLayerBundle(ctx: AudioContext, destination: AudioNode) {
     brakeSqueal: buildBrakeSquealLayer(ctx, tunnelEcho.input),
     rainNoise: buildRainNoiseLayer(ctx, destination),
     hvac: buildCabHvacLayer(ctx, destination),
+    stationAmbient: buildStationAmbientLayer(ctx, destination),
   };
 }
 
@@ -56,6 +63,7 @@ function updateLayerBundle(b: LayerBundle, snapshot: ISimulationSnapshot, now: n
   updateBrakeSqueal(b.brakeSqueal, snapshot, now);
   updateRainNoise(b.rainNoise, snapshot, now);
   updateCabHvacLayer(b.hvac, snapshot, now);
+  updateStationAmbientLayer(b.stationAmbient, snapshot, now);
 }
 
 function silenceLayerBundle(b: LayerBundle, now: number): void {
@@ -69,6 +77,7 @@ function silenceLayerBundle(b: LayerBundle, now: number): void {
   b.brakeSqueal.gain.gain.setTargetAtTime(0, now, 0.05);
   b.rainNoise.gain.gain.setTargetAtTime(0, now, 0.08);
   b.hvac.gain.gain.setTargetAtTime(0, now, 0.08);
+  silenceStationAmbientLayer(b.stationAmbient, now);
 }
 
 function stopLayerBundle(b: LayerBundle): void {
@@ -85,6 +94,7 @@ function stopLayerBundle(b: LayerBundle): void {
   b.brakeSqueal.osc.stop();
   b.rainNoise.source.stop();
   b.hvac.source.stop();
+  stopStationAmbientLayer(b.stationAmbient);
 }
 
 export function createContinuousSoundLayers(ctx: AudioContext, destination: AudioNode): IContinuousSoundLayers {

@@ -34,6 +34,7 @@ export class PassengerComfortSystem implements IPassengerComfortController {
   private harshBrakeCooldownSec = 0;
   private leverJerkCooldownSec = 0;
   private fastCurveCooldownSec = 0;
+  private redSignalWaitSec = 0;
 
   public reset(): void {
     this.currentPercent = 100;
@@ -50,6 +51,7 @@ export class PassengerComfortSystem implements IPassengerComfortController {
     this.harshBrakeCooldownSec = 0;
     this.leverJerkCooldownSec = 0;
     this.fastCurveCooldownSec = 0;
+    this.redSignalWaitSec = 0;
   }
 
   public applyBoost(deltaPercent: number): number {
@@ -75,6 +77,7 @@ export class PassengerComfortSystem implements IPassengerComfortController {
     } else {
       this.applySmoothRegeneration(input, dt);
     }
+    this.applyRedSignalWaitDecay(input, dt);
     this.prevLeverTarget = input.leverTarget;
     this.prevEmergencyBrake = input.emergencyBrake;
     this.weightedSum += this.currentPercent * dt;
@@ -164,6 +167,18 @@ export class PassengerComfortSystem implements IPassengerComfortController {
     if (this.smoothDrivingActive && this.currentPercent < MAX_COMFORT) {
       const rate = gentleAccel || gentleBrake ? 1.8 : 0.75;
       this.currentPercent = clampComfortPercent(this.currentPercent + rate * dt);
+    }
+  }
+
+  private applyRedSignalWaitDecay(input: IComfortStepInput, dt: number): void {
+    if (!input.waitingAtRedS1 || input.speedKmh > 1.5 || input.doorsOpen) {
+      this.redSignalWaitSec = 0;
+      return;
+    }
+    if (input.comfortDecayPaused) return;
+    this.redSignalWaitSec += dt;
+    if (this.redSignalWaitSec > 6.0) {
+      this.currentPercent = clampComfortPercent(this.currentPercent - 0.85 * dt);
     }
   }
 }

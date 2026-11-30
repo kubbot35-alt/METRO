@@ -1,5 +1,6 @@
 import type { CabControlId, ICabHoverTooltip } from '../domain/cabControlsCatalog';
 import type { IFreeCamDroneState } from '../domain/freeCamDroneController';
+import type { WalkInteractableId } from '../domain/walkAroundTypes';
 import type {
   CctvPreviewChannel,
   DoorSide,
@@ -34,6 +35,8 @@ export interface IMetroSceneRenderer {
   setOnCctvMonitorClick?(callback: ((side: DoorSide) => void) | null): void;
   setOnCabControlHover?(callback: ((tooltip: ICabHoverTooltip | null) => void) | null): void;
   setOnCabControlClick?(callback: ((controlId: CabControlId) => void) | null): void;
+  setOnWalkAroundInteract?(callback: ((id: WalkInteractableId) => void) | null): void;
+  getFreeLookAngles?(): { readonly yawRad: number; readonly pitchRad: number };
   cycleTimetablePage?(): void;
   update(snapshot: ISimulationSnapshot, dtSec: number): void;
   getPhotoAnchorPose?(snapshot: ISimulationSnapshot): IPhotoAnchorPose | null;

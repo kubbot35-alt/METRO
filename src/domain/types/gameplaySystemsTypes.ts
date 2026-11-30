@@ -143,7 +143,13 @@ export interface IPassengerComfortState {
   readonly endBonusPoints: number;
 }
 
-export type PaAnnouncementId = 'stand_clear_doors' | 'tunnel_stop_apology' | 'wet_rails_caution' | 'passenger_ebrake_check';
+export type PaAnnouncementId =
+  | 'stand_clear_doors'
+  | 'tunnel_stop_apology'
+  | 'wet_rails_caution'
+  | 'passenger_ebrake_check'
+  | 'terminus_exit'
+  | 'nonstop_pass';
 
 export interface IPaAnnouncementSpec {
   readonly id: PaAnnouncementId;

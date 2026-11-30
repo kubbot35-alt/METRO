@@ -25,6 +25,8 @@ import type { IPowerOutageState } from '../tunnelTechnicalEvents';
 import type { IEmergencyProcedureState } from '../emergencyProceduresSystem';
 import type { IPassengerLoadState } from '../passengerLoadPhysics';
 import type { IExamState } from '../examCatalog';
+import type { ICabRadioState } from '../cabRadioCatalog';
+import type { IWalkAroundState, WalkSurfaceType } from '../walkAroundTypes';
 
 export interface IStopEvaluation {
   readonly points: number;
@@ -101,6 +103,9 @@ export interface IAudioEvents {
   readonly coldDarkReadyChime?: boolean;
   readonly passengerBrakeAirHiss?: boolean;
   readonly passengerBrakeResolvedChime?: boolean;
+  readonly footstepSurface?: WalkSurfaceType | null;
+  readonly radioSquelchClick?: boolean;
+  readonly inspectionCheckChime?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -189,4 +194,6 @@ export interface ISimulationSnapshot {
   readonly passengerLoad: IPassengerLoadState;
   readonly exam?: IExamState | null;
   readonly s1Aborted?: boolean;
+  readonly walkAround?: IWalkAroundState;
+  readonly cabRadio?: ICabRadioState;
 }

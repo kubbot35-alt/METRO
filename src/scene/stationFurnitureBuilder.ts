@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IStationSpec, PlatformLayout } from '../domain/types';
-import { addEscalatorStructure, type IStationFurnitureMaterials } from './stationEscalatorBuilder';
+import { addEscalatorStructure, type IEscalatorAnimator, type IStationFurnitureMaterials } from './stationEscalatorBuilder';
 import { ISLAND_PLATFORM_CENTER_X } from './stationHallBuilder';
 import {
   addInstancedBenches,
@@ -32,20 +32,21 @@ export function addPlatformFurniture(
   mats: IStationFurnitureMaterials,
   disposables: Array<{ dispose(): void }>,
   sipMats?: IStationSipMaterialPair,
+  animatorsOut?: IEscalatorAnimator[],
 ): void {
   addInstancedCeilingBaffles(group, layout, centerZ, mats, disposables);
-  if (layout === 'island') addIslandFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats);
-  else addSidePlatformsFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats);
+  if (layout === 'island') addIslandFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats, animatorsOut);
+  else addSidePlatformsFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats, animatorsOut);
 }
 
 function addIslandFurniture(
-  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair,
+  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair, animatorsOut?: IEscalatorAnimator[],
 ): void {
   addSafetyEdgeStrip(group, -1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addSafetyEdgeStrip(group, -8.12, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addInstancedIslandColumns(group, centerZ, COLUMN_OFFSETS, mats, disposables);
-  addEscalatorStructure(group, ISLAND_PLATFORM_CENTER_X, centerZ - ESCALATOR_END_OFFSET, 2.5, mats, disposables, 1);
-  addEscalatorStructure(group, ISLAND_PLATFORM_CENTER_X, centerZ + ESCALATOR_END_OFFSET, 2.5, mats, disposables, -1);
+  addEscalatorStructure(group, ISLAND_PLATFORM_CENTER_X, centerZ - ESCALATOR_END_OFFSET, 2.5, mats, disposables, 1, animatorsOut);
+  addEscalatorStructure(group, ISLAND_PLATFORM_CENTER_X, centerZ + ESCALATOR_END_OFFSET, 2.5, mats, disposables, -1, animatorsOut);
   addInstancedBenches(
     group,
     [
@@ -60,15 +61,15 @@ function addIslandFurniture(
 }
 
 function addSidePlatformsFurniture(
-  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair,
+  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair, animatorsOut?: IEscalatorAnimator[],
 ): void {
   addSafetyEdgeStrip(group, 1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addSafetyEdgeStrip(group, -6.08, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addInstancedSideColumns(group, centerZ, COLUMN_OFFSETS, mats, disposables);
-  addEscalatorStructure(group, 5.45, centerZ - ESCALATOR_END_OFFSET, 1.7, mats, disposables, 1);
-  addEscalatorStructure(group, 5.45, centerZ + ESCALATOR_END_OFFSET, 1.7, mats, disposables, -1);
-  addEscalatorStructure(group, -9.85, centerZ - ESCALATOR_END_OFFSET, 1.7, mats, disposables, 1);
-  addEscalatorStructure(group, -9.85, centerZ + ESCALATOR_END_OFFSET, 1.7, mats, disposables, -1);
+  addEscalatorStructure(group, 5.45, centerZ - ESCALATOR_END_OFFSET, 1.7, mats, disposables, 1, animatorsOut);
+  addEscalatorStructure(group, 5.45, centerZ + ESCALATOR_END_OFFSET, 1.7, mats, disposables, -1, animatorsOut);
+  addEscalatorStructure(group, -9.85, centerZ - ESCALATOR_END_OFFSET, 1.7, mats, disposables, 1, animatorsOut);
+  addEscalatorStructure(group, -9.85, centerZ + ESCALATOR_END_OFFSET, 1.7, mats, disposables, -1, animatorsOut);
   addInstancedBenches(
     group,
     [

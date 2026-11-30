@@ -22,6 +22,7 @@ import { buildMetroConsist } from '../trainMeshBuilder';
 import { buildMetroTunnel } from '../tunnelBuilder';
 import { buildTunnelEffectsRig } from '../tunnelEffectsBuilder';
 import { buildTurnaroundSidingRig } from '../turnaroundSidingBuilder';
+import { buildWalkAroundVisualsRig } from '../walkAroundVisuals';
 import { enforceSceneTexturesCrisp } from '../shared/textureSharpness';
 import { disposeLineWorldRigs, type ISceneRendererContext } from './rendererContext';
 import type { ISceneAtmosphereController } from './sceneAtmosphereController';
@@ -79,11 +80,7 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     this.buildInitialTrainAndCabRigs(ctx, scene, camera);
     enforceSceneTexturesCrisp(scene, ctx.maxAniso);
     if (!ctx.isSoftwareGl) {
-      try {
-        renderer.compile(scene, camera);
-      } catch {
-        // Fallback: shaders compile lazily on first draw without aborting scene mount.
-      }
+      try { renderer.compile(scene, camera); } catch { /* lazy compile fallback */ }
     }
   }
 
@@ -156,6 +153,7 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     ctx.turnaroundSidingRig = buildTurnaroundSidingRig(scene, ctx.alignment, LINE_M1_STATIONS, ctx.maxAniso);
     ctx.passengerRig = buildStationPassengers(scene, ctx.alignment, LINE_M1_STATIONS);
     ctx.trackworkRig = buildTrackworkRig(scene, ctx.maxAniso);
+    ctx.walkAroundRig = buildWalkAroundVisualsRig(scene);
     const initialSignals = SEMAPHORE_DISTANCES_M.map((distanceM, idx) => ({ id: idx + 1, distanceM, aspect: 'green' as const, violated: false, waitRemainingSec: null }));
     ctx.semaphoreRig = buildTunnelSemaphores(scene, ctx.alignment, initialSignals);
   }

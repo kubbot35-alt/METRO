@@ -91,9 +91,18 @@ export class SimulationFrameRunner {
     if (padSample?.pauseTogglePressed) {
       this.cb.handlePauseToggle();
     }
+    const preSnap = this.refs.sim.current.getSnapshot();
+    if (preSnap.walkAround?.active) {
+      const move = this.refs.input.current?.getWalkAroundMoveInput?.();
+      const look = this.refs.renderer.current?.getFreeLookAngles?.();
+      if (move) {
+        this.refs.sim.current.setWalkAroundMove?.({ ...move, yawRad: look?.yawRad, pitchRad: look?.pitchRad });
+      }
+    }
     const control = mergeControlInput(this.refs.input.current!.sampleControlInput(), padSample);
     const audioEvents = stepSimulationWithSubsteps(this.refs.sim.current, control, rawDt);
     const snap = this.resolveCabSwitchIfReady(this.refs.sim.current.getSnapshot());
+    document.body.dataset.walkAround = snap.walkAround?.active ? '1' : '0';
     if (snap.phase === 'playing') this.refs.replaySystem.current.record(snap);
     if (audioEvents.academyStepCompleted) {
       this.refs.audio.current?.playAchievementChime();

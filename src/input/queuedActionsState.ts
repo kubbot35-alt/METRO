@@ -23,7 +23,6 @@ const DIRECT_ACTION_MAP: Readonly<Record<string, QueuedInputAction>> = {
   KeyL: 'headlights',
   KeyK: 'cabLight',
   KeyX: 'wipers',
-  KeyC: 'czuwak',
   KeyV: 'camera',
   KeyG: 'coupleConsist',
 };
@@ -35,10 +34,16 @@ function dispatchContextualKey(
   queued: Set<QueuedInputAction>,
   callbacks: IInputActionCallbacks | null,
 ): boolean {
-  if (code === 'KeyR') { if (shiftKey) callbacks?.onRestartRequested(); else queued.add('radio'); return true; }
+  if (code === 'KeyR') {
+    if (shiftKey) callbacks?.onRestartRequested();
+    else if (activeRun && callbacks?.onCabRadioToggle) callbacks.onCabRadioToggle();
+    else queued.add('radio');
+    return true;
+  }
   if (code === 'KeyM') { if (shiftKey || !activeRun) callbacks?.onMuteToggle(); else callbacks?.onCctvPreviewToggle?.(); return true; }
   if (!activeRun) return false;
-  if (code === 'KeyF') callbacks?.onPhotoModeToggle?.();
+  if (code === 'KeyC') { if (callbacks?.onWalkAroundOrCzuwak) callbacks.onWalkAroundOrCzuwak(); else queued.add('czuwak'); }
+  else if (code === 'KeyF') callbacks?.onPhotoModeToggle?.();
   else if (code === 'Tab') callbacks?.onDispatchMapToggle?.();
   else if (code === 'KeyA') queued.add('ato');
   else if (code === 'KeyI') callbacks?.onPaPanelToggle?.();

@@ -84,6 +84,8 @@ function syncTracksideEnvironmentRigs(
   ctx.stationsRig?.setClosedStationAlert?.(snapshot.emergencyProcedure?.closedStationIndex ?? null, dtSec);
   ctx.stationsRig?.updateClock(snapshot.schedule.currentClockSec, snapshot.timeOfDay.id);
   ctx.stationsRig?.updateSipBoards?.(snapshot, ctx.settings.language);
+  ctx.stationsRig?.updateEscalators?.(dtSec);
+  ctx.walkAroundRig?.update(snapshot, ctx.alignment, dtSec);
   ctx.adTexturePool?.update(snapshot.elapsedTimeSec, isNight, ctx.settings.language);
   ctx.passengerRig?.sync(snapshot, dtSec, ctx.passengerDensity);
   ctx.trackworkRig?.sync(snapshot.trackworkZones, ctx.alignment, dtSec);

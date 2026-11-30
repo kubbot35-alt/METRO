@@ -1,4 +1,6 @@
+import type { CabRadioActionId, CabRadioChannelId } from '../cabRadioCatalog';
 import type { TcmsFaultKind, TcmsResolutionAction } from '../tcmsSystem';
+import type { IWalkAroundMoveInput, IWalkInteractOutcome, WalkInteractableId } from '../walkAroundTypes';
 import type {
   ChallengeId,
   ColdDarkStepId,
@@ -61,6 +63,13 @@ export interface IMetroSimulation {
   resetPassengerEmergencyBrake?(): { readonly started: boolean; readonly needsPaCheck: boolean; readonly messagePl: string; readonly messageEn: string };
   forceTriggerClosedStation?(stationIndex?: number): string | null;
   forceTriggerPassengerBrake?(): boolean;
+  toggleWalkAround?(): boolean;
+  exitWalkAround?(): boolean;
+  setWalkAroundMove?(move: IWalkAroundMoveInput): void;
+  setWalkAroundLook?(yawRad: number, pitchRad: number): void;
+  interactWalkAround?(explicitTarget?: WalkInteractableId): IWalkInteractOutcome;
+  setCabRadioChannel?(channel: CabRadioChannelId): boolean;
+  transmitCabRadio?(actionId: CabRadioActionId): boolean;
   start(): void;
   pause(): void;
   resume(): void;

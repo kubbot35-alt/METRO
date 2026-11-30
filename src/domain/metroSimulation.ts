@@ -14,12 +14,15 @@ import type { IRadioController } from './radioSystem';
 import { LINE_M1_SPEED_ZONES, LINE_M1_STATIONS, getMetroLineSpec } from './routeData';
 import type { IScheduleController } from './scheduleSystem';
 import type { ISignalController } from './signalSystem';
+import type { CabRadioActionId, CabRadioChannelId } from './cabRadioCatalog';
 import { applyColdDarkOnSessionStart, applyColdDarkStartConfig, executeColdDarkStepTrigger } from './simulation/coldDarkStepHelper';
 import { executeResetPassengerBrake, executeTriggerClosedStation, executeTriggerPassengerBrake } from './simulation/emergencyStepHelper';
 import { applyExamPresetToState } from './simulation/examStepHelper';
 import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
+import { executeSetCabRadioChannel, executeToggleWalkAround, executeTransmitCabRadio, executeWalkAroundInteract } from './simulation/walkAroundAndRadioStepHelper';
+import type { IWalkAroundMoveInput, WalkInteractableId } from './walkAroundTypes';
 import type { ITachographRecorder } from './tachographSystem';
 import type { TcmsFaultKind } from './tcmsSystem';
 import type { DispatcherTimeScale, DispatcherTrackDirection } from './trafficDispatcherTypes';
@@ -123,30 +126,24 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public stepTrainspottingWalk(deltaM: number): void { this.ctx.commands.stepTrainspottingWalk(this.ctx.state, deltaM); }
 
   public forceTriggerPowerOutage(durationSec?: number): boolean {
-    const triggered = this.ctx.sys.technicalEvents.forceTriggerPowerOutage(durationSec);
-    if (triggered) this.ctx.sys.feedback.push('ZANIK NAPIĘCIA 750V w 3. szynie! Oświetlenie awaryjne — jazda z rozpędu', 0, 'warning');
-    return triggered;
+    const ok = this.ctx.sys.technicalEvents.forceTriggerPowerOutage(durationSec);
+    if (ok) this.ctx.sys.feedback.push('ZANIK NAPIĘCIA 750V w 3. szynie! Oświetlenie awaryjne — jazda z rozpędu', 0, 'warning');
+    return ok;
   }
-
   public resolveTcmsFault(action: 'reset' | 'isolate'): boolean {
     const res = this.ctx.sys.tcms.resolveActiveFault(action);
     if (!res.resolved) return false;
     if (res.clearedDoorFault) { this.ctx.sys.incidents.clearDoorFault?.(); this.ctx.state.doorFaultsResolvedCount += 1; }
-    if (res.clearedCaShpLockout) {
-      this.ctx.sys.incidents.clearCzuwakLockout?.();
-      this.ctx.state.kinematics = { ...this.ctx.state.kinematics, emergencyBrake: false };
-    }
+    if (res.clearedCaShpLockout) { this.ctx.sys.incidents.clearCzuwakLockout?.(); this.ctx.state.kinematics = { ...this.ctx.state.kinematics, emergencyBrake: false }; }
     this.ctx.state.score += res.bonusPoints; this.ctx.state.pendingTcmsResolvedChime = true;
     this.ctx.sys.feedback.push(res.messagePl, res.bonusPoints, 'success');
     return true;
   }
-
   public forceTriggerTcmsFault(kind?: TcmsFaultKind): boolean {
-    const triggered = this.ctx.sys.tcms.forceTriggerFault(kind);
-    if (triggered && this.ctx.sys.tcms.getState().faultTitlePl) this.ctx.sys.feedback.push(this.ctx.sys.tcms.getState().faultTitlePl, 0, 'warning');
-    return triggered;
+    const ok = this.ctx.sys.tcms.forceTriggerFault(kind);
+    if (ok && this.ctx.sys.tcms.getState().faultTitlePl) this.ctx.sys.feedback.push(this.ctx.sys.tcms.getState().faultTitlePl, 0, 'warning');
+    return ok;
   }
-
   public coupleRescueTrain(): boolean { return executeCoupleRescueTrain(this.ctx.state, this.ctx.sys); }
   public dispatchTrafficTrain(direction: DispatcherTrackDirection, modelId?: TrainModelId): boolean { return this.ctx.sys.trafficDispatcher.dispatchTrain(direction, modelId); }
   public toggleDispatcherSignal(signalId: number): boolean { return this.ctx.sys.trafficDispatcher.toggleSignalAspect(signalId); }
@@ -159,6 +156,13 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public resetPassengerEmergencyBrake() { return executeResetPassengerBrake(this.ctx.state, this.ctx.sys); }
   public forceTriggerClosedStation(stationIndex?: number): string | null { return executeTriggerClosedStation(this.ctx.state, this.ctx.sys, stationIndex); }
   public forceTriggerPassengerBrake(): boolean { return executeTriggerPassengerBrake(this.ctx.state, this.ctx.sys); }
+  public toggleWalkAround(): boolean { return executeToggleWalkAround(this.ctx.state, this.ctx.sys); }
+  public exitWalkAround(): boolean { return this.ctx.sys.walkAround.exit(); }
+  public setWalkAroundMove(move: IWalkAroundMoveInput): void { this.ctx.state.walkAroundMoveInput = move; }
+  public setWalkAroundLook(yawRad: number, pitchRad: number): void { this.ctx.sys.walkAround.setLookAngles(yawRad, pitchRad); }
+  public interactWalkAround(explicitTarget?: WalkInteractableId) { return executeWalkAroundInteract(this.ctx.state, this.ctx.sys, this.ctx.commands, explicitTarget); }
+  public setCabRadioChannel(channel: CabRadioChannelId): boolean { return executeSetCabRadioChannel(this.ctx.state, this.ctx.sys, channel); }
+  public transmitCabRadio(actionId: CabRadioActionId): boolean { return executeTransmitCabRadio(this.ctx.state, this.ctx.sys, this.ctx.commands, actionId); }
 
   public start(): void {
     const s = this.ctx.state;

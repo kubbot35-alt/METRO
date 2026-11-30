@@ -27,6 +27,8 @@ import type { ITrainConsistRig } from '../trainMeshBuilder';
 import type { IMetroTunnelRig } from '../tunnelBuilder';
 import type { ITunnelEffectsRig } from '../tunnelEffectsBuilder';
 import type { ITurnaroundSidingRig } from '../turnaroundSidingBuilder';
+import type { IWalkAroundVisualsRig } from '../walkAroundVisuals';
+import type { WalkInteractableId } from '../../domain/walkAroundTypes';
 import type { ISceneResources } from '../types';
 import type { IScenePostProcessing } from './scenePostProcessing';
 
@@ -59,6 +61,7 @@ export interface ISceneRendererContext {
   tunnelEffectsRig: ITunnelEffectsRig | null;
   nightCrewRig: INightCrewRig | null;
   turnaroundSidingRig: ITurnaroundSidingRig | null;
+  walkAroundRig: IWalkAroundVisualsRig | null;
   adTexturePool: IAdTexturePool | null;
   liveMirrorSystem: ILiveMirrorSystem | null;
   interiorSideBlend: number;
@@ -69,6 +72,7 @@ export interface ISceneRendererContext {
   onCctvMonitorClick: ((side: DoorSide) => void) | null;
   onCabControlHover: ((tooltip: ICabHoverTooltip | null) => void) | null;
   onCabControlClick: ((controlId: CabControlId) => void) | null;
+  onWalkAroundInteract: ((id: WalkInteractableId) => void) | null;
   pipOpen: boolean;
   pipChannel: CctvPreviewChannel;
   pipCanvas: HTMLCanvasElement | null;
@@ -105,9 +109,9 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     playerTrainRig: null, passengerInteriorRig: null, oncomingTrainRig: null, leadingTrainRig: null,
     semaphoreRig: null, passengerRig: null, trackworkRig: null, surfaceDepotRig: null,
     tunnelRig: null, stationsRig: null, rainRig: null, tunnelEffectsRig: null,
-    nightCrewRig: null, turnaroundSidingRig: null, adTexturePool: null, liveMirrorSystem: null,
+    nightCrewRig: null, turnaroundSidingRig: null, walkAroundRig: null, adTexturePool: null, liveMirrorSystem: null,
     interiorSideBlend: 1, freeLookYawRad: 0, freeLookPitchRad: 0, titleOrbitSec: 0, lastSeatSpotSig: null,
-    onCctvMonitorClick: null, onCabControlHover: null, onCabControlClick: null, pipOpen: false, pipChannel: 'auto',
+    onCctvMonitorClick: null, onCabControlHover: null, onCabControlClick: null, onWalkAroundInteract: null, pipOpen: false, pipChannel: 'auto',
     pipCanvas: null, freeCamPose: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
     settings: DEFAULT_GAME_SETTINGS, passengerDensity: 1.0, fogDensityScale: 1.0,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS),
@@ -141,6 +145,7 @@ export function disposeAllRendererResources(ctx: ISceneRendererContext): void {
   ctx.oncomingTrainRig?.dispose();
   ctx.leadingTrainRig?.dispose();
   ctx.trackworkRig?.dispose();
+  ctx.walkAroundRig?.dispose();
   ctx.cabRig?.dispose();
   ctx.postProcessing?.dispose();
   ctx.postProcessing = null;
