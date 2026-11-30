@@ -14,6 +14,7 @@ interface ITitleDepotTabProps {
   readonly selectedModelId: TrainModelId;
   readonly selectedLiveryId: TrainLiveryId;
   readonly currentRankId: DriverRankId;
+  readonly licensedTrains: readonly TrainModelId[];
   readonly selectedGameMode: GameModeId;
   readonly onSelectModel: (modelId: TrainModelId) => void;
   readonly onSelectLivery: (liveryId: TrainLiveryId) => void;
@@ -28,20 +29,24 @@ function DepotSpecTile({ label, value }: { readonly label: string; readonly valu
   );
 }
 
-function LiveryRowButton({ livery, selectedModelId, selectedLiveryId, currentRankId, selectedGameMode, onSelectLivery }: {
+function LiveryRowButton({ livery, selectedModelId, selectedLiveryId, currentRankId, licensedTrains, selectedGameMode, onSelectLivery }: {
   readonly livery: ITrainLiverySpec;
   readonly selectedModelId: TrainModelId;
   readonly selectedLiveryId: TrainLiveryId;
   readonly currentRankId: DriverRankId;
+  readonly licensedTrains: readonly TrainModelId[];
   readonly selectedGameMode: GameModeId;
   readonly onSelectLivery: (id: TrainLiveryId) => void;
 }) {
   const { lang, tr } = useI18n();
-  const unlocked = isLiveryUnlockedByRank(livery.id, currentRankId);
-  const selectable = isLiverySelectable(livery.id, selectedModelId, currentRankId, selectedGameMode);
+  const unlocked = isLiveryUnlockedByRank(livery.id, currentRankId, licensedTrains);
+  const selectable = isLiverySelectable(livery.id, selectedModelId, currentRankId, selectedGameMode, licensedTrains);
   const active = selectedLiveryId === livery.id;
   const reqTitle = getRequiredRankTitle(livery.requiredRankId, lang);
-  const badge = active ? tr('AKTYWNE', 'ACTIVE') : unlocked ? tr('GOTOWE', 'READY') : selectedGameMode === 'sandbox' ? 'SANDBOX' : `${tr('Ranga', 'Rank')}: ${reqTitle}`;
+  const lockLabel = livery.requiredLicenseTrain
+    ? tr('Wymagana Licencja', 'License Required')
+    : `${tr('Ranga', 'Rank')}: ${reqTitle}`;
+  const badge = active ? tr('AKTYWNE', 'ACTIVE') : unlocked ? tr('GOTOWE', 'READY') : selectedGameMode === 'sandbox' ? 'SANDBOX' : lockLabel;
   return (
     <button type="button" data-testid={`select-livery-${livery.id}`} data-unlocked={unlocked ? '1' : '0'} aria-pressed={active} disabled={!selectable} onClick={() => selectable && onSelectLivery(livery.id)} className={`w-full rounded-lg border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors ${active ? 'border-[#f5c71a] bg-[#f5c71a]/14 text-white' : selectable ? 'border-slate-700/80 bg-slate-900/70 hover:border-slate-500 text-slate-200 cursor-pointer' : 'border-slate-800/70 bg-slate-950/50 text-slate-500 cursor-not-allowed'}`}>
       <div className="flex items-center gap-2.5 min-w-0">
@@ -51,12 +56,12 @@ function LiveryRowButton({ livery, selectedModelId, selectedLiveryId, currentRan
           <span className="block text-[10px] text-slate-400 truncate">{lang === 'en' ? livery.subtitleEn : livery.subtitle}</span>
         </div>
       </div>
-      <span className={`text-[9.5px] font-mono-tabular font-bold px-1.5 py-0.5 rounded shrink-0 ${active ? 'bg-[#f5c71a] text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{badge}</span>
+      <span className={`text-[9.5px] font-mono-tabular font-bold px-1.5 py-0.5 rounded shrink-0 ${active ? 'bg-[#f5c71a] text-slate-950' : livery.requiredLicenseTrain && unlocked ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-300'}`}>{badge}</span>
     </button>
   );
 }
 
-export function TitleDepotTab({ selectedModelId, selectedLiveryId, currentRankId, selectedGameMode, onSelectModel, onSelectLivery }: ITitleDepotTabProps) {
+export function TitleDepotTab({ selectedModelId, selectedLiveryId, currentRankId, licensedTrains, selectedGameMode, onSelectModel, onSelectLivery }: ITitleDepotTabProps) {
   const { lang, tr } = useI18n();
   const activeTrain = TRAIN_CATALOG.find((t) => t.id === selectedModelId) ?? TRAIN_CATALOG[0];
   const locTrain = getLocalizedTrain(lang, activeTrain.id, activeTrain);
@@ -99,7 +104,7 @@ export function TitleDepotTab({ selectedModelId, selectedLiveryId, currentRankId
         </div>
         <div className="space-y-1.5">
           {getLiveriesForTrain(selectedModelId).map((liv) => (
-            <LiveryRowButton key={liv.id} livery={liv} selectedModelId={selectedModelId} selectedLiveryId={selectedLiveryId} currentRankId={currentRankId} selectedGameMode={selectedGameMode} onSelectLivery={onSelectLivery} />
+            <LiveryRowButton key={liv.id} livery={liv} selectedModelId={selectedModelId} selectedLiveryId={selectedLiveryId} currentRankId={currentRankId} licensedTrains={licensedTrains} selectedGameMode={selectedGameMode} onSelectLivery={onSelectLivery} />
           ))}
         </div>
       </div>

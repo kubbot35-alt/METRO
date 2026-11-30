@@ -17,7 +17,10 @@ export type TrainLiveryId =
   | 'retro_1995'
   | 'jubilee'
   | 'stealth_night'
-  | 'golden_legend';
+  | 'golden_legend'
+  | 'depot_classic_81'
+  | 'depot_metro_inspiro'
+  | 'depot_varsovia_pro';
 
 export interface ITrainVisualProfile {
   readonly bodyHex: number;
@@ -37,6 +40,7 @@ export interface ITrainLiverySpec {
   readonly subtitleEn: string;
   readonly swatchColors: readonly [string, string, string];
   readonly requiredRankId: DriverRankId;
+  readonly requiredLicenseTrain?: TrainModelId;
   readonly supportedTrains: readonly TrainModelId[];
   readonly visualOverrides: Partial<Record<TrainModelId, Partial<ITrainVisualProfile>>>;
 }

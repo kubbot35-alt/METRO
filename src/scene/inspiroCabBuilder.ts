@@ -53,7 +53,10 @@ export class InspiroCabInterior extends BaseCabInterior {
     this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 2.8 : 0.45) * scale;
     this.lamps.warnMat.emissiveIntensity = (this.isWarningActive(snapshot) ? paxFlash : 0.2) * scale;
     this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 2.6 : 0.12) * scale;
-    this.lamps.czuwakMat.emissiveIntensity = (snapshot.czuwak.active ? 4.2 : 0.16) * scale;
+    const cz = snapshot.czuwak;
+    const czFlash = cz.tcmsResetRequired ? 4.8 : cz.buzzerActive ? (Math.sin(snapshot.elapsedTimeSec * 14) > 0 ? 5.2 : 0.4) : cz.active ? (Math.sin(snapshot.elapsedTimeSec * 6) > 0 ? 4.2 : 0.35) : 0.16;
+    this.lamps.czuwakMat.emissive.setHex(cz.buzzerActive || cz.tcmsResetRequired ? 0xef4444 : 0xf59e0b);
+    this.lamps.czuwakMat.emissiveIntensity = czFlash * scale;
   }
 
   private createCabMaterials(): {

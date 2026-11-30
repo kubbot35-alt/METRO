@@ -53,7 +53,16 @@ export class SignalIncidentEvaluator implements ISignalIncidentEvaluator {
     ackCzuwakPressed: boolean,
     dt: number,
   ): ReturnType<ISimulationSystems['incidents']['step']> {
-    const res = sys.incidents.step(state.kinematics.positionM, state.kinematics.speedKmh, state.doorState === 'open', ackCzuwakPressed, dt);
+    const leverChanged = Math.abs(state.leverTarget - state.lastLeverTarget) > 0.08;
+    state.lastLeverTarget = state.leverTarget;
+    const res = sys.incidents.step(
+      state.kinematics.positionM,
+      state.kinematics.speedKmh,
+      state.doorState === 'open',
+      ackCzuwakPressed,
+      dt,
+      leverChanged,
+    );
     if (res.enteredTrackworkWarning) {
       sys.feedback.push(`Roboty torowe – max ${res.enteredTrackworkWarning.limitKmh} km/h (200 m)`, 0, 'warning');
       if (state.gameMode === 'duty' || state.gameMode === 'full_shift') {
@@ -66,7 +75,7 @@ export class SignalIncidentEvaluator implements ISignalIncidentEvaluator {
     }
     if (res.czuwakAckChime) {
       state.czuwakAcksCount += 1;
-      sys.feedback.push('Czuwak potwierdzony', 0, 'success');
+      sys.feedback.push('Czuwak CA/SHP potwierdzony', 0, 'success');
     }
     if (res.doorFaultResolvedClose) {
       state.doorFaultsResolvedCount += 1;
@@ -116,29 +125,31 @@ export class SignalIncidentEvaluator implements ISignalIncidentEvaluator {
 
   private handleRedSignalViolation(state: ISimulationState, sys: ISimulationSystems): void {
     if (isFreeRideMode(state)) {
-      sys.feedback.push('Sandbox: minięto czerwony semafor (bez kary)', 0, 'neutral');
+      sys.feedback.push('Sandbox: Przejechano semafor S1 (Stój)! Kara symulacyjna -500 pkt', -500, 'danger');
       return;
     }
     state.atpActive = true;
     state.kinematics = { ...state.kinematics, emergencyBrake: true, throttle: 0 };
     if (state.gameMode === 'academy') {
       sys.signals.configureScriptedSignals?.([{ distanceM: Math.round(state.kinematics.positionM + 115), aspect: 'red', waitSec: 3.0 }]);
-      sys.feedback.push('Akademia: Minięto czerwony semafor! Zatrzymaj się przed kolejnym światłem.', 0, 'warning');
+      sys.feedback.push('Akademia: Minięto semafor S1! Zatrzymaj się przed kolejnym światłem.', 0, 'warning');
       return;
     }
     state.redSignalViolations += 1;
+    state.s1AbortPending = true;
     sys.tachograph.recordViolation(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'red_signal');
-    applyPenalty(state, sys, sys.scoring.getRedSignalPenalty(), 'ATP: Przejechano czerwone światło! Hamulec bezpieczeństwa', 'danger');
+    applyPenalty(state, sys, sys.scoring.getRedSignalPenalty(), 'SOP-2 / S1 (STÓJ): Przejechano czerwony semafor! Hamowanie awaryjne i przerwanie kursu', 'danger');
   }
 
   private handleCzuwakTimeout(state: ISimulationState, sys: ISimulationSystems): void {
     if (state.gameMode === 'academy') {
-      sys.feedback.push('Akademia: Czas czuwaka minął — spróbuj ponownie [C]', 0, 'warning');
+      sys.feedback.push('Akademia: Czas czuwaka minął — spróbuj ponownie [Spacja]/[C]', 0, 'warning');
       return;
     }
     state.czuwakViolations += 1;
     sys.tachograph.recordViolation(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'czuwak');
     state.kinematics = { ...state.kinematics, emergencyBrake: true, throttle: 0 };
-    applyPenalty(state, sys, sys.scoring.getCzuwakPenalty(), 'CZUWAK: Brak reakcji [C]! Hamulec awaryjny', 'danger');
+    sys.tcms.forceTriggerFault('ca_shp_lockout');
+    applyPenalty(state, sys, sys.scoring.getCzuwakPenalty(), 'CA/SHP: Brak reakcji! Hamowanie awaryjne — wymagany RESET TCMS [T]', 'danger');
   }
 }

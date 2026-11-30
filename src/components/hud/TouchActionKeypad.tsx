@@ -65,12 +65,20 @@ function TouchDoorRow({ snapshot, hl, hlRing, onLeft, onRight }: ITouchDoorRowPr
 }
 
 function TouchSafetyRow({ snapshot, hl, hlRing, onCzuwak, onRadio }: ITouchSafetyRowProps) {
-  const czCls = snapshot.czuwak.active ? 'bg-orange-500 border-orange-200 text-slate-950 animate-pulse' : 'bg-slate-800 border-slate-600 text-slate-200 active:bg-slate-700';
+  const cz = snapshot.czuwak;
+  const czCls = cz.tcmsResetRequired
+    ? 'bg-red-700 border-red-300 text-white'
+    : cz.active && cz.phase === 'buzzer'
+      ? 'bg-red-600 border-red-200 text-white animate-pulse'
+      : cz.active
+        ? 'bg-amber-400 border-amber-200 text-slate-950 animate-pulse'
+        : 'bg-slate-800 border-slate-600 text-slate-200 active:bg-slate-700';
+  const czText = cz.tcmsResetRequired ? 'TCMS [T]' : cz.active ? `CA/SHP ${Math.ceil(cz.remainingSec)}s` : 'CA/SHP';
   const rdCls = snapshot.radio.active ? 'bg-cyan-400 border-cyan-100 text-slate-950 animate-pulse' : 'bg-slate-800 border-slate-600 text-slate-200 active:bg-slate-700';
   return (
     <>
       <button type="button" data-testid="touch-czuwak" onClick={() => tap(onCzuwak)} className={`${KEY_BASE} ${czCls} ${hl === 'czuwak' ? hlRing : ''}`}>
-        {snapshot.czuwak.active ? `CZUWAK ${Math.ceil(snapshot.czuwak.remainingSec)}s` : 'CZUWAK'}
+        {czText}
       </button>
       <button type="button" data-testid="touch-radio" onClick={() => tap(onRadio)} className={`${KEY_BASE} ${rdCls} ${hl === 'radio' ? hlRing : ''}`}>
         {snapshot.radio.active ? `RADIO ${Math.ceil(snapshot.radio.remainingSec)}s` : 'RADIO'}

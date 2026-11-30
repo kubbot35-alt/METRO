@@ -31,6 +31,8 @@ export interface IMetroSimulation {
   toggleSunVisor?(): boolean;
   cycleHeadlightMode?(): HeadlightMode;
   setSop2InterventionEnabled?(enabled: boolean): void;
+  setCaShpEnabled?(enabled: boolean): void;
+  setExam?(examId: import('./coreTypes').ExamId): void;
   triggerPaAnnouncement?(id: PaAnnouncementId): {
     readonly accepted: boolean;
     readonly announcementId: number;

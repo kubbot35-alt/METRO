@@ -5,6 +5,7 @@ import { SOP2_LOOKAHEAD_M, resolveSop2Target } from '../sop2TargetResolver';
 import { getStationPlatformSide } from '../trackGeometry';
 import { buildTrainspottingSpots, buildTrainspottingState } from '../trainspottingSystem';
 import type { ISimulationSnapshot, ISop2State, IStationProgress } from '../types';
+import { buildExamTelemetry } from './examStepHelper';
 import {
   OVERSPEED_TOLERANCE_KMH,
   buildNextSignalProgress,
@@ -193,6 +194,8 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       depotZone, passengerView: { seatId: state.passengerSeatId, carIndex: state.passengerCarIndex },
       trainspotting, powerOutage: sys.technicalEvents.getPowerOutageState(), fullShift,
       tcms, rescueTowing, trafficDispatcher, coldDark: sys.coldDark.getState(), emergencyProcedure, passengerLoad,
+      exam: state.gameMode === 'exam' ? sys.exam.getState(buildExamTelemetry(state, sys)) : null,
+      s1Aborted: state.s1Aborted,
     };
   }
 }

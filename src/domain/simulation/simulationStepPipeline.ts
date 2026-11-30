@@ -2,13 +2,14 @@ import { FULL_SHIFT_STAGE1_BONUS_PTS } from '../fullShiftSystem';
 import { getStationPlatformSide } from '../trackGeometry';
 import { TRACKWORK_BHP_BONUS_PTS, type ITunnelTechnicalStepResult } from '../tunnelTechnicalEvents';
 import type { IAudioEvents, IControlInput } from '../types';
-import type { ISimulationCommandHandler } from './simulationCommandHandler';
 import type { IControlStepCoordinator } from './controlStepCoordinator';
 import type { IDoorBoardingCoordinator } from './doorBoardingCoordinator';
-import type { IModeRulesCoordinator } from './modeRulesCoordinator';
 import { stepColdDarkSubsystem } from './coldDarkStepHelper';
 import { stepEmergencyProcedures } from './emergencyStepHelper';
+import { buildExamTelemetry, stepExamSubstep } from './examStepHelper';
+import type { IModeRulesCoordinator } from './modeRulesCoordinator';
 import { executeCoupleRescueTrain, stepDispatcherMode, stepRescueTowingSubstep } from './rescueAndDispatcherStepHelper';
+import type { ISimulationCommandHandler } from './simulationCommandHandler';
 import {
   applyPenalty, buildStationProgress, checkRailJoint, computeEffectiveSpeedLimit,
   computeLeverTarget, createIdleAudioEvents, shouldSkipPassengerStations, updateCameraState,
@@ -31,20 +32,13 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
   public step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents {
     const dt = Math.max(0, Math.min(dtSec, 0.05));
     if (state.phase !== 'playing') return createIdleAudioEvents();
-    state.elapsedTimeSec += dt;
-    state.legElapsedTimeSec += dt;
-    sys.paIntercom.step(dt);
-    const paAudioNow = state.pendingPaAudio;
-    const cabSwitchChimeNow = state.pendingCabSwitchChime;
-    const tcmsResolvedNow = state.pendingTcmsResolvedChime;
-    state.pendingPaAudio = false;
-    state.pendingCabSwitchChime = false;
-    state.pendingTcmsResolvedChime = false;
+    state.elapsedTimeSec += dt; state.legElapsedTimeSec += dt; sys.paIntercom.step(dt);
+    const paAudioNow = state.pendingPaAudio; const cabSwitchChimeNow = state.pendingCabSwitchChime; const tcmsResolvedNow = state.pendingTcmsResolvedChime;
+    state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.pendingTcmsResolvedChime = false;
     if (state.gameMode === 'dispatcher') return stepDispatcherMode(state, sys, dt);
     if (state.gameMode === 'trainspotting') return stepTrainspottingSimulation(state, sys, input, dt);
     if (sys.turnaround.getState(state.kinematics.positionM).phase === 'switching_cab') {
-      sys.turnaround.step(state.kinematics.positionM, 0, dt);
-      sys.feedback.tick(dt);
+      sys.turnaround.step(state.kinematics.positionM, 0, dt); sys.feedback.tick(dt);
       return { ...createIdleAudioEvents(), paAnnouncementTriggered: paAudioNow, cabSwitchChime: cabSwitchChimeNow, tcmsResolvedChime: tcmsResolvedNow };
     }
     return this.executeActiveStep(state, sys, input, dt, paAudioNow, cabSwitchChimeNow, tcmsResolvedNow);
@@ -57,14 +51,14 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     if (input.toggleAtoPressed) this.commands.toggleAto(state, sys);
     if (input.coupleConsistPressed) executeCoupleRescueTrain(state, sys);
     const eff = this.controls.resolveEffectiveInput(state, sys, input);
-    state.hornActive = eff.hornActive;
-    updateCameraState(state, Boolean(eff.cycleCameraPressed), dt);
-    sys.feedback.tick(dt);
-    const prevPosM = state.kinematics.positionM;
-    const prevSpeedKmh = state.kinematics.speedKmh;
+    state.hornActive = eff.hornActive; updateCameraState(state, Boolean(eff.cycleCameraPressed), dt); sys.feedback.tick(dt);
+    const prevPosM = state.kinematics.positionM; const prevSpeedKmh = state.kinematics.speedKmh;
     const sample = state.alignment.sample(prevPosM);
     const weatherRes = sys.weather.step(state.alignment.hasSurfaceStart, prevPosM, sample.outdoorBlend, prevSpeedKmh, state.kinematics.serviceBrake, state.kinematics.emergencyBrake, Boolean(eff.toggleWipersPressed), dt, state.kinematics.throttle, sample.gradePercent, Boolean(eff.sanderActive), sys.radio.getState().slipperyRailsActive);
     const emergencyTriggered = this.controls.advancePhysics(state, sys, eff, dt, weatherRes.brakeGripMultiplier, weatherRes.tractionGripMultiplier);
+    if (state.s1Aborted && state.gameMode === 'exam' && state.phase === 'gameover') {
+      sys.exam.finalize(buildExamTelemetry(state, sys), true);
+    }
     state.leverTarget = computeLeverTarget(state, eff);
     const turnaroundStep = this.handleTurnaroundStep(state, sys, dt);
     return this.evaluatePostPhysics(state, sys, input, eff, dt, prevPosM, prevSpeedKmh, emergencyTriggered, turnaroundStep.bufferCollision, weatherRes.wiperSweepTick, paAudioNow, cabSwitchChimeNow, tcmsResolvedNow);
@@ -92,7 +86,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       overspeedWarning: this.controls.evaluateOverspeed(state, sys, dt),
       emergencyBrakeTriggered: emergencyTriggered || bufferCollision || step.rescue.couplerDamageThud || (state.gameMode !== 'academy' && step.inc.czuwakTimedOut),
       railJointPulse: checkRailJoint(state), brakeStopHiss, atpTriggered: step.atp.violated, signalClearedChime: step.atp.cleared,
-      czuwakAlertTriggered: step.inc.czuwakAlertTriggered || step.acad.czuwakTriggered, czuwakAckChime: step.inc.czuwakAckChime,
+      czuwakAlertTriggered: step.inc.czuwakAlertTriggered || step.acad.czuwakTriggered || step.exam.scriptedCzuwakNow,
+      czuwakBuzzerPulse: Boolean(step.inc.czuwakBuzzerPulse), czuwakAckChime: step.inc.czuwakAckChime,
       doorFaultBeep: step.doorRes.faultBeep, passingTrainWhoosh: step.traffic.passingTrainWhoosh,
       radioDispatchTriggered: step.radio.dispatchTriggered || step.night.radioTriggered || step.acad.radioTriggered || step.headwayRadio || trackworkRadio || step.tech.powerRestoredNow || Boolean(step.rescue.connectorRadioTriggered) || step.em.radioTriggered,
       radioAckChime: step.radio.acknowledgedNow, wiperSweepTick, academyStepCompleted: step.acad.stepCompleted,
@@ -102,13 +97,14 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       sop2InterventionTriggered: step.sop2.interventionTriggeredNow, powerOutageTriggered: step.tech.powerOutageTriggeredNow,
       powerRestoredClick: step.tech.powerRestoredNow, trackworkBhpChime: step.tech.trackworkBhpBonusAwarded,
       contactorClick: step.mech.contactorClick || step.tech.powerRestoredNow, airReleaseHiss: step.mech.airReleaseHiss,
-      turnoutThud: step.mech.turnoutThud, tcmsFaultBeep: step.tcms.faultTriggeredNow || step.em.passengerBrakeAirHiss,
+      turnoutThud: step.mech.turnoutThud, tcmsFaultBeep: step.tcms.faultTriggeredNow || step.em.passengerBrakeAirHiss || step.exam.scriptedFaultNow,
       tcmsResolvedChime: tcmsResolvedNow || step.em.passengerBrakeResolvedChime,
       couplerLatchClank: step.rescue.couplerLatchClank, couplerDamageThud: step.rescue.couplerDamageThud,
       coldDarkBatteryClick: step.cd.batteryClick, coldDarkBreakerThump: step.cd.breakerThump,
       coldDarkBrakeTestHiss: step.cd.brakeTestHiss, coldDarkReadyChime: step.cd.readyChime,
       passengerBrakeAirHiss: step.em.passengerBrakeAirHiss, passengerBrakeResolvedChime: step.em.passengerBrakeResolvedChime,
-    }; }
+    };
+  }
 
   private stepPostPhysicsSubsystems(
     state: ISimulationState, sys: ISimulationSystems, eff: IControlInput,
@@ -119,8 +115,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const leadStep = sys.leadingTrain.step(state.kinematics.positionM, state.kinematics.speedKmh, sys.signals.getSignals(), dt);
     const leadState = sys.leadingTrain.getState();
     sys.signals.syncLeadingTrainBlocks?.(leadState.active ? leadState.positionM : null);
-    const headwayRadio = leadStep.headwayWarningTriggeredNow
-      && Boolean(sys.radio.forceTriggerDispatch?.('Dyspozytor: Zwolnij, przed tobą opóźniony skład — zachowaj odstęp blokowy!', 15, 'headway'));
+    const headwayRadio = leadStep.headwayWarningTriggeredNow && Boolean(sys.radio.forceTriggerDispatch?.('Dyspozytor: Zwolnij, przed tobą opóźniony skład — zachowaj odstęp blokowy!', 15, 'headway'));
     const atp = this.controls.evaluateSignals(state, sys, prevPosM, dt);
     const inc = this.controls.evaluateIncidents(state, sys, Boolean(eff.acknowledgeCzuwakPressed), dt);
     const tech = this.stepTechnicalAndFullShift(state, sys, inSiding, dt);
@@ -142,37 +137,27 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     if (tcms.faultTriggeredNow) sys.feedback.push(sys.tcms.getState().faultTitlePl, 0, 'warning');
     const em = stepEmergencyProcedures(state, sys, () => this.modeRules.advanceToNextStation(state, sys), dt);
     const cd = stepColdDarkSubsystem(state, sys, dt);
+    const exam = stepExamSubstep(state, sys);
     sys.tachograph.recordStep(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, computeEffectiveSpeedLimit(state, sys));
-    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em };
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam };
   }
 
-  private stepTechnicalAndFullShift(
-    state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number,
-  ): ITunnelTechnicalStepResult {
+  private stepTechnicalAndFullShift(state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number): ITunnelTechnicalStepResult {
     if (state.gameMode === 'full_shift' && state.fullShiftStage === 1 && !state.fullShiftDepotDone) {
-      const exitThresholdM = state.alignment.hasSurfaceStart ? 5 : 35;
-      if (state.kinematics.positionM >= exitThresholdM) {
+      if (state.kinematics.positionM >= (state.alignment.hasSurfaceStart ? 5 : 35)) {
         state.fullShiftDepotDone = true; state.fullShiftStage = 2; state.score += FULL_SHIFT_STAGE1_BONUS_PTS;
         sys.feedback.push('Etap 1 zaliczony: Wyjazd na szlak ukończony — Etap 2/3: Kurs pasażerski', FULL_SHIFT_STAGE1_BONUS_PTS, 'success');
       }
     }
-    const posM = state.kinematics.positionM;
-    const progress = buildStationProgress(state);
+    const posM = state.kinematics.positionM; const progress = buildStationProgress(state);
     const tech = sys.technicalEvents.step({
       enabled: state.gameMode === 'duty' || state.gameMode === 'full_shift',
-      positionM: posM, speedKmh: state.kinematics.speedKmh,
-      doorsOpen: state.doorState === 'open' || inSiding, hornActive: state.hornActive,
+      positionM: posM, speedKmh: state.kinematics.speedKmh, doorsOpen: state.doorState === 'open' || inSiding, hornActive: state.hornActive,
       outdoorBlend: state.alignment.sample(posM).outdoorBlend, stationIndex: state.stationIndex,
-      distanceToStationM: progress.distanceToTargetM,
-      trackworkZones: sys.incidents.getTrackworkZones(), dtSec: dt,
+      distanceToStationM: progress.distanceToTargetM, trackworkZones: sys.incidents.getTrackworkZones(), dtSec: dt,
     });
-    if (tech.trackworkBhpBonusAwarded) {
-      state.score += TRACKWORK_BHP_BONUS_PTS;
-      sys.feedback.push('Bonus BHP: Sygnał Baczność [H] i bezpieczny przejazd przy robotach torowych', TRACKWORK_BHP_BONUS_PTS, 'success');
-    }
-    if (tech.powerOutageTriggeredNow) {
-      sys.feedback.push('ZANIK NAPIĘCIA 750V w 3. szynie! Oświetlenie awaryjne — jazda z rozpędu', 0, 'warning');
-    }
+    if (tech.trackworkBhpBonusAwarded) { state.score += TRACKWORK_BHP_BONUS_PTS; sys.feedback.push('Bonus BHP: Sygnał Baczność [H] i bezpieczny przejazd przy robotach torowych', TRACKWORK_BHP_BONUS_PTS, 'success'); }
+    if (tech.powerOutageTriggeredNow) sys.feedback.push('ZANIK NAPIĘCIA 750V w 3. szynie! Oświetlenie awaryjne — jazda z rozpędu', 0, 'warning');
     if (tech.powerRestoredNow) {
       sys.feedback.push('Zasilanie 750V przywrócone — potwierdź radio [R] i kontynuuj jazdę', 0, 'neutral');
       sys.radio.forceTriggerDispatch?.('Dyspozytor: Zasilanie 750V w 3. szynie przywrócone — potwierdź odbiór [R] i kontynuuj jazdę.', 16, 'inspection');
@@ -189,9 +174,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const boardingDone = inSiding ? false : this.doors.updateBoarding(state, sys, dt);
     if (!inSiding) this.doors.checkStationOvershoot(state, sys, () => this.modeRules.advanceToNextStation(state, sys));
     const progress = buildStationProgress(state);
-    if (!shouldSkipPassengerStations(state) && !inSiding) {
-      sys.announcements.update(progress.stationIndex, progress.station.name, progress.distanceToTargetM, state.kinematics.speedKmh, dt, getStationPlatformSide(progress.station));
-    }
+    if (!shouldSkipPassengerStations(state) && !inSiding) sys.announcements.update(progress.stationIndex, progress.station.name, progress.distanceToTargetM, state.kinematics.speedKmh, dt, getStationPlatformSide(progress.station));
     const acad = state.gameMode === 'academy'
       ? this.modeRules.evaluateAcademyStep(state, sys, { redSignalClearedNow: cleared, czuwakAckChime, radioAcknowledgedNow: radioAck, stationServedNow: state.stationsServed > prevServed, dtSec: dt })
       : { czuwakTriggered: false, radioTriggered: false, stepCompleted: false };

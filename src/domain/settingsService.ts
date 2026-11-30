@@ -100,6 +100,7 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     touchControlsMode: parseTouchControlsMode(obj.touchControlsMode),
     liveMirrorsEnabled: parseBool(obj.liveMirrorsEnabled, getDefaultLiveMirrorsForQuality(graphicsQuality)),
     sop2InterventionEnabled: parseBool(obj.sop2InterventionEnabled, DEFAULT_GAME_SETTINGS.sop2InterventionEnabled),
+    caShpEnabled: parseBool(obj.caShpEnabled, DEFAULT_GAME_SETTINGS.caShpEnabled ?? true),
     cabShakeEnabled: parseBool(obj.cabShakeEnabled, DEFAULT_GAME_SETTINGS.cabShakeEnabled),
     hudMode: parseHudMode(obj.hudMode),
     bloomEnabled: parseBool(obj.bloomEnabled, DEFAULT_GAME_SETTINGS.bloomEnabled ?? true),

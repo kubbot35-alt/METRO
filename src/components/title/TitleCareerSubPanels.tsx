@@ -9,6 +9,7 @@ import { useI18n } from '../../i18n/LanguageContext';
 import { LeaderboardPanel } from '../LeaderboardPanel';
 import { ProfilePromotionGrid } from '../modals/ProfilePromotionGrid';
 import { TachographChart } from '../TachographChart';
+import { TrainLicenseBadgesRow } from './TrainLicenseBadgesRow';
 
 function formatTimeShort(sec: number): string {
   const h = Math.floor(sec / 3600);
@@ -60,6 +61,7 @@ export function CareerOverviewPanel({ profile, dailyShiftState }: { readonly pro
         <CareerStatCard label={tr('Najwyższa ocena', 'Best Grade')} value={profile.highestGrade ?? '—'} />
         <CareerStatCard label={tr('Punktualność', 'Punctuality')} value={pct !== null ? `${pct}%` : '—'} sub={`${tr('Zmiana Dnia:', 'Daily Streak:')} ${dailyShiftState.streakDays}d`} />
       </div>
+      <TrainLicenseBadgesRow profile={profile} />
       <ProfilePromotionGrid xp={profile.xp} currentRankId={progress.currentRank.id} />
     </div>
   );

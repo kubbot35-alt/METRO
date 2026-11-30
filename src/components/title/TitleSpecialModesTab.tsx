@@ -1,15 +1,18 @@
 import { CHALLENGE_CATALOG } from '../../domain/challengeCatalog';
 import { getLocalizedChallenge } from '../../domain/i18nCatalog';
 import { SPECIAL_MODE_CARDS, type SpecialModeCardId } from '../../domain/specialModesCatalog';
-import type { ChallengeId, GameModeId, IMetroLineSpec } from '../../domain/types';
+import type { ChallengeId, ExamId, GameModeId, IDriverProfileStats, IMetroLineSpec } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
+import { LicenseExamSection } from './LicenseExamSection';
 import { PassengerAndSpottingPanel } from './PassengerAndSpottingPanel';
 
 interface ITitleSpecialModesTabProps {
   readonly activeLine: IMetroLineSpec;
+  readonly driverProfile: IDriverProfileStats;
   readonly selectedGameMode: GameModeId;
   readonly selectedChallengeId: ChallengeId;
   readonly trainspottingSpotIndex: number;
+  readonly onStartLicenseExam: (examId: ExamId) => void;
   readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
   readonly onSelectGameMode: (mode: GameModeId) => void;
   readonly onSelectChallenge: (id: ChallengeId) => void;
@@ -97,9 +100,10 @@ export function TitleSpecialModesTab(props: ITitleSpecialModesTabProps) {
   return (
     <section data-testid="title-special-tab" className="w-full max-w-[920px] metro-glass-panel rounded-xl p-4 sm:p-5 space-y-4 shadow-2xl">
       <div>
-        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Operacje specjalne i narzędzia', 'Special Operations & Tools')}</p>
+        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Operacje specjalne, egzaminy i narzędzia', 'Special Operations, License Exams & Tools')}</p>
         <h2 className="font-display text-xl font-bold text-slate-50 mt-0.5">{tr('Tryby Specjalne', 'Special Modes')}</h2>
       </div>
+      <LicenseExamSection driverProfile={props.driverProfile} onStartLicenseExam={props.onStartLicenseExam} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {SPECIAL_MODE_CARDS.map((card) => (
           <SpecialModeCard key={card.id} id={card.id} accentHex={card.accentHex} badge={tr(card.badgePl, card.badgeEn)} title={tr(card.titlePl, card.titleEn)} desc={tr(card.descPl, card.descEn)} cta={tr(card.ctaPl, card.ctaEn)} onLaunch={() => props.onLaunchSpecialMode(card.id)} />

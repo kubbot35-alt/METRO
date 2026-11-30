@@ -1,5 +1,10 @@
 import { LINE_M1_STATIONS } from './routeData';
 import type { ISemaphoreState, IStationSpec, SignalAspect } from './types';
+import {
+  resolveWarsawSignalCode,
+  type IWarsawPlacementContext,
+  type IWarsawSemaphoreProfile,
+} from './warsawSignalingCatalog';
 
 export interface ISignalStepResult {
   readonly redSignalViolated: boolean;
@@ -12,11 +17,13 @@ export interface IScriptedSignalConfig {
   readonly distanceM: number;
   readonly aspect: SignalAspect;
   readonly waitSec: number;
+  readonly profile?: Partial<IWarsawSemaphoreProfile>;
 }
 
 export interface ISignalController {
   setRedProbability?(probability: number): void;
   setDistances?(distances: readonly number[]): void;
+  configureWarsawContext?(ctx: IWarsawPlacementContext): void;
   configureScriptedSignals?(configs: readonly IScriptedSignalConfig[]): void;
   cycleNextSignalAspect?(positionM: number): SignalAspect | null;
   syncLeadingTrainBlocks?(leadPosM: number | null, trainLengthM?: number): void;
@@ -35,6 +42,7 @@ export interface IMutableSemaphore {
   waitRequiredSec: number;
   waitElapsedSec: number;
   violated: boolean;
+  readonly profile: IWarsawSemaphoreProfile;
 }
 
 export function buildSemaphoreDistances(stations: readonly IStationSpec[]): readonly number[] {
@@ -50,6 +58,7 @@ export function buildSemaphoreDistances(stations: readonly IStationSpec[]): read
 export const SEMAPHORE_DISTANCES_M: readonly number[] = buildSemaphoreDistances(LINE_M1_STATIONS);
 
 export function toSemaphoreSnapshot(s: IMutableSemaphore): ISemaphoreState {
+  const { code, speedStripKmh } = resolveWarsawSignalCode(s.aspect, s.profile);
   return {
     id: s.id,
     distanceM: s.distanceM,
@@ -59,11 +68,16 @@ export function toSemaphoreSnapshot(s: IMutableSemaphore): ISemaphoreState {
       s.aspect === 'red' && s.waitElapsedSec > 0
         ? Math.max(0, s.waitRequiredSec - s.waitElapsedSec)
         : null,
+    code,
+    designation: s.profile.designation,
+    kind: s.profile.kind,
+    speedStripKmh,
+    directionArrow: s.profile.directionArrow,
   };
 }
 
 function setBlockOverride(sig: IMutableSemaphore | undefined, aspect: SignalAspect): void {
-  if (!sig || (aspect === 'yellow' && sig.aspect === 'red')) return;
+  if (!sig || sig.profile.isShunting || (aspect === 'yellow' && sig.aspect === 'red')) return;
   sig.blockOverride = aspect;
   sig.aspect = aspect;
 }

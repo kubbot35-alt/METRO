@@ -8,6 +8,7 @@ import { CabDashboardHud } from '../CabDashboardHud';
 import { CctvPreviewOverlay } from '../CctvPreviewOverlay';
 import { ColdDarkChecklistHud } from '../ColdDarkChecklistHud';
 import { CabControlTooltip } from '../hud/CabControlTooltip';
+import { ExamHudTracker } from '../hud/ExamHudTracker';
 import { MinimalHudOverlay } from '../hud/MinimalHudOverlay';
 import { PassengerHudOverlay } from '../hud/PassengerHudOverlay';
 import { RescueTowingHudBanner } from '../hud/RescueTowingHudBanner';
@@ -88,6 +89,7 @@ function FullDriveHud({ game }: { readonly game: IMetroGameController }) {
       <DepotZoneBanner depotZone={snapshot.depotZone} />
       <PowerOutageBanner powerOutage={snapshot.powerOutage} />
       <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
+      <ExamHudTracker snapshot={snapshot} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onOpenTcms={game.toggleTcmsPanel} />
       <RescueTowingHudBanner rescue={snapshot.rescueTowing} speedKmh={snapshot.kinematics.speedKmh} onCoupleConsist={game.coupleRescueTrain} />
       {showColdHints && <ColdDarkChecklistHud coldDark={snapshot.coldDark} onTriggerStep={game.triggerColdDarkStep} onToggleHeadlights={game.toggleHeadlights} />}
       <ActiveOverlaysAndControls game={game} />
@@ -104,6 +106,7 @@ function MinimalDriveHud({ game }: { readonly game: IMetroGameController }) {
     <>
       <MinimalHudOverlay snapshot={snapshot} onCycleHudMode={game.cycleHudMode} onPause={game.pauseGame} />
       <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
+      <ExamHudTracker snapshot={snapshot} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onOpenTcms={game.toggleTcmsPanel} />
       <RescueTowingHudBanner rescue={snapshot.rescueTowing} speedKmh={snapshot.kinematics.speedKmh} onCoupleConsist={game.coupleRescueTrain} />
       <TurnaroundOverlay turnaround={snapshot.turnaround} speedKmh={snapshot.kinematics.speedKmh} onSwitchCab={game.triggerCabSwitch} />
       {game.touchControlsActive && snapshot.phase === 'playing' && snapshot.gameMode !== 'passenger' && (

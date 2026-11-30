@@ -28,7 +28,7 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       onOpenLineBuilder={() => game.openLineBuilder()} onEditCustomLine={(draft) => game.openLineBuilder(draft)} onDeleteCustomLine={game.deleteCustomLine}
       onSelectModel={game.selectTrainModel} onSelectLivery={game.selectTrainLivery} onSelectTimeOfDay={game.selectTimeOfDay}
       onSelectWeatherMode={game.selectWeatherMode} onSelectGameMode={game.selectGameMode} onSelectChallenge={game.selectChallenge}
-      onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onLaunchSpecialMode={game.launchSpecialMode}
+      onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onStartLicenseExam={game.startLicenseExam} onLaunchSpecialMode={game.launchSpecialMode}
       onToggleColdDarkStart={game.setColdDarkStart} onResetCareer={game.resetDriverProfile}
       onExportCareerSave={game.exportCareerSave} onImportCareerSave={game.importCareerSave}
       onUpdateSettings={game.updateSettings} onResetSettings={game.resetSettings} onSetLanguage={game.setLanguage}

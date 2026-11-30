@@ -1,3 +1,4 @@
+import { CaShpVigilanceController } from './caShpVigilance';
 import { LINE_M1_STATIONS } from './routeData';
 import type { ICzuwakState, IDoorFaultState, IStationSpec, ITrackworkZone } from './types';
 import {
@@ -12,30 +13,34 @@ import {
 export type { IDoorCloseAttemptResult, IIncidentController, IIncidentOverrides, IIncidentStepResult };
 
 const IDLE_INCIDENT_STEP: IIncidentStepResult = {
-  czuwakAlertTriggered: false, czuwakAckChime: false, czuwakTimedOut: false,
-  doorFaultResolvedClose: false, enteredTrackworkWarning: null,
+  czuwakAlertTriggered: false, czuwakBuzzerPulse: false, czuwakAckChime: false,
+  czuwakTimedOut: false, doorFaultResolvedClose: false, enteredTrackworkWarning: null,
 };
 
 export class MetroIncidentSystem implements IIncidentController {
   private stations: readonly IStationSpec[];
   private readonly rng: () => number;
+  private readonly caShp: CaShpVigilanceController;
   private enabled = true;
   private trackworkZones: ITrackworkZone[] = [];
   private warnedZoneIds = new Set<number>();
   private faultedStationIndices = new Set<number>();
   private doorFaultPhase: IDoorFaultState['phase'] = 'none';
   private doorFaultRemainingSec = 0;
-  private czuwakCountdownSec = 45;
-  private czuwakActive = false;
-  private czuwakRemainingSec = 0;
   private doorFaultProb: number = L.DOOR_FAULT_PROBABILITY;
-  private czuwakMinSec: number = L.CZUWAK_MIN_INTERVAL_SEC;
-  private czuwakMaxSec: number = L.CZUWAK_MAX_INTERVAL_SEC;
   private disableTrackwork = false;
 
   public constructor(stations: readonly IStationSpec[] = LINE_M1_STATIONS, rng: () => number = Math.random) {
     this.stations = stations;
     this.rng = rng;
+    this.caShp = new CaShpVigilanceController(rng, {
+      enabled: true,
+      minIntervalSec: L.CZUWAK_MIN_INTERVAL_SEC,
+      maxIntervalSec: L.CZUWAK_MAX_INTERVAL_SEC,
+      activeSpeedKmh: L.CZUWAK_ACTIVE_SPEED_KMH,
+      lampDurationSec: 2.2,
+      buzzerDurationSec: 1.8,
+    });
     this.reset();
   }
 
@@ -49,20 +54,30 @@ export class MetroIncidentSystem implements IIncidentController {
     this.reset();
   }
 
+  public setCaShpEnabled(enabled: boolean): void {
+    this.caShp.configure({ enabled });
+  }
+
+  public clearCzuwakLockout(): void {
+    this.caShp.clearLockout();
+  }
+
   public configureOverrides(overrides: IIncidentOverrides): void {
     this.doorFaultProb = overrides.doorFaultProbability ?? L.DOOR_FAULT_PROBABILITY;
-    this.czuwakMinSec = overrides.czuwakMinSec ?? L.CZUWAK_MIN_INTERVAL_SEC;
-    this.czuwakMaxSec = overrides.czuwakMaxSec ?? L.CZUWAK_MAX_INTERVAL_SEC;
     this.disableTrackwork = Boolean(overrides.disableTrackwork);
     if (this.disableTrackwork) this.trackworkZones = [];
-    this.czuwakCountdownSec = this.rollNextCzuwakInterval();
+    this.caShp.configure({
+      enabled: overrides.caShpEnabled ?? undefined,
+      minIntervalSec: overrides.czuwakMinSec ?? L.CZUWAK_MIN_INTERVAL_SEC,
+      maxIntervalSec: overrides.czuwakMaxSec ?? L.CZUWAK_MAX_INTERVAL_SEC,
+      activeSpeedKmh: overrides.czuwakActiveSpeedKmh ?? L.CZUWAK_ACTIVE_SPEED_KMH,
+      lampDurationSec: overrides.czuwakLampSec ?? 2.2,
+      buzzerDurationSec: overrides.czuwakBuzzerSec ?? 1.8,
+    });
   }
 
   public forceTriggerCzuwak(windowSec = 12): boolean {
-    if (this.czuwakActive) return false;
-    this.czuwakActive = true;
-    this.czuwakRemainingSec = Math.max(4, windowSec);
-    return true;
+    return this.caShp.forceTrigger(windowSec);
   }
 
   public reset(): void {
@@ -70,19 +85,28 @@ export class MetroIncidentSystem implements IIncidentController {
     this.faultedStationIndices.clear();
     this.doorFaultPhase = 'none';
     this.doorFaultRemainingSec = 0;
-    this.czuwakActive = false;
-    this.czuwakRemainingSec = 0;
-    this.czuwakCountdownSec = this.rollNextCzuwakInterval();
+    this.caShp.reset();
     this.trackworkZones = this.enabled && !this.disableTrackwork ? generateTrackworkZones(this.stations, this.rng) : [];
   }
 
-  public step(positionM: number, speedKmh: number, doorsOpen: boolean, ackCzuwakPressed: boolean, dtSec: number): IIncidentStepResult {
+  public step(
+    positionM: number,
+    speedKmh: number,
+    doorsOpen: boolean,
+    ackCzuwakPressed: boolean,
+    dtSec: number,
+    leverChanged = false,
+  ): IIncidentStepResult {
     if (!this.enabled) return IDLE_INCIDENT_STEP;
     const doorFaultResolvedClose = this.stepDoorFault(doorsOpen, dtSec);
-    const czuwakRes = this.stepCzuwak(speedKmh, doorsOpen, ackCzuwakPressed, dtSec);
+    const cz = this.caShp.step(speedKmh, doorsOpen, ackCzuwakPressed, leverChanged, dtSec);
     return {
-      czuwakAlertTriggered: czuwakRes.alerted, czuwakAckChime: czuwakRes.acknowledged, czuwakTimedOut: czuwakRes.timedOut,
-      doorFaultResolvedClose, enteredTrackworkWarning: this.checkTrackworkApproach(positionM),
+      czuwakAlertTriggered: cz.alertedNow,
+      czuwakBuzzerPulse: cz.buzzerPulseNow,
+      czuwakAckChime: cz.acknowledgedNow,
+      czuwakTimedOut: cz.timedOutNow,
+      doorFaultResolvedClose,
+      enteredTrackworkWarning: this.checkTrackworkApproach(positionM),
     };
   }
 
@@ -93,9 +117,7 @@ export class MetroIncidentSystem implements IIncidentController {
       this.doorFaultRemainingSec = L.DOOR_FAULT_RESET_SEC;
       return { allowedToCloseNow: false, faultTriggered: false, retryStarted: true };
     }
-    if (this.doorFaultPhase === 'resetting') {
-      return { allowedToCloseNow: false, faultTriggered: false, retryStarted: false };
-    }
+    if (this.doorFaultPhase === 'resetting') return { allowedToCloseNow: false, faultTriggered: false, retryStarted: false };
     const effectiveProb = this.doorFaultProb * Math.max(0, Math.min(1, faultProbabilityScale));
     if (!this.faultedStationIndices.has(stationIndex) && this.rng() < effectiveProb) {
       this.faultedStationIndices.add(stationIndex);
@@ -118,9 +140,8 @@ export class MetroIncidentSystem implements IIncidentController {
     return null;
   }
   public getDoorFaultState(): IDoorFaultState { return { phase: this.doorFaultPhase, remainingSec: this.doorFaultRemainingSec }; }
-  public getCzuwakState(): ICzuwakState {
-    return { active: this.czuwakActive, remainingSec: this.czuwakRemainingSec, maxWindowSec: L.CZUWAK_RESPONSE_WINDOW_SEC };
-  }
+  public getCzuwakState(): ICzuwakState { return this.caShp.getState(); }
+
   public clearDoorFault(): boolean {
     if (this.doorFaultPhase === 'none') return false;
     this.doorFaultPhase = 'none';
@@ -138,43 +159,6 @@ export class MetroIncidentSystem implements IIncidentController {
     return false;
   }
 
-  private stepCzuwak(
-    speedKmh: number,
-    doorsOpen: boolean,
-    ackPressed: boolean,
-    dtSec: number,
-  ): { alerted: boolean; acknowledged: boolean; timedOut: boolean } {
-    if (this.czuwakActive) return this.stepActiveCzuwak(ackPressed, dtSec);
-    if (!doorsOpen && speedKmh >= L.CZUWAK_ACTIVE_SPEED_KMH) {
-      this.czuwakCountdownSec -= dtSec;
-      if (this.czuwakCountdownSec <= 0) {
-        this.czuwakActive = true;
-        this.czuwakRemainingSec = L.CZUWAK_RESPONSE_WINDOW_SEC;
-        return { alerted: true, acknowledged: false, timedOut: false };
-      }
-    }
-    return { alerted: false, acknowledged: false, timedOut: false };
-  }
-
-  private stepActiveCzuwak(
-    ackPressed: boolean,
-    dtSec: number,
-  ): { alerted: boolean; acknowledged: boolean; timedOut: boolean } {
-    if (ackPressed) {
-      this.czuwakActive = false;
-      this.czuwakRemainingSec = 0;
-      this.czuwakCountdownSec = this.rollNextCzuwakInterval();
-      return { alerted: false, acknowledged: true, timedOut: false };
-    }
-    this.czuwakRemainingSec = Math.max(0, this.czuwakRemainingSec - dtSec);
-    if (this.czuwakRemainingSec <= 0) {
-      this.czuwakActive = false;
-      this.czuwakCountdownSec = this.rollNextCzuwakInterval();
-      return { alerted: false, acknowledged: false, timedOut: true };
-    }
-    return { alerted: false, acknowledged: false, timedOut: false };
-  }
-
   private checkTrackworkApproach(positionM: number): ITrackworkZone | null {
     for (const zone of this.trackworkZones) {
       const dist = zone.startM - positionM;
@@ -184,9 +168,5 @@ export class MetroIncidentSystem implements IIncidentController {
       }
     }
     return null;
-  }
-
-  private rollNextCzuwakInterval(): number {
-    return this.czuwakMinSec + this.rng() * (this.czuwakMaxSec - this.czuwakMinSec);
   }
 }

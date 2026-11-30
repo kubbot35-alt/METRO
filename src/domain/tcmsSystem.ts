@@ -4,7 +4,7 @@ export const TCMS_PROCEDURE_BONUS_PTS = 150;
 export const TCMS_CAR_COUNT = 6;
 
 export type TcmsCarDoorStatus = 'closed' | 'open' | 'fault';
-export type TcmsFaultKind = 'none' | 'inverter_overheat' | 'car3_door_lock' | 'pressure_drop';
+export type TcmsFaultKind = 'none' | 'inverter_overheat' | 'car3_door_lock' | 'pressure_drop' | 'ca_shp_lockout';
 export type TcmsResolutionAction = 'reset' | 'isolate';
 
 export interface ITcmsCarDiagnostic {
@@ -35,6 +35,7 @@ export interface ITcmsStepOutcome { readonly state: ITcmsState; readonly faultTr
 
 export interface ITcmsResolveOutcome {
   readonly resolved: boolean; readonly bonusPoints: number; readonly clearedDoorFault: boolean;
+  readonly clearedCaShpLockout?: boolean;
   readonly messagePl: string; readonly messageEn: string;
 }
 
@@ -78,6 +79,14 @@ const FAULT_SPECS: Readonly<Record<Exclude<TcmsFaultKind, 'none'>, IFaultSpec>> 
     titleEn: 'TCMS FAULT: Main brake pipe pressure drop (Car #5 · 3.4 bar)',
     hintPl: 'Otwórz TCMS [T] i kliknij RESET SYSTEMU sprężarki',
     hintEn: 'Open TCMS [T] and click compressor SYSTEM RESET',
+    recommended: 'reset',
+  },
+  ca_shp_lockout: {
+    carNumber: 1,
+    titlePl: 'BLOKADA CA/SHP: Hamowanie awaryjne — wymagany RESET TCMS [T] po zatrzymaniu!',
+    titleEn: 'CA/SHP LOCKOUT: Emergency stop — TCMS SYSTEM RESET [T] required to unlock traction!',
+    hintPl: 'Zatrzymaj skład, otwórz TCMS [T] i kliknij RESET SYSTEMU, aby odblokować jazdę',
+    hintEn: 'Come to a full stop, open TCMS [T], and click SYSTEM RESET to unlock traction',
     recommended: 'reset',
   },
 };
@@ -135,9 +144,15 @@ export class TcmsSystem implements ITcmsSystem {
     const actionPl = action === 'isolate' ? 'Izolacja obwodu' : 'Reset systemu TCMS';
     const actionEn = action === 'isolate' ? 'Circuit isolation' : 'TCMS system reset';
     return {
-      resolved: true, bonusPoints: TCMS_PROCEDURE_BONUS_PTS, clearedDoorFault: prevFault === 'car3_door_lock',
-      messagePl: `Procedura TCMS (${actionPl}): usterka wagonu #${spec.carNumber} usunięta!`,
-      messageEn: `TCMS Procedure (${actionEn}): Car #${spec.carNumber} fault cleared!`,
+      resolved: true, bonusPoints: prevFault === 'ca_shp_lockout' ? 0 : TCMS_PROCEDURE_BONUS_PTS,
+      clearedDoorFault: prevFault === 'car3_door_lock',
+      clearedCaShpLockout: prevFault === 'ca_shp_lockout',
+      messagePl: prevFault === 'ca_shp_lockout'
+        ? 'TCMS: Blokada CA/SHP zresetowana — obwód trakcji odblokowany!'
+        : `Procedura TCMS (${actionPl}): usterka wagonu #${spec.carNumber} usunięta!`,
+      messageEn: prevFault === 'ca_shp_lockout'
+        ? 'TCMS: CA/SHP lockout reset — traction circuit restored!'
+        : `TCMS Procedure (${actionEn}): Car #${spec.carNumber} fault cleared!`,
     };
   }
 
@@ -148,6 +163,9 @@ export class TcmsSystem implements ITcmsSystem {
     const lineVoltageV = ctx.powerOutageActive ? 0 : Math.round(750 - ctx.throttle * 24 + (ctx.serviceBrake > 0.1 && ctx.trainModelId !== 'seria81' ? 14 : 0));
     const basePipeBar = this.activeFault === 'pressure_drop' ? 3.4 : 5.0 - (ctx.emergencyBrake ? 1.4 : ctx.serviceBrake * 0.65);
     const meanInverterTempC = Math.round(cars.reduce((acc, c) => acc + c.inverterTempC, 0) / cars.length);
+    const tractionLimitMultiplier = this.activeFault === 'ca_shp_lockout'
+      ? 0
+      : this.activeFault === 'inverter_overheat' || this.activeFault === 'pressure_drop' ? 0.68 : 1.0;
     return {
       cars, lineVoltageV, mainPipePressureBar: Number(Math.max(2.8, basePipeBar).toFixed(1)), meanInverterTempC,
       activeFault: this.activeFault, faultCarNumber: spec?.carNumber ?? null,
@@ -156,7 +174,7 @@ export class TcmsSystem implements ITcmsSystem {
       faultHintPl: spec?.hintPl ?? 'Wszystkie obwody trakcyjne, hamulcowe i drzwiowe sprawne',
       faultHintEn: spec?.hintEn ?? 'All traction, braking and door circuits operational',
       recommendedAction: spec?.recommended ?? 'reset', resolvedFaultsCount: this.resolvedFaultsCount,
-      tractionLimitMultiplier: this.activeFault === 'inverter_overheat' || this.activeFault === 'pressure_drop' ? 0.68 : 1.0,
+      tractionLimitMultiplier,
     };
   }
 

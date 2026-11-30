@@ -9,24 +9,26 @@ import type { IIncidentController } from './incidentSystem';
 import type { ILightingAndSparksController } from './lightingAndSparksSystem';
 import type { INightInspectionController } from './nightInspectionSystem';
 import type { IPaIntercomController } from './paIntercomSystem';
+import type { PassengerSeatId } from './passengerViewModel';
 import type { IRadioController } from './radioSystem';
 import { LINE_M1_SPEED_ZONES, LINE_M1_STATIONS, getMetroLineSpec } from './routeData';
 import type { IScheduleController } from './scheduleSystem';
 import type { ISignalController } from './signalSystem';
 import { applyColdDarkOnSessionStart, applyColdDarkStartConfig, executeColdDarkStepTrigger } from './simulation/coldDarkStepHelper';
 import { executeResetPassengerBrake, executeTriggerClosedStation, executeTriggerPassengerBrake } from './simulation/emergencyStepHelper';
+import { applyExamPresetToState } from './simulation/examStepHelper';
 import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
-import type { PassengerSeatId } from './passengerViewModel';
 import type { ITachographRecorder } from './tachographSystem';
+import type { TcmsFaultKind } from './tcmsSystem';
 import type { DispatcherTimeScale, DispatcherTrackDirection } from './trafficDispatcherTypes';
 import type { ITrafficController } from './trafficSystem';
 import { getTrainModelSpec } from './trainCatalog';
 import { applyLiveryToTrainSpec } from './trainLiveryCatalog';
 import type { ITurnaroundController } from './turnaroundSystem';
 import type {
-  ChallengeId, ColdDarkStepId, GameModeId, HeadlightMode, IAudioEvents, IControlInput, IMetroLineSpec,
+  ChallengeId, ColdDarkStepId, ExamId, GameModeId, HeadlightMode, IAudioEvents, IControlInput, IMetroLineSpec,
   IMetroSimulation, IScoringEvaluator, ISimulationSnapshot, ISpeedLimitZone, IStationSpec,
   ITrainPhysicsModel, MetroLineId, PaAnnouncementId, TimeOfDayId, TrainLiveryId, TrainModelId, WeatherModeId,
 } from './types';
@@ -64,16 +66,14 @@ export class MetroSimulationEngine implements IMetroSimulation {
 
   public setGameMode(mode: GameModeId): void {
     const prevMode = this.ctx.state.gameMode;
-    this.ctx.state.gameMode = mode;
-    this.ctx.state.sop2SandboxOverride = false;
-    if (!canEnableAtoForMode(mode)) {
-      this.ctx.state.atoEnabled = false; this.ctx.state.atoStatus = 'off';
-    } else if (mode === 'passenger') {
-      this.ctx.state.atoEnabled = true; this.ctx.state.cameraMode = 'interior'; this.ctx.sys.ato.reset();
-    }
+    this.ctx.state.gameMode = mode; this.ctx.state.sop2SandboxOverride = false;
+    if (!canEnableAtoForMode(mode)) { this.ctx.state.atoEnabled = false; this.ctx.state.atoStatus = 'off'; }
+    else if (mode === 'passenger') { this.ctx.state.atoEnabled = true; this.ctx.state.cameraMode = 'interior'; this.ctx.sys.ato.reset(); }
     if (mode === 'trainspotting') { this.ctx.state.cameraMode = 'station'; this.ctx.state.atoEnabled = false; }
-    if (mode === 'academy' && this.ctx.state.line.id !== ACADEMY_LINE_SPEC.id) {
-      this.setMetroLineSpec(ACADEMY_LINE_SPEC);
+    if (mode === 'academy' && this.ctx.state.line.id !== ACADEMY_LINE_SPEC.id) { this.setMetroLineSpec(ACADEMY_LINE_SPEC); return; }
+    if (mode === 'exam') {
+      applyExamPresetToState(this.ctx.state, this.ctx.sys, this.ctx.state.examId, (l) => this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l));
+      this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
       return;
     }
     if (mode === 'full_shift') {
@@ -87,45 +87,34 @@ export class MetroSimulationEngine implements IMetroSimulation {
     this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
   }
 
+  public setExam(examId: ExamId): void {
+    this.ctx.state.examId = examId;
+    if (this.ctx.state.gameMode === 'exam') {
+      applyExamPresetToState(this.ctx.state, this.ctx.sys, examId, (l) => this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l));
+      this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
+    }
+  }
+
+  public setCaShpEnabled(enabled: boolean): void {
+    this.ctx.state.caShpSettingEnabled = enabled;
+    this.ctx.sys.incidents.setCaShpEnabled?.(this.ctx.state.gameMode === 'exam' ? true : enabled);
+  }
+
   public toggleAto(): boolean { return this.ctx.commands.toggleAto(this.ctx.state, this.ctx.sys); }
   public cycleHeadlightMode(): HeadlightMode { return this.ctx.commands.cycleHeadlightMode(this.ctx.state, this.ctx.sys); }
-
-  public toggleCabLight(): boolean {
-    const next = this.ctx.sys.lighting.toggleCabLight();
-    this.ctx.sys.feedback.push(next ? 'Lampka kabiny: WŁ.' : 'Lampka kabiny: WYŁ.', 0, 'neutral');
-    return next;
-  }
-
-  public toggleSunVisor(): boolean {
-    const next = this.ctx.sys.lighting.toggleSunVisor?.() ?? false;
-    this.ctx.sys.feedback.push(next ? 'Roleta przeciwsłoneczna: OPUSZCZONA [O]' : 'Roleta przeciwsłoneczna: PODNIESIONA [O]', 0, 'neutral');
-    return next;
-  }
-
-  public setSop2InterventionEnabled(enabled: boolean): void {
-    this.ctx.state.sop2SettingEnabled = enabled;
-    this.ctx.state.sop2SandboxOverride = this.ctx.state.gameMode === 'sandbox';
-    this.ctx.sys.sop2.setInterventionEnabled(enabled);
-  }
-
+  public toggleCabLight(): boolean { const n = this.ctx.sys.lighting.toggleCabLight(); this.ctx.sys.feedback.push(n ? 'Lampka kabiny: WŁ.' : 'Lampka kabiny: WYŁ.', 0, 'neutral'); return n; }
+  public toggleSunVisor(): boolean { const n = this.ctx.sys.lighting.toggleSunVisor?.() ?? false; this.ctx.sys.feedback.push(n ? 'Roleta przeciwsłoneczna: OPUSZCZONA [O]' : 'Roleta przeciwsłoneczna: PODNIESIONA [O]', 0, 'neutral'); return n; }
+  public setSop2InterventionEnabled(enabled: boolean): void { this.ctx.state.sop2SettingEnabled = enabled; this.ctx.state.sop2SandboxOverride = this.ctx.state.gameMode === 'sandbox'; this.ctx.sys.sop2.setInterventionEnabled(enabled); }
   public triggerPaAnnouncement(id: PaAnnouncementId) { return this.ctx.commands.triggerPaAnnouncement(this.ctx.state, this.ctx.sys, id); }
   public enterTurnaroundSiding(): boolean { return this.ctx.commands.enterTurnaroundSiding(this.ctx.state, this.ctx.sys); }
   public beginCabSwitch(): boolean { return this.ctx.commands.beginCabSwitch(this.ctx.state, this.ctx.sys); }
   public completeCabSwitch(reversedLine: IMetroLineSpec): boolean { return this.ctx.commands.completeCabSwitch(this.ctx.state, this.ctx.sys, this.ctx.modeRules, reversedLine); }
-
-  public setChallenge(challengeId: ChallengeId): void {
-    this.ctx.state.challengeId = challengeId;
-    if (this.ctx.state.gameMode === 'challenge') this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
-  }
-
+  public setChallenge(challengeId: ChallengeId): void { this.ctx.state.challengeId = challengeId; if (this.ctx.state.gameMode === 'challenge') this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys); }
   public setWeatherMode(mode: WeatherModeId): void { this.ctx.sys.weather.setMode(mode); }
   public triggerSandboxOncomingTrain(): void { this.ctx.commands.triggerSandboxOncomingTrain(this.ctx.state, this.ctx.sys); }
   public cycleSandboxNextSignal(): void { this.ctx.commands.cycleSandboxNextSignal(this.ctx.state, this.ctx.sys); }
   public setTrainModel(modelId: TrainModelId): void { this.ctx.commands.applyTrainModel(this.ctx.state, this.ctx.sys, modelId); }
-  public setTrainLivery(liveryId: TrainLiveryId): void {
-    this.ctx.state.selectedLiveryId = liveryId;
-    this.ctx.state.trainModel = applyLiveryToTrainSpec(getTrainModelSpec(this.ctx.state.trainModel.id), liveryId);
-  }
+  public setTrainLivery(liveryId: TrainLiveryId): void { this.ctx.state.selectedLiveryId = liveryId; this.ctx.state.trainModel = applyLiveryToTrainSpec(getTrainModelSpec(this.ctx.state.trainModel.id), liveryId); }
   public setTimeOfDay(timeOfDayId: TimeOfDayId): void { this.ctx.commands.applyTimeOfDay(this.ctx.state, this.ctx.sys, this.ctx.modeRules, timeOfDayId); }
   public setDepotHallStart(enabled: boolean): void { this.ctx.commands.setDepotHallStart(this.ctx.state, enabled); }
   public setPassengerSeat(seatId: PassengerSeatId): void { this.ctx.commands.setPassengerSeat(this.ctx.state, seatId); }
@@ -143,12 +132,16 @@ export class MetroSimulationEngine implements IMetroSimulation {
     const res = this.ctx.sys.tcms.resolveActiveFault(action);
     if (!res.resolved) return false;
     if (res.clearedDoorFault) { this.ctx.sys.incidents.clearDoorFault?.(); this.ctx.state.doorFaultsResolvedCount += 1; }
+    if (res.clearedCaShpLockout) {
+      this.ctx.sys.incidents.clearCzuwakLockout?.();
+      this.ctx.state.kinematics = { ...this.ctx.state.kinematics, emergencyBrake: false };
+    }
     this.ctx.state.score += res.bonusPoints; this.ctx.state.pendingTcmsResolvedChime = true;
     this.ctx.sys.feedback.push(res.messagePl, res.bonusPoints, 'success');
     return true;
   }
 
-  public forceTriggerTcmsFault(kind?: 'inverter_overheat' | 'car3_door_lock' | 'pressure_drop'): boolean {
+  public forceTriggerTcmsFault(kind?: TcmsFaultKind): boolean {
     const triggered = this.ctx.sys.tcms.forceTriggerFault(kind);
     if (triggered && this.ctx.sys.tcms.getState().faultTitlePl) this.ctx.sys.feedback.push(this.ctx.sys.tcms.getState().faultTitlePl, 0, 'warning');
     return triggered;
@@ -160,12 +153,7 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public toggleDispatcherTrainHold(trainId: string): boolean { return this.ctx.sys.trafficDispatcher.toggleTrainHold(trainId); }
   public resolveDispatcherIncident(): boolean { return this.ctx.sys.trafficDispatcher.resolveActiveIncident(); }
   public setDispatcherTimeScale(scale: DispatcherTimeScale): void { this.ctx.sys.trafficDispatcher.setTimeScale(scale); }
-  public finishDispatcherShift(): void {
-    this.ctx.sys.trafficDispatcher.finishShiftNow();
-    const disp = this.ctx.sys.trafficDispatcher.getState();
-    this.ctx.state.score = disp.score; this.ctx.state.passengersCarried = disp.passengersCarried; this.ctx.state.phase = 'gameover';
-  }
-
+  public finishDispatcherShift(): void { this.ctx.sys.trafficDispatcher.finishShiftNow(); const d = this.ctx.sys.trafficDispatcher.getState(); this.ctx.state.score = d.score; this.ctx.state.passengersCarried = d.passengersCarried; this.ctx.state.phase = 'gameover'; }
   public setColdDarkStart(enabled: boolean): void { applyColdDarkStartConfig(this.ctx.state, this.ctx.sys, enabled); }
   public triggerColdDarkStep(step: ColdDarkStepId): boolean { return executeColdDarkStepTrigger(this.ctx.state, this.ctx.sys, step); }
   public resetPassengerEmergencyBrake() { return executeResetPassengerBrake(this.ctx.state, this.ctx.sys); }
@@ -175,6 +163,7 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public start(): void {
     const s = this.ctx.state;
     if (s.phase === 'gameover') this.reset();
+    if (s.gameMode === 'exam') applyExamPresetToState(s, this.ctx.sys, s.examId, (l) => this.ctx.modeRules.applyLineSpec(s, this.ctx.sys, l));
     if (s.gameMode === 'full_shift') {
       const base = s.fullShiftBaseLine ?? s.line;
       s.fullShiftBaseLine = base;
@@ -197,6 +186,8 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public reset(): void {
     if (this.ctx.state.gameMode === 'full_shift' && this.ctx.state.fullShiftBaseLine) {
       this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, sliceOutboundLineForFullShift(this.ctx.state.fullShiftBaseLine));
+    } else if (this.ctx.state.gameMode === 'exam') {
+      applyExamPresetToState(this.ctx.state, this.ctx.sys, this.ctx.state.examId, (l) => this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l));
     }
     resetRunMetrics(this.ctx.state); resetSubsystemControllers(this.ctx.state, this.ctx.sys); this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
   }

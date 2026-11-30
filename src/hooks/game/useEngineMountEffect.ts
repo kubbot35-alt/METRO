@@ -88,6 +88,7 @@ function configureRendererAndAudio(
 ): void {
   const s = refs.settingsRef.current;
   refs.sim.current.setSop2InterventionEnabled?.(s.sop2InterventionEnabled);
+  refs.sim.current.setCaShpEnabled?.(s.caShpEnabled !== false);
   renderer.applySettings?.(s);
   renderer.setOnCctvMonitorClick?.((side) => cbRef.current.handle3dMonitorClick(side));
   renderer.setOnCabControlHover?.((tooltip) => cbRef.current.setCabHoverTooltip(tooltip));

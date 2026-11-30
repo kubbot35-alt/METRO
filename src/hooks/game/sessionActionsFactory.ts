@@ -53,8 +53,8 @@ function resetUiBeforeStart(deps: ISessionActionDeps): void {
 }
 
 function resolveRestoredMode(snap: ISimulationSnapshot, preMode: GameModeId): GameModeId {
-  if (snap.gameMode !== 'academy' && snap.gameMode !== 'passenger' && snap.gameMode !== 'trainspotting') return snap.gameMode;
-  return preMode === 'academy' || preMode === 'passenger' || preMode === 'trainspotting' ? 'duty' : preMode;
+  if (snap.gameMode !== 'academy' && snap.gameMode !== 'exam' && snap.gameMode !== 'passenger' && snap.gameMode !== 'trainspotting') return snap.gameMode;
+  return preMode === 'academy' || preMode === 'exam' || preMode === 'passenger' || preMode === 'trainspotting' ? 'duty' : preMode;
 }
 
 function buildRestoredSimulation(refs: IGameRuntimeRefs, snap: ISimulationSnapshot | undefined, restoredLine: IMetroLineSpec | null | undefined): void {
@@ -70,10 +70,13 @@ function buildRestoredSimulation(refs: IGameRuntimeRefs, snap: ISimulationSnapsh
   freshSim.setWeatherMode?.(snap?.weather.mode ?? 'clear');
   freshSim.setGameMode(mode);
   freshSim.setTrainModel(modelId);
-  const rankId = getRankForXp(refs.services.driverProfile.load().xp).id;
-  const effective: TrainLiveryId = isLiverySelectable(liveryId, modelId, rankId, mode) ? liveryId : 'default';
+  const profile = refs.services.driverProfile.load();
+  const rankId = getRankForXp(profile.xp).id;
+  const effective: TrainLiveryId = isLiverySelectable(liveryId, modelId, rankId, mode, profile.licensedTrains ?? []) ? liveryId : 'default';
   freshSim.setTrainLivery(effective);
   freshSim.setTimeOfDay(snap?.timeOfDay.id ?? 'rush');
+  freshSim.setSop2InterventionEnabled?.(refs.settingsRef.current.sop2InterventionEnabled);
+  freshSim.setCaShpEnabled?.(refs.settingsRef.current.caShpEnabled !== false);
   (refs.sim as { current: MetroSimulationEngine }).current = freshSim;
 }
 
@@ -100,7 +103,7 @@ function createStartActions(deps: ISessionActionDeps) {
 function performReturnToTitle(deps: ISessionActionDeps): void {
   const { refs } = deps;
   const snap = refs.sim.current.getSnapshot();
-  const restoredLine = snap.gameMode === 'academy' ? refs.preAcademyLineRef.current : snap.line;
+  const restoredLine = snap.gameMode === 'academy' || snap.gameMode === 'exam' ? refs.preAcademyLineRef.current : snap.line;
   refs.sim.current.reset();
   refs.audio.current?.silence();
   refs.speech.current?.stop();

@@ -8,34 +8,11 @@ import type { IReplayPlaybackState, ReplayCameraPreset, ReplaySpeedMultiplier } 
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
 import type { DispatcherTimeScale, DispatcherTrackDirection } from '../../domain/trafficDispatcherTypes';
 import type {
-  CctvPreviewChannel,
-  ChallengeId,
-  ColdDarkStepId,
-  GameModeId,
-  GamepadBrand,
-  HudVisibilityMode,
-  IAchievementRecord,
-  IAchievementSpec,
-  IAchievementToast,
-  ICourseXpReward,
-  ICustomLineDraft,
-  IDriverProfileStats,
-  IGamepadStatus,
-  IGameSettings,
-  IGhostDeltaSnapshot,
-  ILeaderboardEntry,
-  IMetroLineSpec,
-  IPhotoCameraState,
-  ISimulationSnapshot,
-  LanguageId,
-  MetroLineId,
-  PaAnnouncementId,
-  PhotoFilterId,
-  RouteDirection,
-  TimeOfDayId,
-  TrainLiveryId,
-  TrainModelId,
-  WeatherModeId,
+  CctvPreviewChannel, ChallengeId, ColdDarkStepId, ExamId, GameModeId, GamepadBrand, HudVisibilityMode,
+  IAchievementRecord, IAchievementSpec, IAchievementToast, ICourseXpReward, ICustomLineDraft, IDriverProfileStats,
+  IGamepadStatus, IGameSettings, IGhostDeltaSnapshot, ILeaderboardEntry, IMetroLineSpec, IPhotoCameraState,
+  ISimulationSnapshot, LanguageId, MetroLineId, PaAnnouncementId, PhotoFilterId, RouteDirection,
+  TimeOfDayId, TrainLiveryId, TrainModelId, WeatherModeId,
 } from '../../domain/types';
 
 export type { IGameRuntimeRefs, IGameServiceBag } from './runtimeRefsTypes';
@@ -159,6 +136,7 @@ export interface IMetroGameActions {
   cycleHudMode: () => void;
   selectDailyShiftMode: () => void;
   startDailyShift: () => void;
+  startLicenseExam: (examId: ExamId) => void;
   launchSpecialMode: (id: SpecialModeCardId) => void;
   pauseGame: () => void;
   resumeGame: () => void;

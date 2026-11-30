@@ -30,12 +30,14 @@ function SimulationToggleRow({ label, desc, checked, testId, onToggle }: {
 export function SettingsSimulationSubTab({ settings, onUpdate }: IProps) {
   const { lang, tr } = useI18n();
   const coldDarkHints = settings.coldDarkHintsEnabled !== false;
+  const caShpEnabled = settings.caShpEnabled !== false;
   const activeHud = settings.hudMode ?? 'full';
   return (
     <div className="space-y-3" data-testid="settings-subpanel-simulation">
       <section className="rounded-lg border border-slate-800 bg-[#0a0f18]/85 p-3.5 space-y-2.5">
         <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Fizyka i systemy bezpieczeństwa', 'Physics & Safety Systems')}</h3>
         <SimulationToggleRow label={tr('Interwencja SOP-2 (ATP)', 'SOP-2 Intervention (ATP)')} desc={tr('Automatyczne hamowanie awaryjne przy przekroczeniu limitu o >7 km/h przez 2,5 s', 'Automatic emergency braking when exceeding speed limit by >7 km/h for 2.5 s')} checked={settings.sop2InterventionEnabled} testId="toggle-sop2-intervention" onToggle={() => onUpdate({ sop2InterventionEnabled: !settings.sop2InterventionEnabled })} />
+        <SimulationToggleRow label={tr('Czuwak Aktywny CA/SHP (Wł./Wył.)', 'Active Vigilance CA/SHP (On/Off)')} desc={tr('Cykliczne potwierdzanie czujności [Spacja]/[C] pow. 15 km/h (lampka 4 s → buczer 3 s → hamowanie i blokada TCMS)', 'Periodic vigilance acknowledgement [Space]/[C] above 15 km/h (4s lamp → 3s buzzer → E-brake & TCMS lockout)')} checked={caShpEnabled} testId="toggle-ca-shp" onToggle={() => onUpdate({ caShpEnabled: !caShpEnabled })} />
         <SimulationToggleRow label={tr('Drgania i zawieszenie kabiny', 'Cab Suspension Shake & Tilt')} desc={tr('Przechył na łukach, kołysanie pow. 60 km/h, wstrząsy na rozjazdach i nurkowanie', 'Curve leaning, >60 km/h sway, turnout jolts, and braking pitch dive')} checked={settings.cabShakeEnabled} testId="toggle-cab-shake" onToggle={() => onUpdate({ cabShakeEnabled: !settings.cabShakeEnabled })} />
         <SimulationToggleRow label={tr('Podpowiedzi rozruchu Cold & Dark', 'Cold & Dark Startup Checklist')} desc={tr('Panel kroków rozruchu [1]-[4] w rogu ekranu podczas zimnego startu z hali STP', 'Step-by-step [1]-[4] startup guide widget during cold & dark starts')} checked={coldDarkHints} testId="toggle-cold-dark-hints" onToggle={() => onUpdate({ coldDarkHintsEnabled: !coldDarkHints })} />
       </section>

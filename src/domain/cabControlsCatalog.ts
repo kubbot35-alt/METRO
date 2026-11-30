@@ -42,7 +42,7 @@ export interface ICabHoverTooltip {
 export const CAB_CONTROLS_CATALOG: readonly ICabControlSpec[] = [
   { id: 'doors_left', labelPl: 'Drzwi lewe', labelEn: 'Left doors', keyHint: 'Q', baseHex: 0x064e3b, activeHex: 0x22c55e },
   { id: 'doors_right', labelPl: 'Drzwi prawe', labelEn: 'Right doors', keyHint: 'E', baseHex: 0x064e3b, activeHex: 0x22c55e },
-  { id: 'czuwak', labelPl: 'Czuwak SHP', labelEn: 'Vigilance (Czuwak)', keyHint: 'C', baseHex: 0x78350f, activeHex: 0xf59e0b },
+  { id: 'czuwak', labelPl: 'Czuwak Aktywny CA/SHP', labelEn: 'Active Vigilance (CA/SHP)', keyHint: 'Spacja / C', baseHex: 0x78350f, activeHex: 0xf59e0b },
   { id: 'emergency', labelPl: 'Hamulec bezpieczeństwa / SOP-2', labelEn: 'Emergency brake / SOP-2', keyHint: 'B', baseHex: 0x7f1d1d, activeHex: 0xef4444 },
   { id: 'lights', labelPl: 'Światła czołowe', labelEn: 'Headlights', keyHint: 'L', baseHex: 0x1e3a5f, activeHex: 0x38bdf8 },
   { id: 'wipers', labelPl: 'Wycieraczki', labelEn: 'Wipers', keyHint: 'X', baseHex: 0x164e63, activeHex: 0x06b6d4 },
@@ -154,9 +154,13 @@ export function computeCabLampStates(
   return {
     doors_left: darkDesk ? offLamp : computeDoorLampState(snapshot, 'left', blinkFast, blinkSlow),
     doors_right: darkDesk ? offLamp : computeDoorLampState(snapshot, 'right', blinkFast, blinkSlow),
-    czuwak: darkDesk ? offLamp : snapshot.czuwak.active
-      ? { emissiveHex: 0xf59e0b, intensity: blinkFast ? 2.3 : 0.35, active: true }
-      : { emissiveHex: 0x78350f, intensity: 0.16, active: false },
+    czuwak: darkDesk ? offLamp : snapshot.czuwak.tcmsResetRequired
+      ? { emissiveHex: 0xef4444, intensity: 2.8, active: true }
+      : snapshot.czuwak.buzzerActive
+        ? { emissiveHex: 0xef4444, intensity: blinkFast ? 3.0 : 0.35, active: true }
+        : snapshot.czuwak.active
+          ? { emissiveHex: 0xf59e0b, intensity: blinkSlow ? 2.5 : 0.35, active: true }
+          : { emissiveHex: 0x78350f, intensity: 0.16, active: false },
     emergency: darkDesk ? offLamp : computeEmergencyLampState(snapshot, blinkFast),
     lights: cd.activeStep === 'lights'
       ? { emissiveHex: 0x38bdf8, intensity: blinkSlow ? 2.4 : 0.4, active: false }

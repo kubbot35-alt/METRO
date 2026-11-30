@@ -57,11 +57,18 @@ function buildSignalCandidate(
   if (!nextSignal || nextSignal.distanceAheadM < 0 || nextSignal.distanceAheadM > SOP2_LOOKAHEAD_M) {
     return null;
   }
-  if (nextSignal.signal.aspect === 'red') {
+  const { aspect, code, speedStripKmh } = nextSignal.signal;
+  if (aspect === 'red' || code === 'S1') {
     return { limitKmh: 0, distanceM: nextSignal.distanceAheadM, reason: 'signal' };
   }
-  if (nextSignal.signal.aspect === 'yellow' && 30 < currentLimitKmh) {
+  if ((aspect === 'yellow' || code === 'S5') && 30 < currentLimitKmh) {
     return { limitKmh: 30, distanceM: nextSignal.distanceAheadM, reason: 'signal' };
+  }
+  if ((code === 'S13' || code === 'Ms2' || speedStripKmh === 20) && 20 < currentLimitKmh) {
+    return { limitKmh: 20, distanceM: nextSignal.distanceAheadM, reason: 'signal' };
+  }
+  if ((code === 'S10' || speedStripKmh === 40) && 40 < currentLimitKmh) {
+    return { limitKmh: 40, distanceM: nextSignal.distanceAheadM, reason: 'signal' };
   }
   return null;
 }

@@ -73,7 +73,10 @@ export class Seria81CabInterior extends BaseCabInterior {
     const flashAlarm = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 4.8 : 0.2) : 3.8;
     this.lamps.warnMat.emissiveIntensity = (this.isWarningActive(snapshot) ? flashAlarm : 0.03) * scale;
     this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 2.4 : 0.03) * scale;
-    this.lamps.czuwakMat.emissiveIntensity = (snapshot.czuwak.active ? 4.2 : 0.03) * scale;
+    const cz = snapshot.czuwak;
+    const czFlash = cz.tcmsResetRequired ? 4.8 : cz.buzzerActive ? (Math.sin(snapshot.elapsedTimeSec * 14) > 0 ? 5.2 : 0.25) : cz.active ? (Math.sin(snapshot.elapsedTimeSec * 6) > 0 ? 4.2 : 0.2) : 0.03;
+    this.lamps.czuwakMat.emissive.setHex(cz.buzzerActive || cz.tcmsResetRequired ? 0xef4444 : 0xf97316);
+    this.lamps.czuwakMat.emissiveIntensity = czFlash * scale;
     this.wiperLeftPivot.rotation.z = THREE.MathUtils.lerp(-1.26, 0.84, snapshot.weather.wiperPhaseRad);
     this.sop2Display.update(snapshot.sop2, snapshot.coldDark);
   }

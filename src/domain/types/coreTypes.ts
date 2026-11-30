@@ -6,6 +6,12 @@ export type DoorSide = 'left' | 'right';
 
 export type SignalAspect = 'green' | 'yellow' | 'red';
 
+export type WarsawSignalCode = 'S1' | 'S2' | 'S5' | 'S10' | 'S13' | 'Ms2';
+
+export type SemaphoreKind = 'tunnel' | 'mast' | 'dwarf_shunt';
+
+export type ExamId = 'exam_seria81' | 'exam_inspiro' | 'exam_varsovia';
+
 export type FeedbackTone = 'neutral' | 'success' | 'warning' | 'danger';
 
 export type TrainModelId = 'seria81' | 'inspiro' | 'varsovia';
@@ -29,7 +35,7 @@ export type RouteDirection = 'normal' | 'reverse';
 
 export type TrackAlignmentIntensity = 'flat' | 'moderate' | 'curvy';
 
-export type GameModeId = 'duty' | 'full_shift' | 'sandbox' | 'challenge' | 'academy' | 'passenger' | 'trainspotting' | 'dispatcher';
+export type GameModeId = 'duty' | 'full_shift' | 'sandbox' | 'challenge' | 'academy' | 'passenger' | 'trainspotting' | 'dispatcher' | 'exam';
 
 export type LanguageId = 'pl' | 'en';
 
@@ -126,6 +132,7 @@ export interface IGameSettings {
   readonly touchControlsMode: TouchControlsMode;
   readonly liveMirrorsEnabled: boolean;
   readonly sop2InterventionEnabled: boolean;
+  readonly caShpEnabled?: boolean;
   readonly cabShakeEnabled: boolean;
   readonly hudMode?: HudVisibilityMode;
   readonly bloomEnabled?: boolean;

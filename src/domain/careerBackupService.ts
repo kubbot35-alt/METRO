@@ -98,7 +98,7 @@ export function buildCareerBackupPayload(
   const driverProfile = sanitizeDriverProfile(readJsonKey(store, DRIVER_PROFILE_STORAGE_KEY, EMPTY_DRIVER_PROFILE));
   const rank = getRankForXp(driverProfile.xp);
   const unlockedLiveries = TRAIN_LIVERIES
-    .filter((l) => isLiveryUnlockedByRank(l.id, rank.id))
+    .filter((l) => isLiveryUnlockedByRank(l.id, rank.id, driverProfile.licensedTrains ?? []))
     .map((l) => l.id);
   const selectedLiveries = sanitizeSelectedLiveries(readJsonKey(store, SELECTED_LIVERIES_STORAGE_KEY, null));
   const achievements = new AchievementService(store).getUnlockedRecords();

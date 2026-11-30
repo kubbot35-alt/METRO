@@ -26,8 +26,17 @@ function MinimalTopControls({ onCycleHudMode, onPause }: { readonly onCycleHudMo
 }
 
 function MinimalSpeedCard({ snapshot }: { readonly snapshot: ISimulationSnapshot }) {
-  const aspect = snapshot.nextSignal?.signal.aspect;
-  const sigDot = aspect === 'red' ? 'bg-red-500' : aspect === 'yellow' ? 'bg-amber-400' : 'bg-emerald-400';
+  const sig = snapshot.nextSignal?.signal;
+  const code = sig?.code ?? (sig?.aspect === 'red' ? 'S1' : sig?.aspect === 'yellow' ? 'S5' : 'S2');
+  const badgeTone = code === 'S1'
+    ? 'bg-red-600 text-white border-red-300'
+    : code === 'S5'
+      ? 'bg-amber-400 text-slate-950 border-amber-200'
+      : code === 'Ms2'
+        ? 'bg-slate-100 text-slate-950 border-slate-300'
+        : code === 'S10' || code === 'S13'
+          ? 'bg-lime-400 text-slate-950 border-lime-200'
+          : 'bg-emerald-500 text-slate-950 border-emerald-300';
   return (
     <div data-testid="minimal-hud-speed-card" className="pointer-events-auto metro-glass-hud rounded-xl px-3 py-2 flex items-center gap-3 shadow-2xl">
       <div className="flex items-baseline gap-1.5">
@@ -40,7 +49,9 @@ function MinimalSpeedCard({ snapshot }: { readonly snapshot: ISimulationSnapshot
         </div>
       </div>
       <Sop2Indicator sop2={snapshot.sop2} compact />
-      <span className={`w-3 h-3 rounded-full shrink-0 ${sigDot}`} aria-hidden="true" />
+      <span data-testid="minimal-signal-badge" className={`px-1.5 py-0.5 rounded border text-[10px] font-mono-tabular font-bold shrink-0 ${badgeTone}`}>
+        {code}{sig?.designation ? ` · ${sig.designation}` : ''}
+      </span>
     </div>
   );
 }

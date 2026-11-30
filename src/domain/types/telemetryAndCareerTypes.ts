@@ -138,6 +138,8 @@ export interface IDriverProfileStats {
   readonly punctualArrivals: number;
   readonly totalArrivals: number;
   readonly xp: number;
+  readonly licensedTrains?: readonly TrainModelId[];
+  readonly examBestScores?: Partial<Record<import('./coreTypes').ExamId, number>>;
 }
 
 export interface ICourseXpReward {

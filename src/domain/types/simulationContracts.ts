@@ -24,6 +24,7 @@ import type { ITrainspottingState } from '../trainspottingSystem';
 import type { IPowerOutageState } from '../tunnelTechnicalEvents';
 import type { IEmergencyProcedureState } from '../emergencyProceduresSystem';
 import type { IPassengerLoadState } from '../passengerLoadPhysics';
+import type { IExamState } from '../examCatalog';
 
 export interface IStopEvaluation {
   readonly points: number;
@@ -68,6 +69,7 @@ export interface IAudioEvents {
   readonly atpTriggered: boolean;
   readonly signalClearedChime: boolean;
   readonly czuwakAlertTriggered: boolean;
+  readonly czuwakBuzzerPulse?: boolean;
   readonly czuwakAckChime: boolean;
   readonly doorFaultBeep: boolean;
   readonly passingTrainWhoosh: boolean;
@@ -185,4 +187,6 @@ export interface ISimulationSnapshot {
   readonly coldDark: IColdDarkState;
   readonly emergencyProcedure: IEmergencyProcedureState;
   readonly passengerLoad: IPassengerLoadState;
+  readonly exam?: IExamState | null;
+  readonly s1Aborted?: boolean;
 }

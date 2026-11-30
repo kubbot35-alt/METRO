@@ -33,7 +33,7 @@ const SHORTCUTS: readonly IShortcutEntry[] = [
   { keyPl: 'I', keyEn: 'I', actionPl: 'Interkom PA — komunikaty maszynisty i sprawdzenie hamulca pasażerskiego', actionEn: 'PA Intercom — driver announcements & passenger e-brake check' },
   { keyPl: 'T', keyEn: 'T', actionPl: 'Komputer pokładowy TCMS (diagnostyka 6 wagonów, reset pętli hamulca) / Zmiana kabiny', actionEn: 'TCMS On-Board Computer (6-car diagnostics, brake loop reset) / Switch cab' },
   { keyPl: 'X', keyEn: 'X', actionPl: 'Wycieraczki przedniej szyby (włącz / wyłącz)', actionEn: 'Windshield wipers (on / off)' },
-  { keyPl: 'C', keyEn: 'C', actionPl: 'Potwierdzenie czuwaka (alarm bezpieczeństwa)', actionEn: 'Acknowledge Czuwak vigilance alarm' },
+  { keyPl: 'Spacja (klik) / C / 3D', keyEn: 'Space (tap) / C / 3D', actionPl: 'Potwierdzenie Czuwaka Aktywnego CA/SHP (lampka 4 s → buczer 3 s → blokada TCMS [T])', actionEn: 'Acknowledge Active Vigilance CA/SHP (4s lamp → 3s buzzer → TCMS lockout [T])' },
   { keyPl: 'L', keyEn: 'L', actionPl: 'Reflektory przednie (Wył. → Krótkie → Długie)', actionEn: 'Front headlights (Off → Low → High beams)' },
   { keyPl: 'K / Klik lampki 3D', keyEn: 'K / Click 3D Switch', actionPl: 'Lampka sufitowa w kabinie (włącz / wyłącz)', actionEn: 'Cab ceiling dome light (on / off)' },
   { keyPl: 'Klik E-Rozkład 3D', keyEn: 'Click 3D E-Timetable', actionPl: 'Przełącz stronę tabletu z rozkładem jazdy na słupku', actionEn: 'Cycle pillar E-Timetable tablet view' },

@@ -101,6 +101,14 @@ function buildColdDarkAttrs(game: IMetroGameController): Record<string, string |
     'data-load-pct': Math.round(game.snapshot.passengerLoad.occupancyPercent),
     'data-mass-tonnes': Math.round(game.snapshot.passengerLoad.massTonnes),
     'data-heavy-load': game.snapshot.passengerLoad.heavyLoadActive ? '1' : '0',
+    'data-signal-code': game.snapshot.nextSignal?.signal.code ?? 'none',
+    'data-signal-designation': game.snapshot.nextSignal?.signal.designation ?? 'none',
+    'data-czuwak-phase': game.snapshot.czuwak.phase ?? 'idle',
+    'data-ca-shp-enabled': game.snapshot.czuwak.enabled === false ? '0' : '1',
+    'data-ca-shp-lockout': game.snapshot.czuwak.tcmsResetRequired ? '1' : '0',
+    'data-exam-id': game.snapshot.exam?.examId ?? 'none',
+    'data-exam-score': game.snapshot.exam?.liveScore ?? 0,
+    'data-s1-aborted': game.snapshot.s1Aborted ? '1' : '0',
   };
 }
 

@@ -1,8 +1,9 @@
 import { getDailyShiftAssignment } from '../../domain/dailyShiftSystem';
+import { getLicenseExamSpec } from '../../domain/examCatalog';
 import { cycleHudVisibilityMode, getHudModeToastLabel } from '../../domain/hudVisibilityMode';
 import { getMetroLineSpec } from '../../domain/routeData';
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
-import type { HudVisibilityMode, IGameSettings, MetroLineId, RouteDirection } from '../../domain/types';
+import type { ExamId, HudVisibilityMode, IGameSettings, MetroLineId, RouteDirection } from '../../domain/types';
 import type { IGameRuntimeRefs } from './types';
 
 export interface IHudAndDailyDeps {
@@ -53,6 +54,21 @@ function launchChallengeMode(deps: IHudAndDailyDeps, id: 'rescue_towing' | 'nigh
   deps.startGame();
 }
 
+function launchLicenseExam(deps: IHudAndDailyDeps, examId: ExamId): void {
+  const snap = deps.refs.sim.current.getSnapshot();
+  if (snap.gameMode !== 'exam' && snap.gameMode !== 'academy') {
+    deps.refs.preAcademyLineRef.current = snap.line;
+    deps.refs.preAcademyModeRef.current = snap.gameMode;
+  }
+  deps.refs.dailyShiftActiveRef.current = false;
+  deps.setDailyShiftActive(false);
+  const spec = getLicenseExamSpec(examId);
+  deps.refs.sim.current.setExam?.(examId);
+  deps.refs.sim.current.setGameMode('exam');
+  if (spec.forceMinimalHud) deps.updateSettings({ hudMode: 'minimal' });
+  deps.startGame();
+}
+
 export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
   const setHudMode = (mode: HudVisibilityMode): void => {
     deps.updateSettings({ hudMode: mode });
@@ -67,14 +83,9 @@ export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
       const current = deps.refs.settingsRef.current.hudMode ?? 'full';
       setHudMode(cycleHudVisibilityMode(current));
     },
-    selectDailyShiftMode: (): void => {
-      applyDailyShiftPreset(deps);
-      deps.syncNow();
-    },
-    startDailyShift: (): void => {
-      applyDailyShiftPreset(deps);
-      deps.startGame();
-    },
+    selectDailyShiftMode: (): void => { applyDailyShiftPreset(deps); deps.syncNow(); },
+    startDailyShift: (): void => { applyDailyShiftPreset(deps); deps.startGame(); },
+    startLicenseExam: (examId: ExamId): void => launchLicenseExam(deps, examId),
     launchSpecialMode: (id: SpecialModeCardId): void => {
       if (id === 'stadium_match' || id === 'rescue_towing' || id === 'night_service') return launchChallengeMode(deps, id);
       if (id === 'academy') return deps.startAcademy();

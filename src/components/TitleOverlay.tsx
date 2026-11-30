@@ -12,11 +12,11 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
   if (activeTab === 'special') {
     return (
       <TitleSpecialModesTab
-        activeLine={props.activeLine} selectedGameMode={props.selectedGameMode}
+        activeLine={props.activeLine} driverProfile={props.driverProfile} selectedGameMode={props.selectedGameMode}
         selectedChallengeId={props.selectedChallengeId} trainspottingSpotIndex={props.trainspottingSpotIndex}
-        onLaunchSpecialMode={props.onLaunchSpecialMode} onSelectGameMode={props.onSelectGameMode}
-        onSelectChallenge={props.onSelectChallenge} onSelectTrainspottingSpot={props.onSelectTrainspottingSpot}
-        onStart={props.onStart}
+        onStartLicenseExam={props.onStartLicenseExam} onLaunchSpecialMode={props.onLaunchSpecialMode}
+        onSelectGameMode={props.onSelectGameMode} onSelectChallenge={props.onSelectChallenge}
+        onSelectTrainspottingSpot={props.onSelectTrainspottingSpot} onStart={props.onStart}
       />
     );
   }
@@ -25,8 +25,8 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
     return (
       <TitleDepotTab
         selectedModelId={props.selectedModelId} selectedLiveryId={props.selectedLiveryId}
-        currentRankId={rankProgress.currentRank.id} selectedGameMode={props.selectedGameMode}
-        onSelectModel={props.onSelectModel} onSelectLivery={props.onSelectLivery}
+        currentRankId={rankProgress.currentRank.id} licensedTrains={props.driverProfile.licensedTrains ?? []}
+        selectedGameMode={props.selectedGameMode} onSelectModel={props.onSelectModel} onSelectLivery={props.onSelectLivery}
       />
     );
   }

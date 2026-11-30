@@ -58,6 +58,26 @@ function sanitizeNonNeg(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
+function sanitizeLicensedTrains(raw: unknown): readonly ('seria81' | 'inspiro' | 'varsovia')[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ('seria81' | 'inspiro' | 'varsovia')[] = [];
+  for (const item of raw) {
+    if ((item === 'seria81' || item === 'inspiro' || item === 'varsovia') && !out.includes(item)) out.push(item);
+  }
+  return out;
+}
+
+function sanitizeExamBestScores(raw: unknown): Partial<Record<'exam_seria81' | 'exam_inspiro' | 'exam_varsovia', number>> {
+  if (!raw || typeof raw !== 'object') return {};
+  const obj = raw as Record<string, unknown>;
+  const out: Partial<Record<'exam_seria81' | 'exam_inspiro' | 'exam_varsovia', number>> = {};
+  for (const key of ['exam_seria81', 'exam_inspiro', 'exam_varsovia'] as const) {
+    const val = obj[key];
+    if (typeof val === 'number' && Number.isFinite(val) && val >= 0) out[key] = Math.min(100, Math.round(val));
+  }
+  return out;
+}
+
 export function sanitizeDriverProfile(raw: unknown): IDriverProfileStats {
   if (!raw || typeof raw !== 'object') {
     return { ...EMPTY_DRIVER_PROFILE };
@@ -74,6 +94,8 @@ export function sanitizeDriverProfile(raw: unknown): IDriverProfileStats {
     punctualArrivals,
     totalArrivals,
     xp: Math.round(sanitizeNonNeg(obj.xp)),
+    licensedTrains: sanitizeLicensedTrains(obj.licensedTrains),
+    examBestScores: sanitizeExamBestScores(obj.examBestScores),
   };
 }
 
@@ -107,6 +129,15 @@ export class DriverProfileService implements IDriverProfileService {
       Math.max(0, snapshot.kinematics.positionM) +
       (snapshot.depotZone?.depotHallStartEnabled ? 132 : 0);
     const routeKm = Math.max(0, totalDistM / 1000);
+    const prevLicenses = prev.licensedTrains ?? [];
+    const examReport = snapshot.exam?.report ?? null;
+    const licensedTrains = examReport?.passed && !prevLicenses.includes(examReport.trainModelId)
+      ? [...prevLicenses, examReport.trainModelId]
+      : prevLicenses;
+    const examBestScores = { ...(prev.examBestScores ?? {}) };
+    if (examReport) {
+      examBestScores[examReport.examId] = Math.max(examBestScores[examReport.examId] ?? 0, examReport.totalScore);
+    }
     const next: IDriverProfileStats = {
       totalDistanceKm: Number((prev.totalDistanceKm + routeKm).toFixed(2)),
       totalPassengers: prev.totalPassengers + Math.max(0, snapshot.passengersCarried),
@@ -117,6 +148,8 @@ export class DriverProfileService implements IDriverProfileService {
       punctualArrivals: prev.punctualArrivals + (snapshot.schedule.punctualArrivalsCount ?? 0),
       totalArrivals: prev.totalArrivals + snapshot.schedule.punctualitySamples,
       xp: reward.totalXpAfter,
+      licensedTrains,
+      examBestScores,
     };
     this.repo.save(next);
     return { profile: next, reward };

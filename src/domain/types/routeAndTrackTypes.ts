@@ -163,6 +163,11 @@ export interface ISemaphoreState {
   readonly aspect: SignalAspect;
   readonly violated: boolean;
   readonly waitRemainingSec: number | null;
+  readonly code?: import('./coreTypes').WarsawSignalCode;
+  readonly designation?: string;
+  readonly kind?: import('./coreTypes').SemaphoreKind;
+  readonly speedStripKmh?: 20 | 40 | null;
+  readonly directionArrow?: 'straight' | 'diverge' | null;
 }
 
 export interface ISemaphoreProgress {

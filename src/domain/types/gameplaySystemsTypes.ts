@@ -115,10 +115,19 @@ export interface IDoorFaultState {
   readonly remainingSec: number;
 }
 
+export type CzuwakPhase = 'idle' | 'lamp' | 'buzzer' | 'lockout';
+
 export interface ICzuwakState {
   readonly active: boolean;
   readonly remainingSec: number;
   readonly maxWindowSec: number;
+  readonly phase?: CzuwakPhase;
+  readonly enabled?: boolean;
+  readonly buzzerActive?: boolean;
+  readonly tcmsResetRequired?: boolean;
+  readonly inactivitySec?: number;
+  readonly lampDurationSec?: number;
+  readonly buzzerDurationSec?: number;
 }
 
 export type ComfortEventKind = 'harsh_brake' | 'emergency_brake' | 'lever_jerk' | 'fast_curve';

@@ -21,6 +21,7 @@ export const DEFAULT_GAME_SETTINGS: IGameSettings = {
   touchControlsMode: 'auto',
   liveMirrorsEnabled: true,
   sop2InterventionEnabled: true,
+  caShpEnabled: true,
   cabShakeEnabled: true,
   hudMode: 'full',
   bloomEnabled: true,

@@ -78,7 +78,11 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
       playTone(ctx, 1180, 0.09, 0.14, 'triangle', 0, alertsBus);
       playTone(ctx, 1420, 0.08, 0.12, 'triangle', 0.11, alertsBus);
     } else if (events.overspeedWarning || events.emergencyBrakeTriggered) playTone(ctx, 920, 0.14, 0.16, 'square', 0, alertsBus);
-    if (events.czuwakAlertTriggered) { playTone(ctx, 1320, 0.14, 0.18, 'triangle', 0, alertsBus); playTone(ctx, 1320, 0.14, 0.18, 'triangle', 0.2, alertsBus); }
+    if (events.czuwakAlertTriggered) playTone(ctx, 540, 0.035, 0.05, 'triangle', 0, alertsBus);
+    if (events.czuwakBuzzerPulse) {
+      playTone(ctx, 1840, 0.24, 0.24, 'sawtooth', 0, alertsBus);
+      playTone(ctx, 920, 0.24, 0.15, 'square', 0, alertsBus);
+    }
     if (events.czuwakAckChime) playTone(ctx, 760, 0.07, 0.13, 'sine', 0, alertsBus);
     if (events.doorFaultBeep) { playTone(ctx, 340, 0.14, 0.17, 'sawtooth', 0, alertsBus); playTone(ctx, 300, 0.18, 0.17, 'sawtooth', 0.18, alertsBus); }
     if (events.radioDispatchTriggered) playRadioSquelch(ctx, alertsBus);

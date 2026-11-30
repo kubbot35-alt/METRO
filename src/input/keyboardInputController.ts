@@ -145,7 +145,10 @@ export class KeyboardInputController implements IInputController {
     if (['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown', 'Space'].includes(event.code)) this.virtualLeverAxis = null;
     if (document.body.dataset.photoMode === '1') { if (!event.repeat && (event.code === 'KeyF' || event.code === 'Escape')) this.callbacks?.onPhotoModeToggle?.(); return; }
     if (isTitle && !isModalOpen && !this.isInteractiveTarget(event.target) && (event.code === 'Enter' || event.code === 'Space')) { this.callbacks?.onStartRequested(); return; }
-    if (!event.repeat) dispatchOneShotKey(event.code, event.key, event.shiftKey, isTitle, isModalOpen, this.queuedActions, this.callbacks);
+    if (!event.repeat) {
+      if (event.code === 'Space' && !isTitle && !isModalOpen) this.queuedActions.add('czuwak');
+      dispatchOneShotKey(event.code, event.key, event.shiftKey, isTitle, isModalOpen, this.queuedActions, this.callbacks);
+    }
     this.heldKeys.add(event.code);
   };
 

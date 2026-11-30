@@ -10,7 +10,7 @@ export interface IColdDarkAudioDelta {
 }
 
 export function isColdDarkAllowedForMode(mode: ISimulationState['gameMode']): boolean {
-  return mode === 'duty' || mode === 'full_shift';
+  return mode === 'duty' || mode === 'full_shift' || mode === 'exam';
 }
 
 export function applyColdDarkStartConfig(

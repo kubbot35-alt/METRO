@@ -53,8 +53,10 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const prevEmergency = state.kinematics.emergencyBrake;
     const sop2Intervening = sys.sop2.getState().interventionActive;
     const paxBrakeLocked = sys.emergencyProcedures.getState().passengerBrakeActive;
-    const coldDarkLocked = !sys.coldDark.getState().tractionUnlocked || paxBrakeLocked;
-    const effectiveInput: IControlInput = state.atpActive || sop2Intervening || paxBrakeLocked
+    const caShpLocked = sys.tcms.getState().activeFault === 'ca_shp_lockout';
+    const coldDarkLocked = !sys.coldDark.getState().tractionUnlocked || paxBrakeLocked || caShpLocked;
+    const forceBrake = state.atpActive || sop2Intervening || paxBrakeLocked || (caShpLocked && state.kinematics.speedKmh > STOPPED_SPEED_KMH);
+    const effectiveInput: IControlInput = forceBrake
       ? { ...input, forceEmergencyBrake: true }
       : coldDarkLocked ? { ...input, throttleUp: false, throttleDown: false, serviceBrake: true, manualLeverAxis: 0 } : input;
     const sample = state.alignment.sample(state.kinematics.positionM);
@@ -68,8 +70,15 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
       : ((getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip) / massMult;
     const grip = Math.min(sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0, weatherGripMultiplier) / massMult;
     state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open' || coldDarkLocked, dt, sample.gradeFraction, traction, grip);
-    if (state.atpActive && state.kinematics.speedKmh <= STOPPED_SPEED_KMH) state.atpActive = false;
-    const triggered = !prevEmergency && state.kinematics.emergencyBrake && !state.atpActive && !sop2Intervening;
+    if (state.atpActive && state.kinematics.speedKmh <= STOPPED_SPEED_KMH) {
+      state.atpActive = false;
+      if (state.s1AbortPending) {
+        state.s1AbortPending = false;
+        state.s1Aborted = true;
+        state.phase = 'gameover';
+      }
+    }
+    const triggered = !prevEmergency && state.kinematics.emergencyBrake && !state.atpActive && !sop2Intervening && !caShpLocked;
     if (triggered && state.kinematics.speedKmh > 5) applyPenalty(state, sys, sys.scoring.getEmergencyBrakePenalty(), 'Hamowanie awaryjne', 'warning');
     return triggered;
   }

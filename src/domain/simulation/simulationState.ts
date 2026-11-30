@@ -6,6 +6,7 @@ import { PassengerComfortSystem } from '../comfortSystem';
 import { DEPOT_HALL_START_M } from '../depotHallSystem';
 import { EcoDrivingSystem } from '../ecoDrivingSystem';
 import { EmergencyProceduresSystem } from '../emergencyProceduresSystem';
+import { LicenseExamSystem } from '../examSystem';
 import { FeedbackTracker } from '../feedbackTracker';
 import { MetroIncidentSystem } from '../incidentSystem';
 import { LeadingTrainSystem } from '../leadingTrainSystem';
@@ -37,6 +38,7 @@ import type {
   ChallengeId,
   DoorSide,
   DoorState,
+  ExamId,
   GameModeId,
   GamePhase,
   IScoringEvaluator,
@@ -81,6 +83,7 @@ export function buildDefaultSystems(
     trafficDispatcher: overrides.trafficDispatcher ?? new TrafficDispatcherSystem(),
     coldDark: overrides.coldDark ?? new ColdDarkStartupSystem(),
     emergencyProcedures: overrides.emergencyProcedures ?? new EmergencyProceduresSystem(),
+    exam: overrides.exam ?? new LicenseExamSystem(),
   };
 }
 
@@ -140,22 +143,25 @@ export function createInitialSimulationState(
     coldDarkStart: false, pendingColdDarkBatteryClick: false, pendingColdDarkBreakerThump: false,
     pendingColdDarkBrakeTestHiss: false, pendingColdDarkReadyChime: false,
     pendingPassengerBrakeHiss: false, pendingPassengerBrakeResolvedChime: false,
+    examId: 'exam_seria81' as ExamId, caShpSettingEnabled: true, lastLeverTarget: 0,
+    s1AbortPending: false, s1Aborted: false, examScriptedFaultTriggered: false, examScriptedCzuwakTriggered: false,
   };
 }
 
 export function resolveInitialTrainPositionM(state: ISimulationState): number {
-  const coldDarkHall = state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'full_shift');
+  const coldDarkHall = state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'full_shift' || state.gameMode === 'exam');
   const canUseHall = (state.depotHallStart || state.gameMode === 'full_shift' || coldDarkHall) && state.line.hasSurfaceStart && state.gameMode !== 'academy' && state.gameMode !== 'trainspotting';
   return canUseHall ? DEPOT_HALL_START_M : 0;
 }
 
 export function resetRunMetrics(state: ISimulationState): void {
   Object.assign(state, createInitialTelemetryCounters());
-  if ((state.gameMode === 'full_shift' || (state.coldDarkStart && state.gameMode === 'duty')) && state.line.hasSurfaceStart) state.depotHallStart = true;
+  if ((state.gameMode === 'full_shift' || (state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'exam'))) && state.line.hasSurfaceStart) state.depotHallStart = true;
   state.kinematics = { ...state.kinematics, positionM: resolveInitialTrainPositionM(state) };
   state.phase = 'playing';
   state.activeScheduleStartClockSec = null;
-  state.hornActive = false; state.atpActive = false; state.activeCautionLimitKmh = null; state.leverTarget = 0;
+  state.hornActive = false; state.atpActive = false; state.activeCautionLimitKmh = null; state.leverTarget = 0; state.lastLeverTarget = 0;
+  state.s1AbortPending = false; state.s1Aborted = false; state.examScriptedFaultTriggered = false; state.examScriptedCzuwakTriggered = false;
   state.cameraMode = state.gameMode === 'passenger' ? 'interior' : state.gameMode === 'trainspotting' ? 'station' : 'cab';
   state.atoEnabled = state.gameMode === 'passenger'; state.atoStatus = 'off'; state.cameraNotice = null;
   state.passengersCarried = 0; state.currentStationBoardedCount = 0; state.stationSplits = [];
@@ -170,7 +176,7 @@ export function resetRunMetrics(state: ISimulationState): void {
 }
 
 export function resetSubsystemControllers(state: ISimulationState, sys: ISimulationSystems): void {
-  const coldDarkActive = state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'full_shift');
+  const coldDarkActive = state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'full_shift' || state.gameMode === 'exam');
   sys.coldDark.reset(coldDarkActive);
   sys.lighting.reset(state.gameMode === 'academy' || coldDarkActive ? 'off' : 'low');
   sys.feedback.reset(); sys.signals.reset(); sys.announcements.reset(); sys.schedule.reset();
@@ -179,4 +185,5 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.comfort.reset(); sys.ecoDriving.reset(); sys.paIntercom.reset(); sys.turnaround.reset();
   sys.sop2.reset(); sys.leadingTrain.reset(); sys.technicalEvents.reset(); sys.tcms.reset();
   sys.rescueTowing.reset(); sys.trafficDispatcher.reset(state.line); sys.emergencyProcedures.reset();
+  sys.exam.configure(state.gameMode === 'exam', state.examId);
 }

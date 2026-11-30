@@ -4,6 +4,7 @@ import type { ISavedTachographRecord } from '../../domain/lastTachographStorage'
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
 import type {
   ChallengeId,
+  ExamId,
   GameModeId,
   IAchievementRecord,
   IAchievementSpec,
@@ -65,6 +66,7 @@ export interface ITitleOverlayProps {
   readonly onSelectChallenge: (challengeId: ChallengeId) => void;
   readonly onSelectDailyShift: () => void;
   readonly onStartDailyShift: () => void;
+  readonly onStartLicenseExam: (examId: ExamId) => void;
   readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
   readonly onToggleColdDarkStart: (enabled: boolean) => void;
   readonly onResetCareer: () => void;

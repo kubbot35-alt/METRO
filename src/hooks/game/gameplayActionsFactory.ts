@@ -33,8 +33,9 @@ export interface IGameplayActionDeps {
 
 function resolveEffectiveLivery(refs: IGameRuntimeRefs, modelId: TrainModelId, mode: GameModeId): TrainLiveryId {
   const desired = refs.selectedLiveriesRef.current[modelId] ?? 'default';
-  const rankId = getRankForXp(refs.services.driverProfile.load().xp).id;
-  return isLiverySelectable(desired, modelId, rankId, mode) ? desired : 'default';
+  const profile = refs.services.driverProfile.load();
+  const rankId = getRankForXp(profile.xp).id;
+  return isLiverySelectable(desired, modelId, rankId, mode, profile.licensedTrains ?? []) ? desired : 'default';
 }
 
 export function createRouteVariantApplicator(deps: IGameplayActionDeps) {
@@ -82,8 +83,9 @@ function createTrainAndLiveryActions(deps: IGameplayActionDeps) {
     },
     selectTrainLivery: (liveryId: TrainLiveryId): void => {
       const snap = refs.sim.current.getSnapshot();
-      const rankId = getRankForXp(refs.services.driverProfile.load().xp).id;
-      if (!isLiverySelectable(liveryId, snap.trainModel.id, rankId, snap.gameMode)) return;
+      const profile = refs.services.driverProfile.load();
+      const rankId = getRankForXp(profile.xp).id;
+      if (!isLiverySelectable(liveryId, snap.trainModel.id, rankId, snap.gameMode, profile.licensedTrains ?? [])) return;
       const updated = refs.services.liveries.saveForTrain(snap.trainModel.id, liveryId);
       refs.selectedLiveriesRef.current = updated;
       deps.setSelectedLiveries(updated);

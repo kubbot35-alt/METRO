@@ -5,6 +5,7 @@ import type { IColdDarkController } from '../coldDarkSystem';
 import type { IPassengerComfortController } from '../comfortSystem';
 import type { IEcoDrivingController } from '../ecoDrivingSystem';
 import type { IEmergencyProceduresController } from '../emergencyProceduresSystem';
+import type { ILicenseExamController } from '../examSystem';
 import type { IFeedbackTracker } from '../feedbackTracker';
 import type { IIncidentController } from '../incidentSystem';
 import type { ILeadingTrainController } from '../leadingTrainSystem';
@@ -31,6 +32,7 @@ import type {
   ChallengeId,
   DoorSide,
   DoorState,
+  ExamId,
   GameModeId,
   GamePhase,
   ICameraNotice,
@@ -76,6 +78,7 @@ export interface ISimulationSystems {
   readonly trafficDispatcher: ITrafficDispatcherController;
   readonly coldDark: IColdDarkController;
   readonly emergencyProcedures: IEmergencyProceduresController;
+  readonly exam: ILicenseExamController;
 }
 
 export interface ISimulationState {
@@ -154,4 +157,11 @@ export interface ISimulationState {
   pendingColdDarkReadyChime: boolean;
   pendingPassengerBrakeHiss: boolean;
   pendingPassengerBrakeResolvedChime: boolean;
+  examId: ExamId;
+  caShpSettingEnabled: boolean;
+  lastLeverTarget: number;
+  s1AbortPending: boolean;
+  s1Aborted: boolean;
+  examScriptedFaultTriggered: boolean;
+  examScriptedCzuwakTriggered: boolean;
 }

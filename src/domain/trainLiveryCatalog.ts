@@ -49,8 +49,16 @@ export function getLiverySpec(liveryId: TrainLiveryId): ITrainLiverySpec {
   return TRAIN_LIVERIES.find((l) => l.id === liveryId) ?? TRAIN_LIVERIES[0];
 }
 
-export function isLiveryUnlockedByRank(liveryId: TrainLiveryId, currentRankId: DriverRankId): boolean {
-  return RANK_ORDER[currentRankId] >= RANK_ORDER[getLiverySpec(liveryId).requiredRankId];
+export function isLiveryUnlockedByRank(
+  liveryId: TrainLiveryId,
+  currentRankId: DriverRankId,
+  licensedTrains: readonly TrainModelId[] = [],
+): boolean {
+  const spec = getLiverySpec(liveryId);
+  if (spec.requiredLicenseTrain) {
+    return licensedTrains.includes(spec.requiredLicenseTrain);
+  }
+  return RANK_ORDER[currentRankId] >= RANK_ORDER[spec.requiredRankId];
 }
 
 export function isLiverySelectable(
@@ -58,11 +66,12 @@ export function isLiverySelectable(
   trainModelId: TrainModelId,
   currentRankId: DriverRankId,
   gameMode: GameModeId,
+  licensedTrains: readonly TrainModelId[] = [],
 ): boolean {
   if (!getLiverySpec(liveryId).supportedTrains.includes(trainModelId)) {
     return false;
   }
-  return gameMode === 'sandbox' || isLiveryUnlockedByRank(liveryId, currentRankId);
+  return gameMode === 'sandbox' || isLiveryUnlockedByRank(liveryId, currentRankId, licensedTrains);
 }
 
 export function getRequiredRankTitle(requiredRankId: DriverRankId, lang: LanguageId): string {
