@@ -91,46 +91,54 @@ export function buildSkodaCarDoors(
   return { frameMesh, glassMesh, leaves };
 }
 
-function addBogieAxlesAndWheels(
-  bz: number, dummy: THREE.Object3D, axleIM: THREE.InstancedMesh,
-  wheelIM: THREE.InstancedMesh, counters: { aIdx: number; wIdx: number },
+function populateBogieWheels(
+  axleIM: THREE.InstancedMesh, wheelIM: THREE.InstancedMesh, dummy: THREE.Object3D,
 ): void {
+  let aIdx = 0;
+  let wIdx = 0;
   for (const dz of [-0.95, 0.95]) {
-    dummy.position.set(0, 0.42, bz + dz);
+    dummy.position.set(0, 0.42, dz);
     dummy.updateMatrix();
-    axleIM.setMatrixAt(counters.aIdx++, dummy.matrix);
+    axleIM.setMatrixAt(aIdx++, dummy.matrix);
     for (const s of [-1, 1] as const) {
-      dummy.position.set(s * 0.72, 0.42, bz + dz);
+      dummy.position.set(s * 0.72, 0.42, dz);
       dummy.updateMatrix();
-      wheelIM.setMatrixAt(counters.wIdx++, dummy.matrix);
+      wheelIM.setMatrixAt(wIdx++, dummy.matrix);
     }
   }
+  wheelIM.frustumCulled = false;
+  axleIM.frustumCulled = false;
+}
+
+function createSingleSkodaBogie(
+  bz: number, bogieFrameGeo: THREE.BufferGeometry,
+  g: ISkodaVarsoviaGeometries, m: ISkodaVarsoviaMaterials, dummy: THREE.Object3D,
+): THREE.Group {
+  const bogie = new THREE.Group();
+  bogie.position.set(0, 0, bz);
+  const frame = new THREE.Mesh(bogieFrameGeo, m.underframe);
+  frame.position.set(0, 0.56, 0);
+  const wheelIM = new THREE.InstancedMesh(g.wheel, m.steelWheel, 4);
+  const axleIM = new THREE.InstancedMesh(g.axle, m.underframe, 2);
+  populateBogieWheels(axleIM, wheelIM, dummy);
+  bogie.add(frame, wheelIM, axleIM);
+  return bogie;
 }
 
 export function buildSkodaCarUnderframe(
   car: THREE.Group, g: ISkodaVarsoviaGeometries, m: ISkodaVarsoviaMaterials, extraGeos: THREE.BufferGeometry[],
-): void {
+): [THREE.Group, THREE.Group] {
   const dummy = new THREE.Object3D();
   const bogieFrameGeo = new THREE.BoxGeometry(1.96, 0.34, 2.55);
   const eqBoxGeo = new THREE.BoxGeometry(2.1, 0.46, 2.8);
   extraGeos.push(bogieFrameGeo, eqBoxGeo);
-  const wheelIM = new THREE.InstancedMesh(g.wheel, m.steelWheel, 8);
-  const axleIM = new THREE.InstancedMesh(g.axle, m.underframe, 4);
-  const counters = { aIdx: 0, wIdx: 0 };
-  for (const bz of [-6.2, 6.2]) {
-    const frame = new THREE.Mesh(bogieFrameGeo, m.underframe);
-    frame.position.set(0, 0.56, bz);
-    car.add(frame);
-    addBogieAxlesAndWheels(bz, dummy, axleIM, wheelIM, counters);
-  }
-  wheelIM.frustumCulled = false;
-  axleIM.frustumCulled = false;
-  wheelIM.computeBoundingSphere();
-  axleIM.computeBoundingSphere();
-  car.add(wheelIM, axleIM);
+  const frontBogie = createSingleSkodaBogie(6.2, bogieFrameGeo, g, m, dummy);
+  const rearBogie = createSingleSkodaBogie(-6.2, bogieFrameGeo, g, m, dummy);
+  car.add(frontBogie, rearBogie);
   for (const eqZ of [-2.0, 2.0]) {
     const box = new THREE.Mesh(eqBoxGeo, m.underframe);
     box.position.set(0, 0.68, eqZ);
     car.add(box);
   }
+  return [frontBogie, rearBogie];
 }

@@ -71,7 +71,8 @@ export abstract class BaseCabInterior implements ICabInterior {
       snapshot.kinematics.emergencyBrake ||
       snapshot.atpActive ||
       snapshot.sop2.status !== 'normal' ||
-      snapshot.weather.wheelSlipActive
+      snapshot.weather.wheelSlipActive ||
+      snapshot.emergencyProcedure?.passengerBrakeActive === true
     );
   }
 

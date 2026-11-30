@@ -13,6 +13,7 @@ import type {
 } from './routeAndTrackTypes';
 import type { DriverGrade, IGhostStationSplit, ITachographSnapshot } from './telemetryAndCareerTypes';
 import type { IEcoDrivingState, ITrainKinematics, ITrainModelSpec } from './trainAndPhysicsTypes';
+import type { IColdDarkState } from '../coldDarkSystem';
 import type { IDepotZoneState } from '../depotHallSystem';
 import type { IFullShiftState } from '../fullShiftSystem';
 import type { IPassengerViewState } from '../passengerViewModel';
@@ -21,6 +22,7 @@ import type { ITcmsState } from '../tcmsSystem';
 import type { ITrafficDispatcherState } from '../trafficDispatcherTypes';
 import type { ITrainspottingState } from '../trainspottingSystem';
 import type { IPowerOutageState } from '../tunnelTechnicalEvents';
+import type { IEmergencyProcedureState } from '../emergencyProceduresSystem';
 
 export interface IStopEvaluation {
   readonly points: number;
@@ -90,6 +92,12 @@ export interface IAudioEvents {
   readonly tcmsResolvedChime?: boolean;
   readonly couplerLatchClank?: boolean;
   readonly couplerDamageThud?: boolean;
+  readonly coldDarkBatteryClick?: boolean;
+  readonly coldDarkBreakerThump?: boolean;
+  readonly coldDarkBrakeTestHiss?: boolean;
+  readonly coldDarkReadyChime?: boolean;
+  readonly passengerBrakeAirHiss?: boolean;
+  readonly passengerBrakeResolvedChime?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -172,4 +180,6 @@ export interface ISimulationSnapshot {
   readonly tcms: ITcmsState;
   readonly rescueTowing: IRescueTowingState;
   readonly trafficDispatcher: ITrafficDispatcherState;
+  readonly coldDark: IColdDarkState;
+  readonly emergencyProcedure: IEmergencyProcedureState;
 }

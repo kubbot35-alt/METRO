@@ -10,6 +10,7 @@ import {
   type IFrameRunnerCallbacks,
 } from './frameSideEffects';
 import { HudSyncTracker } from './hudSyncTracker';
+import { stepActiveFreeCamDrone, stepReplayPlaybackFrame } from './replayFrameStepHelper';
 import type { IGameRuntimeRefs } from './types';
 
 export type { IFrameRunnerCallbacks };
@@ -33,6 +34,8 @@ export class SimulationFrameRunner {
   private lastTimeMs = performance.now();
   private fpsFrameCount = 0;
   private fpsWindowStartMs = performance.now();
+  private lastReplayHudSyncMs = 0;
+  private lastReplayReady = false;
 
   public constructor(
     private readonly refs: IGameRuntimeRefs,
@@ -45,8 +48,12 @@ export class SimulationFrameRunner {
     const rawDt = Math.min(Math.max((nowMs - this.lastTimeMs) / 1000, 0), 0.35);
     this.lastTimeMs = nowMs;
     this.updateFps(nowMs);
-    if (this.refs.photoModeActiveRef.current) {
-      this.stepPhotoFrame(rawDt > 0 ? rawDt : 0.016);
+    const dt = rawDt > 0 ? rawDt : 0.016;
+    if (this.refs.photoModeActiveRef.current) { this.stepPhotoFrame(dt); return; }
+    if (this.refs.replayActiveRef.current) {
+      const syncHud = nowMs - this.lastReplayHudSyncMs >= 100;
+      if (syncHud) this.lastReplayHudSyncMs = nowMs;
+      stepReplayPlaybackFrame(this.refs, dt, this.cb.setReplayState, this.cb.setFreeCamState, syncHud);
       return;
     }
     this.stepGameplayFrame(nowMs, rawDt);
@@ -87,6 +94,7 @@ export class SimulationFrameRunner {
     const control = mergeControlInput(this.refs.input.current!.sampleControlInput(), padSample);
     const audioEvents = stepSimulationWithSubsteps(this.refs.sim.current, control, rawDt);
     const snap = this.resolveCabSwitchIfReady(this.refs.sim.current.getSnapshot());
+    if (snap.phase === 'playing') this.refs.replaySystem.current.record(snap);
     if (audioEvents.academyStepCompleted) {
       this.refs.audio.current?.playAchievementChime();
     }
@@ -103,11 +111,17 @@ export class SimulationFrameRunner {
     recordGameOverEffects(this.refs, this.cb, snap);
     processAchievementsAndToastEffects(this.refs, this.cb, snap, rawDt > 0 ? rawDt : 0.016);
     syncAudioAndSpeechEffects(this.refs, snap, audioEvents);
+    stepActiveFreeCamDrone(this.refs, snap, rawDt > 0 ? rawDt : 0.016, this.cb.setFreeCamState);
     this.refs.renderer.current?.update(snap, rawDt);
     this.refs.renderer.current?.render();
     if (this.hudTracker.shouldSync(snap, nowMs, HUD_SYNC_INTERVAL_MS)) {
       document.body.dataset.state = snap.phase;
       this.cb.setSnapshot(snap);
+      const ready = this.refs.replaySystem.current.getState().frameCount >= 2;
+      if (ready !== this.lastReplayReady) {
+        this.lastReplayReady = ready;
+        this.cb.setReplayState?.(this.refs.replaySystem.current.getState());
+      }
     }
   }
 

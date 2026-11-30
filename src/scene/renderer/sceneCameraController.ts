@@ -8,6 +8,8 @@ import type { IPhotoCameraState, ISimulationSnapshot } from '../../domain/types'
 import type { ICabMotionController } from '../cabMotionController';
 import type { IPhotoAnchorPose } from '../types';
 import type { ISceneRendererContext } from './rendererContext';
+import { applyFreeCamDronePose } from './sceneDroneCameraHelper';
+import { applyTitleHallShowcaseCamera } from './titleShowcaseCamera';
 
 export interface ISceneCameraController {
   updateCameraView(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, frame: ReturnType<TrackAlignment['sample']>, state: ReturnType<ICabMotionController['step']>, dtSec: number): void;
@@ -21,6 +23,8 @@ export class SceneCameraController implements ISceneCameraController {
     frame: ReturnType<TrackAlignment['sample']>, state: ReturnType<ICabMotionController['step']>, dtSec: number,
   ): void {
     if (!ctx.camera || !ctx.cabRig || !ctx.playerTrainRig) return;
+    if (snapshot.phase === 'title') { applyTitleHallShowcaseCamera(ctx, dtSec); return; }
+    if (ctx.freeCamPose?.active) { applyFreeCamDronePose(ctx, ctx.freeCamPose, snapshot); return; }
     if (snapshot.gameMode === 'trainspotting') { this.applyTrainspottingCamera(ctx, snapshot, dtSec); return; }
     if (snapshot.cameraMode === 'cab') { this.applyCabCamera(ctx, snapshot, posM, frame, state, dtSec); return; }
     ctx.cabRig.group.visible = false;

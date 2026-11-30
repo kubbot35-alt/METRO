@@ -63,8 +63,9 @@ function updateWindshieldState(
   ctx: CanvasRenderingContext2D, tex: THREE.CanvasTexture,
 ): void {
   const safeDt = Math.max(0.004, Math.min(dtSec, 0.05));
-  const rain = snapshot.weather.rainIntensity;
-  const precip = Math.max(rain, snapshot.weather.snowIntensity ?? 0);
+  const sheltered = snapshot.depotZone.inHall;
+  const rain = sheltered ? 0 : snapshot.weather.rainIntensity;
+  const precip = sheltered ? 0 : Math.max(rain, snapshot.weather.snowIntensity ?? 0);
   const isSnowMode = snapshot.weather.mode === 'snow';
   seedAndSpawnDrops(state, snapshot, precip, isSnowMode, safeDt);
   const aliveCount = advanceDropPhysics(state.drops, rain, precip, snapshot.kinematics.speedKmh, safeDt);

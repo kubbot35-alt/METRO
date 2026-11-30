@@ -79,9 +79,33 @@ function buildSystemAndUiAttrs(game: IMetroGameController): Record<string, strin
     'data-rescue-coupled': s.rescueTowing.coupled ? '1' : '0',
     'data-dispatcher-flow': s.trafficDispatcher.flowPercent,
     'data-dispatcher-trains': s.trafficDispatcher.trains.length,
+    'data-hud-mode': game.hudMode,
+  };
+}
+
+function buildColdDarkAttrs(game: IMetroGameController): Record<string, string | number> {
+  const cd = game.snapshot.coldDark;
+  const em = game.snapshot.emergencyProcedure;
+  return {
+    'data-cold-dark': cd.enabled ? '1' : '0',
+    'data-cold-dark-step': cd.activeStep,
+    'data-cold-dark-unlocked': cd.tractionUnlocked ? '1' : '0',
+    'data-cold-dark-voltage': Math.round(cd.lineVoltageV),
+    'data-cold-dark-bar': cd.brakePipeBar.toFixed(1),
+    'data-replay': game.replayState.active ? '1' : '0',
+    'data-freecam': game.freeCamState.active ? '1' : '0',
+    'data-closed-station': em.closedStationIndex ?? 'none',
+    'data-pax-ebrake': em.passengerBrakeActive ? '1' : '0',
+    'data-pipe-bar': em.brakePipeBar.toFixed(1),
   };
 }
 
 export function buildRootTelemetryAttributes(game: IMetroGameController): Record<string, string | number> {
-  return { ...buildCoreDriveAttrs(game), ...buildGameplayStatusAttrs(game), ...buildRouteAndTrainAttrs(game), ...buildSystemAndUiAttrs(game) };
+  return {
+    ...buildCoreDriveAttrs(game),
+    ...buildGameplayStatusAttrs(game),
+    ...buildRouteAndTrainAttrs(game),
+    ...buildSystemAndUiAttrs(game),
+    ...buildColdDarkAttrs(game),
+  };
 }

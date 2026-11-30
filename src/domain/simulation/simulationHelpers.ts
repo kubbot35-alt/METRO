@@ -72,13 +72,8 @@ export function buildNextSignalProgress(
 }
 
 export function canToggleDoorsNow(state: ISimulationState, progress: IStationProgress): boolean {
-  if (shouldSkipPassengerStations(state)) {
-    return false;
-  }
-  return (
-    state.doorState === 'open' ||
-    (state.kinematics.speedKmh <= STOPPED_SPEED_KMH && progress.inStopZone)
-  );
+  if (shouldSkipPassengerStations(state)) return false;
+  return state.doorState === 'open' || (state.kinematics.speedKmh <= STOPPED_SPEED_KMH && progress.inStopZone);
 }
 
 export function computeDynamicBoardingDurationSec(effectiveWaiting: number): number {
@@ -131,9 +126,12 @@ export function computeEffectiveSpeedLimit(
   if (passLimit != null && state.stations.some((st) => posM >= st.distanceM - 108 && posM <= st.distanceM + 26)) {
     limit = Math.min(limit, passLimit);
   }
-  if (state.activeCautionLimitKmh !== null) {
-    limit = Math.min(limit, state.activeCautionLimitKmh);
+  const em = sys.emergencyProcedures.getState();
+  if (em.closedStationIndex !== null) {
+    const st = state.stations[em.closedStationIndex];
+    if (st && posM >= st.distanceM - 108 && posM <= st.distanceM + 26) limit = Math.min(limit, em.closedStationLimitKmh);
   }
+  if (state.activeCautionLimitKmh !== null) limit = Math.min(limit, state.activeCautionLimitKmh);
   const rescueLimit = sys.rescueTowing.getState(posM).activeSpeedLimitKmh;
   if (rescueLimit !== null) limit = Math.min(limit, rescueLimit);
   const trackwork = sys.incidents.getActiveTrackworkZone(posM);

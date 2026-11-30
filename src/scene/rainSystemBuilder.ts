@@ -26,8 +26,9 @@ class RainSystemRig implements IRainSystemRig {
 
   public update(snapshot: ISimulationSnapshot, cameraPos: THREE.Vector3, dtSec: number): void {
     const safeDt = Math.max(0.004, Math.min(dtSec, 0.05));
-    const rainIntensity = snapshot.weather.rainIntensity;
-    const snowIntensity = snapshot.weather.snowIntensity ?? 0;
+    const sheltered = snapshot.depotZone.inHall && snapshot.cameraMode === 'cab';
+    const rainIntensity = sheltered ? 0 : snapshot.weather.rainIntensity;
+    const snowIntensity = sheltered ? 0 : (snapshot.weather.snowIntensity ?? 0);
     if (rainIntensity > 0.02) {
       this.snowPass.hide();
       this.rainPass.update(rainIntensity, snapshot.kinematics.speedMs, cameraPos, safeDt);

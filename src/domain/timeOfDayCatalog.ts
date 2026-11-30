@@ -19,6 +19,44 @@ export const RUSH_HOUR_SPEC: ITimeOfDaySpec = {
   fogDensity: 0.0095,
 };
 
+export const MIDDAY_SPEC: ITimeOfDaySpec = {
+  id: 'midday',
+  name: 'Południe',
+  clockLabel: '12:30',
+  description:
+    'Jasne słońce nad STP Kabaty, umiarkowany ruch na peronach i szybka wymiana pasażerów (5 s).',
+  startClockSec: 12 * 3600 + 30 * 60,
+  boardingDurationSec: 5.0,
+  passengerMultiplier: 0.95,
+  redSignalProbability: 0.2,
+  trafficSpawnMinSec: 34,
+  trafficSpawnMaxSec: 56,
+  stationLightIntensityA: 64,
+  stationLightIntensityB: 44,
+  ambientLightIntensity: 0.78,
+  stationLightColorHex: 0xf0f9ff,
+  fogDensity: 0.009,
+};
+
+export const SUNSET_SPEC: ITimeOfDaySpec = {
+  id: 'sunset',
+  name: 'Zachód Słońca',
+  clockLabel: '19:45',
+  description:
+    'Pomarańczowo-fioletowe niebo nad STP Kabaty, długie cienie hali i popołudniowy ruch powrotny.',
+  startClockSec: 19 * 3600 + 45 * 60,
+  boardingDurationSec: 5.5,
+  passengerMultiplier: 1.15,
+  redSignalProbability: 0.24,
+  trafficSpawnMinSec: 30,
+  trafficSpawnMaxSec: 52,
+  stationLightIntensityA: 52,
+  stationLightIntensityB: 36,
+  ambientLightIntensity: 0.62,
+  stationLightColorHex: 0xffedd5,
+  fogDensity: 0.0102,
+};
+
 export const LATE_EVENING_SPEC: ITimeOfDaySpec = {
   id: 'evening',
   name: 'Późny wieczór',
@@ -59,18 +97,14 @@ export const NIGHT_SERVICE_SPEC: ITimeOfDaySpec = {
 
 export const TIME_OF_DAY_CATALOG: readonly ITimeOfDaySpec[] = [
   RUSH_HOUR_SPEC,
+  MIDDAY_SPEC,
+  SUNSET_SPEC,
   LATE_EVENING_SPEC,
   NIGHT_SERVICE_SPEC,
 ];
 
 export function getTimeOfDaySpec(id: TimeOfDayId): ITimeOfDaySpec {
-  if (id === 'evening') {
-    return LATE_EVENING_SPEC;
-  }
-  if (id === 'night_service') {
-    return NIGHT_SERVICE_SPEC;
-  }
-  return RUSH_HOUR_SPEC;
+  return TIME_OF_DAY_CATALOG.find((item) => item.id === id) ?? RUSH_HOUR_SPEC;
 }
 
 export function computeEffectivePassengers(baseWaiting: number, multiplier: number): number {

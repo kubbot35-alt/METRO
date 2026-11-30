@@ -18,7 +18,7 @@ export type IDriverProfileStorage = IKeyValueStorage;
 
 export interface IDriverProfileService {
   load(): IDriverProfileStats;
-  recordCompletedCourse(snapshot: ISimulationSnapshot): {
+  recordCompletedCourse(snapshot: ISimulationSnapshot, extraMultiplier?: number): {
     readonly profile: IDriverProfileStats;
     readonly reward: ICourseXpReward;
   };
@@ -93,12 +93,12 @@ export class DriverProfileService implements IDriverProfileService {
     return this.repo.load();
   }
 
-  public recordCompletedCourse(snapshot: ISimulationSnapshot): {
+  public recordCompletedCourse(snapshot: ISimulationSnapshot, extraMultiplier = 1): {
     readonly profile: IDriverProfileStats;
     readonly reward: ICourseXpReward;
   } {
     const prev = this.load();
-    const reward = calculateCourseXp(snapshot, prev.xp);
+    const reward = calculateCourseXp(snapshot, prev.xp, extraMultiplier);
     if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) {
       return { profile: prev, reward };
     }

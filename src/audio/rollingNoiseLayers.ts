@@ -48,11 +48,14 @@ export function buildSeria81CompressorLayer(ctx: AudioContext, destination: Audi
 }
 
 export function updateSeria81Compressor(nodes: ISeria81CompressorNodes, snapshot: ISimulationSnapshot, now: number): void {
-  const isRetro = snapshot.trainModel.id === 'seria81' && !snapshot.powerOutage?.active;
-  const pulse = 0.8 + 0.2 * Math.sin(now * 18.0);
-  const targetGain = isRetro ? 0.024 * pulse : 0;
-  nodes.oscLow.frequency.setTargetAtTime(45 + Math.sin(now * 6) * 1.5, now, 0.08);
-  nodes.gain.gain.setTargetAtTime(targetGain, now, 0.1);
+  const powered = snapshot.coldDark.thirdRail750vOn && !snapshot.powerOutage?.active;
+  const isRetro = snapshot.trainModel.id === 'seria81' && powered;
+  const atStandstill = snapshot.kinematics.speedKmh < 2.5;
+  const cycleOn = atStandstill ? (Math.sin(now * 0.45) > -0.35 ? 1.0 : 0.32) : 0.45;
+  const pulse = 0.74 + 0.26 * Math.sin(now * 19.5);
+  const targetGain = isRetro ? (atStandstill ? 0.044 : 0.022) * cycleOn * pulse : 0;
+  nodes.oscLow.frequency.setTargetAtTime(44 + Math.sin(now * 6.5) * 1.8, now, 0.08);
+  nodes.gain.gain.setTargetAtTime(targetGain, now, 0.12);
 }
 
 export function buildRollingNoiseLayer(ctx: AudioContext, destination: AudioNode): INoiseLayerNodes {

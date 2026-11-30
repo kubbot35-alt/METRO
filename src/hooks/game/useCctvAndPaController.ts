@@ -24,6 +24,7 @@ export interface ICctvAndPaState {
   toggleTcmsPanel: () => void;
   closeTcmsPanel: () => void;
   resolveTcmsFault: (action: 'reset' | 'isolate') => void;
+  resetPassengerEmergencyBrake: () => void;
   simulateTcmsFault: () => void;
 }
 
@@ -64,6 +65,11 @@ export function useCctvAndPaController(
     refs.audio.current?.unlock();
     if (refs.sim.current.resolveTcmsFault?.(action)) syncNow();
   }, [refs, syncNow]);
+  const resetPassengerEmergencyBrake = useCallback((): void => {
+    refs.audio.current?.unlock();
+    const res = refs.sim.current.resetPassengerEmergencyBrake?.();
+    if (res?.started || res?.needsPaCheck) syncNow();
+  }, [refs, syncNow]);
   const simulateTcmsFault = useCallback((): void => {
     refs.audio.current?.unlock();
     if (refs.sim.current.forceTriggerTcmsFault?.()) syncNow();
@@ -71,6 +77,6 @@ export function useCctvAndPaController(
   return {
     cctvPreviewOpen, cctvChannel, paPanelOpen, dispatchMapOpen, tcmsPanelOpen,
     setCctvPreviewOpen, setPaPanelOpen, ...actions, toggleDispatchMap, closeDispatchMap,
-    toggleTcmsPanel, closeTcmsPanel, resolveTcmsFault, simulateTcmsFault,
+    toggleTcmsPanel, closeTcmsPanel, resolveTcmsFault, resetPassengerEmergencyBrake, simulateTcmsFault,
   };
 }

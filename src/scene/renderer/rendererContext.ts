@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CabControlId, ICabHoverTooltip } from '../../domain/cabControlsCatalog';
+import type { IFreeCamDroneState } from '../../domain/freeCamDroneController';
 import { LINE_M1_STATIONS, METRO_LINE_M1 } from '../../domain/routeData';
 import { DEFAULT_GAME_SETTINGS } from '../../domain/settingsService';
 import { getLineTrackAlignment, type TrackAlignment } from '../../domain/trackAlignment';
@@ -63,6 +64,7 @@ export interface ISceneRendererContext {
   interiorSideBlend: number;
   freeLookYawRad: number;
   freeLookPitchRad: number;
+  titleOrbitSec: number;
   lastSeatSpotSig: string | null;
   onCctvMonitorClick: ((side: DoorSide) => void) | null;
   onCabControlHover: ((tooltip: ICabHoverTooltip | null) => void) | null;
@@ -70,6 +72,7 @@ export interface ISceneRendererContext {
   pipOpen: boolean;
   pipChannel: CctvPreviewChannel;
   pipCanvas: HTMLCanvasElement | null;
+  freeCamPose: IFreeCamDroneState | null;
   lastSnapshot: ISimulationSnapshot | null;
   lastDtSec: number;
   usingLiveMirrorTextures: boolean | null;
@@ -103,9 +106,9 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     semaphoreRig: null, passengerRig: null, trackworkRig: null, surfaceDepotRig: null,
     tunnelRig: null, stationsRig: null, rainRig: null, tunnelEffectsRig: null,
     nightCrewRig: null, turnaroundSidingRig: null, adTexturePool: null, liveMirrorSystem: null,
-    interiorSideBlend: 1, freeLookYawRad: 0, freeLookPitchRad: 0, lastSeatSpotSig: null,
+    interiorSideBlend: 1, freeLookYawRad: 0, freeLookPitchRad: 0, titleOrbitSec: 0, lastSeatSpotSig: null,
     onCctvMonitorClick: null, onCabControlHover: null, onCabControlClick: null, pipOpen: false, pipChannel: 'auto',
-    pipCanvas: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
+    pipCanvas: null, freeCamPose: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
     settings: DEFAULT_GAME_SETTINGS, passengerDensity: 1.0, fogDensityScale: 1.0,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS),
     worldResources: [], envTexture: null, enableIbl: true, postProcessing: null, container: null,

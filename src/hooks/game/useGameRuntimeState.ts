@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ICabHoverTooltip } from '../../domain/cabControlsCatalog';
+import { FreeCamDroneController } from '../../domain/freeCamDroneController';
 import { PhotoCameraController } from '../../domain/photoMode';
+import { ReplayBufferSystem } from '../../domain/replayBufferSystem';
 import { METRO_LINE_M1 } from '../../domain/routeData';
 import type { SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type {
@@ -33,6 +35,8 @@ function createDeviceAndServiceRefs(services: ReturnType<typeof createGameServic
     input: { current: null },
     gamepad: { current: null },
     photoController: { current: new PhotoCameraController() },
+    replaySystem: { current: new ReplayBufferSystem() },
+    freeCamController: { current: new FreeCamDroneController() },
   };
 }
 
@@ -45,9 +49,11 @@ function createModeAndUiRefs(settings: IGameSettings, liveries: SelectedLiveryMa
     recordedGameOverRef: { current: false }, toastQueueRef: { current: [] as IAchievementSpec[] },
     activeToastRef: { current: null as IAchievementToast | null }, photoModeActiveRef: { current: false },
     photoKeepInteriorRef: { current: false }, photoKeysRef: { current: new Set<string>() },
+    replayActiveRef: { current: false }, replayEnteredFromPausedRef: { current: false }, freeCamActiveRef: { current: false },
     cctvPreviewOpenRef: { current: false }, cctvChannelRef: { current: 'auto' as CctvPreviewChannel },
     cctvCanvasRef: { current: null }, paPanelOpenRef: { current: false },
     dispatchMapOpenRef: { current: false }, tcmsPanelOpenRef: { current: false }, cabSwitchAppliedRef: { current: false },
+    dailyShiftActiveRef: { current: false }, hudToastTimerRef: { current: null },
   };
 }
 
@@ -87,6 +93,7 @@ function useDeviceAndToastState() {
   const [muted, setMuted] = useState<boolean>(false);
   const [helpOpen, setHelpOpen] = useState<boolean>(false);
   const [achievementToast, setAchievementToast] = useState<IAchievementToast | null>(null);
+  const [hudToastText, setHudToastText] = useState<string | null>(null);
   const [isNewRecord, setIsNewRecord] = useState<boolean>(false);
   const [gamepadStatus, setGamepadStatus] = useState<IGamepadStatus>({
     connected: false, name: '', brand: 'generic', supportsVibration: false,
@@ -95,8 +102,8 @@ function useDeviceAndToastState() {
   const [cabHoverTooltip, setCabHoverTooltip] = useState<ICabHoverTooltip | null>(null);
   return {
     fps, setFps, muted, setMuted, helpOpen, setHelpOpen, achievementToast, setAchievementToast,
-    isNewRecord, setIsNewRecord, gamepadStatus, setGamepadStatus, gamepadToast, setGamepadToast,
-    cabHoverTooltip, setCabHoverTooltip,
+    hudToastText, setHudToastText, isNewRecord, setIsNewRecord, gamepadStatus, setGamepadStatus,
+    gamepadToast, setGamepadToast, cabHoverTooltip, setCabHoverTooltip,
   };
 }
 
@@ -110,10 +117,17 @@ function useProgressAndGhostState(refs: IGameRuntimeRefs, snapshotLineId: string
   const [activeGhostRecord, setActiveGhostRecord] = useState<ILineGhostRecord | null>(
     () => refs.services.ghostRecords.getRecordForLine(snapshotLineId),
   );
+  const [dailyShiftState, setDailyShiftState] = useState(() => refs.services.dailyShift.loadStreak());
+  const [dailyShiftActive, setDailyShiftActive] = useState<boolean>(false);
+  const [lastTachographRecord, setLastTachographRecord] = useState(() => refs.services.lastTachograph.load());
   useEffect(() => {
     setActiveGhostRecord(refs.services.ghostRecords.getRecordForLine(snapshotLineId));
   }, [refs, snapshotLineId]);
-  return { unlockedAchievements, setUnlockedAchievements, leaderboard, setLeaderboard, activeGhostRecord, setActiveGhostRecord };
+  return {
+    unlockedAchievements, setUnlockedAchievements, leaderboard, setLeaderboard,
+    activeGhostRecord, setActiveGhostRecord, dailyShiftState, setDailyShiftState,
+    dailyShiftActive, setDailyShiftActive, lastTachographRecord, setLastTachographRecord,
+  };
 }
 
 export function useGameRuntimeState() {

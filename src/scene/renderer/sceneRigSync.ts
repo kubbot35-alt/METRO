@@ -1,9 +1,11 @@
+import { computeArticulatedConsistPose } from '../../domain/articulatedConsistMath';
 import { resolvePassengerCameraAnchor } from '../../domain/passengerViewModel';
 import { DEFAULT_SCENE_CULL_RANGE_M } from '../../domain/routeVariant';
 import type { ISimulationSnapshot } from '../../domain/types';
 import type { ISceneRendererContext } from './rendererContext';
 import type { ISceneAtmosphereController } from './sceneAtmosphereController';
 import { updateLeadingTrainPose, updateOncomingTrainPose } from './sceneScreenshotAndCctv';
+import { syncTitleShowcaseTrainPose } from './titleShowcaseCamera';
 
 type AlignmentSample = ReturnType<ISceneRendererContext['alignment']['sample']>;
 
@@ -31,10 +33,17 @@ function syncPlayerTrainAndInterior(
   rollRad: number,
   dtSec: number,
 ): void {
-  if (ctx.playerTrainRig && snapshot.gameMode !== 'trainspotting') {
+  if (snapshot.phase === 'title') {
+    syncTitleShowcaseTrainPose(ctx, snapshot, dtSec);
+  } else if (ctx.playerTrainRig && snapshot.gameMode !== 'trainspotting') {
     ctx.playerTrainRig.group.rotation.order = 'YXZ';
     ctx.playerTrainRig.group.position.set(frame.x, frame.y, frame.z);
     ctx.playerTrainRig.group.rotation.set(frame.pitch, frame.yaw, rollRad * 0.85);
+    if (ctx.playerTrainRig.group.visible) {
+      ctx.playerTrainRig.applyArticulatedPose?.(
+        computeArticulatedConsistPose(ctx.alignment, snapshot.kinematics.positionM, 1, 0),
+      );
+    }
     ctx.playerTrainRig.setDoorsOpen(snapshot.openDoorSide, dtSec);
     ctx.playerTrainRig.setHeadlights(snapshot.headlightsOn);
     ctx.playerTrainRig.updateMotion?.(snapshot.kinematics.speedMs, dtSec);
@@ -61,6 +70,7 @@ function syncTracksideEnvironmentRigs(
   ctx.tunnelRig?.updateCulling(posM, DEFAULT_SCENE_CULL_RANGE_M);
   ctx.stationsRig?.updateCulling(posM, DEFAULT_SCENE_CULL_RANGE_M);
   ctx.stationsRig?.setNightServiceMode(isNight, dtSec);
+  ctx.stationsRig?.setClosedStationAlert?.(snapshot.emergencyProcedure?.closedStationIndex ?? null, dtSec);
   ctx.stationsRig?.updateClock(snapshot.schedule.currentClockSec);
   ctx.adTexturePool?.update(snapshot.elapsedTimeSec, isNight, ctx.settings.language);
   ctx.passengerRig?.sync(snapshot, dtSec, ctx.passengerDensity);
@@ -68,8 +78,9 @@ function syncTracksideEnvironmentRigs(
   ctx.tunnelEffectsRig?.update(snapshot, ctx.alignment, dtSec);
   ctx.nightCrewRig?.sync(snapshot, ctx.alignment, dtSec);
   ctx.turnaroundSidingRig?.update(snapshot.elapsedTimeSec, snapshot.turnaround.phase !== 'inactive');
+  const effectiveOutdoor = snapshot.phase === 'title' ? 1 : snapshot.trackProfile.outdoorBlend;
   const washActive = snapshot.depotZone.washSprayActive || (snapshot.trainspotting.active && snapshot.trainspotting.isDepot);
-  ctx.surfaceDepotRig?.updateWash?.(dtSec, washActive, snapshot.trackProfile.outdoorBlend > 0.05);
+  ctx.surfaceDepotRig?.updateWash?.(dtSec, washActive, effectiveOutdoor > 0.05);
   atmosphere.updateStationLights(ctx, snapshot.currentStation.station);
   atmosphere.updateSemaphoreVisuals(ctx, snapshot);
 }

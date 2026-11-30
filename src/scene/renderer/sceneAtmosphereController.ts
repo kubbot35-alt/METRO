@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { computeAdaptedExposure, computeTunnelFogDensity } from '../../domain/graphicsCalibration';
+import { computeSunDirectionVector, isNightOrEveningTime, resolveSkyAtmospherePreset } from '../../domain/skyAtmosphereCatalog';
 import { getStationPlatformLayout } from '../../domain/trackGeometry';
 import type { ISimulationSnapshot, IStationSpec, SignalAspect, TimeOfDayId, WeatherModeId } from '../../domain/types';
 import type { ICabMotionController } from '../cabMotionController';
@@ -7,20 +8,11 @@ import type { ISceneRendererContext } from './rendererContext';
 
 const _bgColor = new THREE.Color();
 const _tunnelBg = new THREE.Color(0x06080d);
-const _dayBg = new THREE.Color(0xc5ddf5);
-const _rainDayBg = new THREE.Color(0x8897a8);
-const _snowDayBg = new THREE.Color(0xdbe7f4);
-const _nightBg = new THREE.Color(0x111d38);
-const _rainNightBg = new THREE.Color(0x1b2432);
+const _outdoorFogColor = new THREE.Color();
 const _hemiTunnelSky = new THREE.Color(0x6c88ab);
-const _hemiDaySky = new THREE.Color(0xcde6ff);
-const _hemiRainDaySky = new THREE.Color(0x8ea0b5);
-const _hemiSnowDaySky = new THREE.Color(0xe2ecf8);
-const _hemiNightSky = new THREE.Color(0x3a5284);
+const _hemiOutdoorSky = new THREE.Color();
 const _hemiTunnelGround = new THREE.Color(0x1e1812);
-const _hemiDayGround = new THREE.Color(0x4a5a44);
-const _hemiSnowGround = new THREE.Color(0xcbd5e1);
-const _hemiNightGround = new THREE.Color(0x141b2b);
+const _hemiOutdoorGround = new THREE.Color();
 
 export interface ISceneAtmosphereController {
   applyAtmosphere(
@@ -43,23 +35,6 @@ function getAspectHex(aspect: SignalAspect): number {
   return aspect === 'red' ? 0xef4444 : aspect === 'yellow' ? 0xf59e0b : 0x10b981;
 }
 
-function resolveOutdoorFogAndBg(isEvening: boolean, isNightService: boolean, isRain: boolean, isSnow: boolean) {
-  const isPrecip = isRain || isSnow;
-  const bg = isEvening
-    ? (isPrecip ? _rainNightBg : _nightBg)
-    : isSnow ? _snowDayBg : isRain ? _rainDayBg : _dayBg;
-  const fog = isEvening
-    ? (isPrecip ? 0.0046 : isNightService ? 0.003 : 0.0022)
-    : isSnow ? 0.0044 : isRain ? 0.0042 : 0.0014;
-  const ambient = isNightService
-    ? (isPrecip ? 0.38 : 0.42)
-    : isEvening ? (isPrecip ? 0.52 : 0.62) : isSnow ? 1.24 : isRain ? 1.02 : 1.38;
-  const sun = isNightService
-    ? (isPrecip ? 0.08 : 0.22)
-    : isEvening ? (isPrecip ? 0.14 : 0.42) : isSnow ? 0.82 : isRain ? 0.62 : 2.15;
-  return { bg, fog, ambient, sun };
-}
-
 export class SceneAtmosphereController implements ISceneAtmosphereController {
   public applyAtmosphere(
     ctx: ISceneRendererContext,
@@ -73,23 +48,20 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
   ): void {
     if (!ctx.scene || !ctx.hemiLight || !ctx.sunLight) return;
     const b = Math.max(0, Math.min(1, outdoorBlend));
-    const isEvening = timeOfDayId === 'evening' || timeOfDayId === 'night_service';
-    const isNightService = timeOfDayId === 'night_service';
-    const isRain = weatherMode === 'rain';
-    const isSnow = weatherMode === 'snow';
-    const params = resolveOutdoorFogAndBg(isEvening, isNightService, isRain, isSnow);
-    _bgColor.copy(_tunnelBg).lerp(params.bg, b);
+    const preset = resolveSkyAtmospherePreset(timeOfDayId, weatherMode);
+    _outdoorFogColor.setHex(preset.outdoorFogHex);
+    _bgColor.copy(_tunnelBg).lerp(_outdoorFogColor, b);
     if (ctx.scene.background instanceof THREE.Color) ctx.scene.background.copy(_bgColor);
     if (ctx.scene.fog instanceof THREE.FogExp2) {
       ctx.scene.fog.color.copy(_bgColor);
       const tunnelFog = computeTunnelFogDensity(tunnelFogDensity, ctx.settings.graphicsQuality, highBeamOn);
-      ctx.scene.fog.density = THREE.MathUtils.lerp(tunnelFog, params.fog, b);
+      ctx.scene.fog.density = THREE.MathUtils.lerp(tunnelFog, preset.outdoorFogDensity, b);
     }
     if (ctx.renderer) {
       ctx.currentExposure = computeAdaptedExposure(ctx.currentExposure, b, timeOfDayId, weatherMode, dtSec);
       ctx.renderer.toneMappingExposure = ctx.currentExposure;
     }
-    this.applyHemiAndSunLights(ctx, b, isEvening, isNightService, isRain, isSnow, tunnelAmbientIntensity, params.ambient, params.sun);
+    this.applyHemiAndSunLights(ctx, b, timeOfDayId, tunnelAmbientIntensity, preset);
   }
 
   public syncTimeOfDayLighting(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void {
@@ -146,25 +118,34 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
   }
 
   private applyHemiAndSunLights(
-    ctx: ISceneRendererContext, b: number, isEvening: boolean, isNightService: boolean,
-    isRain: boolean, isSnow: boolean, tunnelAmbient: number, outdoorAmbient: number, sunTarget: number,
+    ctx: ISceneRendererContext,
+    b: number,
+    timeOfDayId: TimeOfDayId,
+    tunnelAmbient: number,
+    preset: ReturnType<typeof resolveSkyAtmospherePreset>,
   ): void {
     if (!ctx.scene || !ctx.hemiLight || !ctx.sunLight) return;
-    const sky = isEvening ? _hemiNightSky : isSnow ? _hemiSnowDaySky : isRain ? _hemiRainDaySky : _hemiDaySky;
-    const ground = isEvening ? _hemiNightGround : isSnow ? _hemiSnowGround : _hemiDayGround;
-    ctx.hemiLight.color.copy(_hemiTunnelSky).lerp(sky, b);
-    ctx.hemiLight.groundColor.copy(_hemiTunnelGround).lerp(ground, b);
-    ctx.hemiLight.intensity = THREE.MathUtils.lerp(tunnelAmbient, outdoorAmbient, b);
-    ctx.sunLight.intensity = sunTarget * b;
-    ctx.sunLight.color.setHex(isEvening ? 0x93c5fd : isSnow ? 0xe2e8f0 : isRain ? 0xcbd5e1 : 0xfff0d1);
+    _hemiOutdoorSky.setHex(preset.hemiSkyHex);
+    _hemiOutdoorGround.setHex(preset.hemiGroundHex);
+    ctx.hemiLight.color.copy(_hemiTunnelSky).lerp(_hemiOutdoorSky, b);
+    ctx.hemiLight.groundColor.copy(_hemiTunnelGround).lerp(_hemiOutdoorGround, b);
+    ctx.hemiLight.intensity = THREE.MathUtils.lerp(tunnelAmbient, preset.hemiIntensity, b);
+    ctx.sunLight.intensity = preset.sunIntensity * b;
+    ctx.sunLight.color.setHex(preset.sunColorHex);
+    const dir = computeSunDirectionVector(Math.max(8, preset.sunElevationDeg), preset.sunAzimuthDeg);
+    const anchorX = ctx.camera ? ctx.camera.position.x : 0;
+    const anchorY = ctx.camera ? ctx.camera.position.y : 0;
+    const anchorZ = ctx.camera ? ctx.camera.position.z : -60;
+    ctx.sunLight.position.set(anchorX + dir.x * 85, anchorY + dir.y * 85, anchorZ + dir.z * 85);
+    ctx.sunLight.target.position.set(anchorX, anchorY - 2, anchorZ);
+    ctx.sunLight.target.updateMatrixWorld();
     if (!ctx.enableIbl) {
       ctx.scene.environment = null;
       ctx.scene.environmentIntensity = 0;
       return;
     }
     if (ctx.scene.environment !== ctx.envTexture) ctx.scene.environment = ctx.envTexture;
-    const baseEnv = isNightService ? 0.24 : isEvening ? 0.4 : 0.6;
-    const outEnv = isNightService ? 0.3 : isEvening ? 0.46 : isRain ? 0.78 : isSnow ? 0.7 : 0.82;
-    ctx.scene.environmentIntensity = THREE.MathUtils.lerp(baseEnv, outEnv, b);
+    const baseEnv = timeOfDayId === 'night_service' ? 0.24 : isNightOrEveningTime(timeOfDayId) ? 0.4 : 0.6;
+    ctx.scene.environmentIntensity = THREE.MathUtils.lerp(baseEnv, preset.envIntensity, b);
   }
 }

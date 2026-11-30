@@ -17,8 +17,8 @@ function GamePhaseModals({ game }: { readonly game: IMetroGameController }) {
       {game.photoModeActive && (
         <PhotoModeOverlay state={game.photoState} capturing={game.photoCapturing} savedNotice={game.photoSavedNotice} trainName={snapshot.trainModel.name} onFovChange={game.setPhotoFov} onTiltChange={game.setPhotoTilt} onFilterChange={game.setPhotoFilter} onResetCamera={game.resetPhotoCamera} onCapturePng={game.capturePhotoPng} onClose={game.exitPhotoMode} />
       )}
-      {snapshot.phase === 'paused' && !game.photoModeActive && !game.helpOpen && !game.settingsOpen && (
-        <StatusModal snapshot={snapshot} onResume={game.resumeGame} onRestart={game.restartGame} onOpenPhotoMode={game.enterPhotoMode} onOpenSettings={game.openSettings} onTitle={game.returnToTitle} />
+      {snapshot.phase === 'paused' && !game.photoModeActive && !game.replayState.active && !game.helpOpen && !game.settingsOpen && (
+        <StatusModal snapshot={snapshot} replayAvailable={game.replayState.frameCount >= 2} onResume={game.resumeGame} onRestart={game.restartGame} onOpenReplay={game.toggleReplay} onOpenPhotoMode={game.enterPhotoMode} onOpenSettings={game.openSettings} onOpenHelp={game.toggleHelp} onTitle={game.returnToTitle} />
       )}
       {snapshot.phase === 'gameover' && (
         <CourseSummaryModal snapshot={snapshot} isNewRecord={game.isNewRecord} xpReward={game.lastCourseXpReward} driverProfile={game.driverProfile} onEnterTurnaroundSiding={game.enterTurnaroundSiding} onRestart={game.restartGame} onTitle={game.returnToTitle} />

@@ -1,4 +1,5 @@
 import type { ISimulationSnapshot } from '../domain/types';
+import { buildCabHvacLayer, updateCabHvacLayer } from './hvacAndAcousticsLayer';
 import { buildInverterLayer, updateInverter } from './inverterLayer';
 import {
   buildRainNoiseLayer,
@@ -39,6 +40,7 @@ function buildLayerBundle(ctx: AudioContext, destination: AudioNode) {
     curveFlangeSqueal: buildCurveFlangeSquealLayer(ctx, tunnelEcho.input),
     brakeSqueal: buildBrakeSquealLayer(ctx, tunnelEcho.input),
     rainNoise: buildRainNoiseLayer(ctx, destination),
+    hvac: buildCabHvacLayer(ctx, destination),
   };
 }
 
@@ -53,10 +55,12 @@ function updateLayerBundle(b: LayerBundle, snapshot: ISimulationSnapshot, now: n
   updateCurveFlangeSqueal(b.curveFlangeSqueal, snapshot, now);
   updateBrakeSqueal(b.brakeSqueal, snapshot, now);
   updateRainNoise(b.rainNoise, snapshot, now);
+  updateCabHvacLayer(b.hvac, snapshot, now);
 }
 
 function silenceLayerBundle(b: LayerBundle, now: number): void {
   b.inverter.gain.gain.setTargetAtTime(0, now, 0.07);
+  b.inverter.carrierGain.gain.setTargetAtTime(0, now, 0.06);
   b.inverter.regenWhineGain.gain.setTargetAtTime(0, now, 0.06);
   b.compressor.gain.gain.setTargetAtTime(0, now, 0.08);
   b.railNoise.gain.gain.setTargetAtTime(0, now, 0.07);
@@ -64,11 +68,13 @@ function silenceLayerBundle(b: LayerBundle, now: number): void {
   b.curveFlangeSqueal.gain.gain.setTargetAtTime(0, now, 0.05);
   b.brakeSqueal.gain.gain.setTargetAtTime(0, now, 0.05);
   b.rainNoise.gain.gain.setTargetAtTime(0, now, 0.08);
+  b.hvac.gain.gain.setTargetAtTime(0, now, 0.08);
 }
 
 function stopLayerBundle(b: LayerBundle): void {
   b.inverter.oscMain.stop();
   b.inverter.oscHarm.stop();
+  b.inverter.oscCarrier.stop();
   b.inverter.oscRegenWhine.stop();
   b.compressor.oscLow.stop();
   b.compressor.oscPulse.stop();
@@ -78,6 +84,7 @@ function stopLayerBundle(b: LayerBundle): void {
   b.curveFlangeSqueal.oscB.stop();
   b.brakeSqueal.osc.stop();
   b.rainNoise.source.stop();
+  b.hvac.source.stop();
 }
 
 export function createContinuousSoundLayers(ctx: AudioContext, destination: AudioNode): IContinuousSoundLayers {

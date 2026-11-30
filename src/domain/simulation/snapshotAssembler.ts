@@ -47,12 +47,14 @@ function buildSop2Snapshot(
 ): ISop2State {
   const base = sys.sop2.getState();
   const posM = state.kinematics.positionM;
+  const em = sys.emergencyProcedures.getState();
   const target = resolveSop2Target({
     positionM: posM, currentLimitKmh: speedLimitKmh, speedZones: state.speedZones,
     upcomingCurve: state.alignment.getUpcomingCurveLimit(posM, SOP2_LOOKAHEAD_M),
     upcomingTrackworkDistanceM: sys.incidents.getUpcomingTrackworkDistance(posM),
     nextSignal, currentStation, skipStations: shouldSkipPassengerStations(state),
     stationPassLimitKmh: getActiveChallenge(state)?.stationPassLimitKmh ?? null,
+    closedStationIndex: em.closedStationIndex, closedStationLimitKmh: em.closedStationLimitKmh,
   });
   return { ...base, currentLimitKmh: Math.round(speedLimitKmh), ...target };
 }
@@ -164,6 +166,9 @@ export class SnapshotAssembler implements ISnapshotAssembler {
     });
     const rescueTowing = sys.rescueTowing.getState(posM);
     const trafficDispatcher = sys.trafficDispatcher.getState();
+    const emergencyProcedure = sys.emergencyProcedures.getState();
+    const rawTcms = sys.tcms.getState();
+    const tcms = emergencyProcedure.passengerBrakeActive ? { ...rawTcms, mainPipePressureBar: emergencyProcedure.brakePipeBar } : rawTcms;
     return {
       phase: state.phase, gameMode: state.gameMode,
       atoEnabled: state.atoEnabled, atoStatus: state.atoEnabled ? state.atoStatus : 'off',
@@ -179,7 +184,7 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       ...buildRunSummarySnapshot(state, sys),
       depotZone, passengerView: { seatId: state.passengerSeatId, carIndex: state.passengerCarIndex },
       trainspotting, powerOutage: sys.technicalEvents.getPowerOutageState(), fullShift,
-      tcms: sys.tcms.getState(), rescueTowing, trafficDispatcher,
+      tcms, rescueTowing, trafficDispatcher, coldDark: sys.coldDark.getState(), emergencyProcedure,
     };
   }
 }

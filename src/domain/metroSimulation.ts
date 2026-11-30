@@ -13,6 +13,8 @@ import type { IRadioController } from './radioSystem';
 import { LINE_M1_SPEED_ZONES, LINE_M1_STATIONS, getMetroLineSpec } from './routeData';
 import type { IScheduleController } from './scheduleSystem';
 import type { ISignalController } from './signalSystem';
+import { applyColdDarkOnSessionStart, applyColdDarkStartConfig, executeColdDarkStepTrigger } from './simulation/coldDarkStepHelper';
+import { executeResetPassengerBrake, executeTriggerClosedStation, executeTriggerPassengerBrake } from './simulation/emergencyStepHelper';
 import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
@@ -24,7 +26,7 @@ import { getTrainModelSpec } from './trainCatalog';
 import { applyLiveryToTrainSpec } from './trainLiveryCatalog';
 import type { ITurnaroundController } from './turnaroundSystem';
 import type {
-  ChallengeId, GameModeId, HeadlightMode, IAudioEvents, IControlInput, IMetroLineSpec,
+  ChallengeId, ColdDarkStepId, GameModeId, HeadlightMode, IAudioEvents, IControlInput, IMetroLineSpec,
   IMetroSimulation, IScoringEvaluator, ISimulationSnapshot, ISpeedLimitZone, IStationSpec,
   ITrainPhysicsModel, MetroLineId, PaAnnouncementId, TimeOfDayId, TrainLiveryId, TrainModelId, WeatherModeId,
 } from './types';
@@ -158,6 +160,12 @@ export class MetroSimulationEngine implements IMetroSimulation {
     this.ctx.state.score = disp.score; this.ctx.state.passengersCarried = disp.passengersCarried; this.ctx.state.phase = 'gameover';
   }
 
+  public setColdDarkStart(enabled: boolean): void { applyColdDarkStartConfig(this.ctx.state, this.ctx.sys, enabled); }
+  public triggerColdDarkStep(step: ColdDarkStepId): boolean { return executeColdDarkStepTrigger(this.ctx.state, this.ctx.sys, step); }
+  public resetPassengerEmergencyBrake() { return executeResetPassengerBrake(this.ctx.state, this.ctx.sys); }
+  public forceTriggerClosedStation(stationIndex?: number): string | null { return executeTriggerClosedStation(this.ctx.state, this.ctx.sys, stationIndex); }
+  public forceTriggerPassengerBrake(): boolean { return executeTriggerPassengerBrake(this.ctx.state, this.ctx.sys); }
+
   public start(): void {
     const s = this.ctx.state;
     if (s.phase === 'gameover') this.reset();
@@ -171,9 +179,8 @@ export class MetroSimulationEngine implements IMetroSimulation {
     if (s.gameMode === 'passenger') { s.cameraMode = 'interior'; s.atoEnabled = true; this.ctx.sys.ato.reset(); }
     else if (s.gameMode === 'trainspotting') { s.cameraMode = 'station'; s.atoEnabled = false; this.ctx.commands.setTrainspottingSpotIndex(s, this.ctx.sys, s.trainspottingSpotIndex); }
     else if (!canEnableAtoForMode(s.gameMode)) { s.atoEnabled = false; s.atoStatus = 'off'; }
-    if (s.gameMode !== 'trainspotting' && s.phase === 'title') {
-      s.kinematics = { ...s.kinematics, positionM: resolveInitialTrainPositionM(s) };
-    }
+    applyColdDarkOnSessionStart(s, this.ctx.sys);
+    if (s.gameMode !== 'trainspotting' && s.phase === 'title') s.kinematics = { ...s.kinematics, positionM: resolveInitialTrainPositionM(s) };
     s.challengeOutcome = null;
     this.ctx.modeRules.applyActiveModeOverrides(s, this.ctx.sys);
     s.phase = 'playing';
@@ -181,16 +188,12 @@ export class MetroSimulationEngine implements IMetroSimulation {
 
   public pause(): void { if (this.ctx.state.phase === 'playing') this.ctx.state.phase = 'paused'; }
   public resume(): void { if (this.ctx.state.phase === 'paused') this.ctx.state.phase = 'playing'; }
-
   public reset(): void {
     if (this.ctx.state.gameMode === 'full_shift' && this.ctx.state.fullShiftBaseLine) {
       this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, sliceOutboundLineForFullShift(this.ctx.state.fullShiftBaseLine));
     }
-    resetRunMetrics(this.ctx.state);
-    resetSubsystemControllers(this.ctx.state, this.ctx.sys);
-    this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
+    resetRunMetrics(this.ctx.state); resetSubsystemControllers(this.ctx.state, this.ctx.sys); this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
   }
-
   public step(input: IControlInput, dtSec: number): IAudioEvents { return this.ctx.pipeline.step(this.ctx.state, this.ctx.sys, input, dtSec); }
   public getSnapshot(): ISimulationSnapshot { return this.ctx.snapshotAssembler.assemble(this.ctx.state, this.ctx.sys); }
 }

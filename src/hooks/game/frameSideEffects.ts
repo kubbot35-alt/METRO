@@ -1,4 +1,8 @@
+import type { IDailyShiftStreakState } from '../../domain/careerBackupService';
+import type { IFreeCamDroneState } from '../../domain/freeCamDroneController';
 import { localizeAnnouncement, localizeRadioDispatch } from '../../domain/i18nDynamic';
+import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
+import type { IReplayPlaybackState } from '../../domain/replayBufferSystem';
 import type {
   IAchievementRecord,
   IAchievementToast,
@@ -26,6 +30,10 @@ export interface IFrameRunnerCallbacks {
   readonly setIsNewRecord: (isNew: boolean) => void;
   readonly setUnlockedAchievements: (records: readonly IAchievementRecord[]) => void;
   readonly setAchievementToast: (toast: IAchievementToast | null) => void;
+  readonly setDailyShiftState?: (streak: IDailyShiftStreakState) => void;
+  readonly setLastTachographRecord?: (rec: ISavedTachographRecord | null) => void;
+  readonly setReplayState?: (state: IReplayPlaybackState) => void;
+  readonly setFreeCamState?: (state: IFreeCamDroneState) => void;
   readonly handlePauseToggle: () => void;
 }
 
@@ -67,12 +75,13 @@ export function recordGameOverEffects(refs: IGameRuntimeRefs, cb: IFrameRunnerCa
   }
   refs.recordedGameOverRef.current = true;
   cb.setActiveGhostRecord(refs.services.ghostRecords.recordIfBest(snap).record);
-  const careerRes = refs.services.driverProfile.recordCompletedCourse(snap);
+  const dailyBonus = refs.dailyShiftActiveRef.current && snap.gameMode !== 'passenger' && snap.gameMode !== 'trainspotting';
+  const careerRes = refs.services.driverProfile.recordCompletedCourse(snap, dailyBonus ? 2 : 1);
   cb.setDriverProfile(careerRes.profile);
   cb.setLastCourseXpReward(careerRes.reward);
-  if (careerRes.reward.rankedUp) {
-    refs.audio.current?.playAchievementChime();
-  }
+  if (dailyBonus) cb.setDailyShiftState?.(refs.services.dailyShift.recordCompletion());
+  cb.setLastTachographRecord?.(refs.services.lastTachograph.saveFromSnapshot(snap));
+  if (careerRes.reward.rankedUp) refs.audio.current?.playAchievementChime();
   recordDutyLeaderboardRun(refs, cb, snap);
 }
 

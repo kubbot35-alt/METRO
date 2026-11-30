@@ -1,7 +1,10 @@
 import {
+  PA_EMERGENCY_SPEC,
+  type IPaTriggerContext,
+} from '../domain/paIntercomCatalog';
+import {
   isPaBonusConditionMet,
   PA_ANNOUNCEMENT_SPECS,
-  type IPaTriggerContext,
 } from '../domain/paIntercomSystem';
 import type { IPaAnnouncementSpec, ISimulationSnapshot, PaAnnouncementId } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
@@ -21,6 +24,7 @@ function buildPaTriggerContext(snapshot: ISimulationSnapshot): IPaTriggerContext
     nextSignal: snapshot.nextSignal,
     weatherMode: snapshot.weather.mode,
     stationIndex: snapshot.currentStation.stationIndex,
+    passengerBrakeActive: snapshot.emergencyProcedure.passengerBrakeActive,
   };
 }
 
@@ -80,11 +84,19 @@ export function PaIntercomPanel({ snapshot, onTriggerAnnouncement, onClose }: IP
   const cooldownSec = snapshot.paIntercom.cooldownRemainingSec;
   const cooldownActive = cooldownSec > 0;
   const ctx = buildPaTriggerContext(snapshot);
+  const paxBrake = snapshot.emergencyProcedure.passengerBrakeActive;
+  const paxChecked = snapshot.emergencyProcedure.passengerBrakePaChecked;
+  const specs = paxBrake ? [PA_EMERGENCY_SPEC, ...PA_ANNOUNCEMENT_SPECS] : PA_ANNOUNCEMENT_SPECS;
   return (
     <aside aria-label={tr('Panel komunikatów maszynisty PA', 'Driver PA Intercom Panel')} data-testid="pa-intercom-panel" className="fixed bottom-36 right-3 sm:right-4 z-20 w-[332px] max-w-[calc(100vw-24px)] rounded-lg border border-cyan-500/60 bg-[#0b1320]/96 shadow-2xl p-3 text-slate-100">
       <PaHeaderBar cooldownSec={cooldownSec} onClose={onClose} />
+      {paxBrake && paxChecked && (
+        <div data-testid="pa-pax-reply-banner" className="mb-2 rounded border border-emerald-400/70 bg-emerald-950/75 px-2.5 py-1.5 text-[11px] text-emerald-100">
+          {tr('Pasażer: „Przepraszamy, przypadkowe użycie hamulca!” — Zresetuj pętlę w TCMS [T].', 'Passenger: “Sorry, accidental pull!” — Reset brake loop in TCMS [T].')}
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
-        {PA_ANNOUNCEMENT_SPECS.map((spec, idx) => (
+        {specs.map((spec, idx) => (
           <PaAnnouncementButton key={spec.id} spec={spec} idx={idx} cooldownActive={cooldownActive} bonusReady={isPaBonusConditionMet(spec.id, ctx)} onTrigger={onTriggerAnnouncement} />
         ))}
       </div>

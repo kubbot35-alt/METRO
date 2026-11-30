@@ -98,6 +98,13 @@ export class PaIntercomSystem implements IPaIntercomController {
 
   private evaluateEffect(id: PaAnnouncementId, ctx: IPaTriggerContext): PaEffectDelta {
     if (id === 'stand_clear_doors' && ctx.doorState === 'open') return this.applyStandClearEffect(ctx);
+    if (id === 'passenger_ebrake_check' && ctx.passengerBrakeActive) {
+      return {
+        comfortBonus: 2, boardingSpeedupSec: 0, doorFaultProtectionApplied: false,
+        effectFeedbackPl: 'Pasażer (Interkom): "Przepraszamy, przypadkowe użycie hamulca!" — zresetuj pętlę w TCMS [T]',
+        effectTone: 'warning',
+      };
+    }
     if (id === 'tunnel_stop_apology' && isPaBonusConditionMet(id, ctx) && ctx.nextSignal) {
       return this.applyTunnelApologyEffect(ctx.nextSignal.signal.id);
     }

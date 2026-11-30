@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CabControlId, ICabHoverTooltip } from '../domain/cabControlsCatalog';
+import type { IFreeCamDroneState } from '../domain/freeCamDroneController';
 import { CAMERA_FAR_PLANE_M, CAMERA_NEAR_PLANE_M } from '../domain/graphicsCalibration';
 import type { CctvPreviewChannel, DoorSide, IGameSettings, IPhotoCameraState, ISimulationSnapshot, PhotoFilterId } from '../domain/types';
 import { MetroCabMotionController, type ICabMotionController } from './cabMotionController';
@@ -8,6 +9,7 @@ import { PointerFreeLookController, type IFreeLookController } from './renderer/
 import { createRendererContext, disposeAllRendererResources, type ISceneRendererContext } from './renderer/rendererContext';
 import { SceneAtmosphereController, type ISceneAtmosphereController } from './renderer/sceneAtmosphereController';
 import { SceneCameraController, type ISceneCameraController } from './renderer/sceneCameraController';
+import { applyFreeCamDronePose, computeFreeCamAnchorPose } from './renderer/sceneDroneCameraHelper';
 import { createScenePostProcessing } from './renderer/scenePostProcessing';
 import { syncTrainAndWorldRigs } from './renderer/sceneRigSync';
 import { captureFilteredScreenshotPng, pickCctvMonitorAtPointer } from './renderer/sceneScreenshotAndCctv';
@@ -101,30 +103,25 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.world.syncTrainThemes(this.ctx, snapshot);
     this.atmosphere.syncTimeOfDayLighting(this.ctx, snapshot);
     const frame = this.ctx.alignment.sample(posM);
+    const outBlend = snapshot.phase === 'title' ? 1 : snapshot.trackProfile.outdoorBlend;
     this.cameras.updateCameraView(this.ctx, snapshot, posM, frame, state, dtSec);
-    this.atmosphere.applyAtmosphere(this.ctx, snapshot.trackProfile.outdoorBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity, dtSec, snapshot.headlightMode === 'high');
-    this.ctx.surfaceDepotRig?.sync(snapshot.trackProfile.outdoorBlend, snapshot.timeOfDay.id, snapshot.weather.mode, this.ctx.camera.position);
+    this.atmosphere.applyAtmosphere(this.ctx, outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity, dtSec, snapshot.headlightMode === 'high' || snapshot.phase === 'title');
+    this.ctx.surfaceDepotRig?.sync(outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, this.ctx.camera.position);
     this.ctx.rainRig?.update(snapshot, this.ctx.camera.position, dtSec);
-    this.atmosphere.updateHeadlightPose(this.ctx, snapshot, state);
-    this.ctx.postProcessing?.setViewOpticalGrade(snapshot.cameraMode, snapshot.trackProfile.outdoorBlend);
+    if (snapshot.phase !== 'title') this.atmosphere.updateHeadlightPose(this.ctx, snapshot, state);
+    this.ctx.postProcessing?.setViewOpticalGrade(snapshot.phase === 'title' ? 'exterior' : snapshot.cameraMode, outBlend);
     syncTrainAndWorldRigs(this.ctx, this.atmosphere, snapshot, frame, state.rollRad, state.leverAngleRad, dtSec);
   }
 
-  public getPhotoAnchorPose(snapshot: ISimulationSnapshot): IPhotoAnchorPose | null {
-    return this.cameras.getPhotoAnchorPose(this.ctx, snapshot);
+  public getPhotoAnchorPose(snapshot: ISimulationSnapshot): IPhotoAnchorPose | null { return this.cameras.getPhotoAnchorPose(this.ctx, snapshot); }
+  public setPhotoModePose(pose: IPhotoCameraState | null, snapshot: ISimulationSnapshot, keepInteriorVisible = false): void { this.cameras.setPhotoModePose(this.ctx, pose, snapshot, keepInteriorVisible); }
+  public getFreeCamAnchorPose(snapshot: ISimulationSnapshot): IPhotoAnchorPose | null { return computeFreeCamAnchorPose(this.ctx, snapshot); }
+  public setFreeCamPose(pose: IFreeCamDroneState | null, snapshot?: ISimulationSnapshot): void {
+    this.ctx.freeCamPose = pose && pose.active ? pose : null;
+    if (this.ctx.freeCamPose && snapshot) applyFreeCamDronePose(this.ctx, this.ctx.freeCamPose, snapshot);
   }
-
-  public setPhotoModePose(pose: IPhotoCameraState | null, snapshot: ISimulationSnapshot, keepInteriorVisible = false): void {
-    this.cameras.setPhotoModePose(this.ctx, pose, snapshot, keepInteriorVisible);
-  }
-
-  public captureScreenshotPng(filterId: PhotoFilterId): string | null {
-    return captureFilteredScreenshotPng(this.ctx, filterId, () => this.render());
-  }
-
-  public getDrawCalls(): number {
-    return this.ctx.renderer?.info.render.calls ?? 0;
-  }
+  public captureScreenshotPng(filterId: PhotoFilterId): string | null { return captureFilteredScreenshotPng(this.ctx, filterId, () => this.render()); }
+  public getDrawCalls(): number { return this.ctx.renderer?.info.render.calls ?? 0; }
 
   public render(): void {
     if (!this.ctx.renderer || !this.ctx.scene || !this.ctx.camera) return;

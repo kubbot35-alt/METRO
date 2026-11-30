@@ -16,17 +16,23 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
     <TitleOverlay
       activeLine={snapshot.line} baseLineSpec={game.baseLineSpec} routeDirection={game.routeDirection} startStationIndex={game.startStationIndex}
       depotHallStart={snapshot.depotZone.depotHallStartEnabled} trainspottingSpotIndex={snapshot.trainspotting.spotIndex}
-      customLines={game.customLines} driverProfile={game.driverProfile} gamepadStatus={game.gamepadStatus}
+      customLines={game.customLines} driverProfile={game.driverProfile} gamepadStatus={game.gamepadStatus} settings={game.settings}
       selectedModelId={snapshot.trainModel.id} selectedLiveryId={game.selectedLiveryId} selectedTimeOfDayId={snapshot.timeOfDay.id}
       selectedWeatherMode={snapshot.weather.mode} selectedGameMode={snapshot.gameMode} selectedChallengeId={snapshot.challenge?.id ?? 'inverter_fault'}
-      leaderboard={game.leaderboard} achievementsUnlocked={game.unlockedAchievements.length} achievementsTotal={game.achievementCatalog.length}
+      coldDarkStart={snapshot.coldDark.enabled} leaderboard={game.leaderboard}
+      achievementCatalog={game.achievementCatalog} unlockedAchievements={game.unlockedAchievements}
+      dailyShiftAssignment={game.dailyShiftAssignment} dailyShiftState={game.dailyShiftState} dailyShiftActive={game.dailyShiftActive}
+      lastTachographRecord={game.lastTachographRecord}
       onSelectLine={game.selectMetroLine} onSelectRouteDirection={game.selectRouteDirection} onSelectStartStation={game.selectStartStation}
       onToggleDepotHallStart={game.setDepotHallStart} onSelectTrainspottingSpot={game.selectTrainspottingSpot}
       onOpenLineBuilder={() => game.openLineBuilder()} onEditCustomLine={(draft) => game.openLineBuilder(draft)} onDeleteCustomLine={game.deleteCustomLine}
       onSelectModel={game.selectTrainModel} onSelectLivery={game.selectTrainLivery} onSelectTimeOfDay={game.selectTimeOfDay}
       onSelectWeatherMode={game.selectWeatherMode} onSelectGameMode={game.selectGameMode} onSelectChallenge={game.selectChallenge}
-      onOpenProfile={game.openProfile} onOpenAchievements={game.openAchievements} onOpenSettings={game.openSettings} onToggleHelp={game.toggleHelp}
-      onStartAcademy={game.startAcademy} onStartPassengerAto={game.startPassengerAto} onStart={game.startGame}
+      onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onLaunchSpecialMode={game.launchSpecialMode}
+      onToggleColdDarkStart={game.setColdDarkStart} onResetCareer={game.resetDriverProfile}
+      onExportCareerSave={game.exportCareerSave} onImportCareerSave={game.importCareerSave}
+      onUpdateSettings={game.updateSettings} onResetSettings={game.resetSettings} onSetLanguage={game.setLanguage}
+      onToggleHelp={game.toggleHelp} onStart={game.startGame}
     />
   );
 }
@@ -41,7 +47,7 @@ export default function App() {
         <div ref={mountRef} data-testid="three-canvas-mount" className="absolute inset-0 w-full h-full" style={canvasStyle} />
         {game.settings.showFps && !game.photoModeActive && <FpsCounterBadge fps={game.fps} quality={game.settings.graphicsQuality} />}
         <TitleScreenLayer game={game} />
-        {game.showPortraitHint && !game.photoModeActive && <PortraitHintBanner onDismiss={game.dismissPortraitHint} />}
+        {game.showPortraitHint && game.snapshot.phase !== 'title' && !game.photoModeActive && <PortraitHintBanner onDismiss={game.dismissPortraitHint} />}
         <PlayingHudLayer game={game} />
         <ModalsAndToastsLayer game={game} />
       </main>

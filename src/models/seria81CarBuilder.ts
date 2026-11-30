@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { ICarMatrixEntry } from './articulatedModelHelper';
 import type { IDisposableAsset } from './siemensInspiroAssets';
 import { buildSeria81FrontFace } from './seria81CabBuilder';
 import {
@@ -14,40 +15,38 @@ export interface ISeria81CarBuildContext {
   readonly mats: ISeria81Materials;
   readonly disposables: IDisposableAsset[];
   readonly doorInstances: ISeria81DoorInstance[];
-  readonly wheelMatrices: THREE.Matrix4[];
-  readonly sofaCushionMatrices: THREE.Matrix4[];
-  readonly sofaBackMatrices: THREE.Matrix4[];
-  readonly chromePoleMatrices: THREE.Matrix4[];
+  readonly wheelEntries: ICarMatrixEntry[];
+  readonly sofaCushionEntries: ICarMatrixEntry[];
+  readonly sofaBackEntries: ICarMatrixEntry[];
+  readonly chromePoleEntries: ICarMatrixEntry[];
 }
 
-export function buildSeria81CarUnit(ctx: ISeria81CarBuildContext, carIndex: number, carOffsetZ: number): THREE.Group {
+export interface ISeria81BuiltCar {
+  readonly carGroup: THREE.Group;
+  readonly bogies: [THREE.Group, THREE.Group];
+}
+
+export function buildSeria81CarUnit(ctx: ISeria81CarBuildContext, carIndex: number, carOffsetZ: number): ISeria81BuiltCar {
   const carGroup = new THREE.Group();
   carGroup.name = `Seria81_Car_${carIndex + 1}`;
   carGroup.position.z = carOffsetZ;
 
   buildSeria81CarInteriorShell(carGroup, ctx.cfg, ctx.mats, ctx.disposables);
   addSeria81RoofWithAirScoops(carGroup, ctx.cfg, ctx.mats, ctx.disposables);
-  addCorrugatedSideWalls(carGroup, ctx, carOffsetZ);
+  addCorrugatedSideWalls(carGroup, ctx, carIndex);
 
   const bogieOffset = ctx.cfg.carLength * 0.33;
-  carGroup.add(buildSeria81Bogie(ctx, carOffsetZ + bogieOffset), buildSeria81Bogie(ctx, carOffsetZ - bogieOffset));
+  const frontBogie = buildSeria81Bogie(ctx, carIndex, 'front', bogieOffset);
+  const rearBogie = buildSeria81Bogie(ctx, carIndex, 'rear', -bogieOffset);
+  carGroup.add(frontBogie, rearBogie);
 
-  if (carIndex > 0) {
-    carGroup.add(buildClosedEndWallWithCoupler(ctx.cfg, ctx.mats, ctx.disposables, 1));
-  }
-  if (carIndex < ctx.cfg.carCount - 1) {
-    carGroup.add(buildClosedEndWallWithCoupler(ctx.cfg, ctx.mats, ctx.disposables, -1));
-  }
-  if (carIndex === 0) {
-    carGroup.add(buildSeria81FrontFace(ctx.cfg, ctx.mats, ctx.disposables, true));
-  } else if (carIndex === ctx.cfg.carCount - 1) {
-    carGroup.add(buildSeria81FrontFace(ctx.cfg, ctx.mats, ctx.disposables, false));
-  }
+  if (carIndex > 0) carGroup.add(buildClosedEndWall(ctx.cfg, ctx.mats, ctx.disposables, 1));
+  if (carIndex < ctx.cfg.carCount - 1) carGroup.add(buildClosedEndWall(ctx.cfg, ctx.mats, ctx.disposables, -1));
+  if (carIndex === 0) carGroup.add(buildSeria81FrontFace(ctx.cfg, ctx.mats, ctx.disposables, true));
+  else if (carIndex === ctx.cfg.carCount - 1) carGroup.add(buildSeria81FrontFace(ctx.cfg, ctx.mats, ctx.disposables, false));
 
-  collectSeria81SofasAndChromePoles(
-    ctx.cfg, carOffsetZ, ctx.sofaCushionMatrices, ctx.sofaBackMatrices, ctx.chromePoleMatrices,
-  );
-  return carGroup;
+  collectSeria81SofasAndChromePoles(ctx.cfg, carIndex, ctx.sofaCushionEntries, ctx.sofaBackEntries, ctx.chromePoleEntries);
+  return { carGroup, bogies: [frontBogie, rearBogie] };
 }
 
 function addSeria81RoofWithAirScoops(
@@ -70,7 +69,7 @@ function addSeria81RoofWithAirScoops(
   disposables.push(roofGeo, scoopGeo);
 }
 
-function addCorrugatedSideWalls(carGroup: THREE.Group, ctx: ISeria81CarBuildContext, carOffsetZ: number): void {
+function addCorrugatedSideWalls(carGroup: THREE.Group, ctx: ISeria81CarBuildContext, carIndex: number): void {
   const { cfg, mats, disposables } = ctx;
   const skirtGeo = new THREE.BoxGeometry(0.1, 0.42, cfg.carLength - 0.08);
   const whiteBeltGeo = new THREE.BoxGeometry(0.128, 0.14, cfg.carLength - 0.08);
@@ -81,23 +80,18 @@ function addCorrugatedSideWalls(carGroup: THREE.Group, ctx: ISeria81CarBuildCont
 
   for (const side of [-1, 1] as const) {
     const x = side * (cfg.carWidth / 2 - 0.05);
-    const skirt = new THREE.Mesh(skirtGeo, mats.bodyNavy);
-    skirt.position.set(x, 1.08, 0);
-    const whiteBelt = new THREE.Mesh(whiteBeltGeo, mats.bodyWhiteChevron);
-    whiteBelt.position.set(x, 1.98, 0);
-    const redBelt = new THREE.Mesh(redBeltGeo, mats.bodyRedBelt);
-    redBelt.position.set(x, 1.82, 0);
-    const header = new THREE.Mesh(headerGeo, mats.bodyNavy);
-    header.position.set(x, cfg.carHeight - 0.44, 0);
+    const skirt = new THREE.Mesh(skirtGeo, mats.bodyNavy); skirt.position.set(x, 1.08, 0);
+    const whiteBelt = new THREE.Mesh(whiteBeltGeo, mats.bodyWhiteChevron); whiteBelt.position.set(x, 1.98, 0);
+    const redBelt = new THREE.Mesh(redBeltGeo, mats.bodyRedBelt); redBelt.position.set(x, 1.82, 0);
+    const header = new THREE.Mesh(headerGeo, mats.bodyNavy); header.position.set(x, cfg.carHeight - 0.44, 0);
     carGroup.add(skirt, whiteBelt, redBelt, header);
-
     for (const ribY of [1.02, 1.18, 1.36, 1.54, 3.16, 3.30]) {
       const rib = new THREE.Mesh(ribGeo, mats.bodyNavy);
       rib.position.set(x, ribY, 0);
       carGroup.add(rib);
     }
     addSideWindowPiers(carGroup, ctx, side, x, pierSpans);
-    registerPocketDoors(ctx, side, carOffsetZ);
+    registerPocketDoors(ctx, side, carIndex);
   }
   disposables.push(skirtGeo, whiteBeltGeo, redBeltGeo, headerGeo, ribGeo);
 }
@@ -122,14 +116,15 @@ function addSideWindowPiers(
   }
 }
 
-function registerPocketDoors(ctx: ISeria81CarBuildContext, side: -1 | 1, carOffsetZ: number): void {
+function registerPocketDoors(ctx: ISeria81CarBuildContext, side: -1 | 1, carIndex: number): void {
   const leafWidth = ctx.cfg.doorWidth / 2;
   const xDoor = side * (ctx.cfg.carWidth / 2 - 0.075);
   for (const doorZ of DOOR_CENTERS_Z) {
     for (const leafDir of [-1, 1] as const) {
       ctx.doorInstances.push({
         instanceIndex: ctx.doorInstances.length,
-        basePosition: new THREE.Vector3(xDoor, 0.92 + ctx.cfg.doorHeight / 2, carOffsetZ + doorZ + leafDir * (leafWidth / 2)),
+        carIndex,
+        basePosition: new THREE.Vector3(xDoor, 0.92 + ctx.cfg.doorHeight / 2, doorZ + leafDir * (leafWidth / 2)),
         sideSign: side,
         leafDirection: leafDir,
       });
@@ -137,7 +132,7 @@ function registerPocketDoors(ctx: ISeria81CarBuildContext, side: -1 | 1, carOffs
   }
 }
 
-function buildClosedEndWallWithCoupler(
+function buildClosedEndWall(
   cfg: ISeria81Config, mats: ISeria81Materials, disposables: IDisposableAsset[], endSign: -1 | 1,
 ): THREE.Group {
   const endGroup = new THREE.Group();
@@ -145,39 +140,42 @@ function buildClosedEndWallWithCoupler(
   const bulkheadGeo = new THREE.BoxGeometry(cfg.carWidth - 0.08, cfg.carHeight - 0.92, 0.1);
   const bulkhead = new THREE.Mesh(bulkheadGeo, mats.bodyNavy);
   bulkhead.position.set(0, 2.18, zEnd);
-
   const innerWallGeo = new THREE.BoxGeometry(cfg.carWidth - 0.16, cfg.carHeight - 0.96, 0.04);
   const innerWall = new THREE.Mesh(innerWallGeo, mats.interiorWallCream);
   innerWall.position.set(0, 2.18, zEnd - endSign * 0.055);
-
   const endWinGeo = new THREE.BoxGeometry(0.52, 0.64, 0.14);
   const endWin = new THREE.Mesh(endWinGeo, mats.windowGlass);
   endWin.position.set(0, 2.38, zEnd);
-
-  const couplerGeo = new THREE.CylinderGeometry(0.09, 0.09, cfg.carGap + 0.16, 10);
-  couplerGeo.rotateX(Math.PI / 2);
-  const coupler = new THREE.Mesh(couplerGeo, mats.bogieDark);
-  coupler.position.set(0, 0.62, zEnd + endSign * (cfg.carGap / 2));
-
-  endGroup.add(bulkhead, innerWall, endWin, coupler);
-  disposables.push(bulkheadGeo, innerWallGeo, endWinGeo, couplerGeo);
+  endGroup.add(bulkhead, innerWall, endWin);
+  disposables.push(bulkheadGeo, innerWallGeo, endWinGeo);
   return endGroup;
 }
 
-function buildSeria81Bogie(ctx: ISeria81CarBuildContext, worldZ: number): THREE.Group {
-  const bogie = new THREE.Group();
-  const pitch = ctx.cfg.carLength + ctx.cfg.carGap;
-  bogie.position.set(0, 0.44, worldZ - Math.round(worldZ / pitch) * pitch);
-  const frameGeo = new THREE.BoxGeometry(2.14, 0.3, 2.5);
-  const frame = new THREE.Mesh(frameGeo, ctx.mats.bogieDark);
-  bogie.add(frame);
-  ctx.disposables.push(frameGeo);
+export function buildSeria81CouplerLink(
+  cfg: ISeria81Config, mats: ISeria81Materials, disposables: IDisposableAsset[],
+): THREE.Group {
+  const couplerGroup = new THREE.Group();
+  couplerGroup.position.set(0, 0.62, 0);
+  const couplerGeo = new THREE.CylinderGeometry(0.095, 0.095, cfg.carGap + 0.34, 10);
+  couplerGeo.rotateX(Math.PI / 2);
+  couplerGroup.add(new THREE.Mesh(couplerGeo, mats.bogieDark));
+  disposables.push(couplerGeo);
+  return couplerGroup;
+}
 
+function buildSeria81Bogie(
+  ctx: ISeria81CarBuildContext, carIndex: number, bogieEnd: 'front' | 'rear', localBogieZ: number,
+): THREE.Group {
+  const bogie = new THREE.Group();
+  bogie.position.set(0, 0.44, localBogieZ);
+  const frameGeo = new THREE.BoxGeometry(2.14, 0.3, 2.5);
+  bogie.add(new THREE.Mesh(frameGeo, ctx.mats.bogieDark));
+  ctx.disposables.push(frameGeo);
   const dummy = new THREE.Object3D();
   for (const axleZ of [-0.84, 0.84]) {
-    dummy.position.set(0, 0.43, worldZ + axleZ);
+    dummy.position.set(0, 0.43, localBogieZ + axleZ);
     dummy.updateMatrix();
-    ctx.wheelMatrices.push(dummy.matrix.clone());
+    ctx.wheelEntries.push({ carIndex, localMatrix: dummy.matrix.clone(), bogieEnd });
   }
   return bogie;
 }

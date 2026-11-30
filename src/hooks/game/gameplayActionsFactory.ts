@@ -8,6 +8,7 @@ import type { DispatcherTimeScale, DispatcherTrackDirection } from '../../domain
 import { isLiverySelectable, type SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type {
   ChallengeId,
+  ColdDarkStepId,
   GameModeId,
   IMetroLineSpec,
   MetroLineId,
@@ -26,6 +27,7 @@ export interface IGameplayActionDeps {
   readonly setRouteDirection: (dir: RouteDirection) => void;
   readonly setStartStationIndex: (idx: number) => void;
   readonly setSelectedLiveries: (map: SelectedLiveryMap) => void;
+  readonly setDailyShiftActive?: (active: boolean) => void;
   readonly togglePaPanel?: () => void;
 }
 
@@ -49,17 +51,23 @@ export function createRouteVariantApplicator(deps: IGameplayActionDeps) {
   };
 }
 
-function createModeSelectionActions({ refs, syncNow }: IGameplayActionDeps) {
+function clearDailyFlag(refs: IGameRuntimeRefs, setDailyShiftActive?: (v: boolean) => void): void {
+  refs.dailyShiftActiveRef.current = false;
+  setDailyShiftActive?.(false);
+}
+
+function createModeSelectionActions({ refs, syncNow, setDailyShiftActive }: IGameplayActionDeps) {
   return {
     selectGameMode: (mode: GameModeId): void => {
+      clearDailyFlag(refs, setDailyShiftActive);
       refs.sim.current.setGameMode(mode);
       const modelId = refs.sim.current.getSnapshot().trainModel.id;
       refs.sim.current.setTrainLivery?.(resolveEffectiveLivery(refs, modelId, mode));
       syncNow();
     },
-    selectChallenge: (id: ChallengeId): void => { refs.sim.current.setChallenge?.(id); syncNow(); },
-    selectWeatherMode: (mode: WeatherModeId): void => { refs.sim.current.setWeatherMode?.(mode); syncNow(); },
-    selectTimeOfDay: (timeOfDayId: TimeOfDayId): void => { refs.sim.current.setTimeOfDay(timeOfDayId); syncNow(); },
+    selectChallenge: (id: ChallengeId): void => { clearDailyFlag(refs, setDailyShiftActive); refs.sim.current.setChallenge?.(id); syncNow(); },
+    selectWeatherMode: (mode: WeatherModeId): void => { clearDailyFlag(refs, setDailyShiftActive); refs.sim.current.setWeatherMode?.(mode); syncNow(); },
+    selectTimeOfDay: (timeOfDayId: TimeOfDayId): void => { clearDailyFlag(refs, setDailyShiftActive); refs.sim.current.setTimeOfDay(timeOfDayId); syncNow(); },
   };
 }
 
@@ -118,15 +126,26 @@ function createCabSystemActions(refs: IGameRuntimeRefs, syncNow: () => void) {
 
 function createObserverAndDepotActions(deps: IGameplayActionDeps) {
   const { refs, syncNow } = deps;
+  const triggerColdDarkStep = (step: ColdDarkStepId): void => {
+    refs.audio.current?.unlock();
+    refs.sim.current.triggerColdDarkStep?.(step);
+    syncNow();
+  };
   return {
     setDepotHallStart: (enabled: boolean): void => { refs.sim.current.setDepotHallStart?.(enabled); syncNow(); },
+    setColdDarkStart: (enabled: boolean): void => { refs.sim.current.setColdDarkStart?.(enabled); syncNow(); },
+    triggerColdDarkStep,
     setPassengerSeat: (seatId: PassengerSeatId): void => { refs.sim.current.setPassengerSeat?.(seatId); syncNow(); },
     setPassengerCarIndex: (carIndex: number): void => { refs.sim.current.setPassengerCarIndex?.(carIndex); syncNow(); },
     selectTrainspottingSpot: (spotIndex: number): void => { refs.sim.current.setTrainspottingSpotIndex?.(spotIndex); syncNow(); },
     stepTrainspottingWalk: (deltaM: number): void => { refs.sim.current.stepTrainspottingWalk?.(deltaM); syncNow(); },
     handle3dCabControlClick: (controlId: CabControlId): void => {
       refs.audio.current?.unlock();
-      if (controlId === 'doors_left') refs.input.current?.triggerDoorLeftToggle();
+      if (controlId === 'cd_battery') triggerColdDarkStep('battery');
+      else if (controlId === 'cd_third_rail') triggerColdDarkStep('third_rail');
+      else if (controlId === 'cd_brake_test') triggerColdDarkStep('brake_test');
+      else if (controlId === 'cd_reverser_sip') triggerColdDarkStep('reverser_sip');
+      else if (controlId === 'doors_left') refs.input.current?.triggerDoorLeftToggle();
       else if (controlId === 'doors_right') refs.input.current?.triggerDoorRightToggle();
       else if (controlId === 'lights') { refs.sim.current.cycleHeadlightMode?.(); syncNow(); }
       else if (controlId === 'wipers') refs.input.current?.triggerWipersToggle();

@@ -27,14 +27,20 @@ export function createMetroScene(): THREE.Scene {
 }
 
 export function createMetroWebGlRenderer(width: number, height: number, isSoftwareGl: boolean): THREE.WebGLRenderer {
-  const renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance' });
+  let renderer: THREE.WebGLRenderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: !isSoftwareGl, powerPreference: 'high-performance' });
+  } catch {
+    renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'default' });
+  }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.08;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.max(1, Math.min(window.devicePixelRatio || 1, 4)));
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.max(1, Math.min(window.devicePixelRatio || 1, 2)));
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = !isSoftwareGl;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.domElement.addEventListener('webglcontextlost', (event) => event.preventDefault(), false);
   return renderer;
 }
 
@@ -43,11 +49,17 @@ export function setupSceneEnvironment(
   renderer: THREE.WebGLRenderer,
   scene: THREE.Scene,
 ): void {
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  ctx.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = ctx.enableIbl ? ctx.envTexture : null;
-  scene.environmentIntensity = ctx.enableIbl ? 0.62 : 0;
-  pmrem.dispose();
+  try {
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    ctx.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+    scene.environment = ctx.enableIbl ? ctx.envTexture : null;
+    scene.environmentIntensity = ctx.enableIbl ? 0.62 : 0;
+    pmrem.dispose();
+  } catch {
+    ctx.envTexture = null;
+    scene.environment = null;
+    scene.environmentIntensity = 0;
+  }
 }
 
 export function syncViewportDimensions(ctx: ISceneRendererContext, container: HTMLElement): void {
@@ -91,7 +103,10 @@ export function applyGraphicsQualityToRenderer(ctx: ISceneRendererContext, setti
   if (ctx.container) {
     syncViewportDimensions(ctx, ctx.container);
   }
-  ctx.postProcessing?.setQuality(settings.graphicsQuality, ctx.isSoftwareGl);
+  ctx.postProcessing?.setQuality(settings.graphicsQuality, ctx.isSoftwareGl, {
+    bloomEnabled: settings.bloomEnabled,
+    aoEnabled: settings.aoEnabled,
+  });
 }
 
 export function attachCanvasResizeObserver(ctx: ISceneRendererContext, container: HTMLElement): void {

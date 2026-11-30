@@ -28,6 +28,7 @@ export interface ISkodaCarBuildParams {
 
 export interface ISkodaCarBuildResult {
   readonly car: THREE.Group;
+  readonly bogies: [THREE.Group, THREE.Group];
   readonly frontCabRef: ISkodaCabLightRef | null;
   readonly rearCabRef: ISkodaCabLightRef | null;
 }
@@ -41,8 +42,8 @@ export function buildSkodaCar(params: ISkodaCarBuildParams): ISkodaCarBuildResul
   const { frontCabRef, rearCabRef } = attachCarEnds(car, isFrontCab, isRearCab, params);
   buildSkodaCarInterior(car, g, m);
   params.doorInstances.push(buildSkodaCarDoors(car, g, m));
-  buildSkodaCarUnderframe(car, g, m, params.extraGeometries);
-  return { car, frontCabRef, rearCabRef };
+  const bogies = buildSkodaCarUnderframe(car, g, m, params.extraGeometries);
+  return { car, bogies, frontCabRef, rearCabRef };
 }
 
 function addCarRoofAndCantrails(

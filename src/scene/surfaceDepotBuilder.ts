@@ -3,6 +3,7 @@ import type { TrackAlignment } from '../domain/trackAlignment';
 import type { TimeOfDayId, WeatherModeId } from '../domain/types';
 import { createDepotMaterials } from './depot/depotMaterials';
 import { addConcreteTunnelPortal, addDescentRetainingWalls, addTreesAndHorizonBlocks } from './depot/depotPortalAndFloraBuilder';
+import { createDepotPuddlesAndMist } from './depot/depotPuddlesAndMist';
 import { createDepotSkyController } from './depot/depotSkyController';
 import { addDepotHangarAndGantry, addFloodlightMasts } from './depot/depotStructuresBuilder';
 import { addStablingHallAndParkedFleet } from './depot/depotHallBuilder';
@@ -20,24 +21,34 @@ export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment,
   const root = new THREE.Group();
   root.name = 'SurfaceDepotStpKabaty';
   scene.add(root);
-  if (!alignment.hasSurfaceStart) {
-    return { sync: () => {}, updateWash: () => {}, dispose: () => { scene.remove(root); } };
-  }
   const sky = createDepotSkyController(root, disposables);
   const sharedMats = createDepotMaterials(maxAnisotropy, disposables);
-  addOutdoorTerrainAndEmbankment(root, alignment, sharedMats, disposables);
-  addStablingSidingsAndTrains(root, sharedMats, disposables);
   addStablingHallAndParkedFleet(root, maxAnisotropy, disposables);
-  const washRig = addAutomaticTrainWash(root, maxAnisotropy, disposables);
-  addDepotHangarAndGantry(root, sharedMats, disposables);
-  addFloodlightMasts(root, sharedMats, disposables);
-  addTreesAndHorizonBlocks(root, sharedMats, disposables);
-  addDescentRetainingWalls(root, alignment, sharedMats, disposables);
-  addConcreteTunnelPortal(root, alignment, sharedMats, disposables);
+  let washRig: ReturnType<typeof addAutomaticTrainWash> | null = null;
+  let effects: ReturnType<typeof createDepotPuddlesAndMist> | null = null;
+  if (alignment.hasSurfaceStart) {
+    addOutdoorTerrainAndEmbankment(root, alignment, sharedMats, disposables);
+    addStablingSidingsAndTrains(root, sharedMats, disposables);
+    washRig = addAutomaticTrainWash(root, maxAnisotropy, disposables);
+    addDepotHangarAndGantry(root, sharedMats, disposables);
+    addFloodlightMasts(root, sharedMats, disposables);
+    addTreesAndHorizonBlocks(root, sharedMats, disposables);
+    addDescentRetainingWalls(root, alignment, sharedMats, disposables);
+    addConcreteTunnelPortal(root, alignment, sharedMats, disposables);
+    effects = createDepotPuddlesAndMist(root, alignment, disposables);
+  }
+  let elapsedSec = 0;
 
   return {
-    sync: (outdoorBlend, timeOfDayId, weatherMode, cameraPos) => sky.sync(outdoorBlend, timeOfDayId, weatherMode, cameraPos, sharedMats),
-    updateWash: (dtSec, washSprayActive, depotVisible) => washRig.update(dtSec, washSprayActive, depotVisible),
+    sync: (outdoorBlend, timeOfDayId, weatherMode, cameraPos) => {
+      root.visible = outdoorBlend > 0.015;
+      sky.sync(outdoorBlend, timeOfDayId, weatherMode, cameraPos, sharedMats);
+      if (outdoorBlend > 0.015) effects?.sync(timeOfDayId, weatherMode, elapsedSec);
+    },
+    updateWash: (dtSec, washSprayActive, depotVisible) => {
+      elapsedSec += dtSec;
+      washRig?.update(dtSec, washSprayActive, depotVisible);
+    },
     dispose: () => { scene.remove(root); disposables.forEach((d) => d.dispose()); },
   };
 }

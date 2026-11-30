@@ -1,10 +1,9 @@
 import * as THREE from 'three';
+import { createStraightArticulatedPose, type IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import { RAIL_CROWN_HEIGHT_M } from '../domain/graphicsCalibration';
 import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../domain/types';
 import { Seria81Trainset } from '../models/Seria81Trainset';
 import type { ITrainConsist } from './shared/baseTrainConsist';
-
-const SERIA81_TRACK_OFFSET_Z = 59.0;
 
 export class Seria81TrainConsist implements ITrainConsist {
   public readonly group = new THREE.Group();
@@ -13,8 +12,8 @@ export class Seria81TrainConsist implements ITrainConsist {
   public constructor(_maxAnisotropy: number) {
     this.group.name = 'Seria81TrainConsist';
     this.model = new Seria81Trainset(undefined, 'M1 MŁOCINY');
-    this.model.mesh.rotation.y = Math.PI;
-    this.model.mesh.position.set(0, RAIL_CROWN_HEIGHT_M, SERIA81_TRACK_OFFSET_Z);
+    this.model.mesh.position.set(0, RAIL_CROWN_HEIGHT_M, 0);
+    this.model.applyArticulatedPose(createStraightArticulatedPose());
     this.group.add(this.model.mesh);
   }
 
@@ -38,6 +37,10 @@ export class Seria81TrainConsist implements ITrainConsist {
 
   public setDetailLevel(highDetail: boolean): void {
     this.model.setDetailLevel(highDetail);
+  }
+
+  public applyArticulatedPose(pose: IArticulatedConsistPose): void {
+    this.model.applyArticulatedPose(pose);
   }
 
   public updateMotion(_speedMs: number, dtSec: number): void {

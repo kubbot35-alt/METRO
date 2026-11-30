@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { ICareerBackupImportResult } from '../../domain/careerBackupService';
+import type { ICareerBackupImportResult, IDailyShiftStreakState } from '../../domain/careerBackupService';
+import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import type { SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type {
   IAchievementRecord,
@@ -28,6 +29,8 @@ export interface IOverlayModalsDeps {
   readonly setUnlockedAchievements: (records: readonly IAchievementRecord[]) => void;
   readonly setLeaderboard?: (entries: readonly ILeaderboardEntry[]) => void;
   readonly setSelectedLiveries?: (map: SelectedLiveryMap) => void;
+  readonly setDailyShiftState?: (streak: IDailyShiftStreakState) => void;
+  readonly setLastTachographRecord?: (rec: ISavedTachographRecord | null) => void;
   readonly applyRouteVariant: (line: IMetroLineSpec, dir: RouteDirection, idx: number) => void;
 }
 

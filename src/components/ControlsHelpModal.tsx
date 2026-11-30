@@ -25,14 +25,18 @@ const SHORTCUTS: readonly IShortcutEntry[] = [
   { keyPl: 'M / Klik na monitor 3D', keyEn: 'M / Click 3D Monitor', actionPl: 'Powiększony podgląd CCTV (L/P/Wnętrze) w rogu ekranu', actionEn: 'Enlarged CCTV PiP monitor (L/R/Interior) in screen corner' },
   { keyPl: 'Tab', keyEn: 'Tab', actionPl: 'Mapa Linii na żywo (stacje, semafory, pociągi AI na obu torach)', actionEn: 'Live Dispatch Map (stations, signals, AI trains on both tracks)' },
   { keyPl: 'F', keyEn: 'F', actionPl: 'Tryb Fotograficzny (stop-klatka, wolna kamera WASD/Q/E, filtry, PNG)', actionEn: 'Photo Mode (freeze frame, free camera WASD/Q/E, filters, PNG)' },
+  { keyPl: 'F8', keyEn: 'F8', actionPl: 'Dron 3D / Wolna Kamera (lot WASD + Q/E dół/góra + Shift + mysz)', actionEn: '3D Drone FreeCam (fly WASD + Q/E down/up + Shift + mouse drag)' },
+  { keyPl: 'F9', keyEn: 'F9', actionPl: 'Powtórka 30 s (oś czasu, 0.25×–1×, kamery, dron F8)', actionEn: '30s Instant Replay (timeline scrubber, 0.25×–1×, cameras, F8 drone)' },
+  { keyPl: 'P (przytrzymaj)', keyEn: 'P (hold)', actionPl: 'Piasecznica — posypanie szyn piaskiem przy poślizgu kół', actionEn: 'Sander — apply sand on wet/snowy rails during wheel slip' },
   { keyPl: 'R', keyEn: 'R', actionPl: 'Potwierdzenie komunikatu radia dyspozytora (+40 pkt)', actionEn: 'Confirm dispatcher radio message (+40 pts)' },
-  { keyPl: 'I', keyEn: 'I', actionPl: 'Interkom PA — ręczne komunikaty maszynisty dla pasażerów', actionEn: 'PA Intercom — manual driver announcements to passengers' },
-  { keyPl: 'T', keyEn: 'T', actionPl: 'Komputer pokładowy TCMS (diagnostyka 6 wagonów) / Zmiana kabiny na torze odstawczym', actionEn: 'TCMS On-Board Computer (6-car diagnostics) / Switch cab on turnaround siding' },
+  { keyPl: 'I', keyEn: 'I', actionPl: 'Interkom PA — komunikaty maszynisty i sprawdzenie hamulca pasażerskiego', actionEn: 'PA Intercom — driver announcements & passenger e-brake check' },
+  { keyPl: 'T', keyEn: 'T', actionPl: 'Komputer pokładowy TCMS (diagnostyka 6 wagonów, reset pętli hamulca) / Zmiana kabiny', actionEn: 'TCMS On-Board Computer (6-car diagnostics, brake loop reset) / Switch cab' },
   { keyPl: 'X', keyEn: 'X', actionPl: 'Wycieraczki przedniej szyby (włącz / wyłącz)', actionEn: 'Windshield wipers (on / off)' },
   { keyPl: 'C', keyEn: 'C', actionPl: 'Potwierdzenie czuwaka (alarm bezpieczeństwa)', actionEn: 'Acknowledge Czuwak vigilance alarm' },
   { keyPl: 'L', keyEn: 'L', actionPl: 'Reflektory przednie (Wył. → Krótkie → Długie)', actionEn: 'Front headlights (Off → Low → High beams)' },
   { keyPl: 'K', keyEn: 'K', actionPl: 'Lampka sufitowa w kabinie (włącz / wyłącz)', actionEn: 'Cab ceiling dome light (on / off)' },
   { keyPl: 'H', keyEn: 'H', actionPl: 'Klakson', actionEn: 'Horn' },
+  { keyPl: 'F1', keyEn: 'F1', actionPl: 'Tryb HUD: Pełny → Minimalny → Czysty (bez interfejsu)', actionEn: 'Cycle HUD mode: Full → Minimal → Clean (HUD hidden)' },
   { keyPl: 'Shift + M / U', keyEn: 'Shift + M / U', actionPl: 'Wyciszenie dźwięków', actionEn: 'Mute audio' },
   { keyPl: 'P / Esc', keyEn: 'P / Esc', actionPl: 'Pauza / wznowienie kursu i dostęp do Ustawień', actionEn: 'Pause / resume run and access Settings' },
   { keyPl: 'Shift + R', keyEn: 'Shift + R', actionPl: 'Restart kursu od początku', actionEn: 'Restart run from the beginning' },
@@ -41,10 +45,10 @@ const SHORTCUTS: readonly IShortcutEntry[] = [
 function ShortcutList() {
   const { tr } = useI18n();
   return (
-    <div className="divide-y divide-slate-800/90 border border-slate-800 rounded-md bg-[#0a0d13] mb-5">
+    <div className="divide-y divide-slate-800/90 border border-slate-800 rounded-lg bg-[#090d16]/85 mb-5">
       {SHORTCUTS.map((item) => (
         <div key={item.keyPl} className="px-3.5 py-2 flex items-center justify-between gap-4 text-xs">
-          <span className="font-mono-tabular font-semibold text-amber-300 whitespace-nowrap">{tr(item.keyPl, item.keyEn)}</span>
+          <span className="font-mono-tabular font-semibold text-[#f5c71a] whitespace-nowrap">{tr(item.keyPl, item.keyEn)}</span>
           <span className="text-slate-200 text-right">{tr(item.actionPl, item.actionEn)}</span>
         </div>
       ))}
@@ -57,13 +61,14 @@ export function ControlsHelpModal({ onClose }: IControlsHelpModalProps) {
   return (
     <ModalDialogShell
       titleId="controls-help-title" testId="controls-help-modal" maxWidthClassName="max-w-lg"
+      backdropClassName="bg-[#05070c]/68 backdrop-blur-md"
       eyebrow={tr('Ściągawka maszynisty · Metro M1 / M2', 'Driver Reference · Metro M1 / M2')}
       title={tr('Sterowanie i skróty', 'Controls & Shortcuts')} onClose={onClose}
       closeAriaLabel={tr('Zamknij pomoc', 'Close help')}
-      panelClassName="max-h-[92vh] overflow-y-auto bg-[#111620] border border-slate-700 rounded-lg p-6 shadow-2xl"
+      panelClassName="max-h-[92vh] overflow-y-auto metro-scroll metro-glass-panel rounded-xl p-6 shadow-2xl"
     >
       <ShortcutList />
-      <button type="button" onClick={onClose} className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-bold rounded-md cursor-pointer">
+      <button type="button" onClick={onClose} className="w-full py-2.5 bg-[#f5c71a] hover:bg-amber-300 text-slate-950 font-display font-bold rounded-lg cursor-pointer">
         {tr('Wróć do symulatora', 'Back to Simulator')}
       </button>
     </ModalDialogShell>

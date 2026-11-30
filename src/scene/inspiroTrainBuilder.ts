@@ -1,10 +1,9 @@
 import * as THREE from 'three';
+import { createStraightArticulatedPose, type IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import { RAIL_CROWN_HEIGHT_M } from '../domain/graphicsCalibration';
 import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../domain/types';
 import { SiemensInspiro } from '../models/SiemensInspiro';
 import type { ITrainConsist } from './shared/baseTrainConsist';
-
-const INSPIRO_TRACK_OFFSET_Z = 59.0;
 
 export class InspiroTrainConsist implements ITrainConsist {
   public readonly group = new THREE.Group();
@@ -13,8 +12,8 @@ export class InspiroTrainConsist implements ITrainConsist {
   public constructor(_maxAnisotropy: number) {
     this.group.name = 'SiemensInspiroTrainConsist';
     this.model = new SiemensInspiro(undefined, 'M2 BEMOWO');
-    this.model.mesh.rotation.y = Math.PI;
-    this.model.mesh.position.set(0, RAIL_CROWN_HEIGHT_M, INSPIRO_TRACK_OFFSET_Z);
+    this.model.mesh.position.set(0, RAIL_CROWN_HEIGHT_M, 0);
+    this.model.applyArticulatedPose(createStraightArticulatedPose());
     this.group.add(this.model.mesh);
   }
 
@@ -38,6 +37,10 @@ export class InspiroTrainConsist implements ITrainConsist {
 
   public setDetailLevel(highDetail: boolean): void {
     this.model.setDetailLevel(highDetail);
+  }
+
+  public applyArticulatedPose(pose: IArticulatedConsistPose): void {
+    this.model.applyArticulatedPose(pose);
   }
 
   public updateMotion(_speedMs: number, dtSec: number): void {

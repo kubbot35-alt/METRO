@@ -35,6 +35,8 @@ interface ITrackedHudFields {
   readonly turnaroundPhase: string;
   readonly powerOutageActive: boolean;
   readonly fullShiftStage: number;
+  readonly coldDarkStep: string;
+  readonly coldDarkUnlocked: boolean;
 }
 
 function extractCabAndRouteFields(snap: ISimulationSnapshot) {
@@ -78,6 +80,8 @@ function extractSafetyAndModeFields(snap: ISimulationSnapshot) {
     turnaroundPhase: snap.turnaround.phase,
     powerOutageActive: snap.powerOutage.active,
     fullShiftStage: snap.fullShift.currentStage,
+    coldDarkStep: snap.coldDark.activeStep,
+    coldDarkUnlocked: snap.coldDark.tractionUnlocked,
   };
 }
 

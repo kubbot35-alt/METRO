@@ -2,8 +2,10 @@ import {
   exportCareerBackupJson,
   importCareerBackupJson,
   type ICareerBackupImportResult,
+  type IDailyShiftStreakState,
 } from '../../domain/careerBackupService';
 import { compileCustomLineSpec, createDefaultCustomLineDraft } from '../../domain/customLines';
+import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import { METRO_LINE_M1 } from '../../domain/routeData';
 import type { SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type {
@@ -27,6 +29,8 @@ export interface IOverlayModalActionDeps {
   readonly setUnlockedAchievements: (records: readonly IAchievementRecord[]) => void;
   readonly setLeaderboard?: (entries: readonly ILeaderboardEntry[]) => void;
   readonly setSelectedLiveries?: (map: SelectedLiveryMap) => void;
+  readonly setDailyShiftState?: (streak: IDailyShiftStreakState) => void;
+  readonly setLastTachographRecord?: (rec: ISavedTachographRecord | null) => void;
   readonly setSettingsOpen: (v: boolean) => void;
   readonly setAchievementsOpen: (v: boolean) => void;
   readonly setProfileOpen: (v: boolean) => void;
@@ -109,6 +113,8 @@ function reloadCareerFromStorage(deps: IOverlayModalActionDeps): void {
   const settings = refs.services.settings.load();
   refs.settingsRef.current = settings;
   deps.setSettings(settings);
+  deps.setDailyShiftState?.(refs.services.dailyShift.loadStreak());
+  deps.setLastTachographRecord?.(refs.services.lastTachograph.load());
   applySettingsSideEffects(refs, settings);
 }
 
@@ -119,7 +125,11 @@ function createProfileAndAchievementActions(deps: IOverlayModalActionDeps) {
     closeAchievements: (): void => deps.setAchievementsOpen(false),
     openProfile: (): void => { deps.setDriverProfile(refs.services.driverProfile.load()); deps.setProfileOpen(true); },
     closeProfile: (): void => deps.setProfileOpen(false),
-    resetDriverProfile: (): void => { deps.setDriverProfile(refs.services.driverProfile.reset()); deps.setLastCourseXpReward(null); },
+    resetDriverProfile: (): void => {
+      deps.setDriverProfile(refs.services.driverProfile.reset());
+      deps.setLastCourseXpReward(null);
+      deps.setLastTachographRecord?.(refs.services.lastTachograph.clear());
+    },
     exportCareerSave: (): string => exportCareerBackupJson(),
     importCareerSave: (rawJson: string): ICareerBackupImportResult => {
       const res = importCareerBackupJson(rawJson);

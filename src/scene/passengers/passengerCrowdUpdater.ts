@@ -48,6 +48,12 @@ function updateSingleStationCrowd(
   const inRange = isWithinCullingRange(crowd.stationDistanceM, playerPosM, DEFAULT_SCENE_CULL_RANGE_M);
   if (crowd.stationGroup.visible !== inRange) crowd.stationGroup.visible = inRange;
   if (!inRange) return;
+  if (snapshot.emergencyProcedure?.closedStationIndex === crowd.stationIndex) {
+    crowd.playerUnits.forEach((u) => { u.group.visible = false; });
+    crowd.alightingUnits.forEach((u) => { u.group.visible = false; });
+    crowd.oppositeUnits.forEach((u) => { u.group.visible = false; });
+    return;
+  }
   const activeIdx = snapshot.currentStation.stationIndex;
   if (crowd.stationIndex < activeIdx && !crowd.cleared) {
     crowd.cleared = true;

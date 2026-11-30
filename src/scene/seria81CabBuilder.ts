@@ -28,6 +28,7 @@ export class Seria81CabInterior extends BaseCabInterior {
   private readonly pressureNeedle: THREE.Group;
   private readonly lamps: IRetroLamps;
   private readonly sop2Display: IRetroSop2Display;
+  private gaugeGlow: THREE.PointLight | null = null;
   private smoothedSpeed = 0;
   private smoothedPressureBar = 5.2;
 
@@ -55,17 +56,23 @@ export class Seria81CabInterior extends BaseCabInterior {
 
   protected updateCabDetails(snapshot: ISimulationSnapshot, dtSec: number): void {
     const safeDt = Math.max(dtSec, 0.016);
+    const powered = !snapshot.coldDark.enabled || snapshot.coldDark.batteryOn;
+    const scale = powered ? 1 : 0.03;
+    if (this.gaugeGlow) this.gaugeGlow.intensity = powered ? 0.65 : 0;
     this.smoothedSpeed = THREE.MathUtils.damp(this.smoothedSpeed, snapshot.kinematics.speedKmh, 9, safeDt);
     this.speedNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedSpeed / 100);
-    const targetBar = snapshot.kinematics.emergencyBrake ? 0.4 : 5.2 - snapshot.kinematics.serviceBrake * 2.4;
+    const coldBar = snapshot.coldDark.enabled && !snapshot.coldDark.brakeTestDone ? snapshot.coldDark.brakePipeBar : 5.2 - snapshot.kinematics.serviceBrake * 2.4;
+    const baseBar = snapshot.emergencyProcedure?.passengerBrakeActive ? snapshot.emergencyProcedure.brakePipeBar : coldBar;
+    const targetBar = snapshot.emergencyProcedure?.passengerBrakeActive ? baseBar : snapshot.kinematics.emergencyBrake ? 0.4 : baseBar;
     this.smoothedPressureBar = THREE.MathUtils.damp(this.smoothedPressureBar, targetBar, 6, safeDt);
     this.pressureNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedPressureBar / 8);
-    this.lamps.doorMat.emissiveIntensity = snapshot.doorState === 'open' ? 3.2 : 0.03;
-    this.lamps.warnMat.emissiveIntensity = this.isWarningActive(snapshot) ? 3.8 : 0.03;
-    this.lamps.headlightMat.emissiveIntensity = snapshot.headlightsOn ? 2.4 : 0.03;
-    this.lamps.czuwakMat.emissiveIntensity = snapshot.czuwak.active ? 4.2 : 0.03;
+    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 3.2 : 0.03) * scale;
+    const flashAlarm = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 4.8 : 0.2) : 3.8;
+    this.lamps.warnMat.emissiveIntensity = (this.isWarningActive(snapshot) ? flashAlarm : 0.03) * scale;
+    this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 2.4 : 0.03) * scale;
+    this.lamps.czuwakMat.emissiveIntensity = (snapshot.czuwak.active ? 4.2 : 0.03) * scale;
     this.wiperLeftPivot.rotation.z = THREE.MathUtils.lerp(-1.26, 0.84, snapshot.weather.wiperPhaseRad);
-    this.sop2Display.update(snapshot.sop2);
+    this.sop2Display.update(snapshot.sop2, snapshot.coldDark);
   }
 
   private createCabMaterials(maxAnisotropy: number): {
@@ -92,6 +99,7 @@ export class Seria81CabInterior extends BaseCabInterior {
   private addWarmGaugeLighting(): void {
     const gaugeGlow = new THREE.PointLight(0xffdca8, 0.65, 1.5, 2.0);
     gaugeGlow.position.set(0, -0.18, -0.66);
+    this.gaugeGlow = gaugeGlow;
     this.group.add(gaugeGlow);
   }
 }

@@ -4,6 +4,11 @@ import {
   computeLensGlareIntensity,
   resolvePostProcessingFeatures,
 } from './graphicsCalibration';
+import {
+  resolveSafeComposerPixelRatio,
+  resolveSafeComposerTargetConfig,
+  resolveSafeMsaaSamples,
+} from './postProcessingSafety';
 
 describe('resolvePostProcessingFeatures', () => {
   it('enables WebGL2 MSAA 4x, Bloom, SMAA, and Color Grading on High preset without GTAO', () => {
@@ -64,5 +69,30 @@ describe('computeLensGlareIntensity', () => {
     assert.ok(outdoor.opacity < tunnel.opacity);
     assert.equal(computeLensGlareIntensity(40, 0, false).opacity, 0);
     assert.equal(computeLensGlareIntensity(450, 0, true).opacity, 0);
+  });
+});
+
+describe('postProcessingSafety', () => {
+  it('clamps MSAA samples to hardware maxSamples and disables on software GL or WebGL1', () => {
+    assert.equal(resolveSafeMsaaSamples(true, false, 8), 4);
+    assert.equal(resolveSafeMsaaSamples(true, false, 2), 2);
+    assert.equal(resolveSafeMsaaSamples(true, false, 0), 0);
+    assert.equal(resolveSafeMsaaSamples(true, true, 8), 0);
+    assert.equal(resolveSafeMsaaSamples(false, false, 8), 0);
+  });
+
+  it('caps composer pixel ratio and render target dimensions to avoid 4K/Retina VRAM OOM', () => {
+    assert.equal(resolveSafeComposerPixelRatio(3.5, false), 2);
+    assert.equal(resolveSafeComposerPixelRatio(2, true), 1);
+    const cfg = resolveSafeComposerTargetConfig(2560, 1440, 3, {
+      isWebGl2: true,
+      isSoftwareGl: false,
+      maxSamples: 2,
+      supportsHalfFloatRenderTarget: false,
+      maxRenderbufferSize: 4096,
+    });
+    assert.ok(cfg.width <= 3840 && cfg.height <= 3840);
+    assert.equal(cfg.samples, 2);
+    assert.equal(cfg.useHalfFloat, false);
   });
 });

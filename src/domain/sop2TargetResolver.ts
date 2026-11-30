@@ -23,6 +23,8 @@ export interface ISop2TargetQuery {
   readonly currentStation: IStationProgress;
   readonly skipStations: boolean;
   readonly stationPassLimitKmh: number | null;
+  readonly closedStationIndex?: number | null;
+  readonly closedStationLimitKmh?: number | null;
 }
 
 export interface ISop2TargetResolution {
@@ -66,7 +68,10 @@ function buildSignalCandidate(
 
 function buildStationCandidate(query: ISop2TargetQuery): ISop2TargetCandidate | null {
   const dist = query.currentStation.distanceToTargetM;
-  if (dist <= 12 || dist > 230) return null;
+  if (dist <= 12 || dist > 260) return null;
+  if (query.closedStationIndex === query.currentStation.stationIndex && query.closedStationLimitKmh != null) {
+    return { limitKmh: query.closedStationLimitKmh, distanceM: Math.max(0, dist - 108), reason: 'station' };
+  }
   if (query.skipStations) {
     const passLimit = query.stationPassLimitKmh;
     if (passLimit !== null && passLimit < query.currentLimitKmh) {

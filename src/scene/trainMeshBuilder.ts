@@ -1,10 +1,11 @@
 import * as THREE from 'three';
+import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import type { DoorSide, ITrainVisualProfile, MetroLineId, TrainVisualTheme } from '../domain/types';
 import { attachTrainHeadlightGlareSprites, type ITrainHeadlightGlareRig } from './effects/lensGlareHelper';
 import { buildInspiroConsist } from './inspiroTrainBuilder';
 import { buildSeria81Consist } from './seria81TrainBuilder';
 import type { ITrainConsist } from './shared/baseTrainConsist';
-import { addTrainContactShadows } from './shared/contactShadowFactory';
+import { addTrainContactShadows, type IArticulatedContactShadows } from './shared/contactShadowFactory';
 import { buildVarsoviaConsist } from './varsoviaTrainBuilder';
 
 export interface ITrainConsistRig {
@@ -14,6 +15,7 @@ export interface ITrainConsistRig {
   setHeadlights(on: boolean): void;
   setLine?(lineId: MetroLineId, destinationLed: string): void;
   setDetailLevel?(highDetail: boolean): void;
+  applyArticulatedPose?(pose: IArticulatedConsistPose): void;
   updateHeadlightGlare?(distanceM: number, outdoorBlend: number, headlightsOn: boolean): void;
   updateMotion?(speedMs: number, dtSec: number): void;
   dispose(): void;
@@ -24,8 +26,10 @@ class MetroConsistRig implements ITrainConsistRig {
   private readonly scene: THREE.Scene;
   private readonly consists: ReadonlyMap<TrainVisualTheme, ITrainConsist>;
   private readonly disposables: Array<{ dispose(): void }> = [];
+  private readonly contactShadows: IArticulatedContactShadows;
   private readonly glareRig: ITrainHeadlightGlareRig | null;
   private activeTheme: TrainVisualTheme;
+  private lastPose: IArticulatedConsistPose | null = null;
   private highDetail = true;
 
   public constructor(
@@ -43,7 +47,7 @@ class MetroConsistRig implements ITrainConsistRig {
     ]);
     this.activeTheme = visual.theme;
     this.consists.forEach((consist) => this.group.add(consist.group));
-    addTrainContactShadows(this.group, maxAnisotropy, this.disposables);
+    this.contactShadows = addTrainContactShadows(this.group, maxAnisotropy, this.disposables);
     this.glareRig = isAiTrain ? attachTrainHeadlightGlareSprites(this.group, maxAnisotropy) : null;
     this.setTheme(visual);
     this.scene.add(this.group);
@@ -54,7 +58,9 @@ class MetroConsistRig implements ITrainConsistRig {
     this.consists.forEach((consist, theme) => {
       consist.group.visible = theme === visual.theme;
     });
-    this.consists.get(visual.theme)?.setVisualProfile(visual);
+    const active = this.consists.get(visual.theme);
+    active?.setVisualProfile(visual);
+    if (this.lastPose) active?.applyArticulatedPose?.(this.lastPose);
   }
 
   public setDoorsOpen(openSide: DoorSide | null, dtSec: number): void {
@@ -73,6 +79,12 @@ class MetroConsistRig implements ITrainConsistRig {
     if (this.highDetail === highDetail) return;
     this.highDetail = highDetail;
     this.consists.forEach((consist) => consist.setDetailLevel?.(highDetail));
+  }
+
+  public applyArticulatedPose(pose: IArticulatedConsistPose): void {
+    this.lastPose = pose;
+    this.consists.get(this.activeTheme)?.applyArticulatedPose?.(pose);
+    this.contactShadows.update(pose);
   }
 
   public updateHeadlightGlare(distanceM: number, outdoorBlend: number, headlightsOn: boolean): void {

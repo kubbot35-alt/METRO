@@ -1,3 +1,4 @@
+import { createStraightArticulatedPose, type IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import { RAIL_CROWN_HEIGHT_M } from '../domain/graphicsCalibration';
 import { SkodaVarsovia } from '../models/SkodaVarsovia';
 import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../domain/types';
@@ -11,7 +12,6 @@ const DEFAULT_VARSOVIA_COLORS = {
 } as const;
 
 const VARSOVIA_TRACK_OFFSET_Y = RAIL_CROWN_HEIGHT_M;
-const VARSOVIA_TRACK_OFFSET_Z = 59.0;
 
 function applyVarsoviaLivery(varsovia: SkodaVarsovia, visual: ITrainVisualProfile): void {
   const m = varsovia.materials;
@@ -59,8 +59,8 @@ export class VarsoviaTrainConsist extends BaseTrainConsist {
       maxAnisotropy,
       enableSpotLights,
     });
-    this.varsovia.rotation.y = Math.PI;
-    this.varsovia.position.set(0, VARSOVIA_TRACK_OFFSET_Y, VARSOVIA_TRACK_OFFSET_Z);
+    this.varsovia.position.set(0, VARSOVIA_TRACK_OFFSET_Y, 0);
+    this.varsovia.applyArticulatedPose(createStraightArticulatedPose());
     this.group.add(this.varsovia);
     this.registerDisposables(this.varsovia);
   }
@@ -84,6 +84,10 @@ export class VarsoviaTrainConsist extends BaseTrainConsist {
 
   public setDetailLevel(highDetail: boolean): void {
     this.varsovia.setDetailLevel(highDetail);
+  }
+
+  public applyArticulatedPose(pose: IArticulatedConsistPose): void {
+    this.varsovia.applyArticulatedPose(pose);
   }
 
   public override updateMotion(_speedMs: number, dtSec: number): void {

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { computeCabLampStates, getCabControlSpec, type CabControlId } from '../../domain/cabControlsCatalog';
 import type { ISimulationSnapshot } from '../../domain/types';
+import { attachColdDarkSwitchPanel } from './cabColdDarkPanel';
 
 export interface ICabButtonPlacement {
   readonly id: CabControlId;
@@ -121,6 +122,11 @@ export function attachInteractiveCabButtons(
     interactiveMeshes.push(built.hitMesh);
   }
 
+  const anchorY = layout.length > 0 ? layout[0].y : -0.18;
+  const anchorZ = layout.length > 0 ? layout[0].z : -0.94;
+  const coldDarkPanel = attachColdDarkSwitchPanel(root, anchorY, anchorZ, disposables);
+  interactiveMeshes.push(...coldDarkPanel.interactiveMeshes);
+
   return {
     interactiveMeshes,
     update(snapshot: ISimulationSnapshot, elapsedSec: number): void {
@@ -132,6 +138,7 @@ export function attachInteractiveCabButtons(
         item.capMat.emissiveIntensity = st.intensity;
         item.capMesh.position.y = item.baseY - (st.active ? 0.004 : 0);
       }
+      coldDarkPanel.update(snapshot, elapsedSec);
     },
   };
 }

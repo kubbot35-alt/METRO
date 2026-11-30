@@ -57,8 +57,8 @@ class SnowParticlePass implements IWeatherParticlePass {
   public update(intensity: number, speedMs: number, cameraPos: THREE.Vector3, dt: number): void {
     this.swirlTimeSec += dt;
     this.points.visible = true;
-    this.material.opacity = Math.min(0.92, 0.35 + intensity * 0.56);
-    const windZ = Math.min(8, speedMs * 0.34);
+    this.material.opacity = Math.min(0.94, 0.36 + intensity * 0.56);
+    const windZ = Math.min(16, speedMs * 0.68);
     for (let i = 0; i < this.activeCount; i += 1) {
       stepSnowFlake(i, this.positions, this.offsets, this.speeds[i], this.phases[i], windZ, this.swirlTimeSec, cameraPos, dt);
     }

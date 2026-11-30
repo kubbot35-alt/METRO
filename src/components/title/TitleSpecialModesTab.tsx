@@ -1,0 +1,95 @@
+import { CHALLENGE_CATALOG } from '../../domain/challengeCatalog';
+import { getLocalizedChallenge } from '../../domain/i18nCatalog';
+import { SPECIAL_MODE_CARDS, type SpecialModeCardId } from '../../domain/specialModesCatalog';
+import type { ChallengeId, GameModeId, IMetroLineSpec } from '../../domain/types';
+import { useI18n } from '../../i18n/LanguageContext';
+import { PassengerAndSpottingPanel } from './PassengerAndSpottingPanel';
+
+interface ITitleSpecialModesTabProps {
+  readonly activeLine: IMetroLineSpec;
+  readonly selectedGameMode: GameModeId;
+  readonly selectedChallengeId: ChallengeId;
+  readonly trainspottingSpotIndex: number;
+  readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
+  readonly onSelectGameMode: (mode: GameModeId) => void;
+  readonly onSelectChallenge: (id: ChallengeId) => void;
+  readonly onSelectTrainspottingSpot: (idx: number) => void;
+  readonly onStart: () => void;
+}
+
+function SpecialModeCard({ id, accentHex, badge, title, desc, cta, onLaunch }: {
+  readonly id: SpecialModeCardId;
+  readonly accentHex: string;
+  readonly badge: string;
+  readonly title: string;
+  readonly desc: string;
+  readonly cta: string;
+  readonly onLaunch: () => void;
+}) {
+  return (
+    <article data-testid={`special-mode-card-${id}`} className="rounded-xl border border-slate-700/80 bg-[#0b101a]/88 p-3.5 flex flex-col justify-between gap-3 hover:border-slate-500 transition-colors">
+      <div>
+        <span className="inline-block px-2 py-0.5 rounded text-[9.5px] font-mono-tabular font-bold uppercase tracking-wider text-slate-950" style={{ backgroundColor: accentHex }}>
+          {badge}
+        </span>
+        <h3 className="font-display text-base font-bold text-slate-50 mt-2">{title}</h3>
+        <p className="text-xs text-slate-300 leading-relaxed mt-1">{desc}</p>
+      </div>
+      <button type="button" data-testid={`launch-special-${id}`} onClick={onLaunch} className="w-full py-2 rounded-md border border-slate-600/80 bg-slate-800/80 hover:bg-[#f5c71a] hover:border-[#f5c71a] hover:text-slate-950 text-xs font-display font-bold text-slate-100 transition-colors cursor-pointer">
+        {cta}
+      </button>
+    </article>
+  );
+}
+
+function ChallengeStrip({ selectedChallengeId, onSelectChallenge, onStartChallenge }: {
+  readonly selectedChallengeId: ChallengeId;
+  readonly onSelectChallenge: (id: ChallengeId) => void;
+  readonly onStartChallenge: () => void;
+}) {
+  const { lang, tr } = useI18n();
+  return (
+    <div className="rounded-xl border border-slate-800 bg-[#090d16]/85 p-3.5 space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Pozostałe scenariusze wyzwań', 'Additional Challenge Scenarios')}</p>
+        <button type="button" data-testid="launch-selected-challenge-btn" onClick={onStartChallenge} className="px-3 py-1 rounded bg-[#d61f2c] hover:bg-rose-500 text-white text-xs font-display font-bold cursor-pointer">
+          {tr('Uruchom wybrane wyzwanie', 'Start Selected Challenge')}
+        </button>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
+        {CHALLENGE_CATALOG.map((c) => {
+          const loc = getLocalizedChallenge(lang, c.id, c);
+          const active = c.id === selectedChallengeId;
+          return (
+            <button key={c.id} type="button" data-testid={`select-challenge-${c.id}`} aria-pressed={active} onClick={() => onSelectChallenge(c.id)} className={`text-left rounded-lg border p-2 transition-colors cursor-pointer ${active ? 'border-[#f5c71a] bg-[#f5c71a]/12 text-white' : 'border-slate-700/80 bg-slate-900/70 hover:border-slate-500 text-slate-300'}`}>
+              <span className="block font-display text-xs font-bold truncate">{loc.title}</span>
+              <span className="block text-[9.5px] font-mono-tabular text-fuchsia-300 truncate">{loc.badge}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function TitleSpecialModesTab(props: ITitleSpecialModesTabProps) {
+  const { tr } = useI18n();
+  const isObserver = props.selectedGameMode === 'passenger' || props.selectedGameMode === 'trainspotting';
+  return (
+    <section data-testid="title-special-tab" className="w-full max-w-[920px] metro-glass-panel rounded-xl p-4 sm:p-5 space-y-4 shadow-2xl">
+      <div>
+        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Operacje specjalne i narzędzia', 'Special Operations & Tools')}</p>
+        <h2 className="font-display text-xl font-bold text-slate-50 mt-0.5">{tr('Tryby Specjalne', 'Special Modes')}</h2>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        {SPECIAL_MODE_CARDS.map((card) => (
+          <SpecialModeCard key={card.id} id={card.id} accentHex={card.accentHex} badge={tr(card.badgePl, card.badgeEn)} title={tr(card.titlePl, card.titleEn)} desc={tr(card.descPl, card.descEn)} cta={tr(card.ctaPl, card.ctaEn)} onLaunch={() => props.onLaunchSpecialMode(card.id)} />
+        ))}
+      </div>
+      <ChallengeStrip selectedChallengeId={props.selectedChallengeId} onSelectChallenge={(id) => { props.onSelectGameMode('challenge'); props.onSelectChallenge(id); }} onStartChallenge={() => { props.onSelectGameMode('challenge'); props.onStart(); }} />
+      {isObserver && (
+        <PassengerAndSpottingPanel activeLine={props.activeLine} selectedGameMode={props.selectedGameMode} selectedSpotIndex={props.trainspottingSpotIndex} onSelectGameMode={props.onSelectGameMode} onSelectTrainspottingSpot={props.onSelectTrainspottingSpot} />
+      )}
+    </section>
+  );
+}

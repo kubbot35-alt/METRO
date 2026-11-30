@@ -1,12 +1,19 @@
 import type { ICabHoverTooltip } from '../../domain/cabControlsCatalog';
-import type { ICareerBackupImportResult } from '../../domain/careerBackupService';
+import type { ICareerBackupImportResult, IDailyShiftStreakState } from '../../domain/careerBackupService';
+import type { IDailyShiftAssignment } from '../../domain/dailyShiftSystem';
+import type { IFreeCamDroneState } from '../../domain/freeCamDroneController';
+import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import type { PassengerSeatId } from '../../domain/passengerViewModel';
+import type { IReplayPlaybackState, ReplayCameraPreset, ReplaySpeedMultiplier } from '../../domain/replayBufferSystem';
+import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
 import type { DispatcherTimeScale, DispatcherTrackDirection } from '../../domain/trafficDispatcherTypes';
 import type {
   CctvPreviewChannel,
   ChallengeId,
+  ColdDarkStepId,
   GameModeId,
   GamepadBrand,
+  HudVisibilityMode,
   IAchievementRecord,
   IAchievementSpec,
   IAchievementToast,
@@ -76,6 +83,14 @@ export interface IMetroGameState {
   readonly tcmsPanelOpen: boolean;
   readonly selectedLiveryId: TrainLiveryId;
   readonly cabHoverTooltip: ICabHoverTooltip | null;
+  readonly hudMode: HudVisibilityMode;
+  readonly hudToastText: string | null;
+  readonly dailyShiftAssignment: IDailyShiftAssignment;
+  readonly dailyShiftState: IDailyShiftStreakState;
+  readonly dailyShiftActive: boolean;
+  readonly lastTachographRecord: ISavedTachographRecord | null;
+  readonly replayState: IReplayPlaybackState;
+  readonly freeCamState: IFreeCamDroneState;
 }
 
 export interface IMetroGameActions {
@@ -87,6 +102,7 @@ export interface IMetroGameActions {
   toggleTcmsPanel: () => void;
   closeTcmsPanel: () => void;
   resolveTcmsFault: (action: 'reset' | 'isolate') => void;
+  resetPassengerEmergencyBrake: () => void;
   simulateTcmsFault: () => void;
   coupleRescueTrain: () => void;
   dispatchTrafficTrain: (direction: DispatcherTrackDirection) => void;
@@ -112,6 +128,8 @@ export interface IMetroGameActions {
   selectTrainLivery: (liveryId: TrainLiveryId) => void;
   selectTimeOfDay: (timeOfDayId: TimeOfDayId) => void;
   setDepotHallStart: (enabled: boolean) => void;
+  setColdDarkStart: (enabled: boolean) => void;
+  triggerColdDarkStep: (step: ColdDarkStepId) => void;
   setPassengerSeat: (seatId: PassengerSeatId) => void;
   setPassengerCarIndex: (carIndex: number) => void;
   selectTrainspottingSpot: (spotIndex: number) => void;
@@ -137,6 +155,11 @@ export interface IMetroGameActions {
   startGame: () => void;
   startAcademy: () => void;
   startPassengerAto: () => void;
+  setHudMode: (mode: HudVisibilityMode) => void;
+  cycleHudMode: () => void;
+  selectDailyShiftMode: () => void;
+  startDailyShift: () => void;
+  launchSpecialMode: (id: SpecialModeCardId) => void;
   pauseGame: () => void;
   resumeGame: () => void;
   restartGame: () => void;
@@ -166,6 +189,14 @@ export interface IMetroGameActions {
   setPhotoFilter: (filter: PhotoFilterId) => void;
   resetPhotoCamera: () => void;
   capturePhotoPng: () => void;
+  toggleReplay: () => void;
+  exitReplay: () => void;
+  toggleReplayPlay: () => void;
+  setReplaySpeed: (speed: ReplaySpeedMultiplier) => void;
+  seekReplayProgress: (progress01: number) => void;
+  setReplayCameraPreset: (preset: ReplayCameraPreset) => void;
+  toggleFreeCam: () => void;
+  exitFreeCam: () => void;
 }
 
 export type IMetroGameController = IMetroGameState & IMetroGameActions;

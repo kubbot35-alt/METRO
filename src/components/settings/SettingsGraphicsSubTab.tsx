@@ -1,0 +1,116 @@
+import { RESOLUTION_SCALE_OPTIONS } from '../../domain/graphicsCalibration';
+import { getLocalizedQuality } from '../../domain/i18nCatalog';
+import { getMirrorPerformancePolicy } from '../../domain/mirrorCctvSystem';
+import { GRAPHICS_QUALITY_PRESETS } from '../../domain/settingsService';
+import type { GraphicsQualityId, IGameSettings, ResolutionScaleId } from '../../domain/types';
+import { useI18n } from '../../i18n/LanguageContext';
+import { ToggleSwitchButton } from '../shared/ModalUiPrimitives';
+
+interface IProps {
+  readonly settings: IGameSettings;
+  readonly onUpdate: (partial: Partial<IGameSettings>) => void;
+}
+
+function QualityPresetGrid({ settings, onUpdate }: IProps) {
+  const { lang } = useI18n();
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+      {GRAPHICS_QUALITY_PRESETS.map((preset) => {
+        const selected = preset.id === settings.graphicsQuality;
+        const loc = getLocalizedQuality(lang, preset.id, preset);
+        const cls = selected ? 'border-[#f5c71a] bg-[#f5c71a]/12 text-slate-50' : 'border-slate-700/70 bg-slate-900/70 hover:border-slate-500 text-slate-300';
+        const patch: Partial<IGameSettings> = {
+          graphicsQuality: preset.id as GraphicsQualityId,
+          ...(preset.id === 'low' ? { liveMirrorsEnabled: false, resolutionScale: '75' as ResolutionScaleId } : { liveMirrorsEnabled: true }),
+          ...(preset.id === 'ultra' ? { resolutionScale: 'native' as ResolutionScaleId } : {}),
+        };
+        return (
+          <button key={preset.id} type="button" data-testid={`select-quality-${preset.id}`} aria-pressed={selected} onClick={() => onUpdate(patch)} className={`text-left rounded-lg border p-2.5 transition-colors cursor-pointer ${cls}`}>
+            <div className="flex items-center justify-between gap-1">
+              <span className="font-display text-xs font-bold leading-tight">{loc.label}</span>
+              <span className="text-[10px] font-mono-tabular text-[#f5c71a] shrink-0">{preset.drawDistanceM} m</span>
+            </div>
+            <p className="text-[10px] text-slate-400 mt-1 leading-snug">{loc.description}</p>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ResolutionScaleRow({ settings, onUpdate }: IProps) {
+  const { lang, tr } = useI18n();
+  const active = settings.resolutionScale ?? 'native';
+  return (
+    <div className="pt-2.5 border-t border-slate-800/80 space-y-1.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium text-slate-200">{tr('Skala rozdzielczości / 4K', 'Resolution Scale / 4K')}</span>
+        <span className="text-[10px] font-mono-tabular text-slate-400">DPR</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {RESOLUTION_SCALE_OPTIONS.map((opt) => {
+          const selected = active === opt.id;
+          return (
+            <button key={opt.id} type="button" data-testid={`select-resolution-${opt.id}`} aria-pressed={selected} onClick={() => onUpdate({ resolutionScale: opt.id })} className={`text-left rounded-md border px-2.5 py-2 cursor-pointer transition-colors ${selected ? 'border-[#f5c71a] bg-[#f5c71a]/12 text-[#f5c71a]' : 'border-slate-700/70 bg-slate-900/70 hover:border-slate-500 text-slate-300'}`}>
+              <div className="font-mono-tabular text-[11px] font-bold">{lang === 'en' ? opt.labelEn : opt.labelPl}</div>
+              <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">{lang === 'en' ? opt.descEn : opt.descPl}</p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ToggleRow({ label, desc, checked, testId, badge, onToggle }: {
+  readonly label: string;
+  readonly desc: string;
+  readonly checked: boolean;
+  readonly testId: string;
+  readonly badge?: string;
+  readonly onToggle: () => void;
+}) {
+  const { tr } = useI18n();
+  return (
+    <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-slate-800/80">
+      <div className="min-w-0">
+        <div className="flex items-center gap-2 flex-wrap">
+          <p className="text-xs font-medium text-slate-100">{label}</p>
+          {badge && <span data-testid="mirror-fps-policy-badge" className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-700 text-[10px] font-mono-tabular text-[#f5c71a]">{badge}</span>}
+        </div>
+        <p className="text-[11px] text-slate-400 leading-snug">{desc}</p>
+      </div>
+      <ToggleSwitchButton checked={checked} ariaLabel={label} testId={testId} onLabel={tr('WŁ.', 'ON')} offLabel={tr('WYŁ.', 'OFF')} onToggle={onToggle} />
+    </div>
+  );
+}
+
+export function SettingsGraphicsSubTab({ settings, onUpdate }: IProps) {
+  const { tr } = useI18n();
+  const bloomOn = settings.bloomEnabled !== false;
+  const aoOn = settings.aoEnabled !== false;
+  const fpsBadge = getMirrorPerformancePolicy(settings.graphicsQuality, settings.liveMirrorsEnabled).approxFpsLabel;
+  return (
+    <div className="space-y-3" data-testid="settings-subpanel-graphics">
+      <section className="rounded-lg border border-slate-800 bg-[#0a0f18]/85 p-3.5 space-y-2.5">
+        <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Jakość i rozdzielczość 4K', 'Quality & 4K Scaling')}</h3>
+        <QualityPresetGrid settings={settings} onUpdate={onUpdate} />
+        <ResolutionScaleRow settings={settings} onUpdate={onUpdate} />
+      </section>
+      <section className="rounded-lg border border-slate-800 bg-[#0a0f18]/85 p-3.5 space-y-2.5">
+        <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Post-Processing i kamera', 'Post-Processing & Camera')}</h3>
+        <ToggleRow label={tr('Poświata świetlna (Bloom)', 'Emissive Glow (Bloom)')} desc={tr('Realistyczna poświata reflektorów LED, semaforów, iskier i zegarów', 'Realistic glow on LED headlights, semaphores, sparks, and gauges')} checked={bloomOn} testId="toggle-bloom-enabled" onToggle={() => onUpdate({ bloomEnabled: !bloomOn })} />
+        <ToggleRow label={tr('Ambiencyjna okluzja (GTAO / AO)', 'Ambient Occlusion (GTAO / AO)')} desc={tr('Miękkie cienie stykowe w tunelu i wózkach na trybach Wysoka / Ultra', 'Soft contact shadows in tunnels and bogies on High / Ultra presets')} checked={aoOn} testId="toggle-ao-enabled" onToggle={() => onUpdate({ aoEnabled: !aoOn })} />
+        <ToggleRow label={tr('Lusterka i kamery CCTV na żywo', 'Live Mirrors & CCTV Cameras')} desc={tr('Renderowanie lusterek (Seria 81) i monitorów CCTV (Inspiro / Varsovia)', 'Real-time side mirrors (Seria 81) and cab CCTV displays (Inspiro / Varsovia)')} checked={settings.liveMirrorsEnabled} testId="toggle-live-mirrors" badge={fpsBadge} onToggle={() => onUpdate({ liveMirrorsEnabled: !settings.liveMirrorsEnabled })} />
+        <ToggleRow label={tr('Licznik wydajności (FPS / Draw Calls)', 'Performance Counter (FPS / Draw Calls)')} desc={tr('Dyskretny wskaźnik klatek na sekundę oraz liczby wywołań WebGL', 'Discreet corner FPS, frame time (ms), and WebGL Draw Calls badge')} checked={settings.showFps} testId="toggle-show-fps" onToggle={() => onUpdate({ showFps: !settings.showFps })} />
+        <div className="pt-2.5 border-t border-slate-800/80">
+          <div className="flex items-center justify-between text-xs mb-1">
+            <label htmlFor="setting-cab-fov" className="text-slate-100 font-medium">{tr('Kąt widzenia w kabinie (FOV)', 'Cab Field of View (FOV)')}</label>
+            <span data-testid="fov-value-label" className="font-mono-tabular font-bold text-[#f5c71a]">{settings.cabFovDeg}°</span>
+          </div>
+          <input id="setting-cab-fov" data-testid="slider-cab-fov" type="range" min={60} max={95} step={1} value={settings.cabFovDeg} onChange={(e) => onUpdate({ cabFovDeg: Number(e.target.value) })} className="w-full accent-[#f5c71a] cursor-pointer" />
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,13 +1,21 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import type { ITrainVisualProfile } from '../domain/types';
+import {
+  applyCarsAndGangwaysPose,
+  setCarDoorInstanceMatrix,
+  syncBoundInstancedMeshes,
+  type IBoundInstancedMesh,
+  type ICarMatrixEntry,
+} from './articulatedModelHelper';
 import {
   applyInspiroLiveryProfile,
   createInspiroLedTexture,
   createSiemensInspiroMaterials,
   type IDisposableAsset,
 } from './siemensInspiroAssets';
-import { buildInspiroCarUnit, type IInspiroCarBuildContext } from './siemensInspiroCarBuilder';
+import { buildInspiroCarUnit, buildOpenInspiroGangway, type IInspiroCarBuildContext } from './siemensInspiroCarBuilder';
 import {
   DEFAULT_INSPIRO_CONFIG,
   type IInspiroDoorInstance,
@@ -21,11 +29,15 @@ export class SiemensInspiro {
   private readonly config: ISiemensInspiroConfig;
   private readonly materials: ISiemensInspiroMaterials;
   private readonly disposables: IDisposableAsset[] = [];
+  private readonly cars: THREE.Group[] = [];
+  private readonly gangways: THREE.Group[] = [];
+  private readonly bogiePairs: Array<[THREE.Group, THREE.Group]> = [];
   private readonly doorInstances: IInspiroDoorInstance[] = [];
+  private readonly boundMeshes: IBoundInstancedMesh[] = [];
   private readonly interiorMeshes: THREE.InstancedMesh[] = [];
-  private readonly dummy = new THREE.Object3D();
   private doorFrameMesh!: THREE.InstancedMesh;
   private doorGlassMesh!: THREE.InstancedMesh;
+  private lastPose: IArticulatedConsistPose | null = null;
   private doorsOpenLeft = false;
   private doorsOpenRight = false;
   private doorAnimLeft = 0;
@@ -63,6 +75,13 @@ export class SiemensInspiro {
     }
   }
 
+  public applyArticulatedPose(pose: IArticulatedConsistPose): void {
+    this.lastPose = pose;
+    applyCarsAndGangwaysPose(this.cars, this.gangways, 2.1, this.bogiePairs, pose);
+    syncBoundInstancedMeshes(this.boundMeshes, this.cars, pose, this.config.carLength * 0.33);
+    this.updateDoorInstanceMatrices();
+  }
+
   public update(deltaTime: number): void {
     const speed = 1.9;
     const prevL = this.doorAnimLeft;
@@ -79,21 +98,32 @@ export class SiemensInspiro {
   }
 
   private buildTrainConsist(): void {
-    const wheelMatrices: THREE.Matrix4[] = [];
-    const seatMatrices: THREE.Matrix4[] = [];
-    const treeStemMatrices: THREE.Matrix4[] = [];
-    const treeBranchMatrices: THREE.Matrix4[] = [];
+    const wheelEntries: ICarMatrixEntry[] = [];
+    const seatEntries: ICarMatrixEntry[] = [];
+    const treeStemEntries: ICarMatrixEntry[] = [];
+    const treeBranchEntries: ICarMatrixEntry[] = [];
     const ctx: IInspiroCarBuildContext = {
       cfg: this.config, mats: this.materials, disposables: this.disposables,
-      doorInstances: this.doorInstances, wheelMatrices, seatMatrices, treeStemMatrices, treeBranchMatrices,
+      doorInstances: this.doorInstances, wheelEntries, seatEntries, treeStemEntries, treeBranchEntries,
     };
     const pitch = this.config.carLength + this.config.gangwayGap;
     const startZ = ((this.config.carCount - 1) * pitch) / 2;
     for (let i = 0; i < this.config.carCount; i += 1) {
-      this.mesh.add(buildInspiroCarUnit(ctx, i, startZ - i * pitch));
+      const zPos = startZ - i * pitch;
+      const built = buildInspiroCarUnit(ctx, i, zPos);
+      built.carGroup.updateMatrix();
+      this.mesh.add(built.carGroup);
+      this.cars.push(built.carGroup);
+      this.bogiePairs.push(built.bogies);
+      if (i < this.config.carCount - 1) {
+        const gw = buildOpenInspiroGangway(this.config, this.materials, this.disposables);
+        gw.position.z = zPos - pitch / 2;
+        this.mesh.add(gw);
+        this.gangways.push(gw);
+      }
     }
     this.buildInstancedDoors();
-    this.buildInstancedWheelsAndInterior(wheelMatrices, seatMatrices, treeStemMatrices, treeBranchMatrices);
+    this.buildInstancedWheelsAndInterior(wheelEntries, seatEntries, treeStemEntries, treeBranchEntries);
   }
 
   private buildInstancedDoors(): void {
@@ -103,7 +133,6 @@ export class SiemensInspiro {
     const glassGeo = new THREE.BoxGeometry(0.088, leafH * 0.56, leafW * 0.68);
     glassGeo.translate(0, leafH * 0.1, 0);
     this.disposables.push(frameGeo, glassGeo);
-
     const count = this.doorInstances.length;
     this.doorFrameMesh = new THREE.InstancedMesh(frameGeo, this.materials.bodyRedWedge, count);
     this.doorGlassMesh = new THREE.InstancedMesh(glassGeo, this.materials.windowGlass, count);
@@ -120,26 +149,18 @@ export class SiemensInspiro {
       const t = d.sideSign < 0 ? this.doorAnimLeft : this.doorAnimRight;
       const popOut = THREE.MathUtils.smoothstep(t, 0, 0.22) * 0.095;
       const slide = THREE.MathUtils.smoothstep(t, 0.16, 1.0) * maxSlide;
-      this.dummy.position.set(
-        d.basePosition.x + d.sideSign * popOut,
-        d.basePosition.y,
-        d.basePosition.z + d.leafDirection * slide,
+      setCarDoorInstanceMatrix(
+        this.doorFrameMesh, this.doorGlassMesh, d.instanceIndex, this.cars[d.carIndex],
+        d.basePosition.x + d.sideSign * popOut, d.basePosition.y, d.basePosition.z + d.leafDirection * slide,
       );
-      this.dummy.rotation.set(0, 0, 0);
-      this.dummy.scale.set(1, 1, 1);
-      this.dummy.updateMatrix();
-      this.doorFrameMesh.setMatrixAt(d.instanceIndex, this.dummy.matrix);
-      this.doorGlassMesh.setMatrixAt(d.instanceIndex, this.dummy.matrix);
     }
     this.doorFrameMesh.instanceMatrix.needsUpdate = true;
     this.doorGlassMesh.instanceMatrix.needsUpdate = true;
   }
 
   private buildInstancedWheelsAndInterior(
-    wheelMatrices: THREE.Matrix4[],
-    seatMatrices: THREE.Matrix4[],
-    treeStemMatrices: THREE.Matrix4[],
-    treeBranchMatrices: THREE.Matrix4[],
+    wheelEntries: ICarMatrixEntry[], seatEntries: ICarMatrixEntry[],
+    treeStemEntries: ICarMatrixEntry[], treeBranchEntries: ICarMatrixEntry[],
   ): void {
     const wheelL = new THREE.CylinderGeometry(0.43, 0.43, 0.14, 18);
     wheelL.rotateZ(Math.PI / 2); wheelL.translate(-0.74, 0, 0);
@@ -152,26 +173,20 @@ export class SiemensInspiro {
     const stemGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.65, 10);
     const branchGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.92, 8);
     this.disposables.push(wheelSetGeo, seatGeo, stemGeo, branchGeo);
-
-    this.addStaticInstances(wheelSetGeo, this.materials.bogieDark, wheelMatrices, false);
-    this.addStaticInstances(seatGeo, this.materials.seatRed, seatMatrices, true);
-    this.addStaticInstances(stemGeo, this.materials.handrailYellow, treeStemMatrices, true);
-    this.addStaticInstances(branchGeo, this.materials.handrailYellow, treeBranchMatrices, true);
+    this.addStaticInstances(wheelSetGeo, this.materials.bogieDark, wheelEntries, false);
+    this.addStaticInstances(seatGeo, this.materials.seatRed, seatEntries, true);
+    this.addStaticInstances(stemGeo, this.materials.handrailYellow, treeStemEntries, true);
+    this.addStaticInstances(branchGeo, this.materials.handrailYellow, treeBranchEntries, true);
+    syncBoundInstancedMeshes(this.boundMeshes, this.cars, this.lastPose, this.config.carLength * 0.33);
   }
 
   private addStaticInstances(
-    geo: THREE.BufferGeometry,
-    mat: THREE.Material,
-    matrices: THREE.Matrix4[],
-    isInterior: boolean,
+    geo: THREE.BufferGeometry, mat: THREE.Material, entries: readonly ICarMatrixEntry[], isInterior: boolean,
   ): void {
-    const inst = new THREE.InstancedMesh(geo, mat, matrices.length);
-    matrices.forEach((m, idx) => inst.setMatrixAt(idx, m));
-    inst.instanceMatrix.needsUpdate = true;
+    const inst = new THREE.InstancedMesh(geo, mat, entries.length);
     inst.frustumCulled = false;
     this.mesh.add(inst);
-    if (isInterior) {
-      this.interiorMeshes.push(inst);
-    }
+    this.boundMeshes.push({ mesh: inst, entries });
+    if (isInterior) this.interiorMeshes.push(inst);
   }
 }

@@ -1,13 +1,19 @@
-import type { IControlInput } from '../domain/types';
+import type { ColdDarkStepId, IControlInput, IPhotoMoveInput } from '../domain/types';
 
 export interface IInputActionCallbacks {
   readonly onStartRequested: () => void;
   readonly onPauseToggle: () => void;
   readonly onPhotoModeToggle?: () => void;
+  readonly onFreeCamToggle?: () => void;
+  readonly onReplayToggle?: () => void;
+  readonly onReplayTogglePlay?: () => void;
+  readonly onReplaySeekStep?: (dir: -1 | 1) => void;
   readonly onCctvPreviewToggle?: () => void;
   readonly onPaPanelToggle?: () => void;
   readonly onDispatchMapToggle?: () => void;
   readonly onSwitchCabRequested?: () => void;
+  readonly onColdDarkStep?: (step: ColdDarkStepId) => void;
+  readonly onHudModeCycle?: () => void;
   readonly onHelpToggle: () => void;
   readonly onMuteToggle: () => void;
   readonly onRestartRequested: () => void;
@@ -18,6 +24,7 @@ export interface IInputController {
   attach(callbacks: IInputActionCallbacks): void;
   detach(): void;
   sampleControlInput(): IControlInput;
+  getDroneMoveInput?(): IPhotoMoveInput;
   triggerDoorToggle(): void;
   triggerDoorLeftToggle(): void;
   triggerDoorRightToggle(): void;

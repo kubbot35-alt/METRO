@@ -6,6 +6,8 @@ import type { ISimulationCommandHandler } from './simulationCommandHandler';
 import type { IControlStepCoordinator } from './controlStepCoordinator';
 import type { IDoorBoardingCoordinator } from './doorBoardingCoordinator';
 import type { IModeRulesCoordinator } from './modeRulesCoordinator';
+import { stepColdDarkSubsystem } from './coldDarkStepHelper';
+import { stepEmergencyProcedures } from './emergencyStepHelper';
 import { executeCoupleRescueTrain, stepDispatcherMode, stepRescueTowingSubstep } from './rescueAndDispatcherStepHelper';
 import {
   applyPenalty, buildStationProgress, checkRailJoint, computeEffectiveSpeedLimit,
@@ -92,20 +94,21 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       railJointPulse: checkRailJoint(state), brakeStopHiss, atpTriggered: step.atp.violated, signalClearedChime: step.atp.cleared,
       czuwakAlertTriggered: step.inc.czuwakAlertTriggered || step.acad.czuwakTriggered, czuwakAckChime: step.inc.czuwakAckChime,
       doorFaultBeep: step.doorRes.faultBeep, passingTrainWhoosh: step.traffic.passingTrainWhoosh,
-      radioDispatchTriggered: step.radio.dispatchTriggered || step.night.radioTriggered || step.acad.radioTriggered || step.headwayRadio || trackworkRadio || step.tech.powerRestoredNow || Boolean(step.rescue.connectorRadioTriggered),
+      radioDispatchTriggered: step.radio.dispatchTriggered || step.night.radioTriggered || step.acad.radioTriggered || step.headwayRadio || trackworkRadio || step.tech.powerRestoredNow || Boolean(step.rescue.connectorRadioTriggered) || step.em.radioTriggered,
       radioAckChime: step.radio.acknowledgedNow, wiperSweepTick, academyStepCompleted: step.acad.stepCompleted,
       thirdRailSparkCrackle: step.light.sparkTriggeredNow, highBeamDimBonusChime: step.light.dimCourtesyBonusAwarded,
       nightCrewClearedChime: step.night.clearedNow, nightCrewViolationBuzz: step.night.violatedNow,
-      paAnnouncementTriggered: paAudioNow, cabSwitchChime: cabSwitchChimeNow,
-      sop2WarningBeep: step.sop2.warningBeep, sop2InterventionTriggered: step.sop2.interventionTriggeredNow,
-      powerOutageTriggered: step.tech.powerOutageTriggeredNow, powerRestoredClick: step.tech.powerRestoredNow,
-      trackworkBhpChime: step.tech.trackworkBhpBonusAwarded,
-      contactorClick: step.mech.contactorClick || step.tech.powerRestoredNow,
-      airReleaseHiss: step.mech.airReleaseHiss, turnoutThud: step.mech.turnoutThud,
-      tcmsFaultBeep: step.tcms.faultTriggeredNow, tcmsResolvedChime: tcmsResolvedNow,
+      paAnnouncementTriggered: paAudioNow, cabSwitchChime: cabSwitchChimeNow, sop2WarningBeep: step.sop2.warningBeep,
+      sop2InterventionTriggered: step.sop2.interventionTriggeredNow, powerOutageTriggered: step.tech.powerOutageTriggeredNow,
+      powerRestoredClick: step.tech.powerRestoredNow, trackworkBhpChime: step.tech.trackworkBhpBonusAwarded,
+      contactorClick: step.mech.contactorClick || step.tech.powerRestoredNow, airReleaseHiss: step.mech.airReleaseHiss,
+      turnoutThud: step.mech.turnoutThud, tcmsFaultBeep: step.tcms.faultTriggeredNow || step.em.passengerBrakeAirHiss,
+      tcmsResolvedChime: tcmsResolvedNow || step.em.passengerBrakeResolvedChime,
       couplerLatchClank: step.rescue.couplerLatchClank, couplerDamageThud: step.rescue.couplerDamageThud,
-    };
-  }
+      coldDarkBatteryClick: step.cd.batteryClick, coldDarkBreakerThump: step.cd.breakerThump,
+      coldDarkBrakeTestHiss: step.cd.brakeTestHiss, coldDarkReadyChime: step.cd.readyChime,
+      passengerBrakeAirHiss: step.em.passengerBrakeAirHiss, passengerBrakeResolvedChime: step.em.passengerBrakeResolvedChime,
+    }; }
 
   private stepPostPhysicsSubsystems(
     state: ISimulationState, sys: ISimulationSystems, eff: IControlInput,
@@ -137,8 +140,10 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       powerOutageActive: sys.technicalEvents.getPowerOutageState().active, dtSec: dt,
     });
     if (tcms.faultTriggeredNow) sys.feedback.push(sys.tcms.getState().faultTitlePl, 0, 'warning');
+    const em = stepEmergencyProcedures(state, sys, () => this.modeRules.advanceToNextStation(state, sys), dt);
+    const cd = stepColdDarkSubsystem(state, sys, dt);
     sys.tachograph.recordStep(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, computeEffectiveSpeedLimit(state, sys));
-    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue };
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em };
   }
 
   private stepTechnicalAndFullShift(

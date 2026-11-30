@@ -150,19 +150,25 @@ export interface IPostProcessingFeatureFlags {
   readonly chromaticAmount: number;
 }
 
+export interface IPostProcessingOverrides {
+  readonly bloomEnabled?: boolean;
+  readonly aoEnabled?: boolean;
+}
+
 export function resolvePostProcessingFeatures(
   quality: GraphicsQualityId,
   isSoftwareGl: boolean,
   isWebGl2: boolean,
+  overrides?: IPostProcessingOverrides,
 ): IPostProcessingFeatureFlags {
   const highOrUltra = !isSoftwareGl && (quality === 'high' || quality === 'ultra');
   const isUltra = highOrUltra && quality === 'ultra';
   return {
     useComposer: highOrUltra,
     msaaSamples: highOrUltra && isWebGl2 ? 4 : 0,
-    enableBloom: highOrUltra,
+    enableBloom: highOrUltra && overrides?.bloomEnabled !== false,
     enableSmaa: highOrUltra,
-    enableGtao: isUltra,
+    enableGtao: isUltra && overrides?.aoEnabled !== false,
     enableColorGrade: highOrUltra,
     chromaticAmount: isUltra ? 0.0012 : highOrUltra ? 0.00075 : 0,
   };

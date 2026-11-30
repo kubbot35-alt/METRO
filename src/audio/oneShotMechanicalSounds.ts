@@ -1,3 +1,5 @@
+import { computeBogieJointPulseDelaysSec } from '../domain/audioSynthesisMath';
+
 export function playTone(
   ctx: AudioContext | null,
   freq: number,
@@ -56,19 +58,24 @@ export function playDoorCloseBeeps(ctx: AudioContext | null, sipBus: AudioNode |
 }
 
 export function playContactorClick(ctx: AudioContext | null, bus: AudioNode | null): void {
-  playNoiseBurst(ctx, 0.028, 1850, 0.085, 0, bus);
-  playTone(ctx, 215, 0.032, 0.075, 'square', 0, bus);
-  playTone(ctx, 138, 0.038, 0.065, 'triangle', 0.022, bus);
+  playNoiseBurst(ctx, 0.032, 2150, 0.12, 0, bus);
+  playTone(ctx, 240, 0.035, 0.105, 'square', 0, bus);
+  playTone(ctx, 132, 0.044, 0.085, 'triangle', 0.024, bus);
+  playNoiseBurst(ctx, 0.02, 1480, 0.065, 0.03, bus);
 }
 
 export function playRailJointTaDam(ctx: AudioContext | null, speedKmh: number, bus: AudioNode | null): void {
   const speedRatio = Math.max(0.18, Math.min(1, speedKmh / 80));
-  const gap = Math.max(0.048, Math.min(0.135, 2.1 / Math.max(15, speedKmh)));
-  const vol = 0.045 + speedRatio * 0.065;
-  playNoiseBurst(ctx, 0.048, 340 + speedRatio * 180, vol * 0.85, 0, bus);
-  playTone(ctx, 112, 0.042, vol * 0.65, 'triangle', 0, bus);
-  playNoiseBurst(ctx, 0.055, 280 + speedRatio * 160, vol, gap, bus);
-  playTone(ctx, 92, 0.052, vol * 0.8, 'triangle', gap, bus);
+  const delays = computeBogieJointPulseDelaysSec(speedKmh);
+  const vol = 0.042 + speedRatio * 0.062;
+  delays.forEach((delaySec, idx) => {
+    const isSecondAxle = idx % 2 === 1;
+    const isRearBogie = idx >= 2;
+    const scale = isRearBogie ? 0.72 : 1.0;
+    const cutoff = (isSecondAxle ? 275 : 345) + speedRatio * 180;
+    playNoiseBurst(ctx, isSecondAxle ? 0.052 : 0.044, cutoff, vol * scale * (isSecondAxle ? 1.0 : 0.85), delaySec, bus);
+    playTone(ctx, isSecondAxle ? 90 : 114, 0.046, vol * scale * 0.72, 'triangle', delaySec, bus);
+  });
 }
 
 export function playTurnoutThud(ctx: AudioContext | null, speedKmh: number, bus: AudioNode | null): void {
@@ -122,3 +129,17 @@ export function playPaChime(ctx: AudioContext | null, target: AudioNode | null):
   playTone(ctx, 739.99, 0.14, 0.15, 'triangle', 0.15, band);
   playTone(ctx, 880.0, 0.24, 0.16, 'sine', 0.28, band);
 }
+
+export function playPassengerBrakeHiss(ctx: AudioContext | null, trainBus: AudioNode | null, alertsBus: AudioNode | null): void {
+  playNoiseBurst(ctx, 1.25, 2250, 0.24, 0, trainBus);
+  playNoiseBurst(ctx, 0.85, 1180, 0.16, 0.14, trainBus);
+  playTone(ctx, 1460, 0.16, 0.16, 'sawtooth', 0.04, alertsBus);
+  playTone(ctx, 980, 0.22, 0.15, 'sawtooth', 0.24, alertsBus);
+}
+
+export function playPassengerBrakeResolved(ctx: AudioContext | null, trainBus: AudioNode | null, alertsBus: AudioNode | null): void {
+  playNoiseBurst(ctx, 0.12, 960, 0.09, 0, trainBus);
+  playTone(ctx, 587.33, 0.11, 0.13, 'triangle', 0.05, alertsBus);
+  playTone(ctx, 783.99, 0.18, 0.14, 'sine', 0.16, alertsBus);
+}
+

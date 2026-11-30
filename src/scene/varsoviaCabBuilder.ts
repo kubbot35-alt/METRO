@@ -19,6 +19,7 @@ export class VarsoviaCabInterior extends BaseCabInterior {
   public readonly mirrorHardware: ICabMirrorHardware;
   private readonly screens: IVarsoviaCabScreens;
   private readonly lamps: IVarsoviaLamps;
+  private cyanGlow: THREE.PointLight | null = null;
 
   public constructor(maxAnisotropy: number) {
     super('SkodaVarsoviaCabInterior', { parkRad: 1.48, sweepRad: -1.08 });
@@ -46,11 +47,16 @@ export class VarsoviaCabInterior extends BaseCabInterior {
 
   protected updateCabDetails(snapshot: ISimulationSnapshot, dtSec: number): void {
     this.screens.update(snapshot, dtSec);
+    const powered = !snapshot.coldDark.enabled || snapshot.coldDark.batteryOn;
+    const scale = powered ? 1 : 0.03;
+    if (this.cyanGlow) this.cyanGlow.intensity = powered ? (snapshot.coldDark.thirdRail750vOn ? 0.85 : 0.4) : 0;
     const warnActive = this.isWarningActive(snapshot);
-    this.lamps.doorMat.emissiveIntensity = snapshot.doorState === 'open' ? 3.0 : 0.45;
-    this.lamps.warnMat.emissiveIntensity = warnActive ? 3.8 : 0.18;
-    this.lamps.headlightMat.emissiveIntensity = snapshot.headlightsOn ? 2.6 : 0.15;
+    const paxAlarmFlash = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 4.8 : 0.25) : 3.8;
+    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 3.0 : 0.45) * scale;
+    this.lamps.warnMat.emissiveIntensity = (warnActive ? paxAlarmFlash : 0.18) * scale;
+    this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 2.6 : 0.15) * scale;
     this.lamps.ambientLedMat.emissive.setHex(warnActive ? 0xef4444 : 0x22d3ee);
+    this.lamps.ambientLedMat.emissiveIntensity = snapshot.coldDark.thirdRail750vOn ? 2.4 : powered ? 0.65 : 0.04;
   }
 
   private createCabMaterials(): {
@@ -73,6 +79,7 @@ export class VarsoviaCabInterior extends BaseCabInterior {
   private addAmbientLight(): void {
     const cyanGlow = new THREE.PointLight(0x22d3ee, 0.85, 1.65, 2.0);
     cyanGlow.position.set(0, -0.18, -0.62);
+    this.cyanGlow = cyanGlow;
     this.group.add(cyanGlow);
   }
 }

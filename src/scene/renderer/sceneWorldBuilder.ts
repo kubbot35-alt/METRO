@@ -78,7 +78,13 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     this.buildInitialTrackAndStations(ctx, scene);
     this.buildInitialTrainAndCabRigs(ctx, scene, camera);
     enforceSceneTexturesCrisp(scene, ctx.maxAniso);
-    if (!ctx.isSoftwareGl) renderer.compile(scene, camera);
+    if (!ctx.isSoftwareGl) {
+      try {
+        renderer.compile(scene, camera);
+      } catch {
+        // Fallback: shaders compile lazily on first draw without aborting scene mount.
+      }
+    }
   }
 
   public syncMetroLine(

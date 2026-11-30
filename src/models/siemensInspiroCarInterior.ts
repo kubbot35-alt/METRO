@@ -49,49 +49,48 @@ function addInteriorOverheadLcdScreens(
   disposables.push(housingGeo, lcdGeo);
 }
 
+import type { ICarMatrixEntry } from './articulatedModelHelper';
+
 export function collectInspiroCarSeatAndTreeMatrices(
   cfg: ISiemensInspiroConfig,
-  carOffsetZ: number,
-  seatMatrices: THREE.Matrix4[],
-  treeStemMatrices: THREE.Matrix4[],
-  treeBranchMatrices: THREE.Matrix4[],
+  carIndex: number,
+  seatEntries: ICarMatrixEntry[],
+  treeStemEntries: ICarMatrixEntry[],
+  treeBranchEntries: ICarMatrixEntry[],
 ): void {
   const dummy = new THREE.Object3D();
   for (const bayZ of SEAT_BAYS_Z) {
     const isEndBay = Math.abs(bayZ) > 7.0;
-    const zPos = carOffsetZ + bayZ;
     for (const side of [-1, 1] as const) {
-      dummy.position.set(side * (cfg.carWidth / 2 - 0.34), 1.32, zPos);
+      dummy.position.set(side * (cfg.carWidth / 2 - 0.34), 1.32, bayZ);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, isEndBay ? 0.62 : 1.0);
       dummy.updateMatrix();
-      seatMatrices.push(dummy.matrix.clone());
+      seatEntries.push({ carIndex, localMatrix: dummy.matrix.clone() });
     }
   }
-  collectInspiroTreeHandrails(carOffsetZ, treeStemMatrices, treeBranchMatrices);
+  collectInspiroTreeHandrails(carIndex, treeStemEntries, treeBranchEntries);
 }
 
 function collectInspiroTreeHandrails(
-  carOffsetZ: number,
-  treeStemMatrices: THREE.Matrix4[],
-  treeBranchMatrices: THREE.Matrix4[],
+  carIndex: number,
+  treeStemEntries: ICarMatrixEntry[],
+  treeBranchEntries: ICarMatrixEntry[],
 ): void {
   const dummy = new THREE.Object3D();
   const branchAngles = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
   for (const doorZ of DOOR_CENTERS_Z) {
-    const zPos = carOffsetZ + doorZ;
-    dummy.position.set(0, 1.56, zPos);
+    dummy.position.set(0, 1.56, doorZ);
     dummy.rotation.set(0, 0, 0);
     dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
-    treeStemMatrices.push(dummy.matrix.clone());
-
+    treeStemEntries.push({ carIndex, localMatrix: dummy.matrix.clone() });
     for (const yaw of branchAngles) {
-      dummy.position.set(Math.cos(yaw) * 0.14, 2.52, zPos + Math.sin(yaw) * 0.14);
+      dummy.position.set(Math.cos(yaw) * 0.14, 2.52, doorZ + Math.sin(yaw) * 0.14);
       dummy.rotation.set(Math.sin(yaw) * 0.24, 0, -Math.cos(yaw) * 0.24);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      treeBranchMatrices.push(dummy.matrix.clone());
+      treeBranchEntries.push({ carIndex, localMatrix: dummy.matrix.clone() });
     }
   }
 }

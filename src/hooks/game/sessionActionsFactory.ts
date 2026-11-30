@@ -26,9 +26,22 @@ export interface ISessionActionDeps {
   readonly setMuted: (v: boolean) => void;
   readonly setLeaderboard: (entries: readonly ILeaderboardEntry[]) => void;
   readonly setDriverProfile: (profile: IDriverProfileStats) => void;
+  readonly setDailyShiftActive?: (active: boolean) => void;
+}
+
+function clearReplayAndDrone(refs: IGameRuntimeRefs, clearBuffer: boolean): void {
+  (refs.freeCamActiveRef as { current: boolean }).current = false;
+  (refs.replayActiveRef as { current: boolean }).current = false;
+  document.body.dataset.freeCam = '0';
+  document.body.dataset.replayMode = '0';
+  refs.freeCamController.current.exit();
+  if (clearBuffer) refs.replaySystem.current.clear();
+  else refs.replaySystem.current.stopReplay();
+  refs.renderer.current?.setFreeCamPose?.(null);
 }
 
 function resetUiBeforeStart(deps: ISessionActionDeps): void {
+  clearReplayAndDrone(deps.refs, true);
   deps.refs.audio.current?.unlock();
   deps.refs.input.current?.clearHeld();
   deps.refs.recordedGameOverRef.current = false;
@@ -70,11 +83,13 @@ function createStartActions(deps: ISessionActionDeps) {
   return {
     startGame: (): void => { resetUiBeforeStart(deps); refs.sim.current.start(); syncNow(); },
     startAcademy: (): void => {
+      refs.dailyShiftActiveRef.current = false; deps.setDailyShiftActive?.(false);
       const snap = refs.sim.current.getSnapshot();
       if (snap.gameMode !== 'academy') { refs.preAcademyLineRef.current = snap.line; refs.preAcademyModeRef.current = snap.gameMode; }
       startWithMode('academy');
     },
     startPassengerAto: (): void => {
+      refs.dailyShiftActiveRef.current = false; deps.setDailyShiftActive?.(false);
       const snap = refs.sim.current.getSnapshot();
       if (snap.gameMode !== 'passenger' && snap.gameMode !== 'academy') refs.preAcademyModeRef.current = snap.gameMode;
       startWithMode('passenger');
@@ -89,6 +104,8 @@ function performReturnToTitle(deps: ISessionActionDeps): void {
   refs.sim.current.reset();
   refs.audio.current?.silence();
   refs.speech.current?.stop();
+  refs.dailyShiftActiveRef.current = false;
+  deps.setDailyShiftActive?.(false);
   resetUiBeforeStart(deps);
   refs.settingsOpenRef.current = false;
   deps.setSettingsOpen(false);
@@ -104,10 +121,13 @@ function performReturnToTitle(deps: ISessionActionDeps): void {
 function createPauseAndTitleActions(deps: ISessionActionDeps) {
   const { refs, syncNow } = deps;
   return {
-    pauseGame: (): void => { refs.sim.current.pause(); refs.audio.current?.silence(); refs.speech.current?.stop(); refs.input.current?.clearHeld(); syncNow(); },
-    resumeGame: (): void => { refs.audio.current?.unlock(); refs.input.current?.clearHeld(); refs.sim.current.resume(); syncNow(); },
-    restartGame: (): void => { refs.speech.current?.stop(); resetUiBeforeStart(deps); refs.sim.current.reset(); syncNow(); },
-    returnToTitle: (): void => performReturnToTitle(deps),
+    pauseGame: (): void => {
+      if (refs.freeCamActiveRef.current) clearReplayAndDrone(refs, false);
+      refs.sim.current.pause(); refs.audio.current?.silence(); refs.speech.current?.stop(); refs.input.current?.clearHeld(); syncNow();
+    },
+    resumeGame: (): void => { clearReplayAndDrone(refs, false); refs.audio.current?.unlock(); refs.input.current?.clearHeld(); refs.sim.current.resume(); syncNow(); },
+    restartGame: (): void => { clearReplayAndDrone(refs, true); refs.speech.current?.stop(); resetUiBeforeStart(deps); refs.sim.current.reset(); syncNow(); },
+    returnToTitle: (): void => { clearReplayAndDrone(refs, true); performReturnToTitle(deps); },
   };
 }
 

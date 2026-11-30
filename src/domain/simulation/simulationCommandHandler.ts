@@ -65,12 +65,14 @@ export class SimulationCommandHandler implements ISimulationCommandHandler {
   }
 
   public triggerPaAnnouncement(state: ISimulationState, sys: ISimulationSystems, id: PaAnnouncementId) {
+    const paxActive = sys.emergencyProcedures.getState().passengerBrakeActive;
     const result = sys.paIntercom.trigger(id, {
       doorState: state.doorState, boardingCompleted: state.boardingCompleted, timeOfDayId: state.timeOfDay.id,
       speedKmh: state.kinematics.speedKmh, nextSignal: buildNextSignalProgress(state, sys),
-      weatherMode: sys.weather.getState().mode, stationIndex: state.stationIndex,
+      weatherMode: sys.weather.getState().mode, stationIndex: state.stationIndex, passengerBrakeActive: paxActive,
     });
     if (!result.accepted) return { accepted: false, announcementId: 0, specId: id };
+    if (id === 'passenger_ebrake_check' && paxActive) sys.emergencyProcedures.acknowledgePassengerBrakeViaPa();
     if (result.boardingSpeedupSec > 0 && state.doorState === 'open' && !state.boardingCompleted) {
       state.boardingTimerSec = Math.min(getActiveBoardingDurationSec(state), state.boardingTimerSec + result.boardingSpeedupSec);
     }

@@ -19,6 +19,7 @@ export class InspiroCabInterior extends BaseCabInterior {
   public readonly mirrorHardware: ICabMirrorHardware;
   private readonly screens: IInspiroCabScreens;
   private readonly lamps: IInspiroButtonLamps;
+  private screenGlow: THREE.PointLight | null = null;
 
   public constructor(maxAnisotropy: number) {
     super('SiemensInspiroCabInterior', { parkRad: 1.34, sweepRad: -1.08 });
@@ -45,10 +46,14 @@ export class InspiroCabInterior extends BaseCabInterior {
 
   protected updateCabDetails(snapshot: ISimulationSnapshot, dtSec: number): void {
     this.screens.update(snapshot, dtSec);
-    this.lamps.doorMat.emissiveIntensity = snapshot.doorState === 'open' ? 2.8 : 0.45;
-    this.lamps.warnMat.emissiveIntensity = this.isWarningActive(snapshot) ? 3.4 : 0.2;
-    this.lamps.headlightMat.emissiveIntensity = snapshot.headlightsOn ? 2.6 : 0.12;
-    this.lamps.czuwakMat.emissiveIntensity = snapshot.czuwak.active ? 4.2 : 0.16;
+    const powered = !snapshot.coldDark.enabled || snapshot.coldDark.batteryOn;
+    const scale = powered ? 1 : 0.04;
+    if (this.screenGlow) this.screenGlow.intensity = powered ? (snapshot.coldDark.bootComplete ? 0.65 : 0.35) : 0;
+    const paxFlash = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 4.6 : 0.25) : 3.4;
+    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 2.8 : 0.45) * scale;
+    this.lamps.warnMat.emissiveIntensity = (this.isWarningActive(snapshot) ? paxFlash : 0.2) * scale;
+    this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 2.6 : 0.12) * scale;
+    this.lamps.czuwakMat.emissiveIntensity = (snapshot.czuwak.active ? 4.2 : 0.16) * scale;
   }
 
   private createCabMaterials(): {
@@ -71,6 +76,7 @@ export class InspiroCabInterior extends BaseCabInterior {
   private addAmbientLight(): void {
     const screenGlow = new THREE.PointLight(0x38bdf8, 0.65, 1.45, 2.0);
     screenGlow.position.set(0, -0.2, -0.66);
+    this.screenGlow = screenGlow;
     this.group.add(screenGlow);
   }
 }

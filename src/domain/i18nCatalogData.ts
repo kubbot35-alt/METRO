@@ -178,19 +178,9 @@ export const ACADEMY_STEP_EN: Record<
 };
 
 export const TIME_OF_DAY_EN: Record<TimeOfDayId, { readonly name: string; readonly description: string }> = {
-  rush: {
-    name: 'Rush Hour',
-    description:
-      'Crowded platforms, frequent oncoming trains, higher red-signal risk, and longer boarding (7 s).',
-  },
-  night_service: {
-    name: 'Night Service',
-    description:
-      '02:30 maintenance window: empty dark stations with emergency beacons and track crews (≤ 20 km/h + horn).',
-  },
-  evening: {
-    name: 'Late Evening',
-    description:
-      'Dimmed warm station lighting, sparse passengers on platforms, quieter traffic, and calmer tunnel signals.',
-  },
+  rush: { name: 'Golden Hour / Rush', description: 'Low warm morning sun at STP Kabaty, crowded platforms, frequent trains, and longer boarding (7 s).' },
+  midday: { name: 'Midday', description: 'Bright zenith sunlight at STP Kabaty, moderate passenger flow, and brisk 5 s station stops.' },
+  sunset: { name: 'Sunset', description: 'Orange-violet dusk sky over STP Kabaty, long hangar shadows, and evening commute traffic.' },
+  evening: { name: 'Late Evening', description: 'Dimmed warm station lighting, sparse passengers on platforms, quieter traffic, and calmer tunnel signals.' },
+  night_service: { name: 'Night Service', description: '02:30 maintenance window: starry sky, halogen depot floodlights, dimmed stations, and track crews.' },
 };

@@ -1,0 +1,58 @@
+import { useState } from 'react';
+import type { ICareerBackupImportResult, IDailyShiftStreakState } from '../../domain/careerBackupService';
+import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
+import type { IAchievementRecord, IAchievementSpec, IDriverProfileStats, ILeaderboardEntry } from '../../domain/types';
+import { useI18n } from '../../i18n/LanguageContext';
+import {
+  CareerAchievementsPanel,
+  CareerOverviewPanel,
+  CareerRecordsPanel,
+  CareerSavePanel,
+} from './TitleCareerSubPanels';
+
+type CareerSubTabId = 'overview' | 'achievements' | 'records' | 'save';
+
+interface ITitleCareerTabProps {
+  readonly driverProfile: IDriverProfileStats;
+  readonly dailyShiftState: IDailyShiftStreakState;
+  readonly achievementCatalog: readonly IAchievementSpec[];
+  readonly unlockedAchievements: readonly IAchievementRecord[];
+  readonly leaderboard: readonly ILeaderboardEntry[];
+  readonly lastTachographRecord: ISavedTachographRecord | null;
+  readonly onExportCareerSave: () => string;
+  readonly onImportCareerSave: (rawJson: string) => ICareerBackupImportResult;
+  readonly onResetCareer: () => void;
+}
+
+const CAREER_TABS: ReadonlyArray<{ readonly id: CareerSubTabId; readonly pl: string; readonly en: string }> = [
+  { id: 'overview', pl: 'Podsumowanie', en: 'Overview' },
+  { id: 'achievements', pl: 'Osiągnięcia', en: 'Achievements' },
+  { id: 'records', pl: 'Rekordy i Tachograf', en: 'Records & Tachograph' },
+  { id: 'save', pl: 'Zapis Gry', en: 'Save Backup' },
+];
+
+export function TitleCareerTab(props: ITitleCareerTabProps) {
+  const { tr } = useI18n();
+  const [subTab, setSubTab] = useState<CareerSubTabId>('overview');
+  return (
+    <section data-testid="title-career-tab" className="w-full max-w-[820px] metro-glass-panel rounded-xl p-4 sm:p-5 space-y-4 shadow-2xl">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Akta Maszynisty', 'Driver Dossier')}</p>
+          <h2 className="font-display text-xl font-bold text-slate-50 mt-0.5">{tr('Kariera i Osiągnięcia', 'Career & Achievements')}</h2>
+        </div>
+        <div className="flex flex-wrap gap-1.5" role="tablist">
+          {CAREER_TABS.map((tab) => (
+            <button key={tab.id} type="button" data-testid={`career-subtab-${tab.id}`} aria-selected={subTab === tab.id} onClick={() => setSubTab(tab.id)} className={`px-2.5 py-1 rounded-md border text-xs font-mono-tabular font-bold transition-colors cursor-pointer ${subTab === tab.id ? 'border-[#f5c71a] bg-[#f5c71a]/16 text-[#f5c71a]' : 'border-slate-700/80 bg-slate-900/75 text-slate-300 hover:text-white'}`}>
+              {tr(tab.pl, tab.en)}
+            </button>
+          ))}
+        </div>
+      </div>
+      {subTab === 'overview' && <CareerOverviewPanel profile={props.driverProfile} dailyShiftState={props.dailyShiftState} />}
+      {subTab === 'achievements' && <CareerAchievementsPanel catalog={props.achievementCatalog} unlocked={props.unlockedAchievements} />}
+      {subTab === 'records' && <CareerRecordsPanel entries={props.leaderboard} lastTachograph={props.lastTachographRecord} />}
+      {subTab === 'save' && <CareerSavePanel onExport={props.onExportCareerSave} onImport={props.onImportCareerSave} onReset={props.onResetCareer} />}
+    </section>
+  );
+}

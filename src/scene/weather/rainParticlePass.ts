@@ -57,10 +57,10 @@ function updateRainBuffer(
   intensity: number, speedMs: number, cameraPos: THREE.Vector3, safeDt: number,
 ): void {
   lines.visible = true;
-  material.opacity = Math.min(0.54, 0.16 + intensity * 0.36);
-  const streakLen = 0.68 + Math.min(0.55, speedMs * 0.025);
-  const windX = -1.6;
-  const windZ = Math.min(10, speedMs * 0.42);
+  material.opacity = Math.min(0.58, 0.18 + intensity * 0.38);
+  const streakLen = 0.72 + Math.min(1.15, speedMs * 0.052);
+  const windX = -1.8;
+  const windZ = Math.min(18, speedMs * 0.78);
   for (let i = 0; i < activeCount; i += 1) {
     stepRainStreak(i, positions, offsets, speeds[i], streakLen, windX, windZ, cameraPos, safeDt);
   }
@@ -80,7 +80,7 @@ function stepRainStreak(
   positions[pi] = cameraPos.x + ox;
   positions[pi + 1] = cameraPos.y + oy;
   positions[pi + 2] = cameraPos.z + oz;
-  positions[pi + 3] = positions[pi] - windX * 0.045;
-  positions[pi + 4] = positions[pi + 1] + streakLen;
-  positions[pi + 5] = positions[pi + 2] - windZ * 0.045;
+  positions[pi + 3] = positions[pi] - windX * 0.055;
+  positions[pi + 4] = positions[pi + 1] + streakLen * Math.max(0.45, 1 - windZ * 0.025);
+  positions[pi + 5] = positions[pi + 2] - windZ * 0.095;
 }

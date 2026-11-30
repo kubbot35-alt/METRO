@@ -49,6 +49,7 @@ export interface ISiemensInspiroMaterials {
 
 export interface IInspiroDoorInstance {
   readonly instanceIndex: number;
+  readonly carIndex: number;
   readonly basePosition: THREE.Vector3;
   readonly sideSign: -1 | 1;
   readonly leafDirection: -1 | 1;

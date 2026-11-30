@@ -1,4 +1,4 @@
-import type { IControlInput } from '../domain/types';
+import type { IControlInput, IPhotoMoveInput } from '../domain/types';
 import { dispatchOneShotKey, type QueuedInputAction } from './queuedActionsState';
 import type { IInputActionCallbacks, IInputController } from './types';
 
@@ -29,27 +29,41 @@ export class KeyboardInputController implements IInputController {
     this.heldKeys.clear();
   }
 
+  public getDroneMoveInput(): IPhotoMoveInput {
+    return {
+      forward: this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp'),
+      backward: this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown'),
+      left: this.heldKeys.has('KeyA') || this.heldKeys.has('ArrowLeft'),
+      right: this.heldKeys.has('KeyD') || this.heldKeys.has('ArrowRight'),
+      up: this.heldKeys.has('KeyE'),
+      down: this.heldKeys.has('KeyQ'),
+      boost: this.heldKeys.has('ShiftLeft') || this.heldKeys.has('ShiftRight'),
+    };
+  }
+
   public sampleControlInput(): IControlInput {
+    const isolated = typeof document !== 'undefined'
+      && (document.body.dataset.freeCam === '1' || document.body.dataset.replayMode === '1');
     const pulseActive = typeof performance !== 'undefined' && performance.now() < this.sanderPulseUntilMs;
     const input: IControlInput = {
-      throttleUp: this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp'),
-      throttleDown: this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown'),
-      serviceBrake: this.heldKeys.has('Space'),
-      emergencyBrakePressed: this.queuedActions.has('emergencyBrake'),
-      toggleDoorsPressed: this.queuedActions.has('doorToggle'),
-      toggleDoorsLeftPressed: this.queuedActions.has('doorLeft'),
-      toggleDoorsRightPressed: this.queuedActions.has('doorRight'),
-      toggleHeadlightsPressed: this.queuedActions.has('headlights'),
-      toggleCabLightPressed: this.queuedActions.has('cabLight'),
-      toggleWipersPressed: this.queuedActions.has('wipers'),
-      acknowledgeCzuwakPressed: this.queuedActions.has('czuwak'),
-      acknowledgeRadioPressed: this.queuedActions.has('radio'),
-      cycleCameraPressed: this.queuedActions.has('camera'),
-      toggleAtoPressed: this.queuedActions.has('ato'),
-      coupleConsistPressed: this.queuedActions.has('coupleConsist'),
-      sanderActive: this.heldKeys.has('KeyP') || this.virtualSanderActive || pulseActive,
-      manualLeverAxis: this.virtualLeverAxis,
-      hornActive: this.heldKeys.has('KeyH') || this.virtualHornActive,
+      throttleUp: !isolated && (this.heldKeys.has('KeyW') || this.heldKeys.has('ArrowUp')),
+      throttleDown: !isolated && (this.heldKeys.has('KeyS') || this.heldKeys.has('ArrowDown')),
+      serviceBrake: !isolated && this.heldKeys.has('Space'),
+      emergencyBrakePressed: !isolated && this.queuedActions.has('emergencyBrake'),
+      toggleDoorsPressed: !isolated && this.queuedActions.has('doorToggle'),
+      toggleDoorsLeftPressed: !isolated && this.queuedActions.has('doorLeft'),
+      toggleDoorsRightPressed: !isolated && this.queuedActions.has('doorRight'),
+      toggleHeadlightsPressed: !isolated && this.queuedActions.has('headlights'),
+      toggleCabLightPressed: !isolated && this.queuedActions.has('cabLight'),
+      toggleWipersPressed: !isolated && this.queuedActions.has('wipers'),
+      acknowledgeCzuwakPressed: !isolated && this.queuedActions.has('czuwak'),
+      acknowledgeRadioPressed: !isolated && this.queuedActions.has('radio'),
+      cycleCameraPressed: !isolated && this.queuedActions.has('camera'),
+      toggleAtoPressed: !isolated && this.queuedActions.has('ato'),
+      coupleConsistPressed: !isolated && this.queuedActions.has('coupleConsist'),
+      sanderActive: !isolated && (this.heldKeys.has('KeyP') || this.virtualSanderActive || pulseActive),
+      manualLeverAxis: isolated ? null : this.virtualLeverAxis,
+      hornActive: !isolated && (this.heldKeys.has('KeyH') || this.virtualHornActive),
     };
     this.queuedActions.clear();
     return input;
@@ -80,9 +94,7 @@ export class KeyboardInputController implements IInputController {
 
   public triggerSanderPulse(): void {
     this.callbacks?.onFirstInteraction();
-    if (typeof performance !== 'undefined') {
-      this.sanderPulseUntilMs = performance.now() + 2400;
-    }
+    if (typeof performance !== 'undefined') this.sanderPulseUntilMs = performance.now() + 2400;
   }
 
   public setVirtualLeverAxis(axis: number | null): void {
@@ -99,34 +111,39 @@ export class KeyboardInputController implements IInputController {
     this.virtualLeverAxis = null;
   }
 
-  private queueAction(action: QueuedInputAction): void {
-    this.callbacks?.onFirstInteraction();
-    this.queuedActions.add(action);
+  private queueAction(action: QueuedInputAction): void { this.callbacks?.onFirstInteraction(); this.queuedActions.add(action); }
+
+  private isInteractiveTarget(target: EventTarget | null): boolean {
+    const tag = target instanceof HTMLElement ? target.tagName : '';
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON';
+  }
+
+  private handleIsolatedOverlayKey(event: KeyboardEvent, isFreeCam: boolean, isReplay: boolean): boolean {
+    if (isFreeCam) {
+      if (!event.repeat && event.code === 'Escape') { this.callbacks?.onFreeCamToggle?.(); return true; }
+      this.heldKeys.add(event.code);
+      return true;
+    }
+    if (!isReplay) return false;
+    if (!event.repeat && event.code === 'Escape') this.callbacks?.onReplayToggle?.();
+    else if (!event.repeat && event.code === 'Space') { event.preventDefault(); this.callbacks?.onReplayTogglePlay?.(); }
+    else if (!event.repeat && event.code === 'ArrowLeft') { event.preventDefault(); this.callbacks?.onReplaySeekStep?.(-1); }
+    else if (!event.repeat && event.code === 'ArrowRight') { event.preventDefault(); this.callbacks?.onReplaySeekStep?.(1); }
+    return true;
   }
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
     this.callbacks?.onFirstInteraction();
     const isTitle = document.body.dataset.state === 'title';
     const isModalOpen = document.body.dataset.modalOpen === '1';
-    if (event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'ArrowDown' || (event.code === 'Tab' && !isTitle && !isModalOpen)) {
-      event.preventDefault();
-    }
-    if (['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown', 'Space'].includes(event.code)) {
-      this.virtualLeverAxis = null;
-    }
-    if (document.body.dataset.photoMode === '1') {
-      if (!event.repeat && (event.code === 'KeyF' || event.code === 'Escape')) {
-        this.callbacks?.onPhotoModeToggle?.();
-      }
-      return;
-    }
-    if (isTitle && !isModalOpen && (event.code === 'Enter' || event.code === 'Space')) {
-      this.callbacks?.onStartRequested();
-      return;
-    }
-    if (!event.repeat) {
-      dispatchOneShotKey(event.code, event.key, event.shiftKey, isTitle, isModalOpen, this.queuedActions, this.callbacks);
-    }
+    if (event.code === 'F1' || event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'ArrowDown' || (event.code === 'Tab' && !isTitle && !isModalOpen)) event.preventDefault();
+    if (!event.repeat && event.code === 'F8' && !isTitle && !isModalOpen) { event.preventDefault(); this.callbacks?.onFreeCamToggle?.(); return; }
+    if (!event.repeat && event.code === 'F9' && !isTitle) { event.preventDefault(); this.callbacks?.onReplayToggle?.(); return; }
+    if (this.handleIsolatedOverlayKey(event, document.body.dataset.freeCam === '1', document.body.dataset.replayMode === '1')) return;
+    if (['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown', 'Space'].includes(event.code)) this.virtualLeverAxis = null;
+    if (document.body.dataset.photoMode === '1') { if (!event.repeat && (event.code === 'KeyF' || event.code === 'Escape')) this.callbacks?.onPhotoModeToggle?.(); return; }
+    if (isTitle && !isModalOpen && !this.isInteractiveTarget(event.target) && (event.code === 'Enter' || event.code === 'Space')) { this.callbacks?.onStartRequested(); return; }
+    if (!event.repeat) dispatchOneShotKey(event.code, event.key, event.shiftKey, isTitle, isModalOpen, this.queuedActions, this.callbacks);
     this.heldKeys.add(event.code);
   };
 

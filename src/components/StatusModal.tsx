@@ -5,10 +5,13 @@ import { StatTileCard } from './shared/ModalUiPrimitives';
 
 interface IStatusModalProps {
   readonly snapshot: ISimulationSnapshot;
+  readonly replayAvailable?: boolean;
   readonly onResume: () => void;
   readonly onRestart: () => void;
+  readonly onOpenReplay?: () => void;
   readonly onOpenPhotoMode?: () => void;
   readonly onOpenSettings?: () => void;
+  readonly onOpenHelp?: () => void;
   readonly onTitle: () => void;
 }
 
@@ -18,68 +21,82 @@ function formatDuration(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
-function PauseExtraButtons({ onOpenPhotoMode, onOpenSettings, onRestart }: {
+function PauseExtraButtons({ replayAvailable, onOpenReplay, onOpenPhotoMode, onOpenSettings, onOpenHelp, onRestart }: {
+  readonly replayAvailable?: boolean;
+  readonly onOpenReplay?: () => void;
   readonly onOpenPhotoMode?: () => void;
   readonly onOpenSettings?: () => void;
+  readonly onOpenHelp?: () => void;
   readonly onRestart: () => void;
 }) {
   const { tr } = useI18n();
   return (
     <>
-      {onOpenPhotoMode && (
-        <button type="button" data-testid="pause-photo-mode-btn" onClick={onOpenPhotoMode} className="w-full py-2.5 bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/70 text-cyan-100 font-display font-bold rounded-md cursor-pointer">
-          {tr('Tryb Fotograficzny (wolna kamera) [F]', 'Photo Mode (Free Camera) [F]')}
-        </button>
-      )}
       {onOpenSettings && (
-        <button type="button" data-testid="pause-settings-btn" onClick={onOpenSettings} className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-100 font-medium rounded-md cursor-pointer">
-          {tr('⚙ Ustawienia (dźwięk, grafika, FOV)', '⚙ Settings (Audio, Graphics, FOV)')}
+        <button type="button" data-testid="pause-settings-btn" onClick={onOpenSettings} className="w-full py-2.5 bg-slate-800/85 hover:bg-slate-700 border border-slate-600/80 text-slate-100 font-display font-semibold text-sm rounded-lg cursor-pointer">
+          {tr('Ustawienia (Grafika, Audio, Symulacja)', 'Settings (Graphics, Audio, Simulation)')}
         </button>
       )}
-      <button type="button" onClick={onRestart} className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium rounded-md cursor-pointer">
+      {onOpenHelp && (
+        <button type="button" data-testid="pause-help-btn" onClick={onOpenHelp} className="w-full py-2.5 bg-slate-800/85 hover:bg-slate-700 border border-slate-600/80 text-slate-200 font-medium text-sm rounded-lg cursor-pointer">
+          {tr('Ściągawka sterowania [?]', 'Controls & Shortcuts [?]')}
+        </button>
+      )}
+      {onOpenReplay && (
+        <button type="button" data-testid="pause-replay-btn" disabled={!replayAvailable} onClick={onOpenReplay} className={`w-full py-2.5 border font-display font-bold text-sm rounded-lg ${replayAvailable ? 'bg-[#d61f2c]/20 hover:bg-[#d61f2c]/32 border-[#d61f2c]/70 text-rose-100 cursor-pointer' : 'bg-slate-900/60 border-slate-800 text-slate-500 cursor-not-allowed'}`}>
+          {tr('Powtórka 30 s [F9]', 'Instant Replay 30s [F9]')}
+        </button>
+      )}
+      {onOpenPhotoMode && (
+        <button type="button" data-testid="pause-photo-mode-btn" onClick={onOpenPhotoMode} className="w-full py-2.5 bg-cyan-500/18 hover:bg-cyan-500/28 border border-cyan-400/70 text-cyan-100 font-display font-bold text-sm rounded-lg cursor-pointer">
+          {tr('Tryb Fotograficzny [F]', 'Photo Mode [F]')}
+        </button>
+      )}
+      <button type="button" onClick={onRestart} className="w-full py-2.5 bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-medium text-sm rounded-lg cursor-pointer">
         {tr('Restartuj kurs', 'Restart Run')}
       </button>
     </>
   );
 }
 
-function StatusActionButtons({ isPause, onResume, onRestart, onOpenPhotoMode, onOpenSettings, onTitle }: Omit<IStatusModalProps, 'snapshot'> & { readonly isPause: boolean }) {
+function StatusActionButtons({ isPause, replayAvailable, onResume, onRestart, onOpenReplay, onOpenPhotoMode, onOpenSettings, onOpenHelp, onTitle }: Omit<IStatusModalProps, 'snapshot'> & { readonly isPause: boolean }) {
   const { tr } = useI18n();
   return (
-    <div className="flex flex-col gap-2.5">
-      <button type="button" data-start={isPause ? undefined : 'true'} onClick={isPause ? onResume : onRestart} className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-bold rounded-md cursor-pointer">
+    <div className="flex flex-col gap-2">
+      <button type="button" data-start={isPause ? undefined : 'true'} onClick={isPause ? onResume : onRestart} className="w-full py-2.5 bg-[#f5c71a] hover:bg-amber-300 text-slate-950 font-display font-bold text-sm rounded-lg cursor-pointer shadow-lg">
         {isPause ? tr('Wznów jazdę', 'Resume Drive') : tr('Nowy kurs', 'New Run')}
       </button>
-      {isPause && <PauseExtraButtons onOpenPhotoMode={onOpenPhotoMode} onOpenSettings={onOpenSettings} onRestart={onRestart} />}
-      <button type="button" onClick={onTitle} className="w-full py-2.5 bg-transparent hover:bg-slate-800/70 border border-slate-700 text-slate-300 font-medium rounded-md cursor-pointer">
+      {isPause && <PauseExtraButtons replayAvailable={replayAvailable} onOpenReplay={onOpenReplay} onOpenPhotoMode={onOpenPhotoMode} onOpenSettings={onOpenSettings} onOpenHelp={onOpenHelp} onRestart={onRestart} />}
+      <button type="button" onClick={onTitle} className="w-full py-2.5 bg-transparent hover:bg-[#d61f2c]/20 border border-slate-700/80 hover:border-[#d61f2c]/70 text-slate-300 hover:text-rose-200 font-medium text-sm rounded-lg cursor-pointer">
         {tr('Ekran startowy', 'Main Menu')}
       </button>
     </div>
   );
 }
 
-export function StatusModal({ snapshot, onResume, onRestart, onOpenPhotoMode, onOpenSettings, onTitle }: IStatusModalProps) {
+export function StatusModal({ snapshot, replayAvailable, onResume, onRestart, onOpenReplay, onOpenPhotoMode, onOpenSettings, onOpenHelp, onTitle }: IStatusModalProps) {
   const { tr } = useI18n();
   const isPause = snapshot.phase === 'paused';
   const avgError = snapshot.stationsServed > 0 ? `${(snapshot.totalStopErrorM / snapshot.stationsServed).toFixed(1)} m` : '—';
+  const tileCls = 'bg-slate-900/75 border border-slate-800 rounded-lg px-3 py-2.5';
   return (
     <ModalDialogShell
       titleId="status-modal-title"
       zIndexClassName="z-30"
       maxWidthClassName="max-w-md"
-      backdropClassName="bg-[#07090e]/82"
-      panelClassName="bg-[#121721] border border-slate-700 rounded-lg p-6 shadow-2xl"
+      backdropClassName="bg-[#05070c]/68 backdrop-blur-md"
+      panelClassName="metro-glass-panel rounded-xl p-6 shadow-2xl"
       eyebrow={isPause ? tr('Symulacja wstrzymana', 'Simulation Paused') : tr(`Kurs zakończony · ${snapshot.line.name}`, `Run Finished · ${snapshot.line.name}`)}
-      eyebrowClassName="text-xs font-mono-tabular uppercase tracking-widest text-amber-400"
+      eyebrowClassName="text-xs font-mono-tabular uppercase tracking-widest text-[#f5c71a] font-bold"
       title={isPause ? tr('Pauza', 'Paused') : tr('Podsumowanie kursu', 'Run Summary')}
     >
-      <div className="grid grid-cols-2 gap-3 mb-6">
-        <StatTileCard label={tr('Wynik', 'Score')} value={`${Math.round(snapshot.score)} ${tr('pkt', 'pts')}`} cardClassName="bg-[#0b0e14] border border-slate-800 rounded-md px-3 py-2.5" />
-        <StatTileCard label={tr('Obsłużone stacje', 'Stations Served')} value={`${snapshot.stationsServed} / ${snapshot.totalStations}`} cardClassName="bg-[#0b0e14] border border-slate-800 rounded-md px-3 py-2.5" />
-        <StatTileCard label={tr('Przewiezieni pasażerowie', 'Passengers Carried')} value={String(snapshot.passengersCarried)} cardClassName="bg-[#0b0e14] border border-slate-800 rounded-md px-3 py-2.5" />
-        <StatTileCard label={isPause ? tr('Czas jazdy', 'Elapsed Time') : tr('Błąd / Czas', 'Error / Time')} value={isPause ? formatDuration(snapshot.elapsedTimeSec) : `${avgError} · ${formatDuration(snapshot.elapsedTimeSec)}`} cardClassName="bg-[#0b0e14] border border-slate-800 rounded-md px-3 py-2.5" />
+      <div className="grid grid-cols-2 gap-2.5 mb-5">
+        <StatTileCard label={tr('Wynik', 'Score')} value={`${Math.round(snapshot.score)} ${tr('pkt', 'pts')}`} cardClassName={tileCls} />
+        <StatTileCard label={tr('Obsłużone stacje', 'Stations Served')} value={`${snapshot.stationsServed} / ${snapshot.totalStations}`} cardClassName={tileCls} />
+        <StatTileCard label={tr('Pasażerowie', 'Passengers')} value={String(snapshot.passengersCarried)} cardClassName={tileCls} />
+        <StatTileCard label={isPause ? tr('Czas jazdy', 'Elapsed Time') : tr('Błąd / Czas', 'Error / Time')} value={isPause ? formatDuration(snapshot.elapsedTimeSec) : `${avgError} · ${formatDuration(snapshot.elapsedTimeSec)}`} cardClassName={tileCls} />
       </div>
-      <StatusActionButtons isPause={isPause} onResume={onResume} onRestart={onRestart} onOpenPhotoMode={onOpenPhotoMode} onOpenSettings={onOpenSettings} onTitle={onTitle} />
+      <StatusActionButtons isPause={isPause} replayAvailable={replayAvailable} onResume={onResume} onRestart={onRestart} onOpenReplay={onOpenReplay} onOpenPhotoMode={onOpenPhotoMode} onOpenSettings={onOpenSettings} onOpenHelp={onOpenHelp} onTitle={onTitle} />
     </ModalDialogShell>
   );
 }

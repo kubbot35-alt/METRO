@@ -91,6 +91,11 @@ export const FEEDBACK_EXACT_EN: ReadonlyArray<readonly [string, string]> = [
   ['Misja holowania ukończona! Uszkodzony skład bezpiecznie odstawiony', 'Rescue towing complete! Disabled consist delivered safely'],
   ['Uwaga: wjazd na łącznicę techniczną M1 → M2 (limit SOP-2 20 km/h)', 'Caution: entering M1 → M2 technical connector (SOP-2 limit 20 km/h)'],
   ['Łącznica M1 → M2 pokonana bezpiecznie! Włączono się do ruchu na linii M2 (+250 pkt, bonus XP)', 'M1 → M2 connector traversed safely! Merged onto Line M2 (+250 pts, XP bonus)'],
+  ['Pasażer (Interkom): "Przepraszamy, przypadkowe użycie hamulca!" — zresetuj pętlę w TCMS [T]', 'Passenger (Intercom): "Sorry, accidental brake pull!" — reset loop in TCMS [T]'],
+  ['HAMULEC PASAŻERSKI POCIĄGNIĘTY! Sprawdź Interkom PA [I] i zresetuj pętlę w TCMS [T]', 'PASSENGER EMERGENCY BRAKE PULLED! Check Intercom PA [I] and reset loop in TCMS [T]'],
+  ['Najpierw użyj Interkomu PA [I], aby sprawdzić przyczynę w wagonie!', 'Check Passenger Intercom PA [I] first before resetting the brake loop!'],
+  ['TCMS: Odbudowa ciśnienia w przewodzie głównym (3 s → 5.0 bar)...', 'TCMS: Recharging main brake pipe (3 s → 5.0 bar)...'],
+  ['Przewód główny 5.0 bar odbudowany! Pętla hamulca pasażerskiego zresetowana', 'Main brake pipe 5.0 bar restored! Passenger brake loop reset'],
 ];
 
 export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, string]> = [
@@ -103,6 +108,8 @@ export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, strin
   ['Przejechano stację ', 'Overshot station '],
   ['Przejazd techniczny przez stację ', 'Technical pass through '],
   ['Inspekcja nocna: minięto stację ', 'Night inspection: passed station '],
+  ['Stacja wyłączona (alarm): bezpieczny przejazd ≤40 km/h — ', 'Closed station (alarm): safe pass ≤40 km/h — '],
+  ['Przekroczono 40 km/h przy wyłączonej stacji ', 'Exceeded 40 km/h passing closed station '],
 ];
 
 export const FEEDBACK_MULTI_RULES: ReadonlyArray<{

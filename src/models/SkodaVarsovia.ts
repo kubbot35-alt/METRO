@@ -1,6 +1,8 @@
 import * as THREE from 'three';
+import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import type { DoorSide } from '../domain/types';
 import type { ILedDestinationDisplay } from '../scene/shared/ledMatrixPainter';
+import { applyCarsAndGangwaysPose } from './articulatedModelHelper';
 import {
   createSkodaGeometries,
   createSkodaLedDisplay,
@@ -31,6 +33,8 @@ export class SkodaVarsovia extends THREE.Group {
   public readonly materials: ISkodaVarsoviaMaterials;
   public readonly geometries: ISkodaVarsoviaGeometries;
   public readonly cars: THREE.Group[] = [];
+  public readonly gangways: THREE.Group[] = [];
+  private readonly bogiePairs: Array<[THREE.Group, THREE.Group]> = [];
   public readonly doorInstances: ISkodaDoorInstanceGroup[] = [];
   public readonly interiorLights: THREE.PointLight[] = [];
   public readonly cabRefs: { front: ISkodaCabLightRef | null; rear: ISkodaCabLightRef | null } = {
@@ -125,6 +129,10 @@ export class SkodaVarsovia extends THREE.Group {
     this.doorsDirty = stillMoving;
   }
 
+  public applyArticulatedPose(pose: IArticulatedConsistPose): void {
+    applyCarsAndGangwaysPose(this.cars, this.gangways, 0, this.bogiePairs, pose);
+  }
+
   public dispose(): void {
     this.ledDisplay.dispose();
     Object.values(this.materials).forEach((mat) => mat.dispose());
@@ -155,12 +163,14 @@ export class SkodaVarsovia extends THREE.Group {
     result.car.position.z = zPos;
     this.add(result.car);
     this.cars.push(result.car);
+    this.bogiePairs.push(result.bogies);
     if (result.frontCabRef) this.cabRefs.front = result.frontCabRef;
     if (result.rearCabRef) this.cabRefs.rear = result.rearCabRef;
     if (index < this.carCount - 1) {
       const gangway = buildSkodaGangway(this.geometries, this.materials);
       gangway.position.z = zPos - carPitch / 2;
       this.add(gangway);
+      this.gangways.push(gangway);
     }
   }
 

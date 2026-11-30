@@ -75,6 +75,14 @@ function localizeInspectionRadio(radio: IRadioDispatchState): ILocalizedRadio {
       spokenText: 'Attention from Dispatch. 750 volt power restored. Confirm with R and continue driving.',
     };
   }
+  if (radio.text.includes('Alarm pożarowy na stacji')) {
+    const match = radio.text.match(/na stacji ([^—]+)—/);
+    const st = match ? match[1].trim() : 'upcoming station';
+    return {
+      displayText: `Dispatcher: Fire alarm at ${st} — station closed! Pass non-stop max 40 km/h (confirm [R]).`,
+      spokenText: `Attention from Dispatch. Fire alarm at ${st}. Station closed, pass without stopping max 40 kilometers per hour.`,
+    };
+  }
   const num = radio.text.match(/#(\d+)/)?.[1] ?? '';
   const locPl = radio.text.match(/\(([^)]+)\)/)?.[1] ?? '';
   const locEn = locPl.replace(/^Tunel przed /, 'Tunnel before ').replace(/^Stacja /, 'Station ');

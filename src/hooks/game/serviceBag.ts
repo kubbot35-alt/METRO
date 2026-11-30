@@ -1,7 +1,9 @@
 import { AchievementService } from '../../domain/achievements';
 import { CustomLineStorageService } from '../../domain/customLines';
+import { DailyShiftService } from '../../domain/dailyShiftSystem';
 import { DriverProfileService, getRankForXp } from '../../domain/driverProfile';
 import { GhostRecordStorageService } from '../../domain/ghostDelta';
+import { LastTachographService } from '../../domain/lastTachographStorage';
 import { LeaderboardService } from '../../domain/leaderboard';
 import { MetroSimulationEngine } from '../../domain/metroSimulation';
 import { SettingsStorageService } from '../../domain/settingsService';
@@ -24,6 +26,8 @@ export function createGameServiceBag(): IGameServiceBag {
     driverProfile: new DriverProfileService(),
     ghostRecords: new GhostRecordStorageService(),
     liveries: new TrainLiveryStorageService(),
+    dailyShift: new DailyShiftService(),
+    lastTachograph: new LastTachographService(),
   };
 }
 

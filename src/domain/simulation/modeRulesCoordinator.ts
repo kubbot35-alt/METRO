@@ -95,6 +95,8 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
       : state.sop2SettingEnabled;
     sys.sop2.setInterventionEnabled(sop2Enabled);
     const isDutyOrFullShift = state.gameMode === 'duty' || state.gameMode === 'full_shift';
+    const wantColdDark = state.coldDarkStart && isDutyOrFullShift;
+    if (state.phase === 'title' && sys.coldDark.isEnabled() !== wantColdDark) sys.coldDark.setEnabled(wantColdDark);
     sys.leadingTrain.setEnabled(isDutyOrFullShift && state.timeOfDay.id === 'rush');
     const lead = sys.leadingTrain.getState();
     sys.signals.syncLeadingTrainBlocks?.(lead.active ? lead.positionM : null);
@@ -130,6 +132,7 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     sys.signals.syncLeadingTrainBlocks?.(null);
     sys.rescueTowing.configure(false, state.stations, state.kinematics.positionM);
     sys.trafficDispatcher.setActive(false, state.line);
+    if (state.phase === 'title' && sys.coldDark.isEnabled()) sys.coldDark.setEnabled(false);
   }
 
   private finalizeTerminusArrival(state: ISimulationState, sys: ISimulationSystems): void {

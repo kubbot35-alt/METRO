@@ -18,7 +18,7 @@ function RotatePhoneIcon() {
 export function PortraitHintBanner({ onDismiss }: IPortraitHintBannerProps) {
   const { tr } = useI18n();
   return (
-    <div role="status" data-testid="portrait-hint-banner" className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-1rem)] max-w-sm bg-[#0b1625]/96 border border-amber-400/80 rounded-lg px-3 py-2 shadow-2xl flex items-center justify-between gap-2.5">
+    <div role="status" data-testid="portrait-hint-banner" className="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100vw-1rem)] max-w-sm bg-[#0b1625]/96 border border-amber-400/80 rounded-lg px-3 py-2 shadow-2xl flex items-center justify-between gap-2.5">
       <div className="flex items-center gap-2 min-w-0">
         <RotatePhoneIcon />
         <p className="text-xs font-medium text-amber-100 leading-snug">{tr('Obróć telefon poziomo dla lepszego widoku', 'Rotate your phone to landscape for a better view')}</p>

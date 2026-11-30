@@ -22,6 +22,10 @@ export const DEFAULT_GAME_SETTINGS: IGameSettings = {
   liveMirrorsEnabled: true,
   sop2InterventionEnabled: true,
   cabShakeEnabled: true,
+  hudMode: 'full',
+  bloomEnabled: true,
+  aoEnabled: true,
+  coldDarkHintsEnabled: true,
   language: 'pl',
 };
 

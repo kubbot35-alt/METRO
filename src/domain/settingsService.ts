@@ -13,6 +13,7 @@ import {
 } from './settingsPresets';
 import type {
   GraphicsQualityId,
+  HudVisibilityMode,
   IGameSettings,
   LanguageId,
   ResolutionScaleId,
@@ -65,6 +66,12 @@ function parseTouchControlsMode(value: unknown): TouchControlsMode {
     : DEFAULT_GAME_SETTINGS.touchControlsMode;
 }
 
+function parseHudMode(value: unknown): HudVisibilityMode {
+  return value === 'full' || value === 'minimal' || value === 'clean'
+    ? value
+    : (DEFAULT_GAME_SETTINGS.hudMode ?? 'full');
+}
+
 function parseLanguage(value: unknown): LanguageId {
   return value === 'pl' || value === 'en' ? value : DEFAULT_GAME_SETTINGS.language;
 }
@@ -94,6 +101,10 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     liveMirrorsEnabled: parseBool(obj.liveMirrorsEnabled, getDefaultLiveMirrorsForQuality(graphicsQuality)),
     sop2InterventionEnabled: parseBool(obj.sop2InterventionEnabled, DEFAULT_GAME_SETTINGS.sop2InterventionEnabled),
     cabShakeEnabled: parseBool(obj.cabShakeEnabled, DEFAULT_GAME_SETTINGS.cabShakeEnabled),
+    hudMode: parseHudMode(obj.hudMode),
+    bloomEnabled: parseBool(obj.bloomEnabled, DEFAULT_GAME_SETTINGS.bloomEnabled ?? true),
+    aoEnabled: parseBool(obj.aoEnabled, DEFAULT_GAME_SETTINGS.aoEnabled ?? true),
+    coldDarkHintsEnabled: parseBool(obj.coldDarkHintsEnabled, DEFAULT_GAME_SETTINGS.coldDarkHintsEnabled ?? true),
     language: parseLanguage(obj.language),
   };
 }

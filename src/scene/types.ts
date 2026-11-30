@@ -1,4 +1,5 @@
 import type { CabControlId, ICabHoverTooltip } from '../domain/cabControlsCatalog';
+import type { IFreeCamDroneState } from '../domain/freeCamDroneController';
 import type {
   CctvPreviewChannel,
   DoorSide,
@@ -40,6 +41,8 @@ export interface IMetroSceneRenderer {
     snapshot: ISimulationSnapshot,
     keepInteriorVisible?: boolean,
   ): void;
+  getFreeCamAnchorPose?(snapshot: ISimulationSnapshot): IPhotoAnchorPose | null;
+  setFreeCamPose?(pose: IFreeCamDroneState | null, snapshot?: ISimulationSnapshot): void;
   captureScreenshotPng?(filterId: PhotoFilterId): string | null;
   getDrawCalls?(): number;
   render(): void;

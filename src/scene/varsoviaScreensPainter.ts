@@ -1,5 +1,6 @@
 import { formatClockTime } from '../domain/scheduleSystem';
 import type { ISimulationSnapshot } from '../domain/types';
+import { paintColdDarkScreenOverlay } from './shared/cabBootScreenPainter';
 
 function drawMetricBox(
   ctx: CanvasRenderingContext2D,
@@ -66,6 +67,7 @@ function drawDialArc(ctx: CanvasRenderingContext2D, cx: number, cy: number, r: n
 }
 
 export function drawVarsoviaLeftScreen(ctx: CanvasRenderingContext2D, s: ISimulationSnapshot): void {
+  if (paintColdDarkScreenOverlay(ctx, 512, 300, s.coldDark, 'VARSOVIA SOP-2')) return;
   const { sop2 } = s;
   const headerStatus = sop2.interventionActive ? 'SOP-2 INTERWENCJA'
     : sop2.status === 'warning' ? 'SOP-2 OSTRZEŻENIE'
@@ -113,7 +115,15 @@ function drawVarsoviaConsistCards(ctx: CanvasRenderingContext2D, s: ISimulationS
 }
 
 export function drawVarsoviaCenterScreen(ctx: CanvasRenderingContext2D, s: ISimulationSnapshot): void {
-  drawVarsoviaScreenHeader(ctx, 'DIAGNOSTYKA SKŁADU · 750V DC', formatClockTime(s.schedule.currentClockSec), '#e2e8f0');
+  if (paintColdDarkScreenOverlay(ctx, 512, 300, s.coldDark, 'VARSOVIA TCMS')) return;
+  const volts = Math.round(s.coldDark.lineVoltageV);
+  const activeBar = s.emergencyProcedure?.passengerBrakeActive ? s.emergencyProcedure.brakePipeBar : s.coldDark.brakePipeBar;
+  const bar = activeBar.toFixed(1);
+  const title = s.emergencyProcedure?.passengerBrakeActive
+    ? `⚠ HAMULEC PASAŻERA · ${bar} BAR`
+    : `DIAGNOSTYKA · ${volts}V DC · ${bar} BAR`;
+  const color = s.emergencyProcedure?.passengerBrakeActive ? '#ef4444' : volts >= 650 ? '#38bdf8' : '#f59e0b';
+  drawVarsoviaScreenHeader(ctx, title, formatClockTime(s.schedule.currentClockSec), color);
   drawVarsoviaConsistCards(ctx, s);
   drawVarsoviaPowerBar(ctx, s.leverTarget);
   drawVarsoviaStationPanel(ctx, s);
@@ -134,11 +144,16 @@ function drawVarsoviaPowerBar(ctx: CanvasRenderingContext2D, lever: number): voi
 }
 
 function drawVarsoviaStationPanel(ctx: CanvasRenderingContext2D, s: ISimulationSnapshot): void {
-  ctx.fillStyle = '#0d192b';
+  const paxBrake = s.emergencyProcedure?.passengerBrakeActive === true;
+  const closedHere = s.emergencyProcedure?.closedStationIndex === s.currentStation.stationIndex;
+  ctx.fillStyle = paxBrake ? '#450a0a' : closedHere ? '#422006' : '#0d192b';
   ctx.fillRect(22, 190, 468, 92);
-  ctx.fillStyle = '#38bdf8';
+  ctx.fillStyle = paxBrake ? '#fca5a5' : closedHere ? '#facc15' : '#38bdf8';
   ctx.font = 'bold 14px "JetBrains Mono", monospace';
-  ctx.fillText(`LINIA ${s.line.badgeCode ?? s.line.id} · NASTĘPNA STACJA`, 34, 214);
+  ctx.fillText(
+    paxBrake ? 'ALARM PASAŻERA · PROCEDURA: [I] PA → [T] TCMS' : closedHere ? 'STACJA ZAMKNIĘTA · PRZEJAZD ≤ 40 KM/H' : `LINIA ${s.line.badgeCode ?? s.line.id} · NASTĘPNA STACJA`,
+    34, 214,
+  );
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 24px "JetBrains Mono", monospace';
   ctx.fillText(s.currentStation.station.name.toUpperCase().slice(0, 22), 34, 245);

@@ -9,7 +9,11 @@ export type CabControlId =
   | 'intercom'
   | 'czuwak'
   | 'emergency'
-  | 'sander';
+  | 'sander'
+  | 'cd_battery'
+  | 'cd_third_rail'
+  | 'cd_brake_test'
+  | 'cd_reverser_sip';
 
 export interface ICabControlSpec {
   readonly id: CabControlId;
@@ -42,6 +46,10 @@ export const CAB_CONTROLS_CATALOG: readonly ICabControlSpec[] = [
   { id: 'horn', labelPl: 'Sygnał dźwiękowy (Klakson)', labelEn: 'Horn', keyHint: 'H', baseHex: 0x713f12, activeHex: 0xfacc15 },
   { id: 'intercom', labelPl: 'Interkom pasażerski (PA)', labelEn: 'Passenger Intercom (PA)', keyHint: 'I', baseHex: 0x134e4a, activeHex: 0x2dd4bf },
   { id: 'sander', labelPl: 'Piasecznica (przyczepność)', labelEn: 'Sander (wheel adhesion)', keyHint: 'P', baseHex: 0x78350f, activeHex: 0xf59e0b },
+  { id: 'cd_battery', labelPl: 'Bateria 24V/110V (Cold & Dark)', labelEn: 'Battery 24V/110V (Cold & Dark)', keyHint: '1', baseHex: 0x1e3a5f, activeHex: 0x38bdf8 },
+  { id: 'cd_third_rail', labelPl: 'Odbieraki 3. szyny 750V DC', labelEn: '750V Third-Rail Collector', keyHint: '2', baseHex: 0x78350f, activeHex: 0xf59e0b },
+  { id: 'cd_brake_test', labelPl: 'Próba hamulca / Postojowy', labelEn: 'Brake Test / Parking Brake', keyHint: '3', baseHex: 0x064e3b, activeHex: 0x22c55e },
+  { id: 'cd_reverser_sip', labelPl: 'Nawrotnik (Przód) + SIP', labelEn: 'Reverser (Fwd) + SIP', keyHint: '4', baseHex: 0x312e81, activeHex: 0xa78bfa },
 ];
 
 export function getCabControlSpec(id: CabControlId): ICabControlSpec {
@@ -116,27 +124,48 @@ function computeSanderLampState(snapshot: ISimulationSnapshot, blinkFast: boolea
   return { emissiveHex: 0x78350f, intensity: 0.18, active: false };
 }
 
+function computeColdDarkButtonLamp(
+  isDone: boolean,
+  isNext: boolean,
+  doneHex: number,
+  nextHex: number,
+  blinkSlow: boolean,
+): ICabLampState {
+  if (isDone) return { emissiveHex: doneHex, intensity: 1.45, active: true };
+  if (isNext) return { emissiveHex: nextHex, intensity: blinkSlow ? 2.3 : 0.45, active: false };
+  return { emissiveHex: 0x1e293b, intensity: 0.08, active: false };
+}
+
 export function computeCabLampStates(
   snapshot: ISimulationSnapshot,
   elapsedSec: number,
 ): Record<CabControlId, ICabLampState> {
   const blinkFast = Math.sin(elapsedSec * 12) > 0;
   const blinkSlow = Math.sin(elapsedSec * 5.2) > 0;
+  const cd = snapshot.coldDark;
+  const darkDesk = cd.enabled && !cd.batteryOn;
+  const offLamp: ICabLampState = { emissiveHex: 0x0f172a, intensity: 0.02, active: false };
   return {
-    doors_left: computeDoorLampState(snapshot, 'left', blinkFast, blinkSlow),
-    doors_right: computeDoorLampState(snapshot, 'right', blinkFast, blinkSlow),
-    czuwak: snapshot.czuwak.active
+    doors_left: darkDesk ? offLamp : computeDoorLampState(snapshot, 'left', blinkFast, blinkSlow),
+    doors_right: darkDesk ? offLamp : computeDoorLampState(snapshot, 'right', blinkFast, blinkSlow),
+    czuwak: darkDesk ? offLamp : snapshot.czuwak.active
       ? { emissiveHex: 0xf59e0b, intensity: blinkFast ? 2.3 : 0.35, active: true }
       : { emissiveHex: 0x78350f, intensity: 0.16, active: false },
-    emergency: computeEmergencyLampState(snapshot, blinkFast),
-    lights: computeLightsLampState(snapshot),
-    wipers: snapshot.weather.wipersOn
+    emergency: darkDesk ? offLamp : computeEmergencyLampState(snapshot, blinkFast),
+    lights: cd.activeStep === 'lights'
+      ? { emissiveHex: 0x38bdf8, intensity: blinkSlow ? 2.4 : 0.4, active: false }
+      : darkDesk ? offLamp : computeLightsLampState(snapshot),
+    wipers: darkDesk ? offLamp : snapshot.weather.wipersOn
       ? { emissiveHex: 0x06b6d4, intensity: 1.65, active: true }
       : { emissiveHex: 0x164e63, intensity: 0.14, active: false },
-    horn: snapshot.hornActive
+    horn: darkDesk ? offLamp : snapshot.hornActive
       ? { emissiveHex: 0xfacc15, intensity: 2.1, active: true }
       : { emissiveHex: 0x713f12, intensity: 0.18, active: false },
-    intercom: computeIntercomLampState(snapshot, blinkSlow),
-    sander: computeSanderLampState(snapshot, blinkFast),
+    intercom: darkDesk ? offLamp : computeIntercomLampState(snapshot, blinkSlow),
+    sander: darkDesk ? offLamp : computeSanderLampState(snapshot, blinkFast),
+    cd_battery: computeColdDarkButtonLamp(cd.batteryOn && cd.bootComplete, cd.activeStep === 'battery', 0x38bdf8, 0xf59e0b, blinkSlow),
+    cd_third_rail: computeColdDarkButtonLamp(cd.thirdRail750vOn, cd.activeStep === 'third_rail', 0x22c55e, 0xf59e0b, blinkSlow),
+    cd_brake_test: computeColdDarkButtonLamp(cd.brakeTestDone, cd.activeStep === 'brake_test', 0x22c55e, 0x38bdf8, blinkSlow),
+    cd_reverser_sip: computeColdDarkButtonLamp(cd.reverserForward && cd.sipBoardSet, cd.activeStep === 'reverser_sip', 0xa78bfa, 0x22d3ee, blinkSlow),
   };
 }

@@ -55,15 +55,21 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
   ): boolean {
     const prevEmergency = state.kinematics.emergencyBrake;
     const sop2Intervening = sys.sop2.getState().interventionActive;
-    const effectiveInput: IControlInput = state.atpActive || sop2Intervening ? { ...input, forceEmergencyBrake: true } : input;
+    const paxBrakeLocked = sys.emergencyProcedures.getState().passengerBrakeActive;
+    const coldDarkLocked = !sys.coldDark.getState().tractionUnlocked || paxBrakeLocked;
+    const effectiveInput: IControlInput = state.atpActive || sop2Intervening || paxBrakeLocked
+      ? { ...input, forceEmergencyBrake: true }
+      : coldDarkLocked
+        ? { ...input, throttleUp: false, throttleDown: false, serviceBrake: true, manualLeverAxis: 0 }
+        : input;
     const gradeFraction = state.alignment.sample(state.kinematics.positionM).gradeFraction;
     const outageActive = sys.technicalEvents.getPowerOutageState().active;
     const massMult = sys.rescueTowing.getState(state.kinematics.positionM).massMultiplier;
     const baseTraction = (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip;
-    const tractionMultiplier = outageActive ? 0 : baseTraction / massMult;
+    const tractionMultiplier = outageActive || coldDarkLocked ? 0 : baseTraction / massMult;
     const radioSlipFactor = sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0;
     const brakeGripMultiplier = Math.min(radioSlipFactor, weatherGripMultiplier) / massMult;
-    state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open', dt, gradeFraction, tractionMultiplier, brakeGripMultiplier);
+    state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open' || coldDarkLocked, dt, gradeFraction, tractionMultiplier, brakeGripMultiplier);
     if (state.atpActive && state.kinematics.speedKmh <= STOPPED_SPEED_KMH) {
       state.atpActive = false;
     }
@@ -93,12 +99,14 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
   public evaluateSop2(state: ISimulationState, sys: ISimulationSystems, dt: number): ISop2StepOutcome {
     const posM = state.kinematics.positionM;
     const limitKmh = computeEffectiveSpeedLimit(state, sys);
+    const em = sys.emergencyProcedures.getState();
     const res = sys.sop2.step({
       positionM: posM, currentLimitKmh: limitKmh, speedZones: state.speedZones,
       upcomingCurve: state.alignment.getUpcomingCurveLimit(posM, SOP2_LOOKAHEAD_M),
       upcomingTrackworkDistanceM: sys.incidents.getUpcomingTrackworkDistance(posM),
       nextSignal: buildNextSignalProgress(state, sys), currentStation: buildStationProgress(state),
       skipStations: shouldSkipPassengerStations(state), stationPassLimitKmh: getActiveChallenge(state)?.stationPassLimitKmh ?? null,
+      closedStationIndex: em.closedStationIndex, closedStationLimitKmh: em.closedStationLimitKmh,
       speedKmh: state.kinematics.speedKmh, isBraking: state.kinematics.serviceBrake >= 0.05 || state.kinematics.emergencyBrake, dtSec: dt,
     });
     if (res.interventionTriggeredNow) {

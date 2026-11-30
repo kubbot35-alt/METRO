@@ -1,0 +1,86 @@
+import { getDailyShiftAssignment } from '../../domain/dailyShiftSystem';
+import { cycleHudVisibilityMode, getHudModeToastLabel } from '../../domain/hudVisibilityMode';
+import { getMetroLineSpec } from '../../domain/routeData';
+import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
+import type { HudVisibilityMode, IGameSettings, MetroLineId, RouteDirection } from '../../domain/types';
+import type { IGameRuntimeRefs } from './types';
+
+export interface IHudAndDailyDeps {
+  readonly refs: IGameRuntimeRefs;
+  readonly syncNow: () => void;
+  readonly updateSettings: (partial: Partial<IGameSettings>) => void;
+  readonly setHudToastText: (msg: string | null) => void;
+  readonly setDailyShiftActive: (active: boolean) => void;
+  readonly applyRouteVariant: (line: ReturnType<typeof getMetroLineSpec>, dir: RouteDirection, idx: number) => void;
+  readonly selectTrainModel: (id: 'varsovia' | 'inspiro' | 'seria81') => void;
+  readonly startGame: () => void;
+  readonly startAcademy: () => void;
+  readonly startPassengerAto: () => void;
+  readonly openLineBuilder: () => void;
+}
+
+function showHudToast(deps: IHudAndDailyDeps, mode: HudVisibilityMode): void {
+  const lang = deps.refs.settingsRef.current.language;
+  deps.setHudToastText(getHudModeToastLabel(mode, lang));
+  if (deps.refs.hudToastTimerRef.current !== null) {
+    window.clearTimeout(deps.refs.hudToastTimerRef.current);
+  }
+  (deps.refs.hudToastTimerRef as { current: number | null }).current = window.setTimeout(() => {
+    deps.setHudToastText(null);
+  }, 2600);
+}
+
+function applyDailyShiftPreset(deps: IHudAndDailyDeps): void {
+  const assignment = getDailyShiftAssignment();
+  const lineId: MetroLineId = assignment.lineId === 'M2' ? 'M2' : assignment.lineId === 'M1_M2' ? 'M1_M2' : 'M1';
+  deps.applyRouteVariant(getMetroLineSpec(lineId), 'normal', lineId === 'M1_M2' ? 11 : 0);
+  deps.selectTrainModel(assignment.trainModelId);
+  deps.refs.sim.current.setGameMode('duty');
+  deps.refs.sim.current.setTimeOfDay(assignment.timeOfDayId);
+  deps.refs.sim.current.setWeatherMode?.(assignment.weatherMode);
+  deps.refs.dailyShiftActiveRef.current = true;
+  deps.setDailyShiftActive(true);
+}
+
+function launchChallengeMode(deps: IHudAndDailyDeps, id: 'rescue_towing' | 'night_service'): void {
+  deps.refs.dailyShiftActiveRef.current = false;
+  deps.setDailyShiftActive(false);
+  deps.refs.sim.current.setGameMode('challenge');
+  deps.refs.sim.current.setChallenge?.(id);
+  deps.startGame();
+}
+
+export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
+  const setHudMode = (mode: HudVisibilityMode): void => {
+    deps.updateSettings({ hudMode: mode });
+    if (deps.refs.sim.current.getSnapshot().phase === 'playing') {
+      showHudToast(deps, mode);
+    }
+  };
+  return {
+    setHudMode,
+    cycleHudMode: (): void => {
+      if (deps.refs.sim.current.getSnapshot().phase !== 'playing') return;
+      const current = deps.refs.settingsRef.current.hudMode ?? 'full';
+      setHudMode(cycleHudVisibilityMode(current));
+    },
+    selectDailyShiftMode: (): void => {
+      applyDailyShiftPreset(deps);
+      deps.syncNow();
+    },
+    startDailyShift: (): void => {
+      applyDailyShiftPreset(deps);
+      deps.startGame();
+    },
+    launchSpecialMode: (id: SpecialModeCardId): void => {
+      if (id === 'rescue_towing' || id === 'night_service') return launchChallengeMode(deps, id);
+      if (id === 'academy') return deps.startAcademy();
+      if (id === 'passenger_spotting') return deps.startPassengerAto();
+      if (id === 'line_builder') return deps.openLineBuilder();
+      deps.refs.dailyShiftActiveRef.current = false;
+      deps.setDailyShiftActive(false);
+      deps.refs.sim.current.setGameMode('dispatcher');
+      deps.startGame();
+    },
+  };
+}

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { DEPOT_HALL_BAY_LATERAL_X_M, DEPOT_TURNOUT_END_M, DEPOT_TURNOUT_START_M, evaluateDepotHallLateralX } from '../../domain/depotHallSystem';
 import { M1_SURFACE_ELEVATION_M } from '../../domain/trackAlignment';
+import { addShowcaseHallEnhancements } from './depotShowcaseDecor';
 
 const RAIL_GAUGE_M = 1.435;
 
@@ -185,6 +186,7 @@ export function addStablingHallAndParkedFleet(
   const surfY = M1_SURFACE_ELEVATION_M;
   addHallShellAndTrusses(root, surfY, maxAniso, disposables);
   addHallTracksAndTurnout(root, surfY, disposables);
+  addShowcaseHallEnhancements(root, surfY, disposables);
   // Parked Škoda Varsovia (Bay 2), Siemens Inspiro (Bay 3), and Seria 81 (east yard siding)
   addParkedTrainConsist(root, -9.8, 86, surfY, { body: 0xf1f5f9, stripe: 0xe11d48, lower: 0xfacc15, roof: 0x334155 }, disposables);
   addParkedTrainConsist(root, -14.4, 92, surfY, { body: 0xdbeafe, stripe: 0xdc2626, lower: 0xeab308, roof: 0x475569 }, disposables);

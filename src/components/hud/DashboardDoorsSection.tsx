@@ -38,7 +38,7 @@ export function DashboardDoorsSection({ snapshot, dividerClass, academyHighlight
   const isLeftPlatform = getStationPlatformSide(currentStation.station) === 'left';
   const meta = getDoorsMeta(snapshot, tr);
   return (
-    <div className={`border-l ${dividerClass} pl-2 flex flex-col gap-1.5 min-w-[152px]`}>
+    <div className={`border-l ${dividerClass} pl-2 flex flex-col gap-1.5 min-w-0 shrink-0`}>
       <div className="flex items-center justify-between text-xs font-mono-tabular gap-2">
         <span className="text-slate-400 uppercase">{tr('Drzwi L / P', 'Doors L / R')}</span>
         <span className={meta.statusClass}>{meta.statusText}</span>

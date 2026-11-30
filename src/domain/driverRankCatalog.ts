@@ -97,42 +97,54 @@ export function getPunctualityPercent(profile: IDriverProfileStats): number | nu
 function resolveModeXpMultiplier(snapshot: ISimulationSnapshot, isAcademyCompleted: boolean): number {
   if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) return 0;
   if (isAcademyCompleted) return 1.0;
-  if (snapshot.gameMode === 'full_shift') return 2.5;
+  const coldDarkBonus = snapshot.coldDark?.completedWithBonus ? snapshot.coldDark.xpBonusMultiplier : 1.0;
+  if (snapshot.gameMode === 'full_shift') return Number((2.5 * coldDarkBonus).toFixed(2));
   if (snapshot.gameMode === 'dispatcher') return 1.6;
   if (snapshot.gameMode === 'sandbox') return 0.55;
   if (snapshot.gameMode === 'challenge') {
     if (snapshot.challenge?.id === 'rescue_towing' && snapshot.challengeOutcome?.passed) return 2.0;
     return snapshot.challengeOutcome?.passed ? 1.5 : 1.15;
   }
-  return 1.0;
+  return coldDarkBonus;
 }
 
-export function calculateCourseXp(snapshot: ISimulationSnapshot, currentXp: number): ICourseXpReward {
+function calculateDispatcherXp(
+  snapshot: ISimulationSnapshot,
+  currentXp: number,
+  extraMultiplier: number,
+): ICourseXpReward {
+  const disp = snapshot.trafficDispatcher;
+  const baseXp = 140;
+  const distanceXp = Math.round(disp.trainsDispatchedCount * 22);
+  const scoreXp = Math.max(0, Math.round(disp.score / 8));
+  const ecoXp = Math.round(disp.averageFlowPercent * 1.2);
+  const modeMultiplier = Number((1.6 * extraMultiplier).toFixed(2));
+  const gainedXp = Math.max(120, Math.round((baseXp + distanceXp + scoreXp + ecoXp) * modeMultiplier));
+  const previousRank = getRankForXp(currentXp);
+  const totalXpAfter = currentXp + gainedXp;
+  const newRank = getRankForXp(totalXpAfter);
+  return { gainedXp, baseXp, distanceXp, scoreXp, ecoXp, modeMultiplier, previousRank, newRank, rankedUp: newRank.id !== previousRank.id, totalXpAfter };
+}
+
+export function calculateCourseXp(
+  snapshot: ISimulationSnapshot,
+  currentXp: number,
+  extraMultiplier = 1,
+): ICourseXpReward {
   if (snapshot.gameMode === 'dispatcher') {
-    const disp = snapshot.trafficDispatcher;
-    const baseXp = 140;
-    const distanceXp = Math.round(disp.trainsDispatchedCount * 22);
-    const scoreXp = Math.max(0, Math.round(disp.score / 8));
-    const ecoXp = Math.round(disp.averageFlowPercent * 1.2);
-    const modeMultiplier = 1.6;
-    const gainedXp = Math.max(120, Math.round((baseXp + distanceXp + scoreXp + ecoXp) * modeMultiplier));
-    const previousRank = getRankForXp(currentXp);
-    const totalXpAfter = currentXp + gainedXp;
-    const newRank = getRankForXp(totalXpAfter);
-    return { gainedXp, baseXp, distanceXp, scoreXp, ecoXp, modeMultiplier, previousRank, newRank, rankedUp: newRank.id !== previousRank.id, totalXpAfter };
+    return calculateDispatcherXp(snapshot, currentXp, extraMultiplier);
   }
   const totalDistM = (snapshot.turnaround?.cumulativeDistanceM ?? 0) + Math.max(0, snapshot.kinematics.positionM) + (snapshot.depotZone?.depotHallStartEnabled ? 132 : 0);
-  const routeKm = Math.max(0.4, totalDistM / 1000);
   const isAcademy = snapshot.gameMode === 'academy' && snapshot.academy?.completed === true;
   const connSpan = snapshot.line.id === M1_M2_CONNECTOR_LINE_ID ? resolveConnectorZoneSpan(snapshot.line.id, snapshot.stations) : null;
   const connBonus = connSpan && snapshot.kinematics.positionM >= connSpan.endM ? CONNECTOR_CLEAR_XP_BONUS : 0;
   const baseXp = isAcademy ? 250 : 80 + connBonus;
-  const distanceXp = isAcademy ? 0 : Math.round(routeKm * 45);
+  const distanceXp = isAcademy ? 0 : Math.round(Math.max(0.4, totalDistM / 1000) * 45);
   const scoreXp = isAcademy ? 0 : Math.max(0, Math.round(snapshot.score / 12));
   const ecoXp = isAcademy ? 0 : Math.max(0, snapshot.ecoDriving?.xpBonus ?? 0);
-  const modeMultiplier = resolveModeXpMultiplier(snapshot, isAcademy);
-  const rawTotal = baseXp + distanceXp + scoreXp + ecoXp;
-  const gainedXp = modeMultiplier === 0 ? 0 : isAcademy ? 250 : Math.max(40, Math.round(rawTotal * modeMultiplier));
+  const baseModeMult = resolveModeXpMultiplier(snapshot, isAcademy);
+  const modeMultiplier = baseModeMult === 0 ? 0 : Number((baseModeMult * extraMultiplier).toFixed(2));
+  const gainedXp = modeMultiplier === 0 ? 0 : isAcademy ? 250 : Math.max(40, Math.round((baseXp + distanceXp + scoreXp + ecoXp) * modeMultiplier));
   const previousRank = getRankForXp(currentXp);
   const totalXpAfter = currentXp + gainedXp;
   const newRank = getRankForXp(totalXpAfter);

@@ -17,9 +17,9 @@ function getTimeOfDayLabel(
   id: string,
   tr: (pl: string, en: string) => string,
 ): string {
-  if (id === 'rush') {
-    return tr('Szczyt', 'Rush');
-  }
+  if (id === 'rush') return tr('Szczyt', 'Rush');
+  if (id === 'midday') return tr('Południe', 'Midday');
+  if (id === 'sunset') return tr('Zachód', 'Sunset');
   return id === 'night_service' ? tr('Nocny Serwis', 'Night Service') : tr('Wieczór', 'Evening');
 }
 

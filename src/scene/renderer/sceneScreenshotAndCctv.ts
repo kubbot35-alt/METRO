@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeArticulatedConsistPose } from '../../domain/articulatedConsistMath';
 import { getPhotoFilterSpec } from '../../domain/photoMode';
 import { getOppositeTrackX, getOppositeTrackYaw } from '../../domain/trackGeometry';
 import type { ISimulationSnapshot, PhotoFilterId } from '../../domain/types';
@@ -86,6 +87,9 @@ export function updateOncomingTrainPose(
   ctx.oncomingTrainRig.group.rotation.order = 'YXZ';
   ctx.oncomingTrainRig.group.position.set(oppPos.x, oppPos.y, oppPos.z);
   ctx.oncomingTrainRig.group.rotation.set(-oppFrame.pitch, oppFrame.yaw + Math.PI + oncomingYaw, -oppFrame.cantRollRad * 0.7);
+  ctx.oncomingTrainRig.applyArticulatedPose?.(
+    computeArticulatedConsistPose(ctx.alignment, oncoming.positionM, -1, oncomingX),
+  );
   ctx.oncomingTrainRig.setDoorsOpen(oncoming.doorsOpen ? oncoming.doorSide : null, dtSec);
   ctx.oncomingTrainRig.setHeadlights(oncoming.headlightsOn);
   ctx.oncomingTrainRig.updateHeadlightGlare?.(distM, snapshot.trackProfile.outdoorBlend, oncoming.headlightsOn);
@@ -112,6 +116,9 @@ export function updateLeadingTrainPose(
     ctx.leadingTrainRig.group.rotation.order = 'YXZ';
     ctx.leadingTrainRig.group.position.set(frame.x, frame.y, frame.z);
     ctx.leadingTrainRig.group.rotation.set(frame.pitch, frame.yaw, frame.cantRollRad * 0.7);
+    ctx.leadingTrainRig.applyArticulatedPose?.(
+      computeArticulatedConsistPose(ctx.alignment, rescuePosM, 1, 0),
+    );
     ctx.leadingTrainRig.setDoorsOpen(null, dtSec);
     ctx.leadingTrainRig.setHeadlights(false);
     ctx.leadingTrainRig.updateHeadlightGlare?.(Math.abs(distAhead), snapshot.trackProfile.outdoorBlend, false);
@@ -128,6 +135,9 @@ export function updateLeadingTrainPose(
   ctx.leadingTrainRig.group.rotation.order = 'YXZ';
   ctx.leadingTrainRig.group.position.set(frame.x, frame.y, frame.z);
   ctx.leadingTrainRig.group.rotation.set(frame.pitch, frame.yaw, frame.cantRollRad * 0.7);
+  ctx.leadingTrainRig.applyArticulatedPose?.(
+    computeArticulatedConsistPose(ctx.alignment, lead.positionM, 1, 0),
+  );
   ctx.leadingTrainRig.setDoorsOpen(lead.doorsOpen ? lead.doorSide : null, dtSec);
   ctx.leadingTrainRig.setHeadlights(lead.headlightsOn);
   ctx.leadingTrainRig.updateHeadlightGlare?.(Math.abs(distAhead), snapshot.trackProfile.outdoorBlend, lead.headlightsOn);

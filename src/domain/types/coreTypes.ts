@@ -18,7 +18,8 @@ export type CameraMode = 'cab' | 'mirror' | 'exterior' | 'interior' | 'bogie' | 
 
 export type CctvPreviewChannel = 'auto' | 'left' | 'right' | 'interior';
 
-export type TimeOfDayId = 'rush' | 'evening' | 'night_service';
+export type TimeOfDayId = 'rush' | 'midday' | 'sunset' | 'evening' | 'night_service';
+export type ColdDarkStepId = 'battery' | 'third_rail' | 'brake_test' | 'reverser_sip';
 
 export type HeadlightMode = 'off' | 'low' | 'high';
 
@@ -108,6 +109,8 @@ export interface INightInspectionState {
   readonly violatedCount: number;
 }
 
+export type HudVisibilityMode = 'full' | 'minimal' | 'clean';
+
 export interface IGameSettings {
   readonly masterVolume: number;
   readonly trainVolume: number;
@@ -123,5 +126,9 @@ export interface IGameSettings {
   readonly liveMirrorsEnabled: boolean;
   readonly sop2InterventionEnabled: boolean;
   readonly cabShakeEnabled: boolean;
+  readonly hudMode?: HudVisibilityMode;
+  readonly bloomEnabled?: boolean;
+  readonly aoEnabled?: boolean;
+  readonly coldDarkHintsEnabled?: boolean;
   readonly language: LanguageId;
 }

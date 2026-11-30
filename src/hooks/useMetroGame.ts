@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useRef, type RefObject } from 'react';
+import { getDailyShiftAssignment } from '../domain/dailyShiftSystem';
 import { computeGhostDelta } from '../domain/ghostDelta';
 import { createGameplayQuickActions } from './game/gameplayActionsFactory';
+import { createHudAndDailyActions } from './game/hudAndDailyActions';
 import { createSessionLifecycleActions } from './game/sessionActionsFactory';
 import type { IGamepadToastState, IMetroGameController } from './game/types';
 import { useCctvAndPaController } from './game/useCctvAndPaController';
@@ -8,6 +10,7 @@ import { useEngineMountEffect, type IEngineMountCallbacks } from './game/useEngi
 import { useGameRuntimeState } from './game/useGameRuntimeState';
 import { useOverlayModalsController } from './game/useOverlayModalsController';
 import { usePhotoModeController } from './game/usePhotoModeController';
+import { useReplayAndDroneController } from './game/useReplayAndDroneController';
 import { useViewportAndTouch } from './game/useViewportAndTouch';
 
 export type { IGamepadToastState, IMetroGameController };
@@ -26,14 +29,21 @@ function useSyncNow(state: ReturnType<typeof useGameRuntimeState>): () => void {
   }, [refs, setActiveGhostRecord, setSnapshot]);
 }
 
-function buildSetterCallbacks(state: ReturnType<typeof useGameRuntimeState>, setPhotoState: ReturnType<typeof usePhotoModeController>['setPhotoState']) {
+function buildSetterCallbacks(
+  state: ReturnType<typeof useGameRuntimeState>,
+  setPhotoState: ReturnType<typeof usePhotoModeController>['setPhotoState'],
+  replay: ReturnType<typeof useReplayAndDroneController>,
+) {
   return {
     setFps: state.setFps, setSnapshot: state.setSnapshot, setPhotoState,
+    setReplayState: replay.setReplayState, setFreeCamState: replay.setFreeCamState,
     setRouteDirection: state.setRouteDirection, setStartStationIndex: state.setStartStationIndex,
     setActiveGhostRecord: state.setActiveGhostRecord, setDriverProfile: state.setDriverProfile,
     setLastCourseXpReward: state.setLastCourseXpReward, setLeaderboard: state.setLeaderboard,
     setIsNewRecord: state.setIsNewRecord, setUnlockedAchievements: state.setUnlockedAchievements,
-    setAchievementToast: state.setAchievementToast, setGamepadStatus: state.setGamepadStatus, setGamepadToast: state.setGamepadToast,
+    setAchievementToast: state.setAchievementToast, setGamepadStatus: state.setGamepadStatus,
+    setGamepadToast: state.setGamepadToast, setDailyShiftState: state.setDailyShiftState,
+    setLastTachographRecord: state.setLastTachographRecord,
   };
 }
 
@@ -42,24 +52,33 @@ function buildMountCallbacks(
   cctvPa: ReturnType<typeof useCctvAndPaController>,
   modals: ReturnType<typeof useOverlayModalsController>,
   photo: ReturnType<typeof usePhotoModeController>,
+  replay: ReturnType<typeof useReplayAndDroneController>,
   session: ReturnType<typeof createSessionLifecycleActions>,
-  handle3dCabControlClick: ReturnType<typeof createGameplayQuickActions>['handle3dCabControlClick'],
+  gameplay: ReturnType<typeof createGameplayQuickActions>,
+  cycleHudMode: () => void,
 ): IEngineMountCallbacks {
   return {
-    ...buildSetterCallbacks(state, photo.setPhotoState),
-    startGame: session.startGame, toggleHelp: session.toggleHelp, togglePhotoMode: photo.togglePhotoMode,
-    toggleCctvPreview: cctvPa.toggleCctvPreview, togglePaPanel: cctvPa.togglePaPanel,
-    toggleDispatchMap: cctvPa.toggleDispatchMap, closeDispatchMap: cctvPa.closeDispatchMap,
-    toggleTcmsPanel: cctvPa.toggleTcmsPanel, closeTcmsPanel: cctvPa.closeTcmsPanel,
-    triggerCabSwitch: session.triggerCabSwitch,
+    ...buildSetterCallbacks(state, photo.setPhotoState, replay),
+    startGame: session.startGame, cycleHudMode, toggleHelp: session.toggleHelp,
+    togglePhotoMode: photo.togglePhotoMode, toggleFreeCam: replay.toggleFreeCam, exitFreeCam: replay.exitFreeCam,
+    toggleReplay: replay.toggleReplay, exitReplay: replay.exitReplay, toggleReplayPlay: replay.toggleReplayPlay,
+    stepReplaySeek: replay.stepReplaySeek, toggleCctvPreview: cctvPa.toggleCctvPreview,
+    togglePaPanel: cctvPa.togglePaPanel, toggleDispatchMap: cctvPa.toggleDispatchMap,
+    closeDispatchMap: cctvPa.closeDispatchMap, toggleTcmsPanel: cctvPa.toggleTcmsPanel,
+    closeTcmsPanel: cctvPa.closeTcmsPanel, triggerCabSwitch: session.triggerCabSwitch,
     toggleMute: session.toggleMute, restartGame: session.restartGame, pauseGame: session.pauseGame,
     resumeGame: session.resumeGame, exitPhotoMode: photo.exitPhotoMode, closePaPanel: cctvPa.closePaPanel,
     closeSettings: modals.closeSettings, closeHelp: session.closeHelp, handle3dMonitorClick: cctvPa.handle3dMonitorClick,
-    setCabHoverTooltip: state.setCabHoverTooltip, handle3dCabControlClick,
+    setCabHoverTooltip: state.setCabHoverTooltip, handle3dCabControlClick: gameplay.handle3dCabControlClick,
+    triggerColdDarkStep: gameplay.triggerColdDarkStep,
   };
 }
 
-function buildTelemetrySnapshotFields(state: ReturnType<typeof useGameRuntimeState>, viewport: ReturnType<typeof useViewportAndTouch>) {
+function buildTelemetrySnapshotFields(
+  state: ReturnType<typeof useGameRuntimeState>,
+  viewport: ReturnType<typeof useViewportAndTouch>,
+  replay: ReturnType<typeof useReplayAndDroneController>,
+) {
   const { snapshot, selectedLiveries } = state;
   const ghostDelta = snapshot.gameMode === 'duty' || snapshot.gameMode === 'challenge'
     ? computeGhostDelta(snapshot.stationSplits, state.activeGhostRecord)
@@ -75,6 +94,10 @@ function buildTelemetrySnapshotFields(state: ReturnType<typeof useGameRuntimeSta
     gamepadToast: state.gamepadToast, touchControlsActive: viewport.touchControlsActive,
     showPortraitHint: viewport.showPortraitHint, ghostDelta, selectedLiveryId,
     cabHoverTooltip: state.cabHoverTooltip, dismissPortraitHint: viewport.dismissPortraitHint,
+    hudMode: state.settings.hudMode ?? 'full', hudToastText: state.hudToastText,
+    dailyShiftAssignment: getDailyShiftAssignment(), dailyShiftState: state.dailyShiftState,
+    dailyShiftActive: state.dailyShiftActive, lastTachographRecord: state.lastTachographRecord,
+    replayState: replay.replayState, freeCamState: replay.freeCamState,
   };
 }
 
@@ -84,14 +107,19 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
   const viewport = useViewportAndTouch(state.settings);
   const cctvPa = useCctvAndPaController(state.refs, syncNow);
   const photo = usePhotoModeController(state.refs, state.setSnapshot, syncNow);
+  const replay = useReplayAndDroneController(state.refs, state.setSnapshot, syncNow);
   const gameplay = useMemo(() => createGameplayQuickActions({ ...state, syncNow, togglePaPanel: cctvPa.togglePaPanel }), [cctvPa.togglePaPanel, state, syncNow]);
   const modals = useOverlayModalsController({ ...state, applyRouteVariant: gameplay.applyRouteVariant });
   const session = useMemo(
     () => createSessionLifecycleActions({ ...state, syncNow, ...cctvPa, setSettingsOpen: modals.setSettingsOpen }),
     [cctvPa, modals.setSettingsOpen, state, syncNow],
   );
+  const hudAndDaily = useMemo(
+    () => createHudAndDailyActions({ ...state, syncNow, updateSettings: modals.updateSettings, applyRouteVariant: gameplay.applyRouteVariant, selectTrainModel: gameplay.selectTrainModel, startGame: session.startGame, startAcademy: session.startAcademy, startPassengerAto: session.startPassengerAto, openLineBuilder: modals.openLineBuilder }),
+    [gameplay.applyRouteVariant, gameplay.selectTrainModel, modals.openLineBuilder, modals.updateSettings, session.startAcademy, session.startGame, session.startPassengerAto, state, syncNow],
+  );
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
-  mountCbRef.current = buildMountCallbacks(state, cctvPa, modals, photo, session, gameplay.handle3dCabControlClick);
+  mountCbRef.current = buildMountCallbacks(state, cctvPa, modals, photo, replay, session, gameplay, hudAndDaily.cycleHudMode);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
-  return { ...buildTelemetrySnapshotFields(state, viewport), ...cctvPa, ...modals, ...photo, ...session, ...gameplay };
+  return { ...buildTelemetrySnapshotFields(state, viewport, replay), ...cctvPa, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }

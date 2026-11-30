@@ -1,10 +1,12 @@
 import type { ITcmsCarDiagnostic, ITcmsState } from '../domain/tcmsSystem';
 import type { ISimulationSnapshot, TrainVisualTheme } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
+import { TcmsEmergencyBrakeSection } from './TcmsEmergencyBrakeSection';
 
 interface ITcmsOverlayPanelProps {
   readonly snapshot: ISimulationSnapshot;
   readonly onResolveFault: (action: 'reset' | 'isolate') => void;
+  readonly onResetPassengerBrake?: () => void;
   readonly onSimulateFault: () => void;
   readonly onClose: () => void;
 }
@@ -161,7 +163,7 @@ function TcmsFaultActionSection({
   );
 }
 
-export function TcmsOverlayPanel({ snapshot, onResolveFault, onSimulateFault, onClose }: ITcmsOverlayPanelProps) {
+export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBrake, onSimulateFault, onClose }: ITcmsOverlayPanelProps) {
   const { tr } = useI18n();
   const theme = snapshot.trainModel.visual.theme;
   const styles = getPanelThemeClasses(theme);
@@ -188,6 +190,7 @@ export function TcmsOverlayPanel({ snapshot, onResolveFault, onSimulateFault, on
             <TcmsCarCard key={car.carNumber} car={car} lineVoltageV={snapshot.tcms.lineVoltageV} cardBg={styles.cardBg} />
           ))}
         </div>
+        <TcmsEmergencyBrakeSection emergency={snapshot.emergencyProcedure} onResetBrakeLoop={onResetPassengerBrake} />
         <TcmsFaultActionSection tcms={snapshot.tcms} onResolveFault={onResolveFault} onSimulateFault={onSimulateFault} />
       </div>
     </div>

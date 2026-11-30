@@ -42,6 +42,10 @@ function dispatchContextualKey(
   else if (code === 'KeyA') queued.add('ato');
   else if (code === 'KeyI') callbacks?.onPaPanelToggle?.();
   else if (code === 'KeyT') callbacks?.onSwitchCabRequested?.();
+  else if (code === 'Digit1') callbacks?.onColdDarkStep?.('battery');
+  else if (code === 'Digit2') callbacks?.onColdDarkStep?.('third_rail');
+  else if (code === 'Digit3') callbacks?.onColdDarkStep?.('brake_test');
+  else if (code === 'Digit4') callbacks?.onColdDarkStep?.('reverser_sip');
   else return false;
   return true;
 }
@@ -63,7 +67,8 @@ export function dispatchOneShotKey(
   if (dispatchContextualKey(code, shiftKey, !isTitle && !isModalOpen, queued, callbacks)) {
     return;
   }
-  if (code === 'F1' || key === '?') callbacks?.onHelpToggle();
+  if (code === 'F1') callbacks?.onHudModeCycle?.();
+  else if (key === '?') callbacks?.onHelpToggle();
   else if (code === 'Escape' || (code === 'KeyP' && shiftKey)) callbacks?.onPauseToggle();
   else if (code === 'KeyU') callbacks?.onMuteToggle();
 }

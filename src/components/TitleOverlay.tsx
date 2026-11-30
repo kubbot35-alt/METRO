@@ -1,81 +1,61 @@
+import { useState, type ReactNode } from 'react';
 import { getRankProgress } from '../domain/driverProfile';
-import type {
-  ChallengeId,
-  GameModeId,
-  ICustomLineDraft,
-  IDriverProfileStats,
-  IGamepadStatus,
-  ILeaderboardEntry,
-  IMetroLineSpec,
-  MetroLineId,
-  RouteDirection,
-  TimeOfDayId,
-  TrainLiveryId,
-  TrainModelId,
-  WeatherModeId,
-} from '../domain/types';
-import { ConditionsAndModeSection } from './title/ConditionsAndModeSection';
-import { LineAndVariantSection } from './title/LineAndVariantSection';
-import { TitleHeaderBar } from './title/TitleHeaderBar';
-import { TitleFooter, TitleSidebar } from './title/TitleSidebarAndFooter';
-import { TrainAndLiverySection } from './title/TrainAndLiverySection';
+import { TitleCareerTab } from './title/TitleCareerTab';
+import { TitleDepotTab } from './title/TitleDepotTab';
+import { TitleNavSidebar } from './title/TitleNavSidebar';
+import { TitlePlayTab } from './title/TitlePlayTab';
+import { TitleSettingsTab } from './title/TitleSettingsTab';
+import { TitleSpecialModesTab } from './title/TitleSpecialModesTab';
+import type { ITitleOverlayProps, MainMenuTabId } from './title/titleTypes';
 
-interface ITitleOverlayProps {
-  readonly activeLine: IMetroLineSpec;
-  readonly baseLineSpec: IMetroLineSpec;
-  readonly routeDirection: RouteDirection;
-  readonly startStationIndex: number;
-  readonly depotHallStart: boolean;
-  readonly trainspottingSpotIndex: number;
-  readonly customLines: readonly ICustomLineDraft[];
-  readonly driverProfile: IDriverProfileStats;
-  readonly gamepadStatus: IGamepadStatus;
-  readonly selectedModelId: TrainModelId;
-  readonly selectedLiveryId: TrainLiveryId;
-  readonly selectedTimeOfDayId: TimeOfDayId;
-  readonly selectedWeatherMode: WeatherModeId;
-  readonly selectedGameMode: GameModeId;
-  readonly selectedChallengeId: ChallengeId;
-  readonly leaderboard: readonly ILeaderboardEntry[];
-  readonly achievementsUnlocked: number;
-  readonly achievementsTotal: number;
-  readonly onSelectLine: (lineId: MetroLineId) => void;
-  readonly onSelectRouteDirection: (direction: RouteDirection) => void;
-  readonly onSelectStartStation: (startIndex: number) => void;
-  readonly onToggleDepotHallStart: (enabled: boolean) => void;
-  readonly onSelectTrainspottingSpot: (spotIndex: number) => void;
-  readonly onOpenLineBuilder: () => void;
-  readonly onEditCustomLine: (draft: ICustomLineDraft) => void;
-  readonly onDeleteCustomLine: (id: string) => void;
-  readonly onSelectModel: (modelId: TrainModelId) => void;
-  readonly onSelectLivery: (liveryId: TrainLiveryId) => void;
-  readonly onSelectTimeOfDay: (timeOfDayId: TimeOfDayId) => void;
-  readonly onSelectWeatherMode: (mode: WeatherModeId) => void;
-  readonly onSelectGameMode: (mode: GameModeId) => void;
-  readonly onSelectChallenge: (challengeId: ChallengeId) => void;
-  readonly onOpenProfile: () => void;
-  readonly onOpenAchievements: () => void;
-  readonly onOpenSettings: () => void;
-  readonly onToggleHelp: () => void;
-  readonly onStartAcademy: () => void;
-  readonly onStartPassengerAto: () => void;
-  readonly onStart: () => void;
+function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: ITitleOverlayProps): ReactNode {
+  if (activeTab === 'special') {
+    return (
+      <TitleSpecialModesTab
+        activeLine={props.activeLine} selectedGameMode={props.selectedGameMode}
+        selectedChallengeId={props.selectedChallengeId} trainspottingSpotIndex={props.trainspottingSpotIndex}
+        onLaunchSpecialMode={props.onLaunchSpecialMode} onSelectGameMode={props.onSelectGameMode}
+        onSelectChallenge={props.onSelectChallenge} onSelectTrainspottingSpot={props.onSelectTrainspottingSpot}
+        onStart={props.onStart}
+      />
+    );
+  }
+  if (activeTab === 'depot') {
+    const rankProgress = getRankProgress(props.driverProfile.xp);
+    return (
+      <TitleDepotTab
+        selectedModelId={props.selectedModelId} selectedLiveryId={props.selectedLiveryId}
+        currentRankId={rankProgress.currentRank.id} selectedGameMode={props.selectedGameMode}
+        onSelectModel={props.onSelectModel} onSelectLivery={props.onSelectLivery}
+      />
+    );
+  }
+  if (activeTab === 'career') {
+    return (
+      <TitleCareerTab
+        driverProfile={props.driverProfile} dailyShiftState={props.dailyShiftState}
+        achievementCatalog={props.achievementCatalog} unlockedAchievements={props.unlockedAchievements}
+        leaderboard={props.leaderboard} lastTachographRecord={props.lastTachographRecord}
+        onExportCareerSave={props.onExportCareerSave} onImportCareerSave={props.onImportCareerSave}
+        onResetCareer={props.onResetCareer}
+      />
+    );
+  }
+  return <TitleSettingsTab settings={props.settings} gamepadStatus={props.gamepadStatus} onUpdateSettings={props.onUpdateSettings} onResetSettings={props.onResetSettings} />;
 }
 
 export function TitleOverlay(props: ITitleOverlayProps) {
-  const rankProgress = getRankProgress(props.driverProfile.xp);
+  const [activeTab, setActiveTab] = useState<MainMenuTabId>('play');
   return (
-    <div className="fixed inset-0 z-20 pointer-events-none flex flex-col justify-between p-4 md:p-5 bg-gradient-to-r from-[#06090f]/94 via-[#06090f]/78 to-[#06090f]/45 overflow-y-auto">
-      <div className="w-full max-w-6xl mx-auto my-auto pointer-events-auto grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_280px] gap-5 items-start">
-        <div className="min-w-0">
-          <TitleHeaderBar activeLine={props.activeLine} achievementsUnlocked={props.achievementsUnlocked} achievementsTotal={props.achievementsTotal} onOpenProfile={props.onOpenProfile} onOpenSettings={props.onOpenSettings} onOpenAchievements={props.onOpenAchievements} onToggleHelp={props.onToggleHelp} />
-          <LineAndVariantSection activeLine={props.activeLine} baseLineSpec={props.baseLineSpec} routeDirection={props.routeDirection} startStationIndex={props.startStationIndex} depotHallStart={props.depotHallStart} customLines={props.customLines} onSelectLine={props.onSelectLine} onSelectRouteDirection={props.onSelectRouteDirection} onSelectStartStation={props.onSelectStartStation} onToggleDepotHallStart={props.onToggleDepotHallStart} onOpenLineBuilder={props.onOpenLineBuilder} onEditCustomLine={props.onEditCustomLine} onDeleteCustomLine={props.onDeleteCustomLine} />
-          <TrainAndLiverySection selectedModelId={props.selectedModelId} selectedLiveryId={props.selectedLiveryId} currentRankId={rankProgress.currentRank.id} selectedGameMode={props.selectedGameMode} onSelectModel={props.onSelectModel} onSelectLivery={props.onSelectLivery} />
-          <ConditionsAndModeSection activeLine={props.activeLine} selectedTimeOfDayId={props.selectedTimeOfDayId} selectedWeatherMode={props.selectedWeatherMode} selectedGameMode={props.selectedGameMode} selectedChallengeId={props.selectedChallengeId} trainspottingSpotIndex={props.trainspottingSpotIndex} onSelectTimeOfDay={props.onSelectTimeOfDay} onSelectWeatherMode={props.onSelectWeatherMode} onSelectGameMode={props.onSelectGameMode} onSelectChallenge={props.onSelectChallenge} onSelectTrainspottingSpot={props.onSelectTrainspottingSpot} onStart={props.onStart} onStartPassengerAto={props.onStartPassengerAto} onStartAcademy={props.onStartAcademy} />
-        </div>
-        <TitleSidebar driverProfile={props.driverProfile} leaderboard={props.leaderboard} onOpenProfile={props.onOpenProfile} />
+    <div className="fixed inset-0 z-20 pointer-events-none bg-gradient-to-r from-[#05080f]/82 via-[#05080f]/35 to-transparent p-3 sm:p-5 flex flex-col lg:flex-row gap-3 lg:gap-5 overflow-hidden">
+      <div className="pointer-events-auto lg:h-full flex flex-col shrink-0">
+        <TitleNavSidebar activeTab={activeTab} driverProfile={props.driverProfile} gamepadStatus={props.gamepadStatus} onSelectTab={setActiveTab} onToggleHelp={props.onToggleHelp} />
       </div>
-      <TitleFooter gamepadStatus={props.gamepadStatus} />
+      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto metro-scroll pb-16 lg:pb-2 flex items-start justify-start">
+        <div className="pointer-events-auto w-full my-auto">
+          {activeTab === 'play' ? <TitlePlayTab {...props} /> : renderSecondaryTab(activeTab, props)}
+        </div>
+      </div>
     </div>
   );
 }

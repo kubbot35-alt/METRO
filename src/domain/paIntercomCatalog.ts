@@ -17,6 +17,7 @@ export interface IPaTriggerContext {
   readonly nextSignal: ISemaphoreProgress | null;
   readonly weatherMode: WeatherModeId;
   readonly stationIndex: number;
+  readonly passengerBrakeActive?: boolean;
 }
 
 export interface IPaTriggerResult {
@@ -37,6 +38,17 @@ export interface IPaIntercomController {
   isDoorFaultProtected(stationIndex: number): boolean;
   getState(): IPaIntercomState;
 }
+
+export const PA_EMERGENCY_SPEC: IPaAnnouncementSpec = {
+  id: 'passenger_ebrake_check',
+  shortTitlePl: 'Hamulec pasażerski — sprawdź wagon',
+  shortTitleEn: 'Passenger E-Brake — check car',
+  textPl: 'Uwaga pasażerowie! Włączono hamulec bezpieczeństwa — proszę o potwierdzenie sytuacji w wagonie.',
+  textEn: 'Attention passengers! Emergency brake activated — please confirm the situation in the car.',
+  effectHintPl: 'Odblokowuje reset pętli hamulcowej w TCMS [T] (odpowiedź pasażera)',
+  effectHintEn: 'Unlocks brake loop reset in TCMS [T] (passenger apology reply)',
+  cooldownSec: 3.0,
+};
 
 export const PA_ANNOUNCEMENT_SPECS: readonly IPaAnnouncementSpec[] = [
   {
@@ -72,11 +84,13 @@ export const PA_ANNOUNCEMENT_SPECS: readonly IPaAnnouncementSpec[] = [
 ];
 
 export function getPaAnnouncementSpec(id: PaAnnouncementId): IPaAnnouncementSpec {
+  if (id === 'passenger_ebrake_check') return PA_EMERGENCY_SPEC;
   return PA_ANNOUNCEMENT_SPECS.find((item) => item.id === id) ?? PA_ANNOUNCEMENT_SPECS[0];
 }
 
 export function isPaBonusConditionMet(id: PaAnnouncementId, ctx: IPaTriggerContext): boolean {
   if (id === 'stand_clear_doors') return ctx.doorState === 'open';
+  if (id === 'passenger_ebrake_check') return Boolean(ctx.passengerBrakeActive);
   if (id === 'tunnel_stop_apology') {
     return (
       ctx.speedKmh <= 2.5 &&

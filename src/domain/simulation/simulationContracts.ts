@@ -1,8 +1,10 @@
 import type { IAcademyController } from '../academySystem';
 import type { IAnnouncementTracker } from '../announcementTracker';
 import type { IAtoController } from '../atoSystem';
+import type { IColdDarkController } from '../coldDarkSystem';
 import type { IPassengerComfortController } from '../comfortSystem';
 import type { IEcoDrivingController } from '../ecoDrivingSystem';
+import type { IEmergencyProceduresController } from '../emergencyProceduresSystem';
 import type { IFeedbackTracker } from '../feedbackTracker';
 import type { IIncidentController } from '../incidentSystem';
 import type { ILeadingTrainController } from '../leadingTrainSystem';
@@ -72,6 +74,8 @@ export interface ISimulationSystems {
   readonly tcms: ITcmsSystem;
   readonly rescueTowing: IRescueTowingController;
   readonly trafficDispatcher: ITrafficDispatcherController;
+  readonly coldDark: IColdDarkController;
+  readonly emergencyProcedures: IEmergencyProceduresController;
 }
 
 export interface ISimulationState {
@@ -143,4 +147,11 @@ export interface ISimulationState {
   fullShiftTurnaroundDone: boolean;
   fullShiftReturnDone: boolean;
   priorLegsTotalStations: number;
+  coldDarkStart: boolean;
+  pendingColdDarkBatteryClick: boolean;
+  pendingColdDarkBreakerThump: boolean;
+  pendingColdDarkBrakeTestHiss: boolean;
+  pendingColdDarkReadyChime: boolean;
+  pendingPassengerBrakeHiss: boolean;
+  pendingPassengerBrakeResolvedChime: boolean;
 }

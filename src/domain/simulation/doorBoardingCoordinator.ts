@@ -39,6 +39,10 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
       return { toggledTo: null, faultBeep: false };
     }
     const requestedSide: DoorSide = left ? 'left' : right ? 'right' : state.openDoorSide ?? expectedSide;
+    if (sys.emergencyProcedures.getState().closedStationIndex === state.stationIndex && state.doorState === 'closed') {
+      sys.feedback.push('Stacja wyłączona (alarm) — zakaz otwierania drzwi, przejazd bez zatrzymania ≤40 km/h!', 0, 'warning');
+      return { toggledTo: null, faultBeep: true };
+    }
     if (!canToggleDoorsNow(state, progress)) return { toggledTo: null, faultBeep: false };
     return state.doorState === 'closed'
       ? this.tryOpenDoors(state, sys, progress, requestedSide, expectedSide)
@@ -69,6 +73,7 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
   public checkStationOvershoot(state: ISimulationState, sys: ISimulationSystems, onAdvanceStation: () => void): void {
     const station = state.stations[state.stationIndex];
     if (!station || state.doorState === 'open') return;
+    if (sys.emergencyProcedures.getState().closedStationIndex === state.stationIndex) return;
     if (shouldSkipPassengerStations(state)) {
       if (state.kinematics.positionM >= station.distanceM + 18) {
         state.stationsServed += 1;

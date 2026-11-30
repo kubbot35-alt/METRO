@@ -40,36 +40,36 @@ function addWarmCeilingLampFixtures(
   disposables.push(lampGeo);
 }
 
+import type { ICarMatrixEntry } from './articulatedModelHelper';
+
 export function collectSeria81SofasAndChromePoles(
   cfg: ISeria81Config,
-  carOffsetZ: number,
-  sofaCushionMatrices: THREE.Matrix4[],
-  sofaBackMatrices: THREE.Matrix4[],
-  chromePoleMatrices: THREE.Matrix4[],
+  carIndex: number,
+  sofaCushionEntries: ICarMatrixEntry[],
+  sofaBackEntries: ICarMatrixEntry[],
+  chromePoleEntries: ICarMatrixEntry[],
 ): void {
   const dummy = new THREE.Object3D();
   for (const bayZ of BENCH_BAYS_Z) {
     const scaleZ = Math.abs(bayZ) > 7.0 ? 0.62 : 1.0;
-    const zPos = carOffsetZ + bayZ;
     for (const side of [-1, 1] as const) {
-      dummy.position.set(side * (cfg.carWidth / 2 - 0.35), 1.26, zPos);
+      dummy.position.set(side * (cfg.carWidth / 2 - 0.35), 1.26, bayZ);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, scaleZ);
       dummy.updateMatrix();
-      sofaCushionMatrices.push(dummy.matrix.clone());
-
-      dummy.position.set(side * (cfg.carWidth / 2 - 0.16), 1.62, zPos);
+      sofaCushionEntries.push({ carIndex, localMatrix: dummy.matrix.clone() });
+      dummy.position.set(side * (cfg.carWidth / 2 - 0.16), 1.62, bayZ);
       dummy.updateMatrix();
-      sofaBackMatrices.push(dummy.matrix.clone());
+      sofaBackEntries.push({ carIndex, localMatrix: dummy.matrix.clone() });
     }
   }
   for (const poleZ of POLE_POSITIONS_Z) {
     for (const side of [-1, 1] as const) {
-      dummy.position.set(side * 0.56, 2.05, carOffsetZ + poleZ);
+      dummy.position.set(side * 0.56, 2.05, poleZ);
       dummy.rotation.set(0, 0, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      chromePoleMatrices.push(dummy.matrix.clone());
+      chromePoleEntries.push({ carIndex, localMatrix: dummy.matrix.clone() });
     }
   }
 }

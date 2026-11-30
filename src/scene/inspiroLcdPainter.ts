@@ -1,5 +1,6 @@
 import { formatClockTime } from '../domain/scheduleSystem';
 import type { ISimulationSnapshot } from '../domain/types';
+import { paintColdDarkScreenOverlay } from './shared/cabBootScreenPainter';
 
 function drawSpeedArc(ctx: CanvasRenderingContext2D, speedKmh: number, limitKmh: number): void {
   const cx = 165;
@@ -103,6 +104,7 @@ function drawTractionStrip(
 }
 
 export function drawInspiroLeftLcd(ctx: CanvasRenderingContext2D, snapshot: ISimulationSnapshot): void {
+  if (paintColdDarkScreenOverlay(ctx, 512, 320, snapshot.coldDark, 'INSPIRO SOP-2')) return;
   ctx.fillStyle = '#07101d';
   ctx.fillRect(0, 0, 512, 320);
   ctx.strokeStyle = '#1e3a5f';
@@ -118,48 +120,55 @@ export function drawInspiroLeftLcd(ctx: CanvasRenderingContext2D, snapshot: ISim
   );
 }
 
-function drawVoltageCard(ctx: CanvasRenderingContext2D, throttle: number, brake: number): void {
-  const voltage = Math.round(750 - throttle * 22 + brake * 12);
+function drawVoltageCard(ctx: CanvasRenderingContext2D, snapshot: ISimulationSnapshot): void {
+  const cd = snapshot.coldDark;
+  const paxBrake = snapshot.emergencyProcedure?.passengerBrakeActive === true;
+  const powered750 = cd.thirdRail750vOn && !snapshot.powerOutage.active;
+  const voltage = powered750 ? Math.round(cd.lineVoltageV - snapshot.kinematics.throttle * 22 + snapshot.kinematics.serviceBrake * 12) : Math.round(cd.lineVoltageV);
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(22, 54, 220, 88);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#94a3b8';
   ctx.font = '600 16px "JetBrains Mono", monospace';
   ctx.fillText('ZASILANIE 3. SZYNA', 34, 78);
-  ctx.fillStyle = '#38bdf8';
+  ctx.fillStyle = voltage >= 650 ? '#38bdf8' : '#f59e0b';
   ctx.font = 'bold 42px "JetBrains Mono", monospace';
-  ctx.fillText(`${voltage} V`, 34, 122);
-  ctx.fillStyle = '#0f172a';
+  ctx.fillText(`${Math.max(0, voltage)} V`, 34, 122);
+  ctx.fillStyle = paxBrake ? '#450a0a' : '#0f172a';
   ctx.fillRect(256, 54, 234, 88);
-  ctx.fillStyle = '#94a3b8';
+  ctx.fillStyle = paxBrake ? '#fca5a5' : '#94a3b8';
   ctx.font = '600 16px "JetBrains Mono", monospace';
-  ctx.fillText('FALOWNIK IGBT', 268, 78);
-  ctx.fillStyle = '#10b981';
+  const showBar = paxBrake || (cd.enabled && !cd.tractionUnlocked);
+  ctx.fillText(paxBrake ? 'HAMULEC PASAŻERA' : showBar ? 'HAMULEC / BAR' : 'FALOWNIK IGBT', 268, 78);
+  ctx.fillStyle = paxBrake ? '#ef4444' : powered750 ? '#10b981' : '#f59e0b';
   ctx.font = 'bold 26px "JetBrains Mono", monospace';
-  ctx.fillText('OK · AKTYWNY', 268, 118);
+  const pipeBar = paxBrake ? snapshot.emergencyProcedure.brakePipeBar : cd.brakePipeBar;
+  ctx.fillText(showBar ? `${pipeBar.toFixed(1)} BAR` : powered750 ? 'OK · AKTYWNY' : 'BRAK 750V', 268, 118);
 }
 
-function drawDoorSchematic(ctx: CanvasRenderingContext2D, doorsOpen: boolean, fault: boolean): void {
-  ctx.fillStyle = '#0f172a';
+function drawDoorSchematic(ctx: CanvasRenderingContext2D, doorsOpen: boolean, fault: boolean, snapshot: ISimulationSnapshot): void {
+  const paxBrake = snapshot.emergencyProcedure?.passengerBrakeActive === true;
+  ctx.fillStyle = paxBrake ? '#450a0a' : '#0f172a';
   ctx.fillRect(22, 156, 468, 86);
   ctx.textAlign = 'left';
-  ctx.fillStyle = fault ? '#f59e0b' : doorsOpen ? '#10b981' : '#94a3b8';
+  ctx.fillStyle = paxBrake ? '#fca5a5' : fault ? '#f59e0b' : doorsOpen ? '#10b981' : '#94a3b8';
   ctx.font = 'bold 17px "JetBrains Mono", monospace';
-  const label = fault ? 'DRZWI: AWARIA OBWODU' : doorsOpen ? 'DRZWI: OTWARTE (6 WAGONÓW)' : 'DRZWI: ZAMKNIĘTE · 6 WAGONÓW OK';
+  const label = paxBrake
+    ? '⚠ HAMULEC BEZP.: [I] INTERKOM → [T] TCMS'
+    : fault ? 'DRZWI: AWARIA OBWODU' : doorsOpen ? 'DRZWI: OTWARTE (6 WAGONÓW)' : 'DRZWI: ZAMKNIĘTE · 6 WAGONÓW OK';
   ctx.fillText(label, 34, 180);
   for (let car = 0; car < 6; car += 1) {
     const x = 32 + car * 75;
     ctx.strokeStyle = '#475569';
     ctx.lineWidth = 2;
     ctx.strokeRect(x, 194, 68, 34);
-    ctx.fillStyle = fault ? '#f59e0b' : doorsOpen ? '#22c55e' : '#334155';
-    for (let d = 0; d < 4; d += 1) {
-      ctx.fillRect(x + 5 + d * 15, 200, 11, 22);
-    }
+    ctx.fillStyle = paxBrake ? '#ef4444' : fault ? '#f59e0b' : doorsOpen ? '#22c55e' : '#334155';
+    for (let d = 0; d < 4; d += 1) ctx.fillRect(x + 5 + d * 15, 200, 11, 22);
   }
 }
 
 export function drawInspiroRightLcd(ctx: CanvasRenderingContext2D, snapshot: ISimulationSnapshot): void {
+  if (paintColdDarkScreenOverlay(ctx, 512, 320, snapshot.coldDark, 'INSPIRO TCMS')) return;
   ctx.fillStyle = '#07101d';
   ctx.fillRect(0, 0, 512, 320);
   ctx.strokeStyle = '#1e3a5f';
@@ -173,8 +182,8 @@ export function drawInspiroRightLcd(ctx: CanvasRenderingContext2D, snapshot: ISi
   ctx.fillStyle = '#cbd5e1';
   ctx.textAlign = 'right';
   ctx.fillText(formatClockTime(snapshot.schedule.currentClockSec), 488, 34);
-  drawVoltageCard(ctx, snapshot.kinematics.throttle, snapshot.kinematics.serviceBrake);
-  drawDoorSchematic(ctx, snapshot.doorState === 'open', snapshot.doorFault.phase !== 'none');
+  drawVoltageCard(ctx, snapshot);
+  drawDoorSchematic(ctx, snapshot.doorState === 'open', snapshot.doorFault.phase !== 'none', snapshot);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#fbbf24';
   ctx.font = 'bold 24px "Chakra Petch", sans-serif';

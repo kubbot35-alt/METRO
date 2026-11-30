@@ -28,8 +28,14 @@ export class MetroAudioEngine implements IAudioEngine {
   }
 
   public unlock(): void {
-    if (!this.ctx) this.initializeContext();
-    if (this.ctx && this.ctx.state === 'suspended') void this.ctx.resume();
+    try {
+      if (!this.ctx) this.initializeContext();
+      if (this.ctx && this.ctx.state === 'suspended') {
+        void this.ctx.resume().catch(() => {});
+      }
+    } catch {
+      // Ignore browser autoplay restrictions until next user gesture
+    }
   }
 
   public setMuted(muted: boolean): void {

@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 import { MetroAudioEngine } from '../../audio/metroAudioEngine';
 import { WebSpeechAnnouncer } from '../../audio/speechAnnouncer';
 import type { CabControlId, ICabHoverTooltip } from '../../domain/cabControlsCatalog';
-import type { DoorSide, IGamepadStatus } from '../../domain/types';
+import type { ColdDarkStepId, DoorSide, IGamepadStatus } from '../../domain/types';
 import { BrowserGamepadController } from '../../input/gamepadController';
 import { KeyboardInputController } from '../../input/keyboardInputController';
 import { MetroSceneRenderer } from '../../scene/metroSceneRenderer';
@@ -13,8 +13,15 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
   readonly setGamepadStatus: (status: IGamepadStatus) => void;
   readonly setGamepadToast: (toast: IGamepadToastState | null) => void;
   readonly startGame: () => void;
+  readonly cycleHudMode: () => void;
   readonly toggleHelp: () => void;
   readonly togglePhotoMode: () => void;
+  readonly toggleFreeCam: () => void;
+  readonly exitFreeCam: () => void;
+  readonly toggleReplay: () => void;
+  readonly exitReplay: () => void;
+  readonly toggleReplayPlay: () => void;
+  readonly stepReplaySeek: (dir: -1 | 1) => void;
   readonly toggleCctvPreview: () => void;
   readonly togglePaPanel: () => void;
   readonly toggleDispatchMap: () => void;
@@ -33,9 +40,12 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
   readonly handle3dMonitorClick: (side: DoorSide) => void;
   readonly setCabHoverTooltip: (tooltip: ICabHoverTooltip | null) => void;
   readonly handle3dCabControlClick: (controlId: CabControlId) => void;
+  readonly triggerColdDarkStep: (step: ColdDarkStepId) => void;
 }
 
 function invokePauseToggle(refs: IGameRuntimeRefs, cb: IEngineMountCallbacks): void {
+  if (refs.freeCamActiveRef.current) return cb.exitFreeCam();
+  if (refs.replayActiveRef.current) return cb.exitReplay();
   if (refs.photoModeActiveRef.current) return cb.exitPhotoMode();
   if (refs.tcmsPanelOpenRef.current) return cb.closeTcmsPanel();
   if (refs.dispatchMapOpenRef.current) return cb.closeDispatchMap();
@@ -61,6 +71,10 @@ function createDynamicRunnerCallbacks(refs: IGameRuntimeRefs, cbRef: RefObject<I
     setIsNewRecord: (v) => cbRef.current.setIsNewRecord(v),
     setUnlockedAchievements: (v) => cbRef.current.setUnlockedAchievements(v),
     setAchievementToast: (v) => cbRef.current.setAchievementToast(v),
+    setDailyShiftState: (v) => cbRef.current.setDailyShiftState?.(v),
+    setLastTachographRecord: (v) => cbRef.current.setLastTachographRecord?.(v),
+    setReplayState: (v) => cbRef.current.setReplayState?.(v),
+    setFreeCamState: (v) => cbRef.current.setFreeCamState?.(v),
     handlePauseToggle: () => invokePauseToggle(refs, cbRef.current),
   };
 }
@@ -99,8 +113,13 @@ function attachGamepad(cbRef: RefObject<IEngineMountCallbacks>, gamepad: Browser
 function attachKeyboard(refs: IGameRuntimeRefs, cbRef: RefObject<IEngineMountCallbacks>, input: KeyboardInputController): void {
   input.attach({
     onStartRequested: () => cbRef.current.startGame(),
+    onHudModeCycle: () => cbRef.current.cycleHudMode(),
     onHelpToggle: () => cbRef.current.toggleHelp(),
     onPhotoModeToggle: () => cbRef.current.togglePhotoMode(),
+    onFreeCamToggle: () => cbRef.current.toggleFreeCam(),
+    onReplayToggle: () => cbRef.current.toggleReplay(),
+    onReplayTogglePlay: () => cbRef.current.toggleReplayPlay(),
+    onReplaySeekStep: (dir) => cbRef.current.stepReplaySeek(dir),
     onCctvPreviewToggle: () => cbRef.current.toggleCctvPreview(),
     onPaPanelToggle: () => cbRef.current.togglePaPanel(),
     onDispatchMapToggle: () => cbRef.current.toggleDispatchMap(),
@@ -108,6 +127,9 @@ function attachKeyboard(refs: IGameRuntimeRefs, cbRef: RefObject<IEngineMountCal
       const snap = refs.sim.current.getSnapshot();
       if (snap.turnaround.phase === 'ready_to_switch') cbRef.current.triggerCabSwitch();
       else cbRef.current.toggleTcmsPanel();
+    },
+    onColdDarkStep: (step) => {
+      if (refs.sim.current.getSnapshot().coldDark.enabled) cbRef.current.triggerColdDarkStep(step);
     },
     onPauseToggle: () => invokePauseToggle(refs, cbRef.current),
     onMuteToggle: () => cbRef.current.toggleMute(),
@@ -156,6 +178,7 @@ function attachEngineSubsystems(
   return () => {
     stopLoop();
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+    if (refs.hudToastTimerRef.current !== null) window.clearTimeout(refs.hudToastTimerRef.current);
     gamepad.detach(); input.detach(); speech.dispose(); audio.dispose(); renderer.dispose();
   };
 }

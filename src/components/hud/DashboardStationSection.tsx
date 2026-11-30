@@ -83,7 +83,7 @@ export function DashboardStationSection({ snapshot, dividerClass }: { readonly s
   const expectedKey = isLeftPlatform ? 'Q' : 'E';
   const zoneBadge = resolveZoneBadgeText(snapshot, isLeftPlatform, tr);
   return (
-    <div className={`min-w-0 overflow-hidden border-l ${dividerClass} pl-2.5 flex flex-col gap-1`}>
+    <div className={`min-w-0 max-w-[228px] overflow-hidden border-l ${dividerClass} pl-2 flex flex-col gap-1`}>
       <StationHeaderRow snapshot={snapshot} />
       <div className="flex items-center justify-between gap-2">
         <span className="font-display text-base font-semibold text-amber-300 truncate">{currentStation.station.name}</span>

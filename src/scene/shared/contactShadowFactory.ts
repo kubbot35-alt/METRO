@@ -45,11 +45,17 @@ export function createContactShadowMaterial(
   });
 }
 
+import type { IArticulatedConsistPose } from '../../domain/articulatedConsistMath';
+
+export interface IArticulatedContactShadows {
+  update(pose: IArticulatedConsistPose): void;
+}
+
 export function addTrainContactShadows(
   parent: THREE.Group,
   maxAnisotropy: number,
   disposables: Array<{ dispose(): void }>,
-): void {
+): IArticulatedContactShadows {
   const tex = createSoftContactShadowTexture(maxAnisotropy);
   const mat = createContactShadowMaterial(tex, 0.78);
   const geo = new THREE.PlaneGeometry(3.25, 19.6);
@@ -57,7 +63,7 @@ export function addTrainContactShadows(
   const cars = 6;
   const inst = new THREE.InstancedMesh(geo, mat, cars);
   for (let i = 0; i < cars; i += 1) {
-    DUMMY_SHADOW.position.set(0, 0.092, 9.8 + i * 19.6);
+    DUMMY_SHADOW.position.set(0, 0.092, 10.0 + i * 19.6);
     DUMMY_SHADOW.rotation.set(0, 0, 0);
     DUMMY_SHADOW.scale.set(1, 1, 1);
     DUMMY_SHADOW.updateMatrix();
@@ -68,6 +74,19 @@ export function addTrainContactShadows(
   inst.renderOrder = 1;
   parent.add(inst);
   disposables.push(tex, mat, geo);
+  return {
+    update(pose: IArticulatedConsistPose): void {
+      for (let i = 0; i < cars && i < pose.cars.length; i += 1) {
+        const c = pose.cars[i];
+        DUMMY_SHADOW.position.set(c.relX, c.relY + 0.092, c.relZ);
+        DUMMY_SHADOW.rotation.order = 'YXZ';
+        DUMMY_SHADOW.rotation.set(c.relPitchRad, c.relYawRad, 0);
+        DUMMY_SHADOW.updateMatrix();
+        inst.setMatrixAt(i, DUMMY_SHADOW.matrix);
+      }
+      inst.instanceMatrix.needsUpdate = true;
+    },
+  };
 }
 
 export function createInstancedContactShadows(

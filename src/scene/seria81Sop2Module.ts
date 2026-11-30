@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import type { IColdDarkState } from '../domain/coldDarkSystem';
 import type { ISop2State } from '../domain/types';
 import type { IDisposableResource } from './shared/baseTrainConsist';
+import { paintColdDarkScreenOverlay } from './shared/cabBootScreenPainter';
 import { createCanvasTextureSurface } from './shared/canvasTextureFactory';
 
 export interface IRetroSop2Display {
-  update(sop2: ISop2State): void;
+  update(sop2: ISop2State, coldDark?: IColdDarkState): void;
 }
 
 export function attachSeria81Sop2Display(
@@ -37,10 +39,15 @@ export function attachSeria81Sop2Display(
 function createRetroSop2Updater(ctx: CanvasRenderingContext2D, texture: THREE.CanvasTexture): IRetroSop2Display {
   let lastKey = '';
   return {
-    update(sop2: ISop2State): void {
-      const key = `${sop2.currentLimitKmh}:${sop2.targetLimitKmh ?? '-'}:${sop2.targetDistanceM ?? '-'}:${sop2.status}`;
+    update(sop2: ISop2State, coldDark?: IColdDarkState): void {
+      const cdKey = coldDark ? `${coldDark.enabled ? 1 : 0}:${coldDark.batteryOn ? 1 : 0}:${Math.round(coldDark.bootProgress * 20)}` : 'ok';
+      const key = `${sop2.currentLimitKmh}:${sop2.targetLimitKmh ?? '-'}:${sop2.targetDistanceM ?? '-'}:${sop2.status}:${cdKey}`;
       if (key === lastKey) return;
       lastKey = key;
+      if (coldDark && paintColdDarkScreenOverlay(ctx, 256, 128, coldDark, 'SOP-2')) {
+        texture.needsUpdate = true;
+        return;
+      }
       paintRetroSop2Screen(ctx, sop2);
       texture.needsUpdate = true;
     },

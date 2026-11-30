@@ -1,0 +1,78 @@
+import type { ICareerBackupImportResult, IDailyShiftStreakState } from '../../domain/careerBackupService';
+import type { IDailyShiftAssignment } from '../../domain/dailyShiftSystem';
+import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
+import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
+import type {
+  ChallengeId,
+  GameModeId,
+  IAchievementRecord,
+  IAchievementSpec,
+  ICustomLineDraft,
+  IDriverProfileStats,
+  IGamepadStatus,
+  IGameSettings,
+  ILeaderboardEntry,
+  IMetroLineSpec,
+  LanguageId,
+  MetroLineId,
+  RouteDirection,
+  TimeOfDayId,
+  TrainLiveryId,
+  TrainModelId,
+  WeatherModeId,
+} from '../../domain/types';
+
+export type MainMenuTabId = 'play' | 'special' | 'depot' | 'career' | 'settings';
+
+export interface ITitleOverlayProps {
+  readonly activeLine: IMetroLineSpec;
+  readonly baseLineSpec: IMetroLineSpec;
+  readonly routeDirection: RouteDirection;
+  readonly startStationIndex: number;
+  readonly depotHallStart: boolean;
+  readonly trainspottingSpotIndex: number;
+  readonly customLines: readonly ICustomLineDraft[];
+  readonly driverProfile: IDriverProfileStats;
+  readonly gamepadStatus: IGamepadStatus;
+  readonly settings: IGameSettings;
+  readonly selectedModelId: TrainModelId;
+  readonly selectedLiveryId: TrainLiveryId;
+  readonly selectedTimeOfDayId: TimeOfDayId;
+  readonly selectedWeatherMode: WeatherModeId;
+  readonly selectedGameMode: GameModeId;
+  readonly selectedChallengeId: ChallengeId;
+  readonly coldDarkStart: boolean;
+  readonly leaderboard: readonly ILeaderboardEntry[];
+  readonly achievementCatalog: readonly IAchievementSpec[];
+  readonly unlockedAchievements: readonly IAchievementRecord[];
+  readonly dailyShiftAssignment: IDailyShiftAssignment;
+  readonly dailyShiftState: IDailyShiftStreakState;
+  readonly dailyShiftActive: boolean;
+  readonly lastTachographRecord: ISavedTachographRecord | null;
+  readonly onSelectLine: (lineId: MetroLineId) => void;
+  readonly onSelectRouteDirection: (direction: RouteDirection) => void;
+  readonly onSelectStartStation: (startIndex: number) => void;
+  readonly onToggleDepotHallStart: (enabled: boolean) => void;
+  readonly onSelectTrainspottingSpot: (spotIndex: number) => void;
+  readonly onOpenLineBuilder: () => void;
+  readonly onEditCustomLine: (draft: ICustomLineDraft) => void;
+  readonly onDeleteCustomLine: (id: string) => void;
+  readonly onSelectModel: (modelId: TrainModelId) => void;
+  readonly onSelectLivery: (liveryId: TrainLiveryId) => void;
+  readonly onSelectTimeOfDay: (timeOfDayId: TimeOfDayId) => void;
+  readonly onSelectWeatherMode: (mode: WeatherModeId) => void;
+  readonly onSelectGameMode: (mode: GameModeId) => void;
+  readonly onSelectChallenge: (challengeId: ChallengeId) => void;
+  readonly onSelectDailyShift: () => void;
+  readonly onStartDailyShift: () => void;
+  readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
+  readonly onToggleColdDarkStart: (enabled: boolean) => void;
+  readonly onResetCareer: () => void;
+  readonly onExportCareerSave: () => string;
+  readonly onImportCareerSave: (rawJson: string) => ICareerBackupImportResult;
+  readonly onUpdateSettings: (partial: Partial<IGameSettings>) => void;
+  readonly onResetSettings: () => void;
+  readonly onSetLanguage: (language: LanguageId) => void;
+  readonly onToggleHelp: () => void;
+  readonly onStart: () => void;
+}

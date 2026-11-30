@@ -1,6 +1,7 @@
 import type { TcmsFaultKind, TcmsResolutionAction } from '../tcmsSystem';
 import type {
   ChallengeId,
+  ColdDarkStepId,
   GameModeId,
   HeadlightMode,
   MetroLineId,
@@ -52,6 +53,11 @@ export interface IMetroSimulation {
   resolveDispatcherIncident?(): boolean;
   setDispatcherTimeScale?(scale: 1 | 3 | 10): void;
   finishDispatcherShift?(): void;
+  setColdDarkStart?(enabled: boolean): void;
+  triggerColdDarkStep?(step: ColdDarkStepId): boolean;
+  resetPassengerEmergencyBrake?(): { readonly started: boolean; readonly needsPaCheck: boolean; readonly messagePl: string; readonly messageEn: string };
+  forceTriggerClosedStation?(stationIndex?: number): string | null;
+  forceTriggerPassengerBrake?(): boolean;
   start(): void;
   pause(): void;
   resume(): void;

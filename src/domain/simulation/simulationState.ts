@@ -1,9 +1,11 @@
 import { AcademyController } from '../academySystem';
 import { StationAnnouncementTracker } from '../announcementTracker';
 import { MetroAtoController } from '../atoSystem';
+import { ColdDarkStartupSystem } from '../coldDarkSystem';
 import { PassengerComfortSystem } from '../comfortSystem';
 import { DEPOT_HALL_START_M } from '../depotHallSystem';
 import { EcoDrivingSystem } from '../ecoDrivingSystem';
+import { EmergencyProceduresSystem } from '../emergencyProceduresSystem';
 import { FeedbackTracker } from '../feedbackTracker';
 import { MetroIncidentSystem } from '../incidentSystem';
 import { LeadingTrainSystem } from '../leadingTrainSystem';
@@ -77,6 +79,8 @@ export function buildDefaultSystems(
     tcms: overrides.tcms ?? new TcmsSystem(),
     rescueTowing: overrides.rescueTowing ?? new RescueTowingSystem(),
     trafficDispatcher: overrides.trafficDispatcher ?? new TrafficDispatcherSystem(),
+    coldDark: overrides.coldDark ?? new ColdDarkStartupSystem(),
+    emergencyProcedures: overrides.emergencyProcedures ?? new EmergencyProceduresSystem(),
   };
 }
 
@@ -133,17 +137,21 @@ export function createInitialSimulationState(
     trainspottingWalkOffsetM: -18,
     fullShiftStage: 1, fullShiftDepotDone: false, fullShiftOutboundDone: false,
     fullShiftTurnaroundDone: false, fullShiftReturnDone: false, priorLegsTotalStations: 0,
+    coldDarkStart: false, pendingColdDarkBatteryClick: false, pendingColdDarkBreakerThump: false,
+    pendingColdDarkBrakeTestHiss: false, pendingColdDarkReadyChime: false,
+    pendingPassengerBrakeHiss: false, pendingPassengerBrakeResolvedChime: false,
   };
 }
 
 export function resolveInitialTrainPositionM(state: ISimulationState): number {
-  const canUseHall = (state.depotHallStart || state.gameMode === 'full_shift') && state.line.hasSurfaceStart && state.gameMode !== 'academy' && state.gameMode !== 'trainspotting';
+  const coldDarkHall = state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'full_shift');
+  const canUseHall = (state.depotHallStart || state.gameMode === 'full_shift' || coldDarkHall) && state.line.hasSurfaceStart && state.gameMode !== 'academy' && state.gameMode !== 'trainspotting';
   return canUseHall ? DEPOT_HALL_START_M : 0;
 }
 
 export function resetRunMetrics(state: ISimulationState): void {
   Object.assign(state, createInitialTelemetryCounters());
-  if (state.gameMode === 'full_shift' && state.line.hasSurfaceStart) state.depotHallStart = true;
+  if ((state.gameMode === 'full_shift' || (state.coldDarkStart && state.gameMode === 'duty')) && state.line.hasSurfaceStart) state.depotHallStart = true;
   state.kinematics = { ...state.kinematics, positionM: resolveInitialTrainPositionM(state) };
   state.phase = 'playing';
   state.activeScheduleStartClockSec = null;
@@ -152,6 +160,8 @@ export function resetRunMetrics(state: ISimulationState): void {
   state.atoEnabled = state.gameMode === 'passenger'; state.atoStatus = 'off'; state.cameraNotice = null;
   state.passengersCarried = 0; state.currentStationBoardedCount = 0; state.stationSplits = [];
   state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.pendingTcmsResolvedChime = false; state.pendingCouplerClank = false;
+  state.pendingColdDarkBatteryClick = false; state.pendingColdDarkBreakerThump = false;  state.pendingColdDarkBrakeTestHiss = false; state.pendingColdDarkReadyChime = false;
+  state.pendingPassengerBrakeHiss = false; state.pendingPassengerBrakeResolvedChime = false;
   state.challengeOutcome = null;
   state.prevContactorNotch = 0; state.prevAirBrakeHeld = false; state.turnoutThudCooldownSec = 0;
   state.trainspottingWalkOffsetM = -18;
@@ -160,11 +170,13 @@ export function resetRunMetrics(state: ISimulationState): void {
 }
 
 export function resetSubsystemControllers(state: ISimulationState, sys: ISimulationSystems): void {
-  sys.lighting.reset(state.gameMode === 'academy' ? 'off' : 'low');
+  const coldDarkActive = state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'full_shift');
+  sys.coldDark.reset(coldDarkActive);
+  sys.lighting.reset(state.gameMode === 'academy' || coldDarkActive ? 'off' : 'low');
   sys.feedback.reset(); sys.signals.reset(); sys.announcements.reset(); sys.schedule.reset();
   sys.incidents.reset(); sys.traffic.reset(); sys.radio.reset(); sys.weather.reset();
   sys.academy.reset(); sys.tachograph.reset(); sys.ato.reset(); sys.nightInspection.reset();
   sys.comfort.reset(); sys.ecoDriving.reset(); sys.paIntercom.reset(); sys.turnaround.reset();
   sys.sop2.reset(); sys.leadingTrain.reset(); sys.technicalEvents.reset(); sys.tcms.reset();
-  sys.rescueTowing.reset(); sys.trafficDispatcher.reset(state.line);
+  sys.rescueTowing.reset(); sys.trafficDispatcher.reset(state.line); sys.emergencyProcedures.reset();
 }
