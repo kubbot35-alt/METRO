@@ -11,7 +11,7 @@ import { createM2WallSupergraphicTexture } from '../textures/m2WallSupergraphicT
 import { createInterchangeLightboxTexture, createPerforatedAcousticPanelTexture } from '../textures/stationWave2Textures';
 
 export interface IStationDynamicLightController {
-  updateTimeOfDay(clockSec: number, nightServiceActive: boolean, timeOfDayId?: TimeOfDayId): void;
+  updateTimeOfDay(clockSec: number, nightServiceActive: boolean, timeOfDayId?: TimeOfDayId, dynamicTimeActive?: boolean): void;
 }
 
 const SKYLIGHT_Z_OFFSETS = [-42, -14, 14, 42] as const;
@@ -53,8 +53,8 @@ export function buildM1NorthSkylightArchitecture(
   const glassGeo = new THREE.PlaneGeometry(5.6, 13.8);
   const shaftGeo = new THREE.CylinderGeometry(2.4, 4.4, 6.2, 16, 1, true);
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.42, metalness: 0.55 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0xbae6fd, emissiveIntensity: 1.45, roughness: 0.15, side: THREE.DoubleSide });
-  const shaftMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0xbae6fd, emissiveIntensity: 0.55, roughness: 0.22, side: THREE.DoubleSide });
+  const shaftMat = new THREE.MeshBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.09, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   disposables.push(frameGeo, glassGeo, shaftGeo, frameMat, glassMat, shaftMat);
   const shafts: THREE.Mesh[] = [];
   SKYLIGHT_Z_OFFSETS.forEach((zOff) => {
@@ -71,12 +71,12 @@ function createSkylightController(
   glassMat: THREE.MeshStandardMaterial, shaftMat: THREE.MeshBasicMaterial, shafts: readonly THREE.Mesh[],
 ): IStationDynamicLightController {
   return {
-    updateTimeOfDay(clockSec: number, nightServiceActive: boolean, timeOfDayId?: TimeOfDayId): void {
-      const state = computeSkylightDaylightState(clockSec, nightServiceActive, timeOfDayId);
+    updateTimeOfDay(clockSec: number, nightServiceActive: boolean, timeOfDayId?: TimeOfDayId, dynamicTimeActive = false): void {
+      const state = computeSkylightDaylightState(clockSec, nightServiceActive, timeOfDayId, dynamicTimeActive);
       glassMat.color.setHex(state.glassTintHex);
       glassMat.emissive.setHex(state.glassEmissiveHex);
-      glassMat.emissiveIntensity = state.glassEmissiveIntensity;
-      shaftMat.opacity = state.beamOpacity;
+      glassMat.emissiveIntensity = Math.min(0.58, state.glassEmissiveIntensity * 0.42);
+      shaftMat.opacity = Math.min(0.1, state.beamOpacity * 0.55);
       shafts.forEach((s) => { s.visible = state.isDaylight; });
     },
   };
@@ -140,7 +140,7 @@ export function buildSwietokrzyskaInterchangeSigns(
   const boxGeo = new THREE.BoxGeometry(3.4, 1.25, 0.22);
   const mountGeo = new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8);
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.6 });
-  const faceMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 1.05, roughness: 0.25 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.54, roughness: 0.3 });
   const portalMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, emissive: 0xf5c71a, emissiveIntensity: 0.32, roughness: 0.38, metalness: 0.45 });
   const archGeo = new THREE.BoxGeometry(4.4, 0.28, 3.6);
   disposables.push(tex, boxGeo, mountGeo, frameMat, faceMat, portalMat, archGeo);

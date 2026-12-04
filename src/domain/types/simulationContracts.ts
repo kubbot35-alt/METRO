@@ -29,6 +29,8 @@ import type { ICabRadioState } from '../cabRadioCatalog';
 import type { IWalkAroundState, WalkSurfaceType } from '../walkAroundTypes';
 import type { IFleetMaintenanceSnapshot } from '../fleetMaintenanceTypes';
 import type { ITurnoutSwitchState } from '../turnoutSwitchSystem';
+import type { IDynamicCycleState } from '../dynamicCycleSystem';
+import type { ITrailingTrafficQueueState } from '../trailingTrafficQueueTypes';
 
 export interface IStopEvaluation {
   readonly points: number;
@@ -200,4 +202,5 @@ export interface ISimulationSnapshot {
   readonly walkAround?: IWalkAroundState; readonly cabRadio?: ICabRadioState;
   readonly turnoutSwitches?: readonly ITurnoutSwitchState[];
   readonly fleetMaintenance?: IFleetMaintenanceSnapshot;
+  readonly dynamicCycle?: IDynamicCycleState; readonly trailingTraffic?: ITrailingTrafficQueueState;
 }

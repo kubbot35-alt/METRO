@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CabControlId, ICabHoverTooltip } from '../domain/cabControlsCatalog';
+import type { ICabDecorConfig } from '../domain/cabDecorTypes';
 import type { IFreeCamDroneState } from '../domain/freeCamDroneController';
 import { CAMERA_FAR_PLANE_M, CAMERA_NEAR_PLANE_M } from '../domain/graphicsCalibration';
 import type { CctvPreviewChannel, DoorSide, IGameSettings, IPhotoCameraState, ISimulationSnapshot, PhotoFilterId } from '../domain/types';
@@ -74,6 +75,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public applySettings(settings: IGameSettings): void {
     this.ctx.settings = settings;
     applyGraphicsQualityToRenderer(this.ctx, settings);
+    this.ctx.cabRig?.setDecorQuality?.(settings.graphicsQuality);
     this.world.syncMirrorTextureBinding(this.ctx);
     this.ctx.liveMirrorSystem?.markDirty();
   }
@@ -92,6 +94,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public setOnWalkAroundInteract(callback: ((id: WalkInteractableId) => void) | null): void { this.ctx.onWalkAroundInteract = callback; }
   public getFreeLookAngles(): { readonly yawRad: number; readonly pitchRad: number } { return { yawRad: this.ctx.freeLookYawRad, pitchRad: this.ctx.freeLookPitchRad }; }
   public cycleTimetablePage(): void { this.ctx.cabRig?.cycleTimetablePage?.(); }
+  public setCabDecorConfig(config: ICabDecorConfig): void { this.ctx.cabRig?.setCabDecorConfig?.(config); }
 
   public update(snapshot: ISimulationSnapshot, dtSec: number): void {
     if (!this.ctx.camera || !this.ctx.cabRig) return;
@@ -105,9 +108,10 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.atmosphere.syncTimeOfDayLighting(this.ctx, snapshot);
     const frame = this.ctx.alignment.sample(posM);
     const outBlend = snapshot.phase === 'title' ? 1 : snapshot.trackProfile.outdoorBlend;
+    const dynamicClock = snapshot.dynamicCycle && snapshot.dynamicCycle.timeRate > 0 ? snapshot.dynamicCycle.liveClockSec : undefined;
     this.cameras.updateCameraView(this.ctx, snapshot, posM, frame, state, dtSec);
-    this.atmosphere.applyAtmosphere(this.ctx, outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity, dtSec, snapshot.headlightMode === 'high' || snapshot.phase === 'title', snapshot.sunVisorDown && snapshot.cameraMode === 'cab');
-    this.ctx.surfaceDepotRig?.sync(outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, this.ctx.camera.position);
+    this.atmosphere.applyAtmosphere(this.ctx, outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity, dtSec, snapshot.headlightMode === 'high' || snapshot.phase === 'title', snapshot.sunVisorDown && snapshot.cameraMode === 'cab', dynamicClock);
+    this.ctx.surfaceDepotRig?.sync(outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, this.ctx.camera.position, dynamicClock);
     this.ctx.rainRig?.update(snapshot, this.ctx.camera.position, dtSec);
     if (snapshot.phase !== 'title') this.atmosphere.updateHeadlightPose(this.ctx, snapshot, state);
     this.ctx.postProcessing?.setViewOpticalGrade(snapshot.phase === 'title' ? 'exterior' : snapshot.cameraMode, outBlend);

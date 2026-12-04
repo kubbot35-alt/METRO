@@ -12,6 +12,7 @@ import { WalkAroundSystem } from '../walkAroundSystem';
 import { FeedbackTracker } from '../feedbackTracker';
 import { FleetMaintenanceSystem } from '../fleetMaintenanceSystem';
 import { TurnoutSwitchSystem } from '../turnoutSwitchSystem';
+import { TrailingTrafficQueueSystem } from '../trailingTrafficQueueSystem';
 import { MetroIncidentSystem } from '../incidentSystem';
 import { LeadingTrainSystem } from '../leadingTrainSystem';
 import { LightingAndSparksSystem } from '../lightingAndSparksSystem';
@@ -92,6 +93,7 @@ export function buildDefaultSystems(
     cabRadio: overrides.cabRadio ?? new CabRadioSystem(),
     fleetMaintenance: overrides.fleetMaintenance ?? new FleetMaintenanceSystem(),
     turnoutSwitches: overrides.turnoutSwitches ?? new TurnoutSwitchSystem(),
+    trailingTraffic: overrides.trailingTraffic ?? new TrailingTrafficQueueSystem(),
   };
 }
 
@@ -155,7 +157,7 @@ export function createInitialSimulationState(
     examId: 'exam_seria81' as ExamId, caShpSettingEnabled: true, lastLeverTarget: 0,
     s1AbortPending: false, s1Aborted: false, examScriptedFaultTriggered: false, examScriptedCzuwakTriggered: false,
     walkAroundMoveInput: { forward: false, backward: false, left: false, right: false, sprint: false },
-    pendingRadioSquelch: false, pendingInspectionChime: false,
+    pendingRadioSquelch: false, pendingInspectionChime: false, dynamicTimeRate: 0,
   };
 }
 
@@ -201,5 +203,5 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.exam.configure(state.gameMode === 'exam', state.examId);
   sys.walkAround.reset();
   sys.cabRadio.reset(state.line.id === 'M2' ? 2 : 1);
-  sys.turnoutSwitches.reset();
+  sys.turnoutSwitches.reset(); sys.trailingTraffic.reset();
 }

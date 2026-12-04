@@ -1,4 +1,5 @@
 import type { CabControlId, ICabHoverTooltip } from '../domain/cabControlsCatalog';
+import type { ICabDecorConfig } from '../domain/cabDecorTypes';
 import type { IFreeCamDroneState } from '../domain/freeCamDroneController';
 import type { WalkInteractableId } from '../domain/walkAroundTypes';
 import type {
@@ -38,6 +39,7 @@ export interface IMetroSceneRenderer {
   setOnWalkAroundInteract?(callback: ((id: WalkInteractableId) => void) | null): void;
   getFreeLookAngles?(): { readonly yawRad: number; readonly pitchRad: number };
   cycleTimetablePage?(): void;
+  setCabDecorConfig?(config: ICabDecorConfig): void;
   update(snapshot: ISimulationSnapshot, dtSec: number): void;
   getPhotoAnchorPose?(snapshot: ISimulationSnapshot): IPhotoAnchorPose | null;
   setPhotoModePose?(

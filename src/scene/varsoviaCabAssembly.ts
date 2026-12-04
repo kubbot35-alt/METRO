@@ -92,8 +92,8 @@ function addVarsoviaTouchDisplays(
 ): IDeskCctvMonitorBinding {
   const screenGeo = new THREE.PlaneGeometry(0.39, 0.22);
   const bezelGeo = new RoundedBoxGeometry(0.415, 0.242, 0.022, 2, 0.006);
-  const leftMat = createLcdScreenMaterial(leftTex, 0.96, 0.72, 0.04);
-  const centerMat = createLcdScreenMaterial(centerTex, 0.96, 0.72, 0.04);
+  const leftMat = createLcdScreenMaterial(leftTex, 0.56, 0.72, 0.04);
+  const centerMat = createLcdScreenMaterial(centerTex, 0.56, 0.72, 0.04);
   const leftUnit = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: leftMat, bezelMat, x: -0.43, y: -0.335, z: -0.91, pitchRad: -0.28, yawRad: 0.11, screenOffsetZ: 0.02 });
   const centerUnit = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: centerMat, bezelMat, x: 0, y: -0.335, z: -0.93, pitchRad: -0.28, yawRad: 0, screenOffsetZ: 0.02 });
   const rightCctvBinding = createDeskCctvMonitorUnit(
@@ -119,7 +119,7 @@ function addVarsoviaRightTouchPod(
   const stopCap = new THREE.Mesh(stopCapGeo, lamps.warnMat);
   stopCap.position.set(0.73, -0.352, -0.77);
   const microBtnGeo = new RoundedBoxGeometry(0.022, 0.014, 0.022, 1, 0.003);
-  const microBtnMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xe0f2fe, emissiveIntensity: 0.75, roughness: 0.35 });
+  const microBtnMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xe0f2fe, emissiveIntensity: 0.48, roughness: 0.38 });
   for (let i = 0; i < 4; i += 1) {
     const m = new THREE.Mesh(microBtnGeo, microBtnMat);
     m.position.set(0.67 + i * 0.036, -0.365, -0.9);

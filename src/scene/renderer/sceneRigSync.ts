@@ -1,11 +1,12 @@
 import { computeArticulatedConsistPose } from '../../domain/articulatedConsistMath';
 import { resolvePassengerCameraAnchor } from '../../domain/passengerViewModel';
-import { DEFAULT_SCENE_CULL_RANGE_M } from '../../domain/routeVariant';
+import { ACTIVE_SCENE_CULL_RANGE_M } from '../../domain/routeVariant';
 import type { ISimulationSnapshot } from '../../domain/types';
 import type { ISceneRendererContext } from './rendererContext';
 import type { ISceneAtmosphereController } from './sceneAtmosphereController';
 import { updateLeadingTrainPose, updateOncomingTrainPose } from './sceneScreenshotAndCctv';
 import { syncTitleShowcaseTrainPose } from './titleShowcaseCamera';
+import { updateTrailingTrainPose } from './trailingTrainSync';
 
 type AlignmentSample = ReturnType<ISceneRendererContext['alignment']['sample']>;
 
@@ -21,6 +22,7 @@ export function syncTrainAndWorldRigs(
   syncPlayerTrainAndInterior(ctx, snapshot, frame, rollRad, dtSec);
   updateOncomingTrainPose(ctx, snapshot, dtSec);
   updateLeadingTrainPose(ctx, snapshot, dtSec);
+  updateTrailingTrainPose(ctx, ctx.trailingTrain, snapshot, dtSec);
   ctx.cabRig?.setLeverAngle(leverAngleRad);
   ctx.cabRig?.update(snapshot, dtSec, ctx.settings.language);
   syncTracksideEnvironmentRigs(ctx, atmosphere, snapshot, dtSec);
@@ -64,10 +66,10 @@ function syncActivePlayerTrainRig(
     const load = snapshot.passengerLoad;
     rig.setPassengerLoad?.(load.occupancyPercent / 100, load.standingSwayRad, load.lateralSwayRad, load.matchFanRatio);
     rig.setRouteDisplay?.(snapshot, ctx.settings.language);
+    rig.setDoorsOpen(snapshot.openDoorSide, dtSec);
+    rig.setHeadlights(snapshot.headlightsOn);
+    rig.updateMotion?.(snapshot.kinematics.speedMs, dtSec);
   }
-  rig.setDoorsOpen(snapshot.openDoorSide, dtSec);
-  rig.setHeadlights(snapshot.headlightsOn);
-  rig.updateMotion?.(snapshot.kinematics.speedMs, dtSec);
 }
 
 function syncTracksideEnvironmentRigs(
@@ -78,18 +80,19 @@ function syncTracksideEnvironmentRigs(
 ): void {
   const posM = snapshot.kinematics.positionM;
   const isNight = snapshot.timeOfDay.id === 'night_service';
-  ctx.tunnelRig?.updateCulling(posM, DEFAULT_SCENE_CULL_RANGE_M);
+  ctx.tunnelRig?.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
   ctx.tunnelRig?.syncTurnouts?.(snapshot.turnoutSwitches ?? []);
-  ctx.stationsRig?.updateCulling(posM, DEFAULT_SCENE_CULL_RANGE_M);
+  ctx.stationsRig?.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
   ctx.stationsRig?.setNightServiceMode(isNight, dtSec);
   ctx.stationsRig?.setClosedStationAlert?.(snapshot.emergencyProcedure?.closedStationIndex ?? null, dtSec);
-  ctx.stationsRig?.updateClock(snapshot.schedule.currentClockSec, snapshot.timeOfDay.id);
+  const dynamicTimeActive = (snapshot.dynamicCycle?.timeRate ?? 0) > 0;
+  ctx.stationsRig?.updateClock(snapshot.schedule.currentClockSec, snapshot.timeOfDay.id, dynamicTimeActive);
   ctx.stationsRig?.updateSipBoards?.(snapshot, ctx.settings.language);
   ctx.stationsRig?.updateEscalators?.(dtSec);
   ctx.walkAroundRig?.update(snapshot, ctx.alignment, dtSec);
   ctx.adTexturePool?.update(snapshot.elapsedTimeSec, isNight, ctx.settings.language);
   ctx.passengerRig?.sync(snapshot, dtSec, ctx.passengerDensity);
-  ctx.trackworkRig?.sync(snapshot.trackworkZones, ctx.alignment, dtSec);
+  ctx.trackworkRig?.sync(snapshot.trackworkZones, ctx.alignment, dtSec, posM);
   ctx.tunnelEffectsRig?.update(snapshot, ctx.alignment, dtSec);
   ctx.nightCrewRig?.sync(snapshot, ctx.alignment, dtSec);
   ctx.turnaroundSidingRig?.update(snapshot.elapsedTimeSec, snapshot.turnaround.phase !== 'inactive');

@@ -22,7 +22,7 @@ export function attachSeria81Sop2Display(
   const faceGeo = new THREE.PlaneGeometry(0.215, 0.105);
   const bezelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.55, metalness: 0.45 });
   const faceMat = new THREE.MeshStandardMaterial({
-    map: surface.texture, color: 0xffffff, emissiveMap: surface.texture, emissive: 0xffffff, emissiveIntensity: 0.82, roughness: 0.88, metalness: 0.02,
+    map: surface.texture, color: 0xffffff, emissiveMap: surface.texture, emissive: 0xffffff, emissiveIntensity: 0.52, roughness: 0.88, metalness: 0.02,
   });
   const unit = new THREE.Group();
   unit.position.set(0.58, -0.255, -0.89);

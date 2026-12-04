@@ -40,12 +40,13 @@ function QualityPresetGrid({ settings, onUpdate }: IProps) {
 
 function ResolutionScaleRow({ settings, onUpdate }: IProps) {
   const { lang, tr } = useI18n();
-  const active = settings.resolutionScale ?? 'native';
+  const active = settings.resolutionScale;
+  const dprLabel = active === 'native' ? '4K / Native' : active === '100' ? '1.0×' : active === '75' ? '0.75×' : 'Auto ≤ 1.5×';
   return (
     <div className="pt-2.5 border-t border-slate-800/80 space-y-1.5">
       <div className="flex items-center justify-between text-xs">
         <span className="font-medium text-slate-200">{tr('Skala rozdzielczości / 4K', 'Resolution Scale / 4K')}</span>
-        <span className="text-[10px] font-mono-tabular text-slate-400">DPR</span>
+        <span className="text-[10px] font-mono-tabular text-slate-400">DPR: {dprLabel}</span>
       </div>
       <div className="grid grid-cols-3 gap-2">
         {RESOLUTION_SCALE_OPTIONS.map((opt) => {
@@ -88,7 +89,8 @@ function ToggleRow({ label, desc, checked, testId, badge, onToggle }: {
 export function SettingsGraphicsSubTab({ settings, onUpdate }: IProps) {
   const { tr } = useI18n();
   const bloomOn = settings.bloomEnabled !== false;
-  const aoOn = settings.aoEnabled !== false;
+  const aoOn = settings.aoEnabled === true;
+  const exposurePct = settings.exposurePercent ?? 72;
   const fpsBadge = getMirrorPerformancePolicy(settings.graphicsQuality, settings.liveMirrorsEnabled).approxFpsLabel;
   return (
     <div className="space-y-3" data-testid="settings-subpanel-graphics">
@@ -99,8 +101,8 @@ export function SettingsGraphicsSubTab({ settings, onUpdate }: IProps) {
       </section>
       <section className="rounded-lg border border-slate-800 bg-[#0a0f18]/85 p-3.5 space-y-2.5">
         <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Post-Processing i kamera', 'Post-Processing & Camera')}</h3>
-        <ToggleRow label={tr('Poświata świetlna (Bloom)', 'Emissive Glow (Bloom)')} desc={tr('Realistyczna poświata reflektorów LED, semaforów, iskier i zegarów', 'Realistic glow on LED headlights, semaphores, sparks, and gauges')} checked={bloomOn} testId="toggle-bloom-enabled" onToggle={() => onUpdate({ bloomEnabled: !bloomOn })} />
-        <ToggleRow label={tr('Ambiencyjna okluzja (GTAO / AO)', 'Ambient Occlusion (GTAO / AO)')} desc={tr('Miękkie cienie stykowe w tunelu i wózkach na trybach Wysoka / Ultra', 'Soft contact shadows in tunnels and bogies on High / Ultra presets')} checked={aoOn} testId="toggle-ao-enabled" onToggle={() => onUpdate({ aoEnabled: !aoOn })} />
+        <ToggleRow label={tr('Poświata świetlna (Bloom)', 'Emissive Glow (Bloom)')} desc={tr('Subtelna poświata reflektorów LED, semaforów i iskier', 'Subtle glow on LED headlights, semaphores, and sparks')} checked={bloomOn} testId="toggle-bloom-enabled" onToggle={() => onUpdate({ bloomEnabled: !bloomOn })} />
+        <ToggleRow label={tr('Ambiencyjna okluzja (GTAO / AO)', 'Ambient Occlusion (GTAO / AO)')} desc={tr('Opcjonalne miękkie cienie stykowe w tunelu (obniża FPS)', 'Optional soft contact shadows in tunnels (reduces FPS)')} checked={aoOn} testId="toggle-ao-enabled" onToggle={() => onUpdate({ aoEnabled: !aoOn })} />
         <ToggleRow label={tr('Lusterka i kamery CCTV na żywo', 'Live Mirrors & CCTV Cameras')} desc={tr('Renderowanie lusterek (Seria 81) i monitorów CCTV (Inspiro / Varsovia)', 'Real-time side mirrors (Seria 81) and cab CCTV displays (Inspiro / Varsovia)')} checked={settings.liveMirrorsEnabled} testId="toggle-live-mirrors" badge={fpsBadge} onToggle={() => onUpdate({ liveMirrorsEnabled: !settings.liveMirrorsEnabled })} />
         <ToggleRow label={tr('Licznik wydajności (FPS / Draw Calls)', 'Performance Counter (FPS / Draw Calls)')} desc={tr('Dyskretny wskaźnik klatek na sekundę oraz liczby wywołań WebGL', 'Discreet corner FPS, frame time (ms), and WebGL Draw Calls badge')} checked={settings.showFps} testId="toggle-show-fps" onToggle={() => onUpdate({ showFps: !settings.showFps })} />
         <div className="pt-2.5 border-t border-slate-800/80 space-y-3">
@@ -113,11 +115,11 @@ export function SettingsGraphicsSubTab({ settings, onUpdate }: IProps) {
           </div>
           <div className="pt-2 border-t border-slate-800/70">
             <div className="flex items-center justify-between text-xs mb-1">
-              <label htmlFor="setting-exposure-pct" className="text-slate-100 font-medium">{tr('Jasność / Ekspozycja (70% – 150%)', 'Brightness / Exposure (70% – 150%)')}</label>
-              <span data-testid="exposure-value-label" className="font-mono-tabular font-bold text-[#f5c71a]">{settings.exposurePercent ?? 100}%</span>
+              <label htmlFor="setting-exposure-pct" className="text-slate-100 font-medium">{tr('Jasność / Ekspozycja (40% – 115%)', 'Brightness / Exposure (40% – 115%)')}</label>
+              <span data-testid="exposure-value-label" className="font-mono-tabular font-bold text-[#f5c71a]">{exposurePct}%</span>
             </div>
-            <input id="setting-exposure-pct" data-testid="slider-exposure-percent" type="range" min={70} max={150} step={5} value={settings.exposurePercent ?? 100} onChange={(e) => onUpdate({ exposurePercent: Number(e.target.value) })} className="w-full accent-[#f5c71a] cursor-pointer" />
-            <p className="text-[10px] text-slate-400 mt-0.5">{tr('Na żywo dostraja ekspozycję ACES w tunelach i na stacjach (domyślnie 100%)', 'Live ACES tone-mapping exposure for tunnels and stations (default 100%)')}</p>
+            <input id="setting-exposure-pct" data-testid="slider-exposure-percent" type="range" min={40} max={115} step={1} value={exposurePct} onChange={(e) => onUpdate({ exposurePercent: Number(e.target.value) })} className="w-full accent-[#f5c71a] cursor-pointer" />
+            <p className="text-[10px] text-slate-400 mt-0.5">{tr('Na żywo dostraja ekspozycję ACES w tunelach i na stacjach (domyślnie 72%)', 'Live ACES tone-mapping exposure for tunnels and stations (default 72%)')}</p>
           </div>
         </div>
       </section>

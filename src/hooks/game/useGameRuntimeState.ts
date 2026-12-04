@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ICabHoverTooltip } from '../../domain/cabControlsCatalog';
+import type { DynamicTimeRate } from '../../domain/dynamicCycleSystem';
 import { FreeCamDroneController } from '../../domain/freeCamDroneController';
 import { PhotoCameraController } from '../../domain/photoMode';
 import { ReplayBufferSystem } from '../../domain/replayBufferSystem';
 import { METRO_LINE_M1 } from '../../domain/routeData';
 import type { SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
+import type { RosterDayIndex } from '../../domain/weeklyRosterTypes';
 import type {
   CctvPreviewChannel,
   GameModeId,
@@ -53,7 +55,8 @@ function createModeAndUiRefs(settings: IGameSettings, liveries: SelectedLiveryMa
     cctvPreviewOpenRef: { current: false }, cctvChannelRef: { current: 'auto' as CctvPreviewChannel },
     cctvCanvasRef: { current: null }, paPanelOpenRef: { current: false }, cabRadioOpenRef: { current: false },
     dispatchMapOpenRef: { current: false }, tcmsPanelOpenRef: { current: false }, cabSwitchAppliedRef: { current: false },
-    dailyShiftActiveRef: { current: false }, hudToastTimerRef: { current: null },
+    dailyShiftActiveRef: { current: false }, activeRosterDayRef: { current: null as RosterDayIndex | null },
+    dynamicTimeRateRef: { current: 0 as DynamicTimeRate }, hudToastTimerRef: { current: null },
   };
 }
 
@@ -120,6 +123,9 @@ function useProgressAndGhostState(refs: IGameRuntimeRefs, snapshotLineId: string
   const [dailyShiftState, setDailyShiftState] = useState(() => refs.services.dailyShift.loadStreak());
   const [dailyShiftActive, setDailyShiftActive] = useState<boolean>(false);
   const [lastTachographRecord, setLastTachographRecord] = useState(() => refs.services.lastTachograph.load());
+  const [weeklyRosterState, setWeeklyRosterState] = useState(() => refs.services.weeklyRoster.loadState());
+  const [cabDecor, setCabDecor] = useState(() => refs.services.cabDecor.load());
+  const [dynamicTimeRate, setDynamicTimeRate] = useState<DynamicTimeRate>(0);
   useEffect(() => {
     setActiveGhostRecord(refs.services.ghostRecords.getRecordForLine(snapshotLineId));
   }, [refs, snapshotLineId]);
@@ -127,6 +133,7 @@ function useProgressAndGhostState(refs: IGameRuntimeRefs, snapshotLineId: string
     unlockedAchievements, setUnlockedAchievements, leaderboard, setLeaderboard,
     activeGhostRecord, setActiveGhostRecord, dailyShiftState, setDailyShiftState,
     dailyShiftActive, setDailyShiftActive, lastTachographRecord, setLastTachographRecord,
+    weeklyRosterState, setWeeklyRosterState, cabDecor, setCabDecor, dynamicTimeRate, setDynamicTimeRate,
   };
 }
 

@@ -1,9 +1,12 @@
+import type { ICabDecorConfig } from '../../domain/cabDecorTypes';
 import type { ICareerBackupImportResult, IDailyShiftStreakState } from '../../domain/careerBackupService';
 import type { CustomLiverySlotId, CustomLiveryStore } from '../../domain/customLiveryTypes';
 import type { IDailyShiftAssignment } from '../../domain/dailyShiftSystem';
+import type { DynamicTimeRate } from '../../domain/dynamicCycleSystem';
 import type { FleetMaintenanceStore } from '../../domain/fleetMaintenanceTypes';
 import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
+import type { IWeeklyRosterState, RosterDayIndex } from '../../domain/weeklyRosterTypes';
 import type {
   ChallengeId,
   ExamId,
@@ -55,6 +58,9 @@ export interface ITitleOverlayProps {
   readonly customLiveries: CustomLiveryStore;
   readonly fleetMaintenanceStore: FleetMaintenanceStore;
   readonly liveryStudioOpen: boolean;
+  readonly dynamicTimeRate: DynamicTimeRate;
+  readonly weeklyRosterState: IWeeklyRosterState;
+  readonly cabDecor: ICabDecorConfig;
   readonly onSelectLine: (lineId: MetroLineId) => void;
   readonly onSelectRouteDirection: (direction: RouteDirection) => void;
   readonly onSelectStartStation: (startIndex: number) => void;
@@ -82,6 +88,10 @@ export interface ITitleOverlayProps {
   readonly onUpdateSettings: (partial: Partial<IGameSettings>) => void;
   readonly onResetSettings: () => void;
   readonly onSetLanguage: (language: LanguageId) => void;
+  readonly onSetDynamicTimeRate: (rate: DynamicTimeRate) => void;
+  readonly onUpdateCabDecor: (patch: Partial<ICabDecorConfig>) => void;
+  readonly onStartRosterDayShift: (dayIndex: RosterDayIndex) => void;
+  readonly onResetWeeklyRoster: () => void;
   readonly onToggleHelp: () => void;
   readonly onStart: () => void;
 }

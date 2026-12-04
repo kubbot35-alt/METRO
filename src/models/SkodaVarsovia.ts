@@ -91,7 +91,7 @@ export class SkodaVarsovia extends THREE.Group {
 
   public setInteriorLights(isOn: boolean): void {
     this.interiorLightsOn = Boolean(isOn);
-    this.materials.ceilingLed.emissiveIntensity = this.interiorLightsOn ? 1.85 : 0;
+    this.materials.ceilingLed.emissiveIntensity = this.interiorLightsOn ? 0.52 : 0;
     this.materials.ceilingLed.color.setHex(this.interiorLightsOn ? 0xffffff : 0x6b7280);
     for (const light of this.interiorLights) {
       light.intensity = this.interiorLightsOn ? 2.4 : 0;

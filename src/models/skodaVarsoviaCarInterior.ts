@@ -97,7 +97,6 @@ export function buildSkodaCarDoors(
   const leafCount = doorCentersZ.length * 4;
   const frameMesh = new THREE.InstancedMesh(g.doorFrame, m.blackBand, leafCount);
   const glassMesh = new THREE.InstancedMesh(g.doorGlass, m.windowGlass, leafCount);
-  frameMesh.castShadow = true;
   frameMesh.frustumCulled = false;
   glassMesh.frustumCulled = false;
   const leaves = collectDoorLeafSpecs(doorCentersZ, halfW);

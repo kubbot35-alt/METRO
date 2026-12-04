@@ -24,7 +24,7 @@ function createSnowflakeSpriteTexture(): THREE.CanvasTexture {
 }
 
 class SnowParticlePass implements IWeatherParticlePass {
-  private readonly maxFlakes = 950;
+  private readonly maxFlakes = 280;
   private readonly positions = new Float32Array(this.maxFlakes * 3);
   private readonly offsets = new Float32Array(this.maxFlakes * 3);
   private readonly speeds = new Float32Array(this.maxFlakes);
@@ -48,7 +48,7 @@ class SnowParticlePass implements IWeatherParticlePass {
   }
 
   public setDensity(ratio: number): void {
-    this.activeCount = Math.max(120, Math.round(this.maxFlakes * ratio));
+    this.activeCount = Math.max(70, Math.round(this.maxFlakes * ratio));
     this.geometry.setDrawRange(0, this.activeCount);
   }
 

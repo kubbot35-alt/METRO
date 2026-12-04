@@ -55,20 +55,20 @@ function createExteriorMaterials(bumpTex: THREE.CanvasTexture): Pick<
 > {
   return {
     bodyNavy: new THREE.MeshPhysicalMaterial({
-      color: 0x16325c, roughness: 0.28, metalness: 0.2, clearcoat: 0.85, clearcoatRoughness: 0.14,
-      envMapIntensity: 1.25, bumpMap: bumpTex, bumpScale: 0.028,
+      color: 0x16325c, roughness: 0.3, metalness: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.18,
+      envMapIntensity: 0.65, bumpMap: bumpTex, bumpScale: 0.028,
     }),
     bodyRedBelt: new THREE.MeshPhysicalMaterial({
-      color: 0xc81e24, roughness: 0.24, metalness: 0.16, clearcoat: 0.85, clearcoatRoughness: 0.12,
-      envMapIntensity: 1.25, bumpMap: bumpTex, bumpScale: 0.018,
+      color: 0xc81e24, roughness: 0.26, metalness: 0.16, clearcoat: 0.7, clearcoatRoughness: 0.16,
+      envMapIntensity: 0.65, bumpMap: bumpTex, bumpScale: 0.018,
     }),
-    bodyWhiteChevron: new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, roughness: 0.26, metalness: 0.1, clearcoat: 0.8, clearcoatRoughness: 0.14 }),
+    bodyWhiteChevron: new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, roughness: 0.28, metalness: 0.1, clearcoat: 0.65, clearcoatRoughness: 0.18 }),
     roofSteel: new THREE.MeshStandardMaterial({ color: 0x64707d, roughness: 0.58, metalness: 0.38 }),
     rubberGasket: new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.88, metalness: 0.08 }),
-    chromeMetal: new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.14, metalness: 0.94, envMapIntensity: 1.35 }),
+    chromeMetal: new THREE.MeshStandardMaterial({ color: 0xdbe4ee, roughness: 0.18, metalness: 0.9, envMapIntensity: 0.8 }),
     windowGlass: new THREE.MeshPhysicalMaterial({
-      color: 0x0e1924, roughness: 0.05, metalness: 0.14, transparent: true, opacity: 0.42,
-      clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.45,
+      color: 0x0e1924, roughness: 0.1, metalness: 0.06, transparent: true, opacity: 0.16,
+      clearcoat: 0.1, clearcoatRoughness: 0.1, envMapIntensity: 0.1,
     }),
     bogieDark: new THREE.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.82, metalness: 0.45 }),
   };
@@ -83,12 +83,12 @@ function createInteriorAndLampMaterials(headsignTex: THREE.CanvasTexture): Omit<
     interiorWallCream: new THREE.MeshStandardMaterial({ color: 0xefe6d5, roughness: 0.56, metalness: 0.04, side: THREE.DoubleSide }),
     sofaBlueBrown: new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.62, metalness: 0.06 }),
     sofaBackrest: new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.6, metalness: 0.06 }),
-    ceilingWarmLamp: new THREE.MeshStandardMaterial({ color: 0xfff7ed, emissive: 0xfde68a, emissiveIntensity: 1.45, roughness: 0.25 }),
-    frontHalogen: new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde047, emissiveIntensity: 3.3, roughness: 0.18 }),
+    ceilingWarmLamp: new THREE.MeshStandardMaterial({ color: 0xfff7ed, emissive: 0xfde68a, emissiveIntensity: 0.5, roughness: 0.25 }),
+    frontHalogen: new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde047, emissiveIntensity: 1.5, roughness: 0.18 }),
     frontRedMarker: new THREE.MeshStandardMaterial({ color: 0x450a0a, emissive: 0xef4444, emissiveIntensity: 0, roughness: 0.28 }),
     rearHalogen: new THREE.MeshStandardMaterial({ color: 0xfffbeb, emissive: 0xfde047, emissiveIntensity: 0, roughness: 0.18 }),
-    rearRedMarker: new THREE.MeshStandardMaterial({ color: 0x450a0a, emissive: 0xef4444, emissiveIntensity: 2.2, roughness: 0.28 }),
-    headsignBoard: new THREE.MeshStandardMaterial({ map: headsignTex, emissive: 0xffffff, emissiveMap: headsignTex, emissiveIntensity: 1.25, roughness: 0.3 }),
+    rearRedMarker: new THREE.MeshStandardMaterial({ color: 0x450a0a, emissive: 0xef4444, emissiveIntensity: 1.3, roughness: 0.28 }),
+    headsignBoard: new THREE.MeshStandardMaterial({ map: headsignTex, emissive: 0xffffff, emissiveMap: headsignTex, emissiveIntensity: 0.55, roughness: 0.3 }),
   };
 }
 

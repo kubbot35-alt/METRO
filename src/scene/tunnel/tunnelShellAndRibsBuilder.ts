@@ -86,7 +86,7 @@ function createRibAssets(disposables: Array<{ dispose(): void }>) {
   const ringMat = new THREE.MeshStandardMaterial({ color: 0x2f3744, roughness: 0.78, metalness: 0.18 });
   const cableMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.6 });
   const firePipeMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.42, metalness: 0.48 });
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0xffedd5, emissive: 0xf59e0b, emissiveIntensity: 2.6, roughness: 0.18 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xffedd5, emissive: 0xf59e0b, emissiveIntensity: 0.58, roughness: 0.18 });
   disposables.push(colGeo, archRingGeo, cableGeo, firePipeGeo, lampGeo, colMat, ringMat, cableMat, firePipeMat, lampMat);
   return { baseWidth, colGeo, archRingGeo, cableGeo, firePipeGeo, lampGeo, colMat, ringMat, cableMat, firePipeMat, lampMat };
 }

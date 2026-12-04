@@ -7,7 +7,7 @@ export interface IBogieSandEffect {
   dispose(scene: THREE.Scene): void;
 }
 
-const SAND_PARTICLE_COUNT = 36;
+const SAND_PARTICLE_COUNT = 20;
 
 export function createBogieSandEffect(scene: THREE.Scene): IBogieSandEffect {
   const positions = new Float32Array(SAND_PARTICLE_COUNT * 3);

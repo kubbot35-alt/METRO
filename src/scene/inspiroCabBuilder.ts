@@ -48,13 +48,13 @@ export class InspiroCabInterior extends BaseCabInterior {
     this.screens.update(snapshot, dtSec);
     const powered = !snapshot.coldDark.enabled || snapshot.coldDark.batteryOn;
     const scale = powered ? 1 : 0.04;
-    if (this.screenGlow) this.screenGlow.intensity = powered ? (snapshot.coldDark.bootComplete ? 0.65 : 0.35) : 0;
-    const paxFlash = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 4.6 : 0.25) : 3.4;
-    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 2.8 : 0.45) * scale;
-    this.lamps.warnMat.emissiveIntensity = (this.isWarningActive(snapshot) ? paxFlash : 0.2) * scale;
-    this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 2.6 : 0.12) * scale;
+    if (this.screenGlow) this.screenGlow.intensity = powered ? (snapshot.coldDark.bootComplete ? 0.26 : 0.14) : 0;
+    const paxFlash = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 1.6 : 0.15) : 1.2;
+    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 1.1 : 0.25) * scale;
+    this.lamps.warnMat.emissiveIntensity = (this.isWarningActive(snapshot) ? paxFlash : 0.15) * scale;
+    this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 1.0 : 0.1) * scale;
     const cz = snapshot.czuwak;
-    const czFlash = cz.tcmsResetRequired ? 4.8 : cz.buzzerActive ? (Math.sin(snapshot.elapsedTimeSec * 14) > 0 ? 5.2 : 0.4) : cz.active ? (Math.sin(snapshot.elapsedTimeSec * 6) > 0 ? 4.2 : 0.35) : 0.16;
+    const czFlash = cz.tcmsResetRequired ? 1.6 : cz.buzzerActive ? (Math.sin(snapshot.elapsedTimeSec * 14) > 0 ? 1.8 : 0.2) : cz.active ? (Math.sin(snapshot.elapsedTimeSec * 6) > 0 ? 1.4 : 0.2) : 0.12;
     this.lamps.czuwakMat.emissive.setHex(cz.buzzerActive || cz.tcmsResetRequired ? 0xef4444 : 0xf59e0b);
     this.lamps.czuwakMat.emissiveIntensity = czFlash * scale;
   }
@@ -77,7 +77,7 @@ export class InspiroCabInterior extends BaseCabInterior {
   }
 
   private addAmbientLight(): void {
-    const screenGlow = new THREE.PointLight(0x38bdf8, 0.65, 1.45, 2.0);
+    const screenGlow = new THREE.PointLight(0x38bdf8, 0.26, 1.35, 2.0);
     screenGlow.position.set(0, -0.2, -0.66);
     this.screenGlow = screenGlow;
     this.group.add(screenGlow);
@@ -86,10 +86,10 @@ export class InspiroCabInterior extends BaseCabInterior {
 
 function createButtonLamps(): IInspiroButtonLamps {
   return {
-    doorMat: createGlowMaterial(0x059669, 0x10b981, 0.45),
-    warnMat: createGlowMaterial(0xb91c1c, 0xef4444, 0.2),
-    headlightMat: createGlowMaterial(0x0284c7, 0x38bdf8, 2.6),
-    czuwakMat: createGlowMaterial(0xd97706, 0xf59e0b, 0.16),
+    doorMat: createGlowMaterial(0x059669, 0x10b981, 0.25),
+    warnMat: createGlowMaterial(0xb91c1c, 0xef4444, 0.15),
+    headlightMat: createGlowMaterial(0x0284c7, 0x38bdf8, 1.0),
+    czuwakMat: createGlowMaterial(0xd97706, 0xf59e0b, 0.12),
   };
 }
 

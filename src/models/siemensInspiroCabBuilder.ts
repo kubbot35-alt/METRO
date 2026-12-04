@@ -28,7 +28,6 @@ function addRoundedNoseShell(
   const lowerSkirtGeo = new THREE.BoxGeometry(cfg.carWidth * 0.94, 0.72, 1.35);
   const lowerSkirt = new THREE.Mesh(lowerSkirtGeo, mats.bodyRedWedge);
   lowerSkirt.position.set(0, 1.04, zBase + dir * 0.45);
-  lowerSkirt.castShadow = true;
 
   const bumperArchGeo = new THREE.CylinderGeometry(cfg.carWidth * 0.46, cfg.carWidth * 0.48, 0.72, 20, 1, false, 0, Math.PI);
   if (dir < 0) bumperArchGeo.rotateY(Math.PI);

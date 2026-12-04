@@ -54,10 +54,10 @@ export class SiemensInspiro {
   }
 
   public setFrontLights(isFrontHead: boolean, isRearHead = false): void {
-    this.materials.frontHeadlight.emissiveIntensity = isFrontHead ? 3.5 : 0;
-    this.materials.frontTaillight.emissiveIntensity = isFrontHead ? 0 : 2.3;
-    this.materials.rearHeadlight.emissiveIntensity = isRearHead ? 3.5 : 0;
-    this.materials.rearTaillight.emissiveIntensity = isRearHead ? 0 : 2.3;
+    this.materials.frontHeadlight.emissiveIntensity = isFrontHead ? 1.4 : 0;
+    this.materials.frontTaillight.emissiveIntensity = isFrontHead ? 0 : 1.0;
+    this.materials.rearHeadlight.emissiveIntensity = isRearHead ? 1.4 : 0;
+    this.materials.rearTaillight.emissiveIntensity = isRearHead ? 0 : 1.0;
   }
 
   public setLiveryProfile(profile: ITrainVisualProfile): void {
@@ -139,7 +139,6 @@ export class SiemensInspiro {
     const count = this.doorInstances.length;
     this.doorFrameMesh = new THREE.InstancedMesh(frameGeo, this.materials.bodyRedWedge, count);
     this.doorGlassMesh = new THREE.InstancedMesh(glassGeo, this.materials.windowGlass, count);
-    this.doorFrameMesh.castShadow = true;
     this.doorFrameMesh.frustumCulled = false;
     this.doorGlassMesh.frustumCulled = false;
     this.mesh.add(this.doorFrameMesh, this.doorGlassMesh);

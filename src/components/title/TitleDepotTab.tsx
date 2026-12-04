@@ -1,3 +1,4 @@
+import type { ICabDecorConfig } from '../../domain/cabDecorTypes';
 import { CUSTOM_LIVERY_SLOT_IDS, type CustomLiverySlotId, type CustomLiveryStore } from '../../domain/customLiveryTypes';
 import type { ITrainMaintenanceRecord } from '../../domain/fleetMaintenanceTypes';
 import { getLocalizedTrain } from '../../domain/i18nCatalog';
@@ -10,7 +11,9 @@ import {
 } from '../../domain/trainLiveryCatalog';
 import { getTrainTechnicalSpecs } from '../../domain/trainSpecsCatalog';
 import type { DriverRankId, GameModeId, ITrainLiverySpec, TrainLiveryId, TrainModelId } from '../../domain/types';
+import type { IWeeklyRosterState } from '../../domain/weeklyRosterTypes';
 import { useI18n } from '../../i18n/LanguageContext';
+import { CabDecorPanel } from './CabDecorPanel';
 import { FleetMaintenanceCard } from './FleetMaintenanceCard';
 
 interface ITitleDepotTabProps {
@@ -22,10 +25,13 @@ interface ITitleDepotTabProps {
   readonly selectedGameMode: GameModeId;
   readonly customLiveries: CustomLiveryStore;
   readonly maintenanceRecord: ITrainMaintenanceRecord;
+  readonly cabDecor: ICabDecorConfig;
+  readonly weeklyRosterState: IWeeklyRosterState;
   readonly onSelectModel: (modelId: TrainModelId) => void;
   readonly onSelectLivery: (liveryId: TrainLiveryId) => void;
   readonly onOpenLiveryStudio: (slotId?: CustomLiverySlotId) => void;
   readonly onPerformFleetService: () => void;
+  readonly onUpdateCabDecor: (patch: Partial<ICabDecorConfig>) => void;
 }
 
 function DepotSpecTile({ label, value }: { readonly label: string; readonly value: string }) {
@@ -108,7 +114,8 @@ function CustomLiverySlotsRow({ selectedModelId, customLiveries, selectedLiveryI
 
 export function TitleDepotTab({
   selectedModelId, selectedLiveryId, currentRankId, driverXp, licensedTrains, selectedGameMode,
-  customLiveries, maintenanceRecord, onSelectModel, onSelectLivery, onOpenLiveryStudio, onPerformFleetService,
+  customLiveries, maintenanceRecord, cabDecor, weeklyRosterState, onSelectModel, onSelectLivery,
+  onOpenLiveryStudio, onPerformFleetService, onUpdateCabDecor,
 }: ITitleDepotTabProps) {
   const { lang, tr } = useI18n();
   const activeTrain = TRAIN_CATALOG.find((t) => t.id === selectedModelId) ?? TRAIN_CATALOG[0];
@@ -158,6 +165,7 @@ export function TitleDepotTab({
         </div>
         <CustomLiverySlotsRow selectedModelId={selectedModelId} customLiveries={customLiveries} selectedLiveryId={selectedLiveryId} onSelectLivery={onSelectLivery} onOpenLiveryStudio={onOpenLiveryStudio} />
       </div>
+      <CabDecorPanel config={cabDecor} rosterState={weeklyRosterState} licensedTrains={licensedTrains} gameMode={selectedGameMode} onUpdate={onUpdateCabDecor} />
     </section>
   );
 }

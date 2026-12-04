@@ -38,17 +38,17 @@ export function createStationMicroDetailMaterials(
   const ztmTex = createZtmTicketScreenTexture(maxAnisotropy);
   const mats: IStationMicroDetailMaterials = {
     sosYellow: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.36, metalness: 0.25 }),
-    sosSign: new THREE.MeshStandardMaterial({ map: sosTex, color: 0xffffff, emissiveMap: sosTex, emissive: 0xffffff, emissiveIntensity: 0.85, roughness: 0.35 }),
-    sosButtonRed: new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 1.6, roughness: 0.25 }),
+    sosSign: new THREE.MeshStandardMaterial({ map: sosTex, color: 0xffffff, emissiveMap: sosTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.38 }),
+    sosButtonRed: new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.6, roughness: 0.3 }),
     darkFrame: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.44, metalness: 0.65 }),
     aedGreen: new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.34, metalness: 0.22 }),
-    aedSign: new THREE.MeshStandardMaterial({ map: aedTex, color: 0xffffff, emissiveMap: aedTex, emissive: 0x34d399, emissiveIntensity: 0.85, roughness: 0.28 }),
-    routeMapFace: new THREE.MeshStandardMaterial({ map: mapTex, color: 0xffffff, emissiveMap: mapTex, emissive: 0xffffff, emissiveIntensity: 0.82, roughness: 0.25 }),
+    aedSign: new THREE.MeshStandardMaterial({ map: aedTex, color: 0xffffff, emissiveMap: aedTex, emissive: 0x34d399, emissiveIntensity: 0.48, roughness: 0.32 }),
+    routeMapFace: new THREE.MeshStandardMaterial({ map: mapTex, color: 0xffffff, emissiveMap: mapTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.28 }),
     gateSteel: new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.82 }),
-    gateGreenLed: new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 2.2, roughness: 0.2 }),
+    gateGreenLed: new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 0.6, roughness: 0.25 }),
     gatePaddleRed: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.22, transparent: true, opacity: 0.86 }),
     ztmBlue: new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.38, metalness: 0.3 }),
-    ztmScreen: new THREE.MeshStandardMaterial({ map: ztmTex, color: 0xffffff, emissiveMap: ztmTex, emissive: 0xffffff, emissiveIntensity: 0.9, roughness: 0.2 }),
+    ztmScreen: new THREE.MeshStandardMaterial({ map: ztmTex, color: 0xffffff, emissiveMap: ztmTex, emissive: 0xffffff, emissiveIntensity: 0.5, roughness: 0.24 }),
     mezzFloor: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.68, metalness: 0.14 }),
     mezzGlass: new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.26, roughness: 0.12, metalness: 0.1 }),
   };

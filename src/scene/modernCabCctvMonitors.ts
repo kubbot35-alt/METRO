@@ -125,9 +125,9 @@ class ModernCabCctvHardware implements ICabMirrorHardware {
   public setActivePlatformSide(side: DoorSide, highlighted: boolean): void {
     const leftActive = side === 'left';
     this.leftRimMat.emissive.setHex(leftActive ? 0x10b981 : 0x38bdf8);
-    this.leftRimMat.emissiveIntensity = leftActive ? (highlighted ? 2.8 : 1.35) : 0.14;
+    this.leftRimMat.emissiveIntensity = leftActive ? (highlighted ? 1.15 : 0.55) : 0.14;
     this.rightRimMat.emissive.setHex(!leftActive ? 0x10b981 : 0x38bdf8);
-    this.rightRimMat.emissiveIntensity = !leftActive ? (highlighted ? 2.8 : 1.35) : 0.14;
+    this.rightRimMat.emissiveIntensity = !leftActive ? (highlighted ? 1.15 : 0.55) : 0.14;
   }
 }
 

@@ -13,6 +13,7 @@ import { useLiveryAndMaintenanceController } from './game/useLiveryAndMaintenanc
 import { useOverlayModalsController } from './game/useOverlayModalsController';
 import { usePhotoModeController } from './game/usePhotoModeController';
 import { useReplayAndDroneController } from './game/useReplayAndDroneController';
+import { useRosterAndDecorController } from './game/useRosterAndDecorController';
 import { useViewportAndTouch } from './game/useViewportAndTouch';
 
 export type { IGamepadToastState, IMetroGameController };
@@ -45,6 +46,7 @@ function buildSetterCallbacks(
     setIsNewRecord: state.setIsNewRecord, setUnlockedAchievements: state.setUnlockedAchievements,
     setAchievementToast: state.setAchievementToast, setGamepadStatus: state.setGamepadStatus,
     setGamepadToast: state.setGamepadToast, setDailyShiftState: state.setDailyShiftState,
+    setWeeklyRosterState: state.setWeeklyRosterState,
     setLastTachographRecord: state.setLastTachographRecord,
   };
 }
@@ -125,6 +127,12 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
   const modals = useOverlayModalsController({
     ...state, applyRouteVariant: gameplay.applyRouteVariant,
     onReloadFleetAndLiveries: liveryMaint.reloadFleetAndLiveriesFromStorage,
+    onReloadRosterAndDecor: () => {
+      state.setWeeklyRosterState(state.refs.services.weeklyRoster.loadState());
+      const decor = state.refs.services.cabDecor.load();
+      state.setCabDecor(decor);
+      state.refs.renderer.current?.setCabDecorConfig?.(decor);
+    },
   });
   const session = useMemo(
     () => createSessionLifecycleActions({ ...state, syncNow, ...cctvPa, setSettingsOpen: modals.setSettingsOpen }),
@@ -134,8 +142,15 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
     () => createHudAndDailyActions({ ...state, syncNow, updateSettings: modals.updateSettings, applyRouteVariant: gameplay.applyRouteVariant, selectTrainModel: gameplay.selectTrainModel, startGame: session.startGame, startAcademy: session.startAcademy, startPassengerAto: session.startPassengerAto, openLineBuilder: modals.openLineBuilder }),
     [gameplay.applyRouteVariant, gameplay.selectTrainModel, modals.openLineBuilder, modals.updateSettings, session.startAcademy, session.startGame, session.startPassengerAto, state, syncNow],
   );
+  const rosterDecor = useRosterAndDecorController({
+    refs: state.refs, syncNow, cabDecor: state.cabDecor, setCabDecor: state.setCabDecor,
+    weeklyRosterState: state.weeklyRosterState, setWeeklyRosterState: state.setWeeklyRosterState,
+    dynamicTimeRate: state.dynamicTimeRate, setDynamicTimeRate: state.setDynamicTimeRate,
+    setDailyShiftActive: state.setDailyShiftActive, applyRouteVariant: gameplay.applyRouteVariant,
+    selectTrainModel: gameplay.selectTrainModel, startGame: session.startGame,
+  });
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
   mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, hudAndDaily.cycleHudMode);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
-  return { ...buildTelemetrySnapshotFields(state, viewport, replay), ...liveryMaint, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
+  return { ...buildTelemetrySnapshotFields(state, viewport, replay), ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }

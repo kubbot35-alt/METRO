@@ -40,7 +40,7 @@ function createTurnoutAssets(
   });
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.36, metalness: 0.72 });
   const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.25, metalness: 0.88 });
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe0f2fe, emissiveIntensity: 2.5, roughness: 0.16 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe0f2fe, emissiveIntensity: 0.58, roughness: 0.16 });
   const pointBoxMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.55 });
   const wallGeo = new THREE.BoxGeometry(0.48, 6.6, bayLen + 0.45);
   const ceilingGeo = new THREE.BoxGeometry(13.2, 0.45, bayLen + 0.45);
@@ -128,8 +128,7 @@ function appendCrossoverSwitchRails(
   [-0.72, 0.72].forEach((railOffset) => {
     const pA = alignment.toWorldPoint(d0, startLat + railOffset, 0.16, false);
     const pB = alignment.toWorldPoint(d1, endLat + railOffset, 0.16, false);
-    const delta = new THREE.Vector3(pB.x - pA.x, pB.y - pA.y, pB.z - pA.z);
-    const len = delta.length();
+    const len = Math.hypot(pB.x - pA.x, pB.y - pA.y, pB.z - pA.z);
     const railGeo = new THREE.BoxGeometry(0.11, 0.14, len);
     const rail = new THREE.Mesh(railGeo, assets.railMat);
     rail.position.set((pA.x + pB.x) * 0.5, (pA.y + pB.y) * 0.5, (pA.z + pB.z) * 0.5);

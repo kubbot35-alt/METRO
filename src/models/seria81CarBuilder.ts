@@ -55,7 +55,6 @@ function addSeria81RoofWithAirScoops(
   const roofGeo = new THREE.BoxGeometry(cfg.carWidth - 0.1, 0.24, cfg.carLength - 0.08);
   const roof = new THREE.Mesh(roofGeo, mats.roofSteel);
   roof.position.set(0, cfg.carHeight - 0.12, 0);
-  roof.castShadow = true;
   carGroup.add(roof);
 
   const scoopGeo = new THREE.BoxGeometry(0.42, 0.11, 0.68);

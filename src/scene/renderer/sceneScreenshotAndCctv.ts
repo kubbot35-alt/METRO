@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { computeArticulatedConsistPose } from '../../domain/articulatedConsistMath';
 import { getPhotoFilterSpec } from '../../domain/photoMode';
+import { ACTIVE_SCENE_CULL_RANGE_M } from '../../domain/routeVariant';
 import { getOppositeTrackX, getOppositeTrackYaw } from '../../domain/trackGeometry';
 import type { ISimulationSnapshot, PhotoFilterId } from '../../domain/types';
 import type { ISceneRendererContext } from './rendererContext';
@@ -117,7 +118,7 @@ export function updateLeadingTrainPose(
   if (snapshot.rescueTowing.active) {
     const rescuePosM = snapshot.rescueTowing.disabledHeadPositionM;
     const distAhead = rescuePosM - snapshot.kinematics.positionM;
-    const visible = distAhead > -140 && distAhead < 720;
+    const visible = distAhead > -140 && distAhead < ACTIVE_SCENE_CULL_RANGE_M;
     ctx.leadingTrainRig.group.visible = visible;
     if (!visible) return;
     ctx.leadingTrainRig.setDetailLevel?.(Math.abs(distAhead) <= AI_TRAIN_HIGH_DETAIL_DISTANCE_M);
@@ -136,7 +137,7 @@ export function updateLeadingTrainPose(
   }
   const lead = snapshot.leadingTrain;
   const distAhead = lead.positionM - snapshot.kinematics.positionM;
-  const visible = lead.active && distAhead > -140 && distAhead < 680;
+  const visible = lead.active && distAhead > -140 && distAhead < ACTIVE_SCENE_CULL_RANGE_M;
   ctx.leadingTrainRig.group.visible = visible;
   if (!visible) { if (ctx.leadingLight) ctx.leadingLight.intensity = 0; return; }
   ctx.leadingTrainRig.setDetailLevel?.(Math.abs(distAhead) <= AI_TRAIN_HIGH_DETAIL_DISTANCE_M);

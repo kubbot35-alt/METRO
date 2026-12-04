@@ -10,10 +10,14 @@ export const CAMERA_FAR_PLANE_M = 1400;
 export const RAIL_CROWN_HEIGHT_M = 0.22;
 export const MAX_SIMULATION_DT_SEC = 0.05;
 
-export const BLOOM_THRESHOLD = 0.92;
-export const BLOOM_STRENGTH_HIGH = 0.24;
-export const BLOOM_STRENGTH_ULTRA = 0.26;
-export const BLOOM_RADIUS = 0.35;
+export const BLOOM_THRESHOLD = 0.98;
+export const BLOOM_STRENGTH_HIGH = 0.12;
+export const BLOOM_STRENGTH_ULTRA = 0.12;
+export const BLOOM_RADIUS = 0.2;
+export const DEFAULT_TONE_MAPPING_EXPOSURE = 0.72;
+export const DEFAULT_EXPOSURE_PERCENT = 72;
+export const EXPOSURE_PERCENT_MIN = 40;
+export const EXPOSURE_PERCENT_MAX = 115;
 
 export const SHADOW_BIAS = -0.0004;
 export const SHADOW_NORMAL_BIAS = 0.02;
@@ -95,15 +99,15 @@ export function computeTargetExposure(
   weatherMode: WeatherModeId,
 ): number {
   const b = Math.max(0, Math.min(1, outdoorBlend));
-  const tunnelExp = timeOfDayId === 'night_service' ? 1.15 : 1.11;
+  const tunnelExp = timeOfDayId === 'night_service' ? 1.04 : 1.0;
   const isDarkSky = timeOfDayId === 'evening' || timeOfDayId === 'night_service';
   const outdoorExp = isDarkSky
-    ? 1.07
+    ? 0.98
     : weatherMode === 'rain'
-      ? 1.02
+      ? 0.96
       : weatherMode === 'snow'
-        ? 0.96
-        : 0.95;
+        ? 0.93
+        : 0.92;
   return tunnelExp + (outdoorExp - tunnelExp) * b;
 }
 
@@ -125,9 +129,9 @@ export function computeAdaptedExposure(
 
 export function computeExposureMultiplier(exposurePercent?: number): number {
   if (typeof exposurePercent !== 'number' || !Number.isFinite(exposurePercent)) {
-    return 1.0;
+    return DEFAULT_EXPOSURE_PERCENT / 100;
   }
-  return Math.max(0.7, Math.min(1.5, exposurePercent / 100));
+  return Math.max(EXPOSURE_PERCENT_MIN / 100, Math.min(EXPOSURE_PERCENT_MAX / 100, exposurePercent / 100));
 }
 
 export function computeTunnelFogDensity(
@@ -170,12 +174,13 @@ export function resolvePostProcessingFeatures(
 ): IPostProcessingFeatureFlags {
   const highOrUltra = !isSoftwareGl && (quality === 'high' || quality === 'ultra');
   const isUltra = highOrUltra && quality === 'ultra';
+  const enableGtao = highOrUltra && (overrides?.aoEnabled !== undefined ? overrides.aoEnabled : isUltra);
   return {
     useComposer: highOrUltra,
     msaaSamples: highOrUltra && isWebGl2 ? 4 : 0,
     enableBloom: highOrUltra && overrides?.bloomEnabled !== false,
     enableSmaa: highOrUltra,
-    enableGtao: isUltra && overrides?.aoEnabled !== false,
+    enableGtao,
     enableColorGrade: highOrUltra,
     chromaticAmount: isUltra ? 0.0012 : highOrUltra ? 0.00075 : 0,
   };

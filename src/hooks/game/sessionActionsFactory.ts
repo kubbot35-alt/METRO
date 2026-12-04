@@ -75,6 +75,7 @@ function buildRestoredSimulation(refs: IGameRuntimeRefs, snap: ISimulationSnapsh
   const effective: TrainLiveryId = isLiverySelectable(liveryId, modelId, rankId, mode, profile.licensedTrains ?? []) ? liveryId : 'default';
   freshSim.setTrainLivery(effective);
   freshSim.setTimeOfDay(snap?.timeOfDay.id ?? 'rush');
+  freshSim.setDynamicTimeRate?.(refs.dynamicTimeRateRef.current ?? 0);
   freshSim.setSop2InterventionEnabled?.(refs.settingsRef.current.sop2InterventionEnabled);
   freshSim.setCaShpEnabled?.(refs.settingsRef.current.caShpEnabled !== false);
   (refs.sim as { current: MetroSimulationEngine }).current = freshSim;
@@ -108,6 +109,7 @@ function performReturnToTitle(deps: ISessionActionDeps): void {
   refs.audio.current?.silence();
   refs.speech.current?.stop();
   refs.dailyShiftActiveRef.current = false;
+  (refs.activeRosterDayRef as { current: null }).current = null;
   deps.setDailyShiftActive?.(false);
   resetUiBeforeStart(deps);
   refs.settingsOpenRef.current = false;

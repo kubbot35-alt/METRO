@@ -18,6 +18,7 @@ import type { ISimulationState, ISimulationSystems } from './simulationState';
 import { stepTrainspottingSimulation } from './trainspottingStepHelper';
 import { stepWalkAroundAndRadio } from './walkAroundAndRadioStepHelper';
 import { stepFleetAndTurnoutSubsystems } from './fleetAndTurnoutStepHelper';
+import { stepTrailingTrafficQueue } from './dynamicCycleAndTrafficStepHelper';
 
 export interface ISimulationStepPipeline {
   step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents;
@@ -91,7 +92,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       czuwakAlertTriggered: step.inc.czuwakAlertTriggered || step.acad.czuwakTriggered || step.exam.scriptedCzuwakNow,
       czuwakBuzzerPulse: Boolean(step.inc.czuwakBuzzerPulse), czuwakAckChime: step.inc.czuwakAckChime,
       doorFaultBeep: step.doorRes.faultBeep, passingTrainWhoosh: step.traffic.passingTrainWhoosh,
-      radioDispatchTriggered: step.radio.dispatchTriggered || step.night.radioTriggered || step.acad.radioTriggered || step.headwayRadio || trackworkRadio || step.tech.powerRestoredNow || Boolean(step.rescue.connectorRadioTriggered) || step.em.radioTriggered,
+      radioDispatchTriggered: step.radio.dispatchTriggered || step.night.radioTriggered || step.acad.radioTriggered || step.headwayRadio || step.trailingTraffic.trailingUrgeRadioTriggered || trackworkRadio || step.tech.powerRestoredNow || Boolean(step.rescue.connectorRadioTriggered) || step.em.radioTriggered,
       radioAckChime: step.radio.acknowledgedNow, wiperSweepTick, academyStepCompleted: step.acad.stepCompleted,
       thirdRailSparkCrackle: step.light.sparkTriggeredNow, highBeamDimBonusChime: step.light.dimCourtesyBonusAwarded,
       nightCrewClearedChime: step.night.clearedNow, nightCrewViolationBuzz: step.night.violatedNow,
@@ -148,8 +149,9 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const exam = stepExamSubstep(state, sys);
     const walkRadio = stepWalkAroundAndRadio(state, sys, state.walkAroundMoveInput, dt);
     const fleetTurnout = stepFleetAndTurnoutSubsystems(state, sys, prevPosM, sop2.interventionTriggeredNow, dt);
+    const trailingTraffic = stepTrailingTrafficQueue(state, sys, dt);
     sys.tachograph.recordStep(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, computeEffectiveSpeedLimit(state, sys));
-    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout };
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic };
   }
 
   private stepTechnicalAndFullShift(state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number): ITunnelTechnicalStepResult {

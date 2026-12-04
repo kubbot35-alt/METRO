@@ -25,13 +25,13 @@ export interface IDispatchMapSignalNode {
 }
 
 export interface IDispatchMapTrainMarker {
-  readonly kind: 'player' | 'leading' | 'opposite';
+  readonly kind: 'player' | 'leading' | 'opposite' | 'trailing';
   readonly progress01: number;
   readonly direction: 'forward' | 'reverse';
   readonly modelId: TrainModelId;
   readonly speedKmh: number;
   readonly doorsOpen: boolean;
-  readonly mode: OncomingTrainMode | 'player';
+  readonly mode: OncomingTrainMode | 'player' | 'queued-s1' | 'caution';
   readonly delayed: boolean;
 }
 
@@ -46,6 +46,8 @@ export interface IDispatchMapModel {
   readonly playerMarker: IDispatchMapTrainMarker;
   readonly leadingMarker: IDispatchMapTrainMarker | null;
   readonly oppositeMarker: IDispatchMapTrainMarker | null;
+  readonly trailingMarkers: readonly IDispatchMapTrainMarker[];
+  readonly queuedTrailingCount: number;
   readonly headwayDistanceM: number | null;
   readonly headwayBlocks: number | null;
 }
@@ -116,6 +118,8 @@ export function buildDispatchMapModel(snapshot: ISimulationSnapshot): IDispatchM
     playerMarker: buildPlayerMarker(snapshot, toProgress),
     leadingMarker: buildLeadingMarker(snapshot, toProgress),
     oppositeMarker: buildOppositeMarker(snapshot, toProgress),
+    trailingMarkers: buildTrailingMarkers(snapshot, toProgress),
+    queuedTrailingCount: snapshot.trailingTraffic?.queuedCount ?? 0,
     headwayDistanceM: snapshot.leadingTrain.active ? snapshot.leadingTrain.distanceAheadM : null,
     headwayBlocks: snapshot.leadingTrain.active ? snapshot.leadingTrain.blocksAhead : null,
   };
@@ -155,4 +159,22 @@ function buildOppositeMarker(
     mode: opp.mode,
     delayed: false,
   };
+}
+
+function buildTrailingMarkers(
+  snapshot: ISimulationSnapshot,
+  toProgress: (distM: number) => number,
+): readonly IDispatchMapTrainMarker[] {
+  const queue = snapshot.trailingTraffic;
+  if (!queue || !queue.active) return [];
+  return queue.trains.map((t): IDispatchMapTrainMarker => ({
+    kind: 'trailing',
+    progress01: toProgress(t.positionM),
+    direction: 'forward',
+    modelId: t.modelId,
+    speedKmh: Math.round(t.speedKmh),
+    doorsOpen: t.doorsOpen,
+    mode: t.queuedAtSignal ? 'queued-s1' : t.mode === 'caution' ? 'caution' : 'cruise',
+    delayed: t.queuedAtSignal,
+  }));
 }

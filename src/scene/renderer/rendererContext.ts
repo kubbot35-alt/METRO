@@ -31,6 +31,7 @@ import type { IWalkAroundVisualsRig } from '../walkAroundVisuals';
 import type { WalkInteractableId } from '../../domain/walkAroundTypes';
 import type { ISceneResources } from '../types';
 import type { IScenePostProcessing } from './scenePostProcessing';
+import { disposeTrailingTrainRenderRig, type ITrailingTrainRenderRig } from './trailingTrainSync';
 
 export interface ISceneRendererContext {
   readonly isSoftwareGl: boolean;
@@ -54,6 +55,7 @@ export interface ISceneRendererContext {
   passengerInteriorRig: IPassengerInteriorRig | null;
   oncomingTrainRig: ITrainConsistRig | null;
   leadingTrainRig: ITrainConsistRig | null;
+  trailingTrain: ITrailingTrainRenderRig | null;
   semaphoreRig: ISemaphoreRig | null;
   passengerRig: IPassengerRig | null;
   trackworkRig: ITrackworkRig | null;
@@ -109,7 +111,7 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     renderer: null, scene: null, camera: null, headlight: null, headlightTarget: null,
     hemiLight: null, sunLight: null, stationLightA: null, stationLightB: null,
     signalLight: null, oncomingLight: null, oncomingLightTarget: null, leadingLight: null, leadingLightTarget: null, cabFillLight: null, cabRig: null,
-    playerTrainRig: null, passengerInteriorRig: null, oncomingTrainRig: null, leadingTrainRig: null,
+    playerTrainRig: null, passengerInteriorRig: null, oncomingTrainRig: null, leadingTrainRig: null, trailingTrain: null,
     semaphoreRig: null, passengerRig: null, trackworkRig: null, surfaceDepotRig: null,
     tunnelRig: null, stationsRig: null, rainRig: null, tunnelEffectsRig: null,
     nightCrewRig: null, turnaroundSidingRig: null, walkAroundRig: null, adTexturePool: null, liveMirrorSystem: null,
@@ -119,7 +121,7 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     settings: DEFAULT_GAME_SETTINGS, passengerDensity: 1.0, fogDensityScale: 1.0,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS),
     worldResources: [], envTexture: null, enableIbl: true, postProcessing: null, container: null,
-    resizeObserver: null, detachResizeListeners: null, currentExposure: 1.08,
+    resizeObserver: null, detachResizeListeners: null, currentExposure: 1.0,
     maxAniso: 4, appliedLineSignature: null, appliedModelSignature: null,
     appliedOncomingModelId: null, appliedLeadingModelId: null, appliedTimeOfDayId: null,
   };
@@ -147,6 +149,8 @@ export function disposeAllRendererResources(ctx: ISceneRendererContext): void {
   ctx.passengerInteriorRig?.dispose();
   ctx.oncomingTrainRig?.dispose();
   ctx.leadingTrainRig?.dispose();
+  disposeTrailingTrainRenderRig(ctx.scene, ctx.trailingTrain);
+  ctx.trailingTrain = null;
   ctx.trackworkRig?.dispose();
   ctx.walkAroundRig?.dispose();
   ctx.cabRig?.dispose();

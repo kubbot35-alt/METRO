@@ -88,7 +88,7 @@ function makeSipMaterial(tex: THREE.CanvasTexture): THREE.MeshStandardMaterial {
     map: tex,
     emissiveMap: tex,
     emissive: 0xffffff,
-    emissiveIntensity: 1.05,
+    emissiveIntensity: 0.55,
     roughness: 0.35,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -140,7 +140,7 @@ export class LiveSipBoardUpdater implements ILiveSipBoardUpdater {
   ) {}
 
   public setNightMode(active: boolean): void {
-    const intensity = active ? 0.16 : 1.05;
+    const intensity = active ? 0.14 : 0.55;
     for (let i = 0; i < this.pairs.length; i += 1) {
       this.pairs[i].playerMat.emissiveIntensity = intensity;
       this.pairs[i].oppMat.emissiveIntensity = intensity;

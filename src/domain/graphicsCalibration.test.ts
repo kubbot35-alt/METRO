@@ -24,10 +24,10 @@ describe('graphicsCalibration constants & resolution scaling', () => {
     assert.equal(CAMERA_NEAR_PLANE_M, 0.12);
     assert.equal(CAMERA_FAR_PLANE_M, 1400);
     assert.equal(RAIL_CROWN_HEIGHT_M, 0.22);
-    assert.equal(BLOOM_THRESHOLD, 0.92);
-    assert.ok(BLOOM_STRENGTH_HIGH >= 0.2 && BLOOM_STRENGTH_HIGH <= 0.3);
-    assert.ok(BLOOM_STRENGTH_ULTRA >= 0.2 && BLOOM_STRENGTH_ULTRA <= 0.3);
-    assert.equal(BLOOM_RADIUS, 0.35);
+    assert.equal(BLOOM_THRESHOLD, 0.98);
+    assert.ok(BLOOM_STRENGTH_HIGH >= 0.08 && BLOOM_STRENGTH_HIGH <= 0.16);
+    assert.ok(BLOOM_STRENGTH_ULTRA >= 0.08 && BLOOM_STRENGTH_ULTRA <= 0.16);
+    assert.equal(BLOOM_RADIUS, 0.2);
     assert.equal(RESOLUTION_SCALE_OPTIONS.length, 3);
   });
 
@@ -90,13 +90,13 @@ describe('exposure adaptation, tunnel fog, and dt clamping', () => {
     assert.ok(mobileLow > lowBeam);
   });
 
-  it('sanitizes resolutionScale settings with safe native fallback', () => {
+  it('sanitizes resolutionScale settings with safe preset-capped fallback', () => {
     const valid = sanitizeGameSettings({ ...DEFAULT_GAME_SETTINGS, resolutionScale: '75' });
     assert.equal(valid.resolutionScale, '75');
     const invalid = sanitizeGameSettings({
       ...DEFAULT_GAME_SETTINGS,
       resolutionScale: '8k' as never,
     });
-    assert.equal(invalid.resolutionScale, 'native');
+    assert.equal(invalid.resolutionScale, undefined);
   });
 });

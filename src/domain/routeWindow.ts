@@ -20,6 +20,7 @@ export interface ISlidingRouteWindow {
 }
 
 export const DEFAULT_SCENE_CULL_RANGE_M = 1400;
+export const ACTIVE_SCENE_CULL_RANGE_M = 350;
 
 function emptyRouteWindow(): ISlidingRouteWindow {
   return {

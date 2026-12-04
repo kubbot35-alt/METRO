@@ -64,7 +64,7 @@ class VarsoviaCabScreens implements IVarsoviaCabScreens {
 
   public update(snapshot: ISimulationSnapshot, dtSec: number): void {
     this.accumSec += Math.max(dtSec, 0.016);
-    if (this.accumSec < 0.085) return;
+    if (this.accumSec < 0.24) return;
     this.accumSec = 0;
     this.paintScaled(this.leftCtx, () => drawVarsoviaLeftScreen(this.leftCtx, snapshot));
     this.paintScaled(this.centerCtx, () => drawVarsoviaCenterScreen(this.centerCtx, snapshot));

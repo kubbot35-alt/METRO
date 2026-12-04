@@ -2,6 +2,7 @@ import { getChallengeSpec } from '../challengeCatalog';
 import { computeDepotZoneState } from '../depotHallSystem';
 import { BOARDING_DURATION_SEC, getSpeedLimitAt } from '../routeData';
 import { computeEffectivePassengers } from '../timeOfDayCatalog';
+import { buildDynamicCycleState } from './dynamicCycleAndTrafficStepHelper';
 import { CAMERA_MODE_LABELS, getNextCameraMode } from '../trainCatalog';
 import { TURNAROUND_SPEED_LIMIT_KMH } from '../turnaroundSystem';
 import type {
@@ -92,8 +93,11 @@ export function getActiveBoardingDurationSec(state: ISimulationState): number {
 
 export function getEffectiveWaitingPassengers(state: ISimulationState, station: IStationSpec): number {
   if (shouldSkipPassengerStations(state)) return 0;
-  const base = state.timeOfDayConfigured
-    ? computeEffectivePassengers(station.waitingPassengers, state.timeOfDay.passengerMultiplier)
+  const mult = state.dynamicTimeRate > 0
+    ? buildDynamicCycleState(state).rhythm.passengerMultiplier
+    : state.timeOfDayConfigured ? state.timeOfDay.passengerMultiplier : 1;
+  const base = state.timeOfDayConfigured || state.dynamicTimeRate > 0
+    ? computeEffectivePassengers(station.waitingPassengers, mult)
     : station.waitingPassengers;
   const surge = getActiveChallenge(state)?.stationSurge;
   return surge && station.name === surge.stationName ? Math.round(base * surge.waitingMultiplier) : base;

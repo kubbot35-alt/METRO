@@ -24,9 +24,11 @@ export function buildTurnaroundSidingRig(
   addSidingGuidanceSigns(root, alignment, sidingStartM, maxAnisotropy, disposables);
   return {
     update: (timeSec, active) => {
-      const pulse = 0.72 + 0.28 * Math.sin(timeSec * (active ? 6.2 : 2.6));
-      beaconMat.emissiveIntensity = (active ? 5.2 : 3.2) * pulse;
-      redLight.intensity = (active ? 30 : 18) * pulse;
+      redLight.visible = active;
+      if (!active) { beaconMat.emissiveIntensity = 0.65; return; }
+      const pulse = 0.72 + 0.28 * Math.sin(timeSec * 6.2);
+      beaconMat.emissiveIntensity = 1.25 * pulse;
+      redLight.intensity = 9 * pulse;
     },
     dispose: () => { scene.remove(root); disposables.forEach((item) => item.dispose()); },
   };
@@ -48,7 +50,7 @@ function addBufferStopAssembly(
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.72 });
   const chevronTex = createChevronBufferTexture(maxAnisotropy);
   const chevronMat = new THREE.MeshStandardMaterial({ map: chevronTex, emissiveMap: chevronTex, emissive: 0xffffff, emissiveIntensity: 0.35, roughness: 0.35 });
-  const beaconMat = new THREE.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0xef4444, emissiveIntensity: 4.0, roughness: 0.15 });
+  const beaconMat = new THREE.MeshStandardMaterial({ color: 0xff3b3b, emissive: 0xef4444, emissiveIntensity: 0.85, roughness: 0.22 });
   const redLight = populateBufferFrameMeshes(group, concreteMat, steelMat, chevronMat, beaconMat, disposables);
   root.add(group);
   disposables.push(concreteMat, steelMat, chevronTex, chevronMat, beaconMat);
@@ -75,7 +77,7 @@ function populateBufferFrameMeshes(
   const plinth = new THREE.Mesh(geos.plinthGeo, concreteMat); plinth.position.set(0, 0.275, -0.45);
   const beam = new THREE.Mesh(geos.beamGeo, chevronMat); beam.position.set(0, 1.15, 0.38);
   const bulkhead = new THREE.Mesh(geos.bulkheadGeo, concreteMat); bulkhead.position.set(-1.6, 2.7, -8.2);
-  const redLight = new THREE.PointLight(0xef4444, 24, 38, 1.4); redLight.position.set(0, 2.0, 2.2);
+  const redLight = new THREE.PointLight(0xef4444, 8, 28, 1.6); redLight.position.set(0, 2.0, 2.2); redLight.visible = false;
   group.add(plinth, beam, bulkhead, redLight);
   attachBufferSideHardware(group, steelMat, beaconMat, geos.legGeo, geos.strutGeo, geos.padGeo, geos.beaconGeo);
   return redLight;

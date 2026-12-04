@@ -17,8 +17,8 @@ export function addOutdoorTerrainAndEmbankment(
   const yardGravel = new THREE.Mesh(yardGravelGeo, mats.gravel); yardGravel.rotation.x = -Math.PI / 2; yardGravel.position.set(-3.5, ySurf - 0.08, -20); yardGravel.receiveShadow = true;
   const portalFrame = alignment.sample(M1_TUNNEL_PORTAL_M);
   const portalHill = new THREE.Mesh(portalHillGeo, mats.grass); portalHill.position.set(portalFrame.x - 2, portalFrame.y + 7.7, portalFrame.z - 95); portalHill.receiveShadow = true;
-  const fenceRight = new THREE.Mesh(fenceGeo, mats.concrete); fenceRight.position.set(16.5, ySurf + 1.4, -40); fenceRight.castShadow = true; fenceRight.receiveShadow = true;
-  const fenceLeft = new THREE.Mesh(fenceGeo, mats.concrete); fenceLeft.position.set(-22.5, ySurf + 1.4, -40); fenceLeft.castShadow = true; fenceLeft.receiveShadow = true;
+  const fenceRight = new THREE.Mesh(fenceGeo, mats.concrete); fenceRight.position.set(16.5, ySurf + 1.4, -40); fenceRight.receiveShadow = true;
+  const fenceLeft = new THREE.Mesh(fenceGeo, mats.concrete); fenceLeft.position.set(-22.5, ySurf + 1.4, -40); fenceLeft.receiveShadow = true;
   root.add(grassLeft, grassRight, yardGravel, portalHill, fenceRight, fenceLeft);
 }
 
@@ -61,10 +61,10 @@ function buildSingleSiding(
     idx += 1;
   }
   const bufGroup = new THREE.Group(); bufGroup.position.set(sx, ySurf, -200);
-  const bar = new THREE.Mesh(bufferBarGeo, mats.redBuffer); bar.position.set(0, 0.95, 0); bar.castShadow = true;
+  const bar = new THREE.Mesh(bufferBarGeo, mats.redBuffer); bar.position.set(0, 0.95, 0);
   const stripe = new THREE.Mesh(stripeGeo, mats.whiteStripe); stripe.position.set(0, 0.95, 0);
-  const legL = new THREE.Mesh(bufferLegGeo, mats.steel); legL.position.set(-0.75, 0.52, -0.35); legL.castShadow = true;
-  const legR = new THREE.Mesh(bufferLegGeo, mats.steel); legR.position.set(0.75, 0.52, -0.35); legR.castShadow = true;
+  const legL = new THREE.Mesh(bufferLegGeo, mats.steel); legL.position.set(-0.75, 0.52, -0.35);
+  const legR = new THREE.Mesh(bufferLegGeo, mats.steel); legR.position.set(0.75, 0.52, -0.35);
   bufGroup.add(bar, stripe, legL, legR);
   root.add(bufGroup);
   return idx;
@@ -75,13 +75,13 @@ function createParkedCarMeshes(
   geos: { body: THREE.BoxGeometry; win: THREE.BoxGeometry; red: THREE.BoxGeometry; hvac: THREE.BoxGeometry; bogie: THREE.BoxGeometry },
   mats: IDepotMaterials,
 ): THREE.Mesh[] {
-  const body = new THREE.Mesh(geos.body, mats.trainBody); body.position.set(0, 2.1, cz); body.castShadow = true; body.receiveShadow = true;
+  const body = new THREE.Mesh(geos.body, mats.trainBody); body.position.set(0, 2.1, cz); body.receiveShadow = true;
   const win = new THREE.Mesh(geos.win, mats.trainGlass); win.position.set(0, 2.45, cz);
   const red = new THREE.Mesh(geos.red, mats.trainRed); red.position.set(0, 1.05, cz);
-  const hvacA = new THREE.Mesh(geos.hvac, mats.steel); hvacA.position.set(0, 3.68, cz - 4.0); hvacA.castShadow = true;
-  const hvacB = new THREE.Mesh(geos.hvac, mats.steel); hvacB.position.set(0, 3.68, cz + 4.0); hvacB.castShadow = true;
-  const bogieA = new THREE.Mesh(geos.bogie, mats.darkConcrete); bogieA.position.set(0, 0.45, cz - 5.2); bogieA.castShadow = true;
-  const bogieB = new THREE.Mesh(geos.bogie, mats.darkConcrete); bogieB.position.set(0, 0.45, cz + 5.2); bogieB.castShadow = true;
+  const hvacA = new THREE.Mesh(geos.hvac, mats.steel); hvacA.position.set(0, 3.68, cz - 4.0);
+  const hvacB = new THREE.Mesh(geos.hvac, mats.steel); hvacB.position.set(0, 3.68, cz + 4.0);
+  const bogieA = new THREE.Mesh(geos.bogie, mats.darkConcrete); bogieA.position.set(0, 0.45, cz - 5.2);
+  const bogieB = new THREE.Mesh(geos.bogie, mats.darkConcrete); bogieB.position.set(0, 0.45, cz + 5.2);
   return [body, win, red, hvacA, hvacB, bogieA, bogieB];
 }
 

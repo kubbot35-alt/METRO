@@ -27,7 +27,6 @@ function addBoxyFrontWallAndWindshield(
   const lowerFrontGeo = new THREE.BoxGeometry(cfg.carWidth - 0.04, 1.32, 0.14);
   const lowerFront = new THREE.Mesh(lowerFrontGeo, mats.bodyNavy);
   lowerFront.position.set(0, 1.54, zFace - dir * 0.05);
-  lowerFront.castShadow = true;
 
   const upperFrontGeo = new THREE.BoxGeometry(cfg.carWidth - 0.06, 1.28, 0.14);
   const upperFront = new THREE.Mesh(upperFrontGeo, mats.bodyNavy);

@@ -4,11 +4,12 @@ import type { ITrackworkZone } from '../domain/types';
 import { createTrackworkSharedAssets, createTrackworkSlot, type ITrackworkSlot } from './trackworkAssets';
 
 export interface ITrackworkRig {
-  sync(zones: readonly ITrackworkZone[], alignment: TrackAlignment, dtSec: number): void;
+  sync(zones: readonly ITrackworkZone[], alignment: TrackAlignment, dtSec: number, playerPosM?: number): void;
   dispose(): void;
 }
 
 const MAX_SLOTS = 3;
+const TRACKWORK_CULL_RANGE_M = 350;
 
 class TrackworkRig implements ITrackworkRig {
   private readonly disposables: Array<{ dispose(): void }> = [];
@@ -23,16 +24,18 @@ class TrackworkRig implements ITrackworkRig {
     for (let i = 0; i < MAX_SLOTS; i += 1) this.slots.push(createTrackworkSlot(this.root, assets, this.disposables));
   }
 
-  public sync(zones: readonly ITrackworkZone[], alignment: TrackAlignment, dtSec: number): void {
+  public sync(zones: readonly ITrackworkZone[], alignment: TrackAlignment, dtSec: number, playerPosM?: number): void {
     this.flashClock += dtSec;
     const blinkOn = Math.sin(this.flashClock * 13) > 0;
-    for (let i = 0; i < this.slots.length; i += 1) this.syncSlot(this.slots[i], zones[i], alignment, blinkOn);
+    for (let i = 0; i < this.slots.length; i += 1) this.syncSlot(this.slots[i], zones[i], alignment, blinkOn, playerPosM);
   }
 
   public dispose(): void { this.scene.remove(this.root); this.disposables.forEach((d) => d.dispose()); }
 
-  private syncSlot(slot: ITrackworkSlot, zone: ITrackworkZone | undefined, alignment: TrackAlignment, blinkOn: boolean): void {
-    if (!zone) {
+  private syncSlot(slot: ITrackworkSlot, zone: ITrackworkZone | undefined, alignment: TrackAlignment, blinkOn: boolean, playerPosM?: number): void {
+    const outOfRange = zone !== undefined && playerPosM !== undefined
+      && (zone.endM < playerPosM - 220 || zone.startM > playerPosM + TRACKWORK_CULL_RANGE_M);
+    if (!zone || outOfRange) {
       slot.startGroup.visible = false;
       slot.endGroup.visible = false;
       slot.crewGroup.visible = false;
@@ -50,8 +53,8 @@ class TrackworkRig implements ITrackworkRig {
       placeGroupAlongTrack(beaconGroup, zone.startM + 25 + idx * 55, 2.86, alignment);
     });
     slot.waveArmPivot.rotation.z = -0.35 + Math.sin(this.flashClock * 4.5) * 0.45;
-    slot.beaconMat.emissiveIntensity = blinkOn ? 5.4 : 0.25;
-    slot.haloMat.opacity = blinkOn ? 0.94 : 0.1;
+    slot.beaconMat.emissiveIntensity = blinkOn ? 1.25 : 0.2;
+    slot.haloMat.opacity = blinkOn ? 0.45 : 0.08;
   }
 }
 

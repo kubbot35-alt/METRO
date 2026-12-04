@@ -1,3 +1,4 @@
+import type { DynamicTimeRate } from '../../domain/dynamicCycleSystem';
 import { getLocalizedTimeOfDay } from '../../domain/i18nCatalog';
 import { TIME_OF_DAY_CATALOG } from '../../domain/timeOfDayCatalog';
 import type { GameModeId, ITimeOfDaySpec, TimeOfDayId, WeatherModeId } from '../../domain/types';
@@ -9,10 +10,19 @@ interface IPlayConditionsProps {
   readonly selectedWeatherMode: WeatherModeId;
   readonly selectedGameMode: GameModeId;
   readonly coldDarkStart: boolean;
+  readonly dynamicTimeRate: DynamicTimeRate;
   readonly onSelectTimeOfDay: (id: TimeOfDayId) => void;
   readonly onSelectWeatherMode: (mode: WeatherModeId) => void;
   readonly onToggleColdDarkStart: (enabled: boolean) => void;
+  readonly onSetDynamicTimeRate: (rate: DynamicTimeRate) => void;
 }
+
+const TIME_RATE_OPTIONS: ReadonlyArray<{ readonly rate: DynamicTimeRate; readonly pl: string; readonly en: string }> = [
+  { rate: 0, pl: 'Statyczny', en: 'Static' },
+  { rate: 1, pl: 'Dynamiczny 1×', en: 'Dynamic 1×' },
+  { rate: 10, pl: 'Dynamiczny 10×', en: 'Dynamic 10×' },
+  { rate: 30, pl: 'Dynamiczny 30×', en: 'Dynamic 30×' },
+];
 
 const WEATHER_OPTIONS: ReadonlyArray<{ readonly id: WeatherModeId; readonly pl: string; readonly en: string; readonly subPl: string; readonly subEn: string }> = [
   { id: 'clear', pl: 'Bez opadów', en: 'Clear', subPl: 'SUCHO', subEn: 'DRY' },
@@ -67,6 +77,25 @@ export function TitlePlayConditionsRow(props: IPlayConditionsProps) {
         {WEATHER_OPTIONS.map((opt) => (
           <WeatherPillButton key={opt.id} opt={opt} selected={opt.id === props.selectedWeatherMode} onSelect={() => props.onSelectWeatherMode(opt.id)} />
         ))}
+      </div>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5" data-testid="dynamic-time-rate-selector">
+        {TIME_RATE_OPTIONS.map((opt) => {
+          const active = props.dynamicTimeRate === opt.rate;
+          return (
+            <button
+              key={opt.rate}
+              type="button"
+              data-testid={`select-time-rate-${opt.rate}`}
+              aria-pressed={active}
+              onClick={(e) => { e.currentTarget.blur(); props.onSetDynamicTimeRate(opt.rate); }}
+              className={`rounded-lg border px-2 py-1 text-[10.5px] font-mono-tabular font-bold transition-colors cursor-pointer ${
+                active ? 'border-amber-400 bg-amber-400/18 text-amber-200' : 'border-slate-700/80 bg-slate-900/75 text-slate-300 hover:border-slate-500'
+              }`}
+            >
+              {tr(opt.pl, opt.en)}
+            </button>
+          );
+        })}
       </div>
       <ColdDarkStartToggle selectedGameMode={props.selectedGameMode} coldDarkStart={props.coldDarkStart} onToggleColdDarkStart={props.onToggleColdDarkStart} />
     </div>

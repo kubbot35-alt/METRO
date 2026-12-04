@@ -34,8 +34,8 @@ export function buildWalkAroundVisualsRig(scene: THREE.Scene): IWalkAroundVisual
   const ids: readonly InspectionPointId[] = ['coupler', 'shoe', 'lights_glass'];
   const markers: ICheckpointMarker[] = ids.map((id) => {
     const root = new THREE.Group();
-    const ringMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 1.8, roughness: 0.25 });
-    const coreMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 2.2, roughness: 0.2 });
+    const ringMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0.78, roughness: 0.25 });
+    const coreMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 0.92, roughness: 0.2 });
     const hitMesh = new THREE.Mesh(hitGeo, hitMat);
     hitMesh.userData.walkInteractableId = id;
     root.add(new THREE.Mesh(ringGeo, ringMat), new THREE.Mesh(coreGeo, coreMat), hitMesh);
@@ -86,7 +86,7 @@ export function buildWalkAroundVisualsRig(scene: THREE.Scene): IWalkAroundVisual
         m.ringMat.color.setHex(hex);
         m.ringMat.emissive.setHex(hex);
         m.coreMat.emissive.setHex(cp.inspected ? 0x34d399 : 0xfacc15);
-        m.ringMat.emissiveIntensity = cp.inspected ? 1.1 : 1.7 + Math.sin(clock * 5.2) * 0.55;
+        m.ringMat.emissiveIntensity = cp.inspected ? 0.65 : 0.78 + Math.sin(clock * 5.2) * 0.16;
       });
     },
     dispose(): void {

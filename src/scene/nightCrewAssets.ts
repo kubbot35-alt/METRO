@@ -67,13 +67,13 @@ export function createSharedCrewAssets(stripeTex: THREE.CanvasTexture, disposabl
     beaconGeo: new THREE.CylinderGeometry(0.12, 0.14, 0.24, 10),
     haloGeo: new THREE.SphereGeometry(0.42, 10, 10),
     pantsMat: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.08 }),
-    vestMat: new THREE.MeshStandardMaterial({ color: 0xd9f99d, emissive: 0xa3e635, emissiveIntensity: 0.85, roughness: 0.45 }),
-    reflectiveMat: new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe2e8f0, emissiveIntensity: 1.9, roughness: 0.15, metalness: 0.4 }),
+    vestMat: new THREE.MeshStandardMaterial({ color: 0xd9f99d, emissive: 0xa3e635, emissiveIntensity: 0.42, roughness: 0.45 }),
+    reflectiveMat: new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe2e8f0, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.4 }),
     skinMat: new THREE.MeshStandardMaterial({ color: 0xd6b89c, roughness: 0.8 }),
-    helmetMat: new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.45, roughness: 0.35 }),
-    wandMat: new THREE.MeshStandardMaterial({ color: 0xfb923c, emissive: 0xf97316, emissiveIntensity: 2.8, roughness: 0.2 }),
+    helmetMat: new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.35, roughness: 0.35 }),
+    wandMat: new THREE.MeshStandardMaterial({ color: 0xfb923c, emissive: 0xf97316, emissiveIntensity: 0.95, roughness: 0.25 }),
     metalMat: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.7 }),
-    barrierMat: new THREE.MeshStandardMaterial({ map: stripeTex, emissiveMap: stripeTex, emissive: 0xffedd5, emissiveIntensity: 0.55, roughness: 0.45 }),
+    barrierMat: new THREE.MeshStandardMaterial({ map: stripeTex, emissiveMap: stripeTex, emissive: 0xffedd5, emissiveIntensity: 0.42, roughness: 0.45 }),
   };
   disposables.push(stripeTex, ...Object.values(assets));
   return assets;
@@ -90,8 +90,8 @@ export function createCrewVisualUnit(assets: ISharedCrewAssets, disposables: Arr
   tripod.position.set(-0.18, 0.575, 4.6);
   const barrier = new THREE.Mesh(assets.barrierGeo, assets.barrierMat);
   barrier.position.set(-0.18, 0.72, 4.72);
-  const beaconMat = new THREE.MeshStandardMaterial({ color: 0xfb923c, emissive: 0xf97316, emissiveIntensity: 3.4, roughness: 0.2 });
-  const haloMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const beaconMat = new THREE.MeshStandardMaterial({ color: 0xfb923c, emissive: 0xf97316, emissiveIntensity: 1.1, roughness: 0.25 });
+  const haloMat = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.28, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   disposables.push(beaconMat, haloMat);
   const beaconDome = new THREE.Mesh(assets.beaconGeo, beaconMat);
   beaconDome.position.set(-0.18, 1.26, 4.6);

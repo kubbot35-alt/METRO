@@ -45,12 +45,12 @@ function createDwarfSignalLenses(code: 'Ms1' | 'Ms2', disposables: DisposableLis
   const blueMat = new THREE.MeshStandardMaterial({
     color: 0x1d4ed8,
     emissive: 0x2563eb,
-    emissiveIntensity: code === 'Ms1' ? 2.8 : 0.35,
+    emissiveIntensity: code === 'Ms1' ? 1.35 : 0.2,
   });
   const whiteMat = new THREE.MeshStandardMaterial({
     color: 0xf8fafc,
     emissive: 0xe2e8f0,
-    emissiveIntensity: code === 'Ms2' ? 3.2 : 0.25,
+    emissiveIntensity: code === 'Ms2' ? 1.35 : 0.18,
   });
   const topLens = new THREE.Mesh(lensGeo, blueMat);
   topLens.position.set(0, 0.56, 0.185);
@@ -90,7 +90,7 @@ function createConnectorMaterials(disposables: DisposableList): IConnectorMateri
   const panelGeo = new THREE.BoxGeometry(0.18, 4.2, 16.4);
   const panelMat = new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.95, metalness: 0.08 });
   const lampGeo = new THREE.BoxGeometry(0.18, 0.12, 0.95);
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.9 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.55 });
   disposables.push(ribGeo, ribMat, panelGeo, panelMat, lampGeo, lampMat);
   return { ribGeo, ribMat, panelGeo, panelMat, lampGeo, lampMat };
 }

@@ -1,7 +1,9 @@
 import * as THREE from 'three';
-import type { ISimulationSnapshot, LanguageId, TrainVisualTheme } from '../domain/types';
+import type { ICabDecorConfig } from '../domain/cabDecorTypes';
+import type { GraphicsQualityId, ISimulationSnapshot, LanguageId, TrainVisualTheme } from '../domain/types';
 import { buildCabAccessoriesRig, type ICabAccessoriesRig } from './cab/cabAccessoriesRig';
 import { buildCabLightSweepRig, type ICabLightSweepRig } from './cab/cabLightSweepRig';
+import { buildCabPersonalDecorRig, type ICabPersonalDecorRig } from './cab/cabPersonalDecorRig';
 import { buildInspiroCabInterior } from './inspiroCabBuilder';
 import { buildSeria81CabInterior } from './seria81CabBuilder';
 import type { ICabInterior } from './shared/baseCabInterior';
@@ -15,6 +17,8 @@ export interface ICabRig {
   setLeverAngle(angleRad: number): void;
   setMirrorTextures(leftTex: THREE.Texture, rightTex: THREE.Texture): void;
   setOpticalQuality(enabled: boolean): void;
+  setCabDecorConfig?(config: ICabDecorConfig): void;
+  setDecorQuality?(quality: GraphicsQualityId): void;
   cycleTimetablePage?(): void;
   getActiveInteractiveMonitorMeshes(): readonly THREE.Mesh[];
   getActiveInteractiveControls(): readonly THREE.Mesh[];
@@ -28,6 +32,7 @@ class MetroCabRig implements ICabRig {
   private readonly windshieldRain: IWindshieldRainOverlay;
   private readonly glassOptics: IWindshieldGlassOptics;
   private readonly accessories: ICabAccessoriesRig;
+  private readonly personalDecor: ICabPersonalDecorRig;
   private readonly lightSweep: ICabLightSweepRig;
   private activeTheme: TrainVisualTheme = 'modern';
 
@@ -41,9 +46,10 @@ class MetroCabRig implements ICabRig {
     this.windshieldRain = buildWindshieldRainOverlay();
     this.glassOptics = buildWindshieldGlassOptics();
     this.accessories = buildCabAccessoriesRig(maxAnisotropy);
+    this.personalDecor = buildCabPersonalDecorRig(maxAnisotropy);
     this.lightSweep = buildCabLightSweepRig();
     this.cabs.forEach((cab) => this.group.add(cab.group));
-    this.group.add(this.windshieldRain.mesh, this.glassOptics.group, this.accessories.group, this.lightSweep.group);
+    this.group.add(this.windshieldRain.mesh, this.glassOptics.group, this.accessories.group, this.personalDecor.group, this.lightSweep.group);
     this.setTheme('modern');
   }
 
@@ -70,6 +76,14 @@ class MetroCabRig implements ICabRig {
     this.glassOptics.setEnabled(enabled);
   }
 
+  public setCabDecorConfig(config: ICabDecorConfig): void {
+    this.personalDecor.setConfig(config);
+  }
+
+  public setDecorQuality(quality: GraphicsQualityId): void {
+    this.personalDecor.setQuality(quality);
+  }
+
   public cycleTimetablePage(): void {
     this.accessories.cycleTimetablePage();
   }
@@ -88,6 +102,7 @@ class MetroCabRig implements ICabRig {
     this.windshieldRain.update(snapshot, dtSec);
     this.glassOptics.update(snapshot, dtSec);
     this.accessories.update(snapshot, dtSec, language);
+    this.personalDecor.update(snapshot, dtSec);
     this.lightSweep.update(snapshot, dtSec);
   }
 
@@ -96,6 +111,7 @@ class MetroCabRig implements ICabRig {
     this.windshieldRain.dispose();
     this.glassOptics.dispose();
     this.accessories.dispose();
+    this.personalDecor.dispose();
     this.lightSweep.dispose();
   }
 }

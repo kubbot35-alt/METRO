@@ -54,10 +54,10 @@ function parseGraphicsQuality(value: unknown): GraphicsQualityId {
     : DEFAULT_GAME_SETTINGS.graphicsQuality;
 }
 
-function parseResolutionScale(value: unknown): ResolutionScaleId {
+function parseResolutionScale(value: unknown): ResolutionScaleId | undefined {
   return value === '75' || value === '100' || value === 'native'
     ? value
-    : (DEFAULT_GAME_SETTINGS.resolutionScale ?? 'native');
+    : DEFAULT_GAME_SETTINGS.resolutionScale;
 }
 
 function parseTouchControlsMode(value: unknown): TouchControlsMode {
@@ -104,8 +104,8 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     cabShakeEnabled: parseBool(obj.cabShakeEnabled, DEFAULT_GAME_SETTINGS.cabShakeEnabled),
     hudMode: parseHudMode(obj.hudMode),
     bloomEnabled: parseBool(obj.bloomEnabled, DEFAULT_GAME_SETTINGS.bloomEnabled ?? true),
-    aoEnabled: parseBool(obj.aoEnabled, DEFAULT_GAME_SETTINGS.aoEnabled ?? true),
-    exposurePercent: Math.round(clampNum(obj.exposurePercent, 70, 150, DEFAULT_GAME_SETTINGS.exposurePercent ?? 100)),
+    aoEnabled: parseBool(obj.aoEnabled, DEFAULT_GAME_SETTINGS.aoEnabled ?? false),
+    exposurePercent: Math.round(clampNum(obj.exposurePercent, 40, 115, DEFAULT_GAME_SETTINGS.exposurePercent ?? 72)),
     coldDarkHintsEnabled: parseBool(obj.coldDarkHintsEnabled, DEFAULT_GAME_SETTINGS.coldDarkHintsEnabled ?? true),
     language: parseLanguage(obj.language),
   };

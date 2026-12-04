@@ -11,6 +11,8 @@ import type { ILicenseExamController } from '../examSystem';
 import type { IFeedbackTracker } from '../feedbackTracker';
 import type { IFleetMaintenanceController } from '../fleetMaintenanceTypes';
 import type { ITurnoutSwitchController } from '../turnoutSwitchSystem';
+import type { DynamicTimeRate } from '../dynamicCycleSystem';
+import type { ITrailingTrafficQueueController } from '../trailingTrafficQueueTypes';
 import type { IWalkAroundController, IWalkAroundMoveInput } from '../walkAroundTypes';
 import type { IIncidentController } from '../incidentSystem';
 import type { ILeadingTrainController } from '../leadingTrainSystem';
@@ -88,6 +90,7 @@ export interface ISimulationSystems {
   readonly cabRadio: ICabRadioController;
   readonly fleetMaintenance: IFleetMaintenanceController;
   readonly turnoutSwitches: ITurnoutSwitchController;
+  readonly trailingTraffic: ITrailingTrafficQueueController;
 }
 
 export interface ISimulationState {
@@ -177,4 +180,5 @@ export interface ISimulationState {
   walkAroundMoveInput: IWalkAroundMoveInput;
   pendingRadioSquelch: boolean;
   pendingInspectionChime: boolean;
+  dynamicTimeRate: DynamicTimeRate;
 }

@@ -34,8 +34,8 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
     this.smudgeMat = new THREE.MeshBasicMaterial({
       map: this.smudgeTex,
       transparent: true,
-      opacity: 0.14,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.025,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       depthTest: true,
     });
@@ -52,8 +52,8 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
     this.reflMat = new THREE.MeshBasicMaterial({
       map: this.reflTex,
       transparent: true,
-      opacity: 0.24,
-      blending: THREE.AdditiveBlending,
+      opacity: 0.04,
+      blending: THREE.NormalBlending,
       depthWrite: false,
       depthTest: true,
     });
@@ -86,11 +86,11 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
       powerOutageActive: snapshot.powerOutage.active,
     });
     const stationProximity = Math.max(0, 1 - Math.abs(snapshot.currentStation.distanceToTargetM) / 95);
-    const highBeamGlow = snapshot.headlightMode === 'high' ? 0.05 : snapshot.headlightMode === 'low' ? 0.025 : 0;
-    this.smudgeMat.opacity = 0.065 + stationProximity * 0.085 + highBeamGlow + snapshot.weather.rainIntensity * 0.04;
-    this.reflMat.opacity = sweep.windshieldReflectionOpacity * 1.35;
+    const highBeamGlow = snapshot.headlightMode === 'high' ? 0.008 : snapshot.headlightMode === 'low' ? 0.004 : 0;
+    this.smudgeMat.opacity = Math.min(0.035, 0.014 + stationProximity * 0.012 + highBeamGlow + snapshot.weather.rainIntensity * 0.008);
+    this.reflMat.opacity = Math.min(0.055, sweep.windshieldReflectionOpacity * 0.18);
     this.accumSec += Math.max(0.001, Math.min(dtSec, 0.06));
-    if (this.accumSec < 0.07) return;
+    if (this.accumSec < 0.25) return;
     this.accumSec = 0;
     const alertOn = snapshot.sop2.status === 'intervention' || snapshot.sop2.status === 'warning' || snapshot.czuwak.active || snapshot.kinematics.emergencyBrake;
     const pulse = alertOn && Math.floor(snapshot.elapsedTimeSec * 4) % 2 === 0 ? 1 : 0;
@@ -116,10 +116,10 @@ function createGlassSmudgeAndScratchTexture(): THREE.CanvasTexture {
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    const edgeGrad = ctx.createRadialGradient(256, 134, 88, 256, 128, 285);
+    const edgeGrad = ctx.createRadialGradient(256, 134, 110, 256, 128, 285);
     edgeGrad.addColorStop(0.0, 'rgba(210, 226, 245, 0.0)');
-    edgeGrad.addColorStop(0.72, 'rgba(185, 208, 232, 0.05)');
-    edgeGrad.addColorStop(1.0, 'rgba(205, 222, 240, 0.34)');
+    edgeGrad.addColorStop(0.78, 'rgba(185, 208, 232, 0.015)');
+    edgeGrad.addColorStop(1.0, 'rgba(205, 222, 240, 0.09)');
     ctx.fillStyle = edgeGrad;
     ctx.fillRect(0, 0, 512, 256);
     paintMicroScratchesAndEdgeDust(ctx);
@@ -132,24 +132,23 @@ function createGlassSmudgeAndScratchTexture(): THREE.CanvasTexture {
 
 function paintMicroScratchesAndEdgeDust(ctx: CanvasRenderingContext2D): void {
   // Subtle concentric micro-scratches along wiper sweep perimeter
-  ctx.strokeStyle = 'rgba(230, 242, 255, 0.14)';
-  ctx.lineWidth = 0.8;
-  for (let i = 0; i < 14; i += 1) {
-    const r = 135 + i * 7.5;
+  ctx.strokeStyle = 'rgba(230, 242, 255, 0.04)';
+  ctx.lineWidth = 0.7;
+  for (let i = 0; i < 10; i += 1) {
+    const r = 142 + i * 8.5;
     const start = -Math.PI * (0.86 - (i % 3) * 0.04);
     const end = -Math.PI * (0.14 + (i % 4) * 0.05);
     ctx.beginPath();
     ctx.arc(286, 260, r, start, end);
     ctx.stroke();
   }
-  // Fine dust specks around top & side borders
-  for (let i = 0; i < 110; i += 1) {
+  for (let i = 0; i < 64; i += 1) {
     const angle = (i * 2.39996) % (Math.PI * 2);
-    const rx = 256 + Math.cos(angle) * (175 + (i % 75));
-    const ry = 128 + Math.sin(angle) * (88 + (i % 38));
-    ctx.fillStyle = `rgba(220, 234, 248, ${(0.06 + (i % 5) * 0.025).toFixed(3)})`;
+    const rx = 256 + Math.cos(angle) * (186 + (i % 64));
+    const ry = 128 + Math.sin(angle) * (94 + (i % 32));
+    ctx.fillStyle = `rgba(220, 234, 248, ${(0.02 + (i % 4) * 0.01).toFixed(3)})`;
     ctx.beginPath();
-    ctx.arc(rx, ry, 0.9 + (i % 3) * 0.55, 0, Math.PI * 2);
+    ctx.arc(rx, ry, 0.8 + (i % 2) * 0.45, 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -163,7 +162,7 @@ function paintDashboardGlassReflection(
   cabLightOn: boolean,
 ): void {
   ctx.clearRect(0, 0, REFLECTION_W, REFLECTION_H);
-  const primary = theme === 'retro' ? 'rgba(251, 191, 36, 0.34)' : theme === 'varsovia' ? 'rgba(56, 189, 248, 0.34)' : 'rgba(96, 165, 250, 0.3)';
+  const primary = theme === 'retro' ? 'rgba(251, 191, 36, 0.14)' : theme === 'varsovia' ? 'rgba(56, 189, 248, 0.14)' : 'rgba(96, 165, 250, 0.12)';
   const drawGlow = (x: number, y: number, r: number, color: string) => {
     const g = ctx.createRadialGradient(x, y, 2, x, y, r);
     g.addColorStop(0, color);
@@ -172,18 +171,18 @@ function paintDashboardGlassReflection(
     ctx.fillRect(x - r, y - r, r * 2, r * 2);
   };
   if (cabLightOn) {
-    drawGlow(108, 36, 86, 'rgba(255, 244, 214, 0.42)');
-    drawGlow(156, 62, 92, 'rgba(248, 250, 252, 0.24)');
+    drawGlow(108, 36, 72, 'rgba(255, 244, 214, 0.14)');
+    drawGlow(156, 62, 72, 'rgba(248, 250, 252, 0.08)');
   }
-  drawGlow(86, 114, 46, primary);
-  drawGlow(134, 116, 42, theme === 'retro' ? 'rgba(245, 158, 11, 0.24)' : 'rgba(148, 210, 255, 0.24)');
-  drawGlow(182, 114, 38, primary);
+  drawGlow(86, 114, 38, primary);
+  drawGlow(134, 116, 36, theme === 'retro' ? 'rgba(245, 158, 11, 0.10)' : 'rgba(148, 210, 255, 0.10)');
+  drawGlow(182, 114, 34, primary);
   if (doorsOpen) {
-    drawGlow(72, 108, 22, 'rgba(52, 211, 153, 0.44)');
-    drawGlow(96, 108, 22, 'rgba(52, 211, 153, 0.44)');
+    drawGlow(72, 108, 20, 'rgba(52, 211, 153, 0.18)');
+    drawGlow(96, 108, 20, 'rgba(52, 211, 153, 0.18)');
   }
-  if (highBeam) drawGlow(152, 108, 20, 'rgba(96, 165, 250, 0.42)');
-  if (alertPulse) drawGlow(192, 106, 30, 'rgba(248, 113, 113, 0.52)');
+  if (highBeam) drawGlow(152, 108, 18, 'rgba(96, 165, 250, 0.16)');
+  if (alertPulse) drawGlow(192, 106, 24, 'rgba(248, 113, 113, 0.22)');
 }
 
 export function buildWindshieldGlassOptics(): IWindshieldGlassOptics {

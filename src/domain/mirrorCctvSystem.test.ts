@@ -97,13 +97,13 @@ test('4-tier graphics presets scale bloom, IBL, volumetrics, cab optics, and dus
 
   assert.equal(high.enableIbl, true);
   assert.equal(high.enableBloom, true);
-  assert.ok(high.bloomStrength >= 0.2 && high.bloomStrength <= 0.35);
+  assert.ok(high.bloomStrength > 0 && high.bloomStrength <= 0.15);
   assert.equal(high.enableVolumetricLights, true);
   assert.equal(high.enableWindshieldOptics, true);
   assert.ok(high.dustParticleCount > 0);
 
   assert.equal(ultra.enableBloom, true);
-  assert.ok(ultra.bloomStrength > high.bloomStrength && ultra.bloomStrength <= 0.35);
+  assert.ok(ultra.bloomStrength >= high.bloomStrength && ultra.bloomStrength <= 0.15);
   assert.ok(ultra.dustParticleCount > high.dustParticleCount);
   assert.ok(ultra.drawDistanceM > high.drawDistanceM);
 });

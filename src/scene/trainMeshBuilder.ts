@@ -76,11 +76,11 @@ class MetroConsistRig implements ITrainConsistRig {
   }
 
   public setDoorsOpen(openSide: DoorSide | null, dtSec: number): void {
-    this.consists.forEach((consist) => consist.setDoorsOpen(openSide, dtSec));
+    this.consists.get(this.activeTheme)?.setDoorsOpen(openSide, dtSec);
   }
 
   public setHeadlights(on: boolean): void {
-    this.consists.forEach((consist) => consist.setHeadlights(on));
+    this.consists.get(this.activeTheme)?.setHeadlights(on);
   }
 
   public setLine(lineId: MetroLineId, destinationLed: string): void {

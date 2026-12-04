@@ -52,18 +52,16 @@ class CabLightSweepRig implements ICabLightSweepRig {
   private applySweepLights(state: ReturnType<ICabLightSweepCalculator['compute']>, dtSec: number): void {
     const smooth = Math.max(0.01, dtSec);
     const exitBlend = Math.min(1, state.emergencyExitPulse * 1.4);
+    const tunnelTarget = Math.min(0.3, state.tunnelSweepIntensity * 0.24 + state.emergencyExitPulse * 0.14);
+    const stationTarget = Math.min(0.28, state.stationWashIntensity * 0.22);
+    const sunTarget = Math.min(0.3, state.sunSweepIntensity * 0.22);
     this.tunnelSweepLight.position.x = state.tunnelSweepX;
-    this.tunnelSweepLight.intensity = THREE.MathUtils.damp(
-      this.tunnelSweepLight.intensity,
-      state.tunnelSweepIntensity * 0.95 + state.emergencyExitPulse * 0.55,
-      14,
-      smooth,
-    );
+    this.tunnelSweepLight.intensity = THREE.MathUtils.damp(this.tunnelSweepLight.intensity, tunnelTarget, 14, smooth);
     this.tunnelSweepLight.color.setHex(exitBlend > 0.35 ? 0x34d399 : 0xcbd5e1);
     this.stationWashLight.color.setHex(state.stationWashHex);
-    this.stationWashLight.intensity = THREE.MathUtils.damp(this.stationWashLight.intensity, state.stationWashIntensity * 0.85, 8, smooth);
+    this.stationWashLight.intensity = THREE.MathUtils.damp(this.stationWashLight.intensity, stationTarget, 8, smooth);
     this.sunSweepLight.color.setHex(state.sunSweepColorHex);
-    this.sunSweepLight.intensity = THREE.MathUtils.damp(this.sunSweepLight.intensity, state.sunSweepIntensity * 1.45, 8, smooth);
+    this.sunSweepLight.intensity = THREE.MathUtils.damp(this.sunSweepLight.intensity, sunTarget, 8, smooth);
     this.sunTarget.position.x = state.sunSweepX;
     this.sunTarget.updateMatrixWorld();
   }

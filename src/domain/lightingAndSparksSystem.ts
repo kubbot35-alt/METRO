@@ -17,6 +17,7 @@ export interface ILightingStepContext {
   readonly toggleHeadlightsPressed: boolean;
   readonly toggleCabLightPressed: boolean;
   readonly toggleSunVisorPressed?: boolean;
+  readonly weatherMode?: import('./types').WeatherModeId;
   readonly dtSec: number;
 }
 
@@ -161,15 +162,17 @@ export class LightingAndSparksSystem implements ILightingAndSparksController {
   private stepThirdRailSparks(ctx: ILightingStepContext, dt: number): boolean {
     this.sparkIntensity = Math.max(0, this.sparkIntensity - dt * SPARK_DECAY_PER_SEC);
     this.sparkCooldownSec = Math.max(0, this.sparkCooldownSec - dt);
-    if (this.sparkCooldownSec > 0 || ctx.speedKmh < 7) return false;
-    const isTurnout = Math.abs(ctx.turnoutSwayFactor) >= 0.14 && ctx.speedKmh >= 8;
-    const isStrongAccel = ctx.throttle >= 0.72 && ctx.netAccelerationMs2 >= 0.45 && ctx.speedKmh >= 8;
+    if (this.sparkCooldownSec > 0 || ctx.speedKmh < 6) return false;
+    const isWetOrIcy = ctx.weatherMode === 'rain' || ctx.weatherMode === 'snow';
+    const isTurnout = Math.abs(ctx.turnoutSwayFactor) >= 0.1 && ctx.speedKmh >= 7;
+    const isStrongAccel = ctx.throttle >= (isWetOrIcy ? 0.45 : 0.72) && ctx.netAccelerationMs2 >= 0.35 && ctx.speedKmh >= 8;
     const isHardBrake = (ctx.serviceBrake >= 0.65 || ctx.emergencyBrake) && ctx.speedKmh >= 12;
-    if (!isTurnout && !isStrongAccel && !isHardBrake) return false;
+    const isWetCruise = isWetOrIcy && ctx.speedKmh >= 18 && this.rng() < dt * (ctx.weatherMode === 'snow' ? 1.85 : 1.35);
+    if (!isTurnout && !isStrongAccel && !isHardBrake && !isWetCruise) return false;
     this.sparkEventId += 1;
     this.sparkSide = this.rng() < 0.5 ? 'left' : 'right';
-    this.sparkIntensity = isTurnout ? 1.0 : isHardBrake ? 0.88 : 0.76;
-    this.sparkCooldownSec = isTurnout ? 0.24 + this.rng() * 0.34 : 0.52 + this.rng() * 0.82;
+    this.sparkIntensity = isTurnout || ctx.weatherMode === 'snow' ? 1.0 : isHardBrake || isWetOrIcy ? 0.92 : 0.78;
+    this.sparkCooldownSec = isTurnout ? 0.18 + this.rng() * 0.24 : isWetOrIcy ? 0.28 + this.rng() * 0.46 : 0.52 + this.rng() * 0.82;
     return true;
   }
 }

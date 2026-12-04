@@ -18,7 +18,7 @@ export function wrapParticleOffset(value: number, min: number, span: number): nu
 }
 
 export function createRainParticlePass(scene: THREE.Scene): IWeatherParticlePass {
-  const maxDrops = 1100;
+  const maxDrops = 300;
   const positions = new Float32Array(maxDrops * 6);
   const offsets = new Float32Array(maxDrops * 3);
   const speeds = new Float32Array(maxDrops);
@@ -35,7 +35,7 @@ export function createRainParticlePass(scene: THREE.Scene): IWeatherParticlePass
   scene.add(lines);
   let activeCount = maxDrops;
   return {
-    setDensity: (ratio: number) => { activeCount = Math.max(120, Math.round(maxDrops * ratio)); geometry.setDrawRange(0, activeCount * 2); },
+    setDensity: (ratio: number) => { activeCount = Math.max(80, Math.round(maxDrops * ratio)); geometry.setDrawRange(0, activeCount * 2); },
     hide: () => { lines.visible = false; },
     update: (intensity, speedMs, cameraPos, dt) => updateRainBuffer(lines, material, posAttr, positions, offsets, speeds, activeCount, intensity, speedMs, cameraPos, dt),
     dispose: (targetScene) => { targetScene.remove(lines); geometry.dispose(); material.dispose(); },

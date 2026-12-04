@@ -37,7 +37,7 @@ export function createInteriorMaterials(disposables: Array<{ dispose(): void }>)
     }),
     doorLeaf: new THREE.MeshStandardMaterial({ color: 0xd41920, roughness: 0.38, metalness: 0.28 }),
     strap: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7, metalness: 0.1 }),
-    ceilingLamp: createGlowMaterial(0xfef9c3, 0xfef08a, 1.85, 0.2),
+    ceilingLamp: createGlowMaterial(0xfef9c3, 0xfef08a, 0.58, 0.25),
     gangway: new THREE.MeshStandardMaterial({ color: 0x262c34, roughness: 0.85, metalness: 0.1 }),
   };
   disposables.push(...Object.values(mats));

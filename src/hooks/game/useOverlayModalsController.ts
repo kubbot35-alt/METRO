@@ -33,6 +33,7 @@ export interface IOverlayModalsDeps {
   readonly setLastTachographRecord?: (rec: ISavedTachographRecord | null) => void;
   readonly applyRouteVariant: (line: IMetroLineSpec, dir: RouteDirection, idx: number) => void;
   readonly onReloadFleetAndLiveries?: () => void;
+  readonly onReloadRosterAndDecor?: () => void;
 }
 
 export interface IOverlayModalsState {

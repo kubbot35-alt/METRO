@@ -19,6 +19,7 @@ import type {
 
 export type { IGameRuntimeRefs, IGameServiceBag } from './runtimeRefsTypes';
 import type { ILiveryAndMaintenanceController } from './useLiveryAndMaintenanceController';
+import type { IRosterAndDecorController } from './useRosterAndDecorController';
 
 export interface IGamepadToastState {
   readonly name: string;
@@ -188,4 +189,4 @@ export interface IMetroGameActions {
   exitFreeCam: () => void;
 }
 
-export type IMetroGameController = IMetroGameState & IMetroGameActions & ILiveryAndMaintenanceController;
+export type IMetroGameController = IMetroGameState & IMetroGameActions & ILiveryAndMaintenanceController & IRosterAndDecorController;

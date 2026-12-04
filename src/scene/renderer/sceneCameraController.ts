@@ -18,6 +18,8 @@ export interface ISceneCameraController {
   setPhotoModePose(ctx: ISceneRendererContext, pose: IPhotoCameraState | null, snapshot: ISimulationSnapshot, keepInteriorVisible?: boolean): void;
 }
 
+const _tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+
 export class SceneCameraController implements ISceneCameraController {
   public updateCameraView(
     ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number,
@@ -53,8 +55,8 @@ export class SceneCameraController implements ISceneCameraController {
       const [dx, dy, dz] = [targetPt.x - camPt.x, targetPt.y - camPt.y, targetPt.z - camPt.z];
       return { x: camPt.x, y: camPt.y, z: camPt.z, yaw: Math.atan2(-dx, -dz), pitch: Math.atan2(dy, Math.max(0.001, Math.hypot(dx, dz))), fovDeg: 58, keepInteriorVisible: false };
     }
-    const e = new THREE.Euler().setFromQuaternion(ctx.camera.quaternion, 'YXZ');
-    return { x: ctx.camera.position.x, y: ctx.camera.position.y, z: ctx.camera.position.z, yaw: e.y, pitch: e.x, fovDeg: ctx.camera.fov, keepInteriorVisible: snapshot.cameraMode === 'interior' };
+    _tmpEuler.setFromQuaternion(ctx.camera.quaternion, 'YXZ');
+    return { x: ctx.camera.position.x, y: ctx.camera.position.y, z: ctx.camera.position.z, yaw: _tmpEuler.y, pitch: _tmpEuler.x, fovDeg: ctx.camera.fov, keepInteriorVisible: snapshot.cameraMode === 'interior' };
   }
 
   public setPhotoModePose(

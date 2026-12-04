@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { ISimulationSnapshot } from '../domain/types';
+import { computeAirflowDropStreak, stepWindshieldEvaporation } from '../domain/windshieldPhysicsMath';
 import {
   clearDropsAlongSweep,
   paintWindshieldOverlayCanvas,
@@ -32,7 +33,6 @@ export function buildWindshieldRainOverlay(): IWindshieldRainOverlay {
   mesh.renderOrder = 2;
   mesh.visible = false;
   const state = createOverlayState();
-
   return {
     mesh,
     update: (snapshot, dtSec) => updateWindshieldState(state, snapshot, dtSec, mesh, ctx, tex),
@@ -45,16 +45,16 @@ interface IOverlayState {
   prevWiperPhase: number;
   redrawAccumSec: number;
   mistAlpha: number;
+  wetness01: number;
   initializedForMode: 'clear' | 'rain' | 'snow';
 }
 
 function createOverlayState(): IOverlayState {
   return {
-    drops: Array.from({ length: MAX_GLASS_DROPS }, () => ({ x: 0, y: 0, r: 3, alpha: 0, streak: 0, wobble: 0, dripSpeed: 10, isSnowflake: false, alive: false })),
-    prevWiperPhase: 0,
-    redrawAccumSec: 0,
-    mistAlpha: 0,
-    initializedForMode: 'clear',
+    drops: Array.from({ length: MAX_GLASS_DROPS }, () => ({
+      x: 0, y: 0, r: 3, alpha: 0, streak: 0, angleRad: 0, wobble: 0, dripSpeed: 10, isSnowflake: false, alive: false,
+    })),
+    prevWiperPhase: 0, redrawAccumSec: 0, mistAlpha: 0, wetness01: 0, initializedForMode: 'clear',
   };
 }
 
@@ -64,23 +64,27 @@ function updateWindshieldState(
 ): void {
   const safeDt = Math.max(0.004, Math.min(dtSec, 0.05));
   const sheltered = snapshot.depotZone.inHall;
-  const rain = sheltered ? 0 : snapshot.weather.rainIntensity;
-  const precip = sheltered ? 0 : Math.max(rain, snapshot.weather.snowIntensity ?? 0);
-  const isSnowMode = snapshot.weather.mode === 'snow';
-  seedAndSpawnDrops(state, snapshot, precip, isSnowMode, safeDt);
-  const aliveCount = advanceDropPhysics(state.drops, rain, precip, snapshot.kinematics.speedKmh, safeDt);
+  const outdoor = sheltered ? 0 : snapshot.trackProfile.outdoorBlend;
+  const isRain = !sheltered && snapshot.weather.mode === 'rain';
+  const isSnow = !sheltered && snapshot.weather.mode === 'snow';
+  const moisture = stepWindshieldEvaporation(state.wetness01, state.mistAlpha / 0.32, isRain, isSnow, outdoor, snapshot.kinematics.speedKmh, safeDt);
+  state.wetness01 = moisture.wetness01;
+  state.mistAlpha = snapshot.weather.wipersOn ? Math.min(state.mistAlpha, 0.02) : moisture.mist01 * 0.16;
+  const precip = moisture.shouldSpawnNewDrops ? Math.max(snapshot.weather.rainIntensity, snapshot.weather.snowIntensity ?? 0) : 0;
+  seedAndSpawnDrops(state, snapshot, precip, isSnow, safeDt);
+  const aliveCount = advanceDropPhysics(state.drops, moisture.dropEvaporationAlphaPerSec, snapshot.kinematics.speedKmh, safeDt);
   if (Math.abs(snapshot.weather.wiperPhaseRad - state.prevWiperPhase) > 0.001) {
     clearDropsAlongSweep(state.drops, snapshot.trainModel.visual.theme, state.prevWiperPhase, snapshot.weather.wiperPhaseRad);
   }
   state.prevWiperPhase = snapshot.weather.wiperPhaseRad;
   const frost = snapshot.weather.frostIntensity ?? 0;
-  const hasWetness = aliveCount > 0 || state.mistAlpha > 0.01 || frost > 0.02;
+  const hasWetness = aliveCount > 0 || state.mistAlpha > 0.008 || frost > 0.02;
   mesh.visible = hasWetness;
   if (!hasWetness) return;
   state.redrawAccumSec += safeDt;
-  if (state.redrawAccumSec < 0.036) return;
+  if (state.redrawAccumSec < 0.22) return;
   state.redrawAccumSec = 0;
-  paintWindshieldOverlayCanvas(ctx, state.drops, state.mistAlpha, frost, isSnowMode, snapshot.trainModel.visual.theme, snapshot.weather.wipersOn);
+  paintWindshieldOverlayCanvas(ctx, state.drops, state.mistAlpha, frost, isSnow, snapshot.trainModel.visual.theme, snapshot.weather.wipersOn);
   tex.needsUpdate = true;
 }
 
@@ -88,36 +92,38 @@ function seedAndSpawnDrops(state: IOverlayState, snapshot: ISimulationSnapshot, 
   if (precip > 0.05 && state.initializedForMode !== snapshot.weather.mode) {
     state.initializedForMode = snapshot.weather.mode;
     for (let i = 0; i < 90; i += 1) spawnGlassDrop(state.drops[i], true, isSnowMode);
+    state.wetness01 = 0.72;
     state.mistAlpha = isSnowMode ? 0.16 : 0.22;
     state.redrawAccumSec = 0.05;
   } else if (precip <= 0.01 && snapshot.weather.mode === 'clear') {
     state.initializedForMode = 'clear';
   }
-  if (precip <= 0.04) { state.mistAlpha = Math.max(0, state.mistAlpha - safeDt * 0.09); return; }
-  const budget = Math.ceil(precip * (1.2 + snapshot.kinematics.speedKmh * 0.03));
+  if (precip <= 0.04) return;
+  const budget = Math.ceil(precip * (1.2 + snapshot.kinematics.speedKmh * 0.03) * (safeDt / 0.016));
   for (let i = 0, spawned = 0; i < state.drops.length && spawned < budget; i += 1) {
     if (!state.drops[i].alive && Math.random() < 0.35) { spawnGlassDrop(state.drops[i], false, isSnowMode); spawned += 1; }
   }
-  const targetMist = snapshot.weather.wipersOn ? 0.03 : Math.min(0.24, 0.07 + precip * 0.18);
-  state.mistAlpha += (targetMist - state.mistAlpha) * Math.min(1, safeDt * 1.4);
 }
 
-function advanceDropPhysics(drops: IGlassDrop[], rain: number, precip: number, speedKmh: number, safeDt: number): number {
+function advanceDropPhysics(drops: IGlassDrop[], evapPerSec: number, speedKmh: number, safeDt: number): number {
   let aliveCount = 0;
-  const speedPush = 1 + speedKmh * 0.02;
   for (let i = 0; i < drops.length; i += 1) {
     const d = drops[i];
     if (!d.alive) continue;
+    const kin = computeAirflowDropStreak(speedKmh, d.x / WINDSHIELD_CANVAS_W, d.y / WINDSHIELD_CANVAS_H);
     if (d.isSnowflake) {
       d.y += d.dripSpeed * 0.28 * safeDt;
-      d.alpha -= safeDt * (precip <= 0.02 ? 0.18 : 0.045);
+      d.alpha -= safeDt * (evapPerSec > 0 ? evapPerSec * 1.35 : 0.045);
     } else {
-      d.y += d.dripSpeed * speedPush * safeDt;
-      d.x += d.wobble * 0.32 * safeDt;
-      d.streak = Math.min(34, d.streak + d.dripSpeed * (0.45 + speedKmh * 0.008) * safeDt);
-      if (rain <= 0.02) d.alpha -= safeDt * 0.16;
+      d.angleRad = kin.airflowAngleRad;
+      d.x += (d.wobble * 0.3 + kin.driftVxNorm * 145) * safeDt;
+      d.y += (d.dripSpeed * (speedKmh > 40 ? 0.25 : 1) + kin.driftVyNorm * 125) * safeDt;
+      const targetStreak = Math.min(48, d.dripSpeed * 1.15 * kin.streakLengthMult);
+      d.streak += (targetStreak - d.streak) * Math.min(1, safeDt * 3.8);
+      if (evapPerSec > 0) d.alpha -= safeDt * evapPerSec;
     }
-    if (d.y > WINDSHIELD_CANVAS_H + 14 || d.alpha <= 0.02) d.alive = false;
+    const outOfBounds = d.y > WINDSHIELD_CANVAS_H + 16 || d.y < -18 || d.x < -18 || d.x > WINDSHIELD_CANVAS_W + 18;
+    if (outOfBounds || d.alpha <= 0.02) d.alive = false;
     else aliveCount += 1;
   }
   return aliveCount;

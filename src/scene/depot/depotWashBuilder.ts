@@ -6,7 +6,7 @@ export interface IDepotWashRig {
   update(dtSec: number, washSprayActive: boolean, depotVisible: boolean): void;
 }
 
-const MIST_PARTICLE_COUNT = 220;
+const MIST_PARTICLE_COUNT = 72;
 
 function createWashSignTexture(maxAniso: number): THREE.CanvasTexture {
   const c = document.createElement('canvas');
@@ -44,8 +44,8 @@ function buildWashPortalFrame(
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.38, metalness: 0.55 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, transparent: true, opacity: 0.28, roughness: 0.2, metalness: 0.1 });
   const signTex = createWashSignTexture(maxAniso);
-  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.65 });
-  const statusMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 2.2 });
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.48 });
+  const statusMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 0.58 });
   const colGeo = new THREE.BoxGeometry(0.32, 5.1, 0.32);
   const beamGeo = new THREE.BoxGeometry(5.2, 0.36, 0.36);
   const roofGeo = new THREE.BoxGeometry(5.3, 0.16, 18.6);
@@ -161,8 +161,8 @@ export function addAutomaticTrainWash(
       }
       brushes.roofBrush.rotation.x += spinSpeed * 0.85 * dt;
       statusMat.emissive.setHex(washSprayActive ? 0x38bdf8 : 0x22c55e);
-      statusMat.emissiveIntensity = washSprayActive ? 3.2 : 1.8;
-      const targetOpacity = washSprayActive ? 0.78 : 0.22;
+      statusMat.emissiveIntensity = washSprayActive ? 0.9 : 0.55;
+      const targetOpacity = washSprayActive ? 0.45 : 0.14;
       mist.mat.opacity += (targetOpacity - mist.mat.opacity) * Math.min(1, dt * 4.5);
       mist.mat.size = washSprayActive ? 1.35 : 0.85;
       const attr = mist.points.geometry.getAttribute('position') as THREE.BufferAttribute;

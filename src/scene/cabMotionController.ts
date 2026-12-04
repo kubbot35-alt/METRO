@@ -23,8 +23,8 @@ export interface ICabMotionController {
 
 const BASE_PITCH_RAD = -0.035;
 const MAX_LEVER_ANGLE_RAD = 0.62;
-const HEADLIGHT_LOW_INTENSITY = 148;
-const HEADLIGHT_HIGH_INTENSITY = 310;
+const HEADLIGHT_LOW_INTENSITY = 92;
+const HEADLIGHT_HIGH_INTENSITY = 185;
 
 export class MetroCabMotionController implements ICabMotionController {
   private bobPhase = 0;
@@ -36,7 +36,7 @@ export class MetroCabMotionController implements ICabMotionController {
   private rollRad = 0;
   private leverAngle = 0;
   private headlightIntensity = HEADLIGHT_LOW_INTENSITY;
-  private cabDomeIntensity = 0.55;
+  private cabDomeIntensity = 0.22;
 
   public step(snapshot: ISimulationSnapshot, dtSec: number, cabShakeEnabled = true): ICabMotionState {
     const dt = Math.max(0, Math.min(dtSec, 0.1));
@@ -89,7 +89,7 @@ export class MetroCabMotionController implements ICabMotionController {
     const targetLight = snapshot.headlightMode === 'high' ? HEADLIGHT_HIGH_INTENSITY : snapshot.headlightMode === 'low' ? HEADLIGHT_LOW_INTENSITY : 0;
     this.headlightIntensity = THREE.MathUtils.damp(this.headlightIntensity, targetLight, 14, dt);
     const emergencyDim = snapshot.powerOutage?.emergencyLightingActive === true;
-    const desiredCabDome = emergencyDim ? 0.26 : snapshot.cabLightOn ? 3.2 : 0.55;
+    const desiredCabDome = emergencyDim ? 0.15 : snapshot.cabLightOn ? 0.85 : 0.22;
     this.cabDomeIntensity = THREE.MathUtils.damp(this.cabDomeIntensity, desiredCabDome, 12, dt);
   }
 }

@@ -100,7 +100,7 @@ export interface ISkodaVarsoviaGeometries {
 export interface ISkodaCabLightRef {
   readonly headMat: THREE.MeshStandardMaterial;
   readonly markerMat: THREE.MeshStandardMaterial;
-  readonly spotLight: THREE.SpotLight;
+  readonly spotLight: THREE.SpotLight | null;
   readonly beamGroup: THREE.Group;
 }
 

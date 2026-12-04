@@ -19,7 +19,7 @@ function mountInteriorRouteLcdScreens(root: THREE.Group, tex: THREE.CanvasTextur
   const frameGeo = new THREE.BoxGeometry(0.92, 0.3, 0.07);
   const faceGeo = new THREE.PlaneGeometry(0.86, 0.26);
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
-  const faceMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.35, roughness: 0.22 });
+  const faceMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.26 });
   disposables.push(frameGeo, faceGeo, frameMat, faceMat);
   for (const z of [5.4, 13.0]) {
     const housing = new THREE.Mesh(frameGeo, frameMat);
@@ -113,8 +113,8 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
       this.treeHandrails.visible = theme === 'modern';
       this.led.setWidescreenMode(theme === 'varsovia' || theme === 'modern');
     }
-    this.mats.ceilingLamp.emissiveIntensity = emergencyDim ? 0.32 : 1.75;
-    this.interiorLights.forEach((light) => { light.intensity = emergencyDim ? 0.65 : 2.8; });
+    this.mats.ceilingLamp.emissiveIntensity = emergencyDim ? 0.22 : 0.58;
+    this.interiorLights.forEach((light) => { light.intensity = emergencyDim ? 0.4 : 1.2; });
     const step = Math.min(1, dtSec * 3.8);
     this.leftDoorOpen += ((snapshot.openDoorSide === 'left' ? 1 : 0) - this.leftDoorOpen) * step;
     this.rightDoorOpen += ((snapshot.openDoorSide === 'right' ? 1 : 0) - this.rightDoorOpen) * step;

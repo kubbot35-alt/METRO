@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEFAULT_SCENE_CULL_RANGE_M, isSpanWithinCullingRange } from '../domain/routeVariant';
+import { ACTIVE_SCENE_CULL_RANGE_M, isSpanWithinCullingRange } from '../domain/routeVariant';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import type { ISpeedLimitZone, IStationSpec } from '../domain/types';
 import {
@@ -42,7 +42,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
     this.populateTunnelChunks(alignment, stations, speedZones, maxAnisotropy);
   }
 
-  public updateCulling(playerPosM: number, cullRangeM = DEFAULT_SCENE_CULL_RANGE_M): number {
+  public updateCulling(playerPosM: number, cullRangeM = ACTIVE_SCENE_CULL_RANGE_M): number {
     return updateTunnelCulling(this.cullables, playerPosM, cullRangeM);
   }
 
@@ -87,7 +87,7 @@ function updateTunnelCulling(cullables: readonly ICullableSpan[], playerPosM: nu
   let visibleCount = 0;
   for (let i = 0; i < cullables.length; i += 1) {
     const span = cullables[i];
-    const nextVis = isSpanWithinCullingRange(span.startM, span.endM, playerPosM, cullRangeM, 750);
+    const nextVis = isSpanWithinCullingRange(span.startM, span.endM, playerPosM, cullRangeM, 260);
     if (span.visible !== nextVis) { span.visible = nextVis; span.object.visible = nextVis; }
     if (nextVis) visibleCount += 1;
   }

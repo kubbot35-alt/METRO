@@ -39,6 +39,7 @@ export function configureRendererAndAudio(
   renderer.setCctvPreviewState?.(refs.cctvPreviewOpenRef.current, refs.cctvChannelRef.current, refs.cctvCanvasRef.current);
   audio.setAudioSettings?.(s.masterVolume, s.trainVolume, s.voiceVolume, s.alertsVolume);
   renderer.mount(container);
+  renderer.setCabDecorConfig?.(refs.services.cabDecor.load());
   const initialSnap = refs.sim.current.getSnapshot();
   renderer.update(initialSnap, 0);
   renderer.render();

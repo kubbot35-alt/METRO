@@ -9,6 +9,9 @@ import { GHOST_RECORDS_STORAGE_KEY } from './ghostDelta';
 import type { IKeyValueStorage } from './persistence/jsonStorageRepository';
 import { SETTINGS_STORAGE_KEY } from './settingsPresets';
 import { sanitizeGameSettings } from './settingsService';
+import { importCareerBackupExtras, loadCareerBackupExtras } from './careerBackupExtras';
+import type { ICabDecorConfig } from './cabDecorTypes';
+import type { IWeeklyRosterState } from './weeklyRosterTypes';
 import { isLiveryUnlockedByRank, TRAIN_LIVERIES, type SelectedLiveryMap } from './trainLiveryCatalog';
 import type {
   DriverRankId,
@@ -46,6 +49,7 @@ export interface ICareerBackupPayload {
   readonly settings?: IGameSettings;
   readonly customLiveries?: CustomLiveryStore;
   readonly fleetMaintenance?: FleetMaintenanceStore;
+  readonly weeklyRoster?: IWeeklyRosterState; readonly cabDecor?: ICabDecorConfig;
 }
 
 export interface ICareerImportSummary {
@@ -115,10 +119,11 @@ export function buildCareerBackupPayload(
   const settings = sanitizeGameSettings(readJsonKey(store, SETTINGS_STORAGE_KEY, null));
   const customLiveries = sanitizeCustomLiveryStore(readJsonKey(store, CUSTOM_LIVERY_STORAGE_KEY, null));
   const fleetMaintenance = sanitizeFleetMaintenanceStore(readJsonKey(store, FLEET_MAINTENANCE_STORAGE_KEY, null));
+  const extras = loadCareerBackupExtras(store);
   return {
     schemaVersion: 1, exportedAtIso: now.toISOString(), driverProfile, rankId: rank.id, unlockedLiveries,
     selectedLiveries, achievements, leaderboard, ghostRecords: ghostRecords && typeof ghostRecords === 'object' ? ghostRecords : {},
-    customLines, dailyShift, settings, customLiveries, fleetMaintenance,
+    customLines, dailyShift, settings, customLiveries, fleetMaintenance, ...extras,
   };
 }
 
@@ -178,6 +183,7 @@ export function importCareerBackupJson(
   if (obj.fleetMaintenance && typeof obj.fleetMaintenance === 'object') {
     writeJsonKey(store, FLEET_MAINTENANCE_STORAGE_KEY, sanitizeFleetMaintenanceStore(obj.fleetMaintenance));
   }
+  importCareerBackupExtras(store, obj);
   const restored = buildCareerBackupPayload(store);
   return {
     ok: true,

@@ -19,7 +19,7 @@ export function addSpeedLimitSigns(
   const cachedMats = new Map<number, THREE.MeshStandardMaterial>();
   speedZones.forEach((zone) => {
     if (zone.startM <= 10) return;
-    const signMat = getOrCreateSignMat(cachedMats, zone.limitKmh, () => createSpeedSignTexture(zone.limitKmh, maxAnisotropy), 0.78, disposables);
+    const signMat = getOrCreateSignMat(cachedMats, zone.limitKmh, () => createSpeedSignTexture(zone.limitKmh, maxAnisotropy), 0.45, disposables);
     placeTrackSignPost(root, alignment, zone.startM, -2.02, postGeo, postMat, discGeo, signMat, registerCullable);
     placeTunnelWallSpeedDisc(root, alignment, zone.startM, 2.52, bracketGeo, postMat, ringGeo, discGeo, signMat, registerCullable);
   });
@@ -43,8 +43,8 @@ export function addCurveWarningSigns(
   alignment.curveZones.forEach((curve) => {
     if (curve.speedLimitKmh === undefined || curve.signDistanceM === undefined) return;
     const key = `${curve.speedLimitKmh}:${curve.direction}`;
-    const mat = getOrCreateSignMat(cachedMats, key, () => createCurveLimitSignTexture(curve.speedLimitKmh!, curve.direction, maxAnisotropy), 0.85, disposables);
-    const discMat = getOrCreateSignMat(discMats, curve.speedLimitKmh, () => createSpeedSignTexture(curve.speedLimitKmh!, maxAnisotropy), 0.82, disposables);
+    const mat = getOrCreateSignMat(cachedMats, key, () => createCurveLimitSignTexture(curve.speedLimitKmh!, curve.direction, maxAnisotropy), 0.48, disposables);
+    const discMat = getOrCreateSignMat(discMats, curve.speedLimitKmh, () => createSpeedSignTexture(curve.speedLimitKmh!, maxAnisotropy), 0.45, disposables);
     placeCurvePost(root, alignment, curve.signDistanceM, postGeo, postMat, backGeo, signGeo, mat, registerCullable);
     placeTunnelWallSpeedDisc(root, alignment, Math.max(20, curve.startM - 25), -2.52, bracketGeo, postMat, ringGeo, discGeo, discMat, registerCullable);
   });
@@ -152,7 +152,7 @@ function attachMeterPlaque(
   const pt = alignment.toWorldPoint(distM, 2.88, 2.28, false);
   const tex = createMeterMarkerTexture(distM, maxAnisotropy);
   const mat = new THREE.MeshStandardMaterial({
-    map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.4,
+    map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.36, roughness: 0.4,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   const holder = new THREE.Group();

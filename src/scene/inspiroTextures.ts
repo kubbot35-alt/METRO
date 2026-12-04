@@ -73,7 +73,7 @@ class InspiroCabScreens implements IInspiroCabScreens {
       this.paintScaled(this.monitor.ctx, () => drawCctvDualCameraOverlay(this.monitor.ctx, snapshot.openDoorSide));
       this.monitor.texture.needsUpdate = true;
     }
-    if (this.elapsed < 0.14) return;
+    if (this.elapsed < 0.24) return;
     this.elapsed = 0;
     this.paintScaled(this.left.ctx, () => drawInspiroLeftLcd(this.left.ctx, snapshot));
     this.paintScaled(this.right.ctx, () => drawInspiroRightLcd(this.right.ctx, snapshot));

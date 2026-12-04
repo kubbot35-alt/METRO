@@ -29,9 +29,11 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
         licensedTrains={props.driverProfile.licensedTrains ?? []}
         selectedGameMode={props.selectedGameMode} customLiveries={props.customLiveries}
         maintenanceRecord={props.fleetMaintenanceStore[props.selectedModelId]}
+        cabDecor={props.cabDecor} weeklyRosterState={props.weeklyRosterState}
         onSelectModel={props.onSelectModel} onSelectLivery={props.onSelectLivery}
         onOpenLiveryStudio={props.onOpenLiveryStudio}
         onPerformFleetService={() => props.onPerformFleetService(props.selectedModelId)}
+        onUpdateCabDecor={props.onUpdateCabDecor}
       />
     );
   }
@@ -39,8 +41,10 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
     return (
       <TitleCareerTab
         driverProfile={props.driverProfile} dailyShiftState={props.dailyShiftState}
+        weeklyRosterState={props.weeklyRosterState}
         achievementCatalog={props.achievementCatalog} unlockedAchievements={props.unlockedAchievements}
         leaderboard={props.leaderboard} lastTachographRecord={props.lastTachographRecord}
+        onStartRosterDay={props.onStartRosterDayShift} onResetWeeklyRoster={props.onResetWeeklyRoster}
         onExportCareerSave={props.onExportCareerSave} onImportCareerSave={props.onImportCareerSave}
         onResetCareer={props.onResetCareer}
       />

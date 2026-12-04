@@ -6,7 +6,7 @@ export interface IScheduleController {
   setStations?(stations: readonly IStationSpec[]): void;
   reset(): void;
   recordStationArrival(stationIndex: number, elapsedSec: number): number;
-  getSnapshot(stationIndex: number, positionM: number, elapsedSec: number): IScheduleSnapshot;
+  getSnapshot(stationIndex: number, positionM: number, elapsedSec: number, liveClockSec?: number): IScheduleSnapshot;
 }
 
 const BASE_START_CLOCK_SEC = 8 * 3600;
@@ -97,7 +97,7 @@ export class MetroScheduleController implements IScheduleController {
     return deviation;
   }
 
-  public getSnapshot(stationIndex: number, positionM: number, elapsedSec: number): IScheduleSnapshot {
+  public getSnapshot(stationIndex: number, positionM: number, elapsedSec: number, liveClockSec?: number): IScheduleSnapshot {
     const targetArrival = this.getTargetArrivalSec(stationIndex);
     const deviationSec = elapsedSec - this.computeExpectedElapsed(stationIndex, positionM);
     const avg =
@@ -105,7 +105,7 @@ export class MetroScheduleController implements IScheduleController {
         ? this.arrivalDeviations.reduce((sum, v) => sum + v, 0) / this.arrivalDeviations.length
         : deviationSec;
     return {
-      currentClockSec: this.startClockSec + elapsedSec,
+      currentClockSec: liveClockSec ?? this.startClockSec + elapsedSec,
       nextArrivalClockSec: this.startClockSec + targetArrival,
       deviationSec,
       status: classifyPunctuality(deviationSec),

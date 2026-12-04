@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { computeLensGlareIntensity } from '../domain/graphicsCalibration';
-import { DEFAULT_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../domain/routeVariant';
+import { ACTIVE_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../domain/routeVariant';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import type { ISemaphoreState, WarsawSignalCode } from '../domain/types';
 import {
@@ -192,7 +192,7 @@ function syncSemaphoreVisuals(visuals: readonly ISemaphoreVisual[], signals: rea
 }
 
 function updateVisualVisibility(vis: ISemaphoreVisual, playerPosM: number): boolean {
-  const nextVis = isWithinCullingRange(vis.distanceM, playerPosM, DEFAULT_SCENE_CULL_RANGE_M);
+  const nextVis = isWithinCullingRange(vis.distanceM, playerPosM, ACTIVE_SCENE_CULL_RANGE_M);
   if (vis.visible !== nextVis) { vis.visible = nextVis; vis.group.visible = nextVis; }
   return nextVis;
 }

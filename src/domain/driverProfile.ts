@@ -23,6 +23,7 @@ export interface IDriverProfileService {
     readonly reward: ICourseXpReward;
   };
   spendXp(amount: number): IDriverProfileStats | null;
+  addBonusXp(amount: number): IDriverProfileStats;
   reset(): IDriverProfileStats;
 }
 
@@ -161,6 +162,12 @@ export class DriverProfileService implements IDriverProfileService {
     const prev = this.load();
     if (prev.xp < cost) return null;
     return this.repo.save({ ...prev, xp: prev.xp - cost });
+  }
+
+  public addBonusXp(amount: number): IDriverProfileStats {
+    const bonus = Math.max(0, Math.round(amount));
+    const prev = this.load();
+    return this.repo.save({ ...prev, xp: prev.xp + bonus });
   }
 
   public reset(): IDriverProfileStats {

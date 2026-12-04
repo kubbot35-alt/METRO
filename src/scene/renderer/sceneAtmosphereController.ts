@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { computeAdaptedExposure, computeExposureMultiplier, computeTunnelFogDensity } from '../../domain/graphicsCalibration';
+import { resolveDynamicSkyAtmosphere } from '../../domain/dynamicCycleSystem';
 import { computeSunDirectionVector, isNightOrEveningTime, resolveSkyAtmospherePreset } from '../../domain/skyAtmosphereCatalog';
 import { getStationPlatformLayout } from '../../domain/trackGeometry';
 import type { ISimulationSnapshot, IStationSpec, SignalAspect, TimeOfDayId, WeatherModeId } from '../../domain/types';
@@ -25,6 +26,7 @@ export interface ISceneAtmosphereController {
     dtSec?: number,
     highBeamOn?: boolean,
     sunVisorDown?: boolean,
+    dynamicClockSec?: number,
   ): void;
   syncTimeOfDayLighting(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void;
   updateStationLights(ctx: ISceneRendererContext, station: IStationSpec): void;
@@ -47,10 +49,13 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     dtSec = 0,
     highBeamOn = false,
     sunVisorDown = false,
+    dynamicClockSec?: number,
   ): void {
     if (!ctx.scene || !ctx.hemiLight || !ctx.sunLight) return;
     const b = Math.max(0, Math.min(1, outdoorBlend));
-    const preset = resolveSkyAtmospherePreset(timeOfDayId, weatherMode);
+    const preset = dynamicClockSec !== undefined
+      ? resolveDynamicSkyAtmosphere(dynamicClockSec, weatherMode)
+      : resolveSkyAtmospherePreset(timeOfDayId, weatherMode);
     _outdoorFogColor.setHex(preset.outdoorFogHex);
     _bgColor.copy(_tunnelBg).lerp(_outdoorFogColor, b);
     if (ctx.scene.background instanceof THREE.Color) ctx.scene.background.copy(_bgColor);
@@ -65,7 +70,7 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
       const userMult = computeExposureMultiplier(ctx.settings.exposurePercent);
       ctx.renderer.toneMappingExposure = ctx.currentExposure * visorDim * userMult;
     }
-    this.applyHemiAndSunLights(ctx, b, timeOfDayId, Math.max(0.42, tunnelAmbientIntensity), preset);
+    this.applyHemiAndSunLights(ctx, b, timeOfDayId, Math.min(0.15, Math.max(0.05, tunnelAmbientIntensity)), preset);
   }
 
   public syncTimeOfDayLighting(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void {
@@ -96,7 +101,7 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     if (!ctx.signalLight) return;
     const next = snapshot.nextSignal;
     if (!next) { ctx.signalLight.intensity = 0; return; }
-    ctx.signalLight.intensity = 16;
+    ctx.signalLight.intensity = 5.5;
     ctx.signalLight.color.setHex(getAspectHex(next.signal.aspect));
     const sigPt = ctx.alignment.toWorldPoint(next.signal.distanceM - 0.7, 2.15, 2.85, false);
     ctx.signalLight.position.set(sigPt.x, sigPt.y, sigPt.z);
@@ -112,9 +117,9 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     const isHighBeam = snapshot.headlightMode === 'high';
     const headPos = ctx.alignment.toWorldPoint(posM + 1.45, 0, 1.52, false);
     const headTgt = ctx.alignment.toWorldPoint(posM + (isHighBeam ? 132 : 76), 0, isHighBeam ? 0.92 : 0.68, false);
-    ctx.headlight.intensity = isHighBeam ? motionState.headlightIntensity * 1.22 : motionState.headlightIntensity * 1.08;
-    ctx.headlight.distance = isHighBeam ? 290 : 195;
-    ctx.headlight.decay = 1.2;
+    ctx.headlight.intensity = isHighBeam ? motionState.headlightIntensity : motionState.headlightIntensity * 0.9;
+    ctx.headlight.distance = isHighBeam ? 270 : 185;
+    ctx.headlight.decay = 1.25;
     ctx.headlight.angle = isHighBeam ? Math.PI / 3.05 : Math.PI / 3.55;
     ctx.headlight.penumbra = isHighBeam ? 0.62 : 0.56;
     ctx.headlight.position.set(headPos.x, headPos.y, headPos.z);
@@ -150,7 +155,7 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
       return;
     }
     if (ctx.scene.environment !== ctx.envTexture) ctx.scene.environment = ctx.envTexture;
-    const baseEnv = timeOfDayId === 'night_service' ? 0.24 : isNightOrEveningTime(timeOfDayId) ? 0.4 : 0.6;
+    const baseEnv = timeOfDayId === 'night_service' ? 0.12 : isNightOrEveningTime(timeOfDayId) ? 0.2 : 0.28;
     ctx.scene.environmentIntensity = THREE.MathUtils.lerp(baseEnv, preset.envIntensity, b);
   }
 }

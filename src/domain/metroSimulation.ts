@@ -119,6 +119,7 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public getFleetMaintenanceStore(): FleetMaintenanceStore { return this.ctx.sys.fleetMaintenance.loadStore(); }
   public replaceFleetMaintenanceStore(store: FleetMaintenanceStore): FleetMaintenanceStore { const next = this.ctx.sys.fleetMaintenance.replaceStore(store); this.ctx.state.trainModel = resolveTrainSpecWithLiveryAndWear(this.ctx.state.trainModel.id, this.ctx.state, this.ctx.sys); return next; }
   public setTimeOfDay(timeOfDayId: TimeOfDayId): void { this.ctx.commands.applyTimeOfDay(this.ctx.state, this.ctx.sys, this.ctx.modeRules, timeOfDayId); }
+  public setDynamicTimeRate(rate: import('./dynamicCycleSystem').DynamicTimeRate): void { this.ctx.state.dynamicTimeRate = rate; }
   public setDepotHallStart(enabled: boolean): void { this.ctx.commands.setDepotHallStart(this.ctx.state, enabled); }
   public setPassengerSeat(seatId: PassengerSeatId): void { this.ctx.commands.setPassengerSeat(this.ctx.state, seatId); }
   public setPassengerCarIndex(carIndex: number): void { this.ctx.commands.setPassengerCarIndex(this.ctx.state, carIndex); }

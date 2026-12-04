@@ -8,9 +8,9 @@ function addSignalGantry(root: THREE.Group, ySurf: number, mats: IDepotMaterials
   disposables.push(legGeo, trussGeo);
   const gantryGroup = new THREE.Group();
   gantryGroup.position.set(-2.2, ySurf, -122);
-  const legL = new THREE.Mesh(legGeo, mats.steel); legL.position.set(-7.4, 3.9, 0); legL.castShadow = true;
-  const legR = new THREE.Mesh(legGeo, mats.steel); legR.position.set(7.4, 3.9, 0); legR.castShadow = true;
-  const truss = new THREE.Mesh(trussGeo, mats.steel); truss.position.set(0, 7.55, 0); truss.castShadow = true;
+  const legL = new THREE.Mesh(legGeo, mats.steel); legL.position.set(-7.4, 3.9, 0);
+  const legR = new THREE.Mesh(legGeo, mats.steel); legR.position.set(7.4, 3.9, 0);
+  const truss = new THREE.Mesh(trussGeo, mats.steel); truss.position.set(0, 7.55, 0);
   gantryGroup.add(legL, legR, truss);
   root.add(gantryGroup);
 }
@@ -30,7 +30,7 @@ export function addDepotHangarAndGantry(root: THREE.Group, mats: IDepotMaterials
   const winStrip = new THREE.Mesh(windowStripGeo, mats.hangarWindow); winStrip.position.set(8.08, 8.65, 0);
   const signBoard = new THREE.Mesh(signBoardGeo, mats.hangarSign); signBoard.rotation.y = Math.PI / 2; signBoard.position.set(8.12, 6.0, 26);
   hangarGroup.add(main, roof, winStrip, signBoard);
-  [-38, -12, 14, 40].forEach((vz) => { const vent = new THREE.Mesh(ventGeo, mats.steel); vent.position.set(0, 11.7, vz); vent.castShadow = true; hangarGroup.add(vent); });
+  [-38, -12, 14, 40].forEach((vz) => { const vent = new THREE.Mesh(ventGeo, mats.steel); vent.position.set(0, 11.7, vz); hangarGroup.add(vent); });
   root.add(hangarGroup);
   addSignalGantry(root, ySurf, mats, disposables);
 }
@@ -45,9 +45,9 @@ export function addFloodlightMasts(root: THREE.Group, mats: IDepotMaterials, dis
   const mastCoords: ReadonlyArray<[number, number]> = [[-17.2, -32], [10.2, -32], [-17.2, -96], [10.2, -96], [-17.2, -162], [10.2, -162], [-12.5, -228], [7.8, -228], [-11.8, -284], [7.2, -284]];
   mastCoords.forEach(([mx, mz]) => {
     const mast = new THREE.Group(); mast.position.set(mx, ySurf, mz);
-    const base = new THREE.Mesh(baseGeo, mats.concrete); base.position.y = 0.3; base.castShadow = true; base.receiveShadow = true;
-    const pole = new THREE.Mesh(poleGeo, mats.steel); pole.position.y = 6.9; pole.castShadow = true;
-    const arm = new THREE.Mesh(armGeo, mats.steel); arm.position.set(mx < 0 ? 0.8 : -0.8, 13.5, 0); arm.castShadow = true;
+    const base = new THREE.Mesh(baseGeo, mats.concrete); base.position.y = 0.3; base.receiveShadow = true;
+    const pole = new THREE.Mesh(poleGeo, mats.steel); pole.position.y = 6.9;
+    const arm = new THREE.Mesh(armGeo, mats.steel); arm.position.set(mx < 0 ? 0.8 : -0.8, 13.5, 0);
     const lampA = new THREE.Mesh(lampGeo, mats.mastLamp); lampA.position.set(mx < 0 ? 1.4 : -1.4, 13.32, -0.18);
     const lampB = new THREE.Mesh(lampGeo, mats.mastLamp); lampB.position.set(mx < 0 ? 1.4 : -1.4, 13.32, 0.18);
     mast.add(base, pole, arm, lampA, lampB);

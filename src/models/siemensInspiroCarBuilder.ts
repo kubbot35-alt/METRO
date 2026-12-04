@@ -57,7 +57,6 @@ function addInspiroRoofAndHvac(
   const roofGeo = new THREE.BoxGeometry(cfg.carWidth - 0.16, 0.24, cfg.carLength - 0.2);
   const roof = new THREE.Mesh(roofGeo, mats.roofSilver);
   roof.position.set(0, cfg.carHeight - 0.12, 0);
-  roof.castShadow = true;
 
   const hvacGeo = new THREE.BoxGeometry(1.52, 0.18, 2.7);
   const hvac1 = new THREE.Mesh(hvacGeo, mats.roofSilver);

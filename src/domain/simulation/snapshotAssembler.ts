@@ -13,6 +13,7 @@ import {
 } from './simulationHelpers';
 import type { ISimulationState, ISimulationSystems } from './simulationState';
 import { buildWalkAroundContext } from './walkAroundAndRadioStepHelper';
+import { buildDynamicCycleState, resolveLiveDynamicClockSec } from './dynamicCycleAndTrafficStepHelper';
 
 export interface ISnapshotAssembler {
   assemble(state: ISimulationState, sys: ISimulationSystems): ISimulationSnapshot;
@@ -110,7 +111,7 @@ function buildWorldAndIncidentsSnapshot(
     currentStationBoardedCount: state.currentStationBoardedCount,
     effectiveWaitingPassengers: getEffectiveWaitingPassengers(state, currentStation.station),
     announcement: sys.announcements.getCurrent(),
-    schedule: sys.schedule.getSnapshot(state.stationIndex, posM, state.legElapsedTimeSec),
+    schedule: sys.schedule.getSnapshot(state.stationIndex, posM, state.legElapsedTimeSec, state.dynamicTimeRate > 0 ? resolveLiveDynamicClockSec(state) : undefined),
     trackworkZones: sys.incidents.getTrackworkZones(),
     activeTrackworkZone: sys.incidents.getActiveTrackworkZone(posM),
     upcomingTrackworkDistanceM: sys.incidents.getUpcomingTrackworkDistance(posM),
@@ -193,6 +194,7 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       walkAround: sys.walkAround.getState(buildWalkAroundContext(state, sys)), cabRadio: sys.cabRadio.getState(),
       turnoutSwitches: sys.turnoutSwitches.getSwitches(),
       fleetMaintenance: sys.fleetMaintenance.getSnapshot(state.trainModel.id, state.kinematics.speedKmh, state.kinematics.serviceBrake > 0.08 || state.kinematics.emergencyBrake, currentStation.distanceToTargetM),
+      dynamicCycle: buildDynamicCycleState(state), trailingTraffic: sys.trailingTraffic.getState(),
     };
   }
 }

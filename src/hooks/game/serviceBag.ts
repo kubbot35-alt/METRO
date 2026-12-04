@@ -1,4 +1,5 @@
 import { AchievementService } from '../../domain/achievements';
+import { CabDecorStorageService } from '../../domain/cabDecorStorage';
 import { CustomLineStorageService } from '../../domain/customLines';
 import { CustomLiveryStorageService } from '../../domain/customLiveryStorage';
 import { DailyShiftService } from '../../domain/dailyShiftSystem';
@@ -11,6 +12,7 @@ import { SettingsStorageService } from '../../domain/settingsService';
 import { isLiveryUnlockedByRank, TrainLiveryStorageService } from '../../domain/trainLiveryCatalog';
 import { MetroTrainPhysics } from '../../domain/trainPhysics';
 import { MetroScoringRules } from '../../domain/scoringRules';
+import { WeeklyRosterService } from '../../domain/weeklyRosterSystem';
 import type { IMetroSimulation } from '../../domain/types';
 import type { IGameServiceBag } from './types';
 
@@ -30,6 +32,8 @@ export function createGameServiceBag(): IGameServiceBag {
     customLiveries: new CustomLiveryStorageService(),
     dailyShift: new DailyShiftService(),
     lastTachograph: new LastTachographService(),
+    weeklyRoster: new WeeklyRosterService(),
+    cabDecor: new CabDecorStorageService(),
   };
 }
 

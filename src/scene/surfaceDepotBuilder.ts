@@ -11,7 +11,7 @@ import { addAutomaticTrainWash } from './depot/depotWashBuilder';
 import { addOutdoorTerrainAndEmbankment, addStablingSidingsAndTrains } from './depot/depotYardBuilder';
 
 export interface ISurfaceDepotRig {
-  sync(outdoorBlend: number, timeOfDayId: TimeOfDayId, weatherMode: WeatherModeId, cameraPos: THREE.Vector3): void;
+  sync(outdoorBlend: number, timeOfDayId: TimeOfDayId, weatherMode: WeatherModeId, cameraPos: THREE.Vector3, dynamicClockSec?: number): void;
   updateWash?(dtSec: number, washSprayActive: boolean, depotVisible: boolean): void;
   dispose(): void;
 }
@@ -40,9 +40,9 @@ export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment,
   let elapsedSec = 0;
 
   return {
-    sync: (outdoorBlend, timeOfDayId, weatherMode, cameraPos) => {
+    sync: (outdoorBlend, timeOfDayId, weatherMode, cameraPos, dynamicClockSec) => {
       root.visible = outdoorBlend > 0.015;
-      sky.sync(outdoorBlend, timeOfDayId, weatherMode, cameraPos, sharedMats);
+      sky.sync(outdoorBlend, timeOfDayId, weatherMode, cameraPos, sharedMats, dynamicClockSec);
       if (outdoorBlend > 0.015) effects?.sync(timeOfDayId, weatherMode, elapsedSec);
     },
     updateWash: (dtSec, washSprayActive, depotVisible) => {

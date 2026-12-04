@@ -91,7 +91,7 @@ function buildTabletUnit(maxAnisotropy: number, disposables: IDisposableResource
   arm.position.set(0.14, -0.02, -0.05);
   const bodyGeo = new RoundedBoxGeometry(0.24, 0.3, 0.02, 2, 0.008);
   const screenGeo = new THREE.PlaneGeometry(0.214, 0.268);
-  const screenMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.75, roughness: 0.9, metalness: 0.02 });
+  const screenMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.9, metalness: 0.02 });
   const screen = new THREE.Mesh(screenGeo, screenMat);
   screen.position.z = 0.011;
   const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.06), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
@@ -165,11 +165,12 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
     const scaleY = 0.08 + this.visorDeploy * 0.92;
     this.visorCurtain.scale.y = scaleY;
     this.visorCurtain.position.y = -0.17 * scaleY;
-    const domeTarget = snapshot.cabLightOn ? 1.45 : 0;
+    const domeTarget = snapshot.cabLightOn ? 0.52 : 0;
     this.domeLight.intensity = THREE.MathUtils.damp(this.domeLight.intensity, domeTarget, 12, Math.max(0.008, dtSec));
-    this.domeBulbMat.emissiveIntensity = snapshot.cabLightOn ? 2.4 : 0.08;
+    this.domeLight.visible = this.domeLight.intensity > 0.01;
+    this.domeBulbMat.emissiveIntensity = snapshot.cabLightOn ? 0.6 : 0.08;
     this.accumSec += Math.max(0.01, dtSec);
-    if (this.accumSec < 0.16) return;
+    if (this.accumSec < 0.25) return;
     this.accumSec = 0;
     paintETimetableTablet(this.tabletCtx, snapshot, language, this.compactMode);
     this.tabletTex.needsUpdate = true;

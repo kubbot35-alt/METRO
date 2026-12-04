@@ -120,6 +120,16 @@ function buildColdDarkAttrs(game: IMetroGameController): Record<string, string |
     'data-livery-studio': game.liveryStudioOpen ? '1' : '0',
     'data-fleet-km': (game.snapshot.fleetMaintenance?.activeTrain.mileageKm ?? 0).toFixed(1),
     'data-fleet-brakes': Math.round(game.snapshot.fleetMaintenance?.activeTrain.brakesPct ?? 100),
+    'data-time-rate': game.snapshot.dynamicCycle?.timeRate ?? game.dynamicTimeRate,
+    'data-trailing-ai': game.snapshot.trailingTraffic?.trains.length ?? 0,
+    'data-trailing-queued': game.snapshot.trailingTraffic?.queuedCount ?? 0,
+    'data-cab-decor': [
+      game.cabDecor.coffeeMugEnabled ? 'mug' : '',
+      game.cabDecor.wtpLanyardEnabled ? 'lanyard' : '',
+      game.cabDecor.miniTrainModel !== 'none' ? game.cabDecor.miniTrainModel : '',
+      game.cabDecor.sunglassesNotebookEnabled ? 'notes' : '',
+    ].filter(Boolean).join(',') || 'none',
+    'data-roster-done': game.weeklyRosterState.days.filter((d) => d.completed).length,
   };
 }
 

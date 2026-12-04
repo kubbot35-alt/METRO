@@ -124,8 +124,8 @@ function addDirectionIndicatorLights(
   escGroup: THREE.Group, totalWidth: number, runLength: number, disposables: Array<{ dispose(): void }>,
 ): void {
   const lampGeo = new THREE.BoxGeometry(0.14, 0.18, 0.04);
-  const greenMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 2.4, roughness: 0.2 });
-  const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 2.2, roughness: 0.2 });
+  const greenMat = new THREE.MeshStandardMaterial({ color: 0x22c55e, emissive: 0x22c55e, emissiveIntensity: 0.6, roughness: 0.25 });
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.6, roughness: 0.25 });
   const zFront = runLength * 0.5 + 0.42;
   const leftLamp = new THREE.Mesh(lampGeo, greenMat);
   leftLamp.position.set(-totalWidth * 0.5, 0.66, zFront);

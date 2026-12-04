@@ -134,12 +134,12 @@ export class TunnelSignalSystem implements ISignalController {
 
   private assignInitialAspects(): void {
     for (let i = 0; i < this.signals.length; i += 1) {
-      if (this.signals[i].profile.isShunting) continue;
+      if (this.signals[i].profile.isShunting || this.signals[i].profile.turnoutLimitKmh === 20) continue;
       const prevWasRed = i > 0 && this.signals[i - 1].aspect === 'red';
       if (!prevWasRed && this.rng() < this.redProbability) {
         this.signals[i].aspect = 'red';
         this.signals[i].baseAspect = 'red';
-        if (i > 0 && !this.signals[i - 1].profile.isShunting && this.signals[i - 1].aspect === 'green') {
+        if (i > 0 && !this.signals[i - 1].profile.isShunting && this.signals[i - 1].profile.turnoutLimitKmh !== 20 && this.signals[i - 1].aspect === 'green') {
           this.signals[i - 1].aspect = 'yellow';
           this.signals[i - 1].baseAspect = 'yellow';
         }

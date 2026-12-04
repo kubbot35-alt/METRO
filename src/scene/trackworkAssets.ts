@@ -84,8 +84,8 @@ export function createTrackworkSharedAssets(maxAnisotropy: number, disposables: 
   const recessGeo = new THREE.BoxGeometry(0.75, 2.35, 4.4);
   const postMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.65 });
   const recessMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.75, metalness: 0.25 });
-  const startSignMat = new THREE.MeshStandardMaterial({ map: startTex, emissiveMap: startTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.3 });
-  const endSignMat = new THREE.MeshStandardMaterial({ map: endTex, emissiveMap: endTex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.3 });
+  const startSignMat = new THREE.MeshStandardMaterial({ map: startTex, emissiveMap: startTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.35 });
+  const endSignMat = new THREE.MeshStandardMaterial({ map: endTex, emissiveMap: endTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.35 });
   const crewAssets = createSharedCrewAssets(createHazardStripeTexture(), disposables);
   disposables.push(startTex, endTex, haloTex, postGeo, signGeo, beaconGeo, haloGeo, recessGeo, postMat, recessMat, startSignMat, endSignMat);
   return { postGeo, signGeo, beaconGeo, haloGeo, recessGeo, postMat, recessMat, startSignMat, endSignMat, haloTex, crewAssets };
@@ -94,8 +94,8 @@ export function createTrackworkSharedAssets(maxAnisotropy: number, disposables: 
 export function createTrackworkSlot(
   root: THREE.Group, assets: ITrackworkSharedAssets, disposables: Array<{ dispose(): void }>,
 ): ITrackworkSlot {
-  const beaconMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xffb020, emissiveIntensity: 3.5, roughness: 0.2, fog: false });
-  const haloMat = new THREE.MeshBasicMaterial({ map: assets.haloTex, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
+  const beaconMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xffb020, emissiveIntensity: 1.15, roughness: 0.25, fog: false });
+  const haloMat = new THREE.MeshBasicMaterial({ map: assets.haloTex, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   disposables.push(beaconMat, haloMat);
   const startGroup = createSignPostGroup(assets, assets.startSignMat, beaconMat, haloMat);
   const endGroup = createSignPostGroup(assets, assets.endSignMat);

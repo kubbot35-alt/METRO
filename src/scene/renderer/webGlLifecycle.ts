@@ -36,8 +36,8 @@ export function createMetroWebGlRenderer(width: number, height: number, isSoftwa
   }
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.max(1, Math.min(window.devicePixelRatio || 1, 2)));
+  renderer.toneMappingExposure = 0.72;
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.max(1, Math.min(window.devicePixelRatio || 1, 1.5)));
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = !isSoftwareGl;
   renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -54,7 +54,7 @@ export function setupSceneEnvironment(
     const pmrem = new THREE.PMREMGenerator(renderer);
     ctx.envTexture = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     scene.environment = ctx.enableIbl ? ctx.envTexture : null;
-    scene.environmentIntensity = ctx.enableIbl ? 0.62 : 0;
+    scene.environmentIntensity = ctx.enableIbl ? 0.36 : 0;
     pmrem.dispose();
   } catch {
     ctx.envTexture = null;
@@ -100,8 +100,7 @@ export function applyGraphicsQualityToRenderer(ctx: ISceneRendererContext, setti
   if (ctx.sunLight) ctx.sunLight.castShadow = !ctx.isSoftwareGl && preset.enableShadows;
   if (ctx.renderer) {
     ctx.renderer.shadowMap.enabled = !ctx.isSoftwareGl && preset.enableShadows;
-    const baseExp = ctx.lastSnapshot?.trackProfile.outdoorBlend !== undefined && ctx.lastSnapshot.trackProfile.outdoorBlend > 0.4 ? 1.12 : 1.08;
-    ctx.renderer.toneMappingExposure = baseExp * computeExposureMultiplier(settings.exposurePercent);
+    ctx.renderer.toneMappingExposure = ctx.currentExposure * computeExposureMultiplier(settings.exposurePercent);
   }
   if (ctx.container) {
     syncViewportDimensions(ctx, ctx.container);

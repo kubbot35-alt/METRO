@@ -49,14 +49,14 @@ export class VarsoviaCabInterior extends BaseCabInterior {
     this.screens.update(snapshot, dtSec);
     const powered = !snapshot.coldDark.enabled || snapshot.coldDark.batteryOn;
     const scale = powered ? 1 : 0.03;
-    if (this.cyanGlow) this.cyanGlow.intensity = powered ? (snapshot.coldDark.thirdRail750vOn ? 0.85 : 0.4) : 0;
+    if (this.cyanGlow) this.cyanGlow.intensity = powered ? (snapshot.coldDark.thirdRail750vOn ? 0.28 : 0.14) : 0;
     const warnActive = this.isWarningActive(snapshot);
-    const paxAlarmFlash = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 4.8 : 0.25) : 3.8;
-    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 3.0 : 0.45) * scale;
-    this.lamps.warnMat.emissiveIntensity = (warnActive ? paxAlarmFlash : 0.18) * scale;
-    this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 2.6 : 0.15) * scale;
+    const paxAlarmFlash = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 1.6 : 0.15) : 1.2;
+    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 1.1 : 0.25) * scale;
+    this.lamps.warnMat.emissiveIntensity = (warnActive ? paxAlarmFlash : 0.14) * scale;
+    this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 1.0 : 0.1) * scale;
     this.lamps.ambientLedMat.emissive.setHex(warnActive ? 0xef4444 : 0x22d3ee);
-    this.lamps.ambientLedMat.emissiveIntensity = snapshot.coldDark.thirdRail750vOn ? 2.4 : powered ? 0.65 : 0.04;
+    this.lamps.ambientLedMat.emissiveIntensity = snapshot.coldDark.thirdRail750vOn ? 0.6 : powered ? 0.35 : 0.04;
   }
 
   private createCabMaterials(): {
@@ -77,7 +77,7 @@ export class VarsoviaCabInterior extends BaseCabInterior {
   }
 
   private addAmbientLight(): void {
-    const cyanGlow = new THREE.PointLight(0x22d3ee, 0.85, 1.65, 2.0);
+    const cyanGlow = new THREE.PointLight(0x22d3ee, 0.28, 1.45, 2.0);
     cyanGlow.position.set(0, -0.18, -0.62);
     this.cyanGlow = cyanGlow;
     this.group.add(cyanGlow);
@@ -86,10 +86,10 @@ export class VarsoviaCabInterior extends BaseCabInterior {
 
 function createVarsoviaLamps(): IVarsoviaLamps {
   return {
-    doorMat: createGlowMaterial(0x059669, 0x10b981, 0.45, 0.2),
-    warnMat: createGlowMaterial(0xb91c1c, 0xef4444, 0.18, 0.2),
-    headlightMat: createGlowMaterial(0x0284c7, 0x38bdf8, 2.6, 0.2),
-    ambientLedMat: createGlowMaterial(0x0891b2, 0x22d3ee, 2.4, 0.2),
+    doorMat: createGlowMaterial(0x059669, 0x10b981, 0.25, 0.2),
+    warnMat: createGlowMaterial(0xb91c1c, 0xef4444, 0.14, 0.2),
+    headlightMat: createGlowMaterial(0x0284c7, 0x38bdf8, 1.0, 0.2),
+    ambientLedMat: createGlowMaterial(0x0891b2, 0x22d3ee, 0.6, 0.2),
   };
 }
 

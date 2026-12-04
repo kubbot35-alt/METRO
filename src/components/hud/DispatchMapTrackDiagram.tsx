@@ -26,9 +26,14 @@ function getStationNodeClass(status: IDispatchMapStationNode['status']): string 
   return 'bg-slate-800 border-slate-400';
 }
 
-function getTrainCapsuleStyle(kind: IDispatchMapTrainMarker['kind']): string {
-  if (kind === 'player') return 'bg-cyan-500 text-slate-950 border-white shadow-[0_0_14px_rgba(34,211,238,0.85)] animate-pulse';
-  if (kind === 'leading') return 'bg-amber-500 text-slate-950 border-amber-100 shadow-[0_0_10px_rgba(245,158,11,0.7)]';
+function getTrainCapsuleStyle(marker: IDispatchMapTrainMarker): string {
+  if (marker.kind === 'player') return 'bg-cyan-500 text-slate-950 border-white shadow-[0_0_14px_rgba(34,211,238,0.85)] animate-pulse';
+  if (marker.kind === 'leading') return 'bg-amber-500 text-slate-950 border-amber-100 shadow-[0_0_10px_rgba(245,158,11,0.7)]';
+  if (marker.kind === 'trailing') {
+    return marker.mode === 'queued-s1'
+      ? 'bg-rose-600 text-white border-amber-300 shadow-[0_0_12px_rgba(244,63,94,0.85)] animate-pulse'
+      : 'bg-sky-500 text-slate-950 border-sky-200 shadow-[0_0_8px_rgba(56,189,248,0.65)]';
+  }
   return 'bg-indigo-500 text-white border-indigo-200 shadow-[0_0_10px_rgba(99,102,241,0.7)]';
 }
 
@@ -42,14 +47,14 @@ interface ITrainCapsuleProps {
 function TrainCapsule({ marker, trackTopClass, testId, label }: ITrainCapsuleProps) {
   const { tr } = useI18n();
   const arrow = marker.direction === 'forward' ? '▶' : '◀';
-  const statusTag = marker.doorsOpen ? tr('DRZWI', 'DOORS') : `${marker.speedKmh}`;
+  const statusTag = marker.mode === 'queued-s1' ? 'S1!' : marker.doorsOpen ? tr('DRZWI', 'DOORS') : `${marker.speedKmh}`;
   const leftStyle = { left: `calc(${TRACK_PAD_X}px + (100% - ${TRACK_PAD_X * 2}px) * ${marker.progress01})` };
   return (
     <div data-testid={testId} style={leftStyle} className={`absolute ${trackTopClass} -translate-x-1/2 -translate-y-1/2 z-20 flex flex-col items-center pointer-events-none transition-[left] duration-150`}>
-      <div className={`px-1.5 py-0.5 rounded border text-[10px] font-mono-tabular font-bold leading-none whitespace-nowrap flex items-center gap-1 ${getTrainCapsuleStyle(marker.kind)}`}>
+      <div className={`px-1.5 py-0.5 rounded border text-[10px] font-mono-tabular font-bold leading-none whitespace-nowrap flex items-center gap-1 ${getTrainCapsuleStyle(marker)}`}>
         {marker.direction === 'reverse' && <span>{arrow}</span>}
         <span>{label}</span>
-        <span className="opacity-80">{statusTag}</span>
+        <span className="opacity-85">{statusTag}</span>
         {marker.direction === 'forward' && <span>{arrow}</span>}
       </div>
     </div>
@@ -106,6 +111,9 @@ function TrainMarkersLayer({ model }: { readonly model: IDispatchMapModel }) {
       {model.leadingMarker && (
         <TrainCapsule marker={model.leadingMarker} trackTopClass="top-[22px]" testId="dispatch-map-leading-ai" label={`AI ${formatShortTrainModel(model.leadingMarker.modelId)}`} />
       )}
+      {model.trailingMarkers.map((trMarker, idx) => (
+        <TrainCapsule key={`trailing-${idx}`} marker={trMarker} trackTopClass="top-[22px]" testId={`dispatch-map-trailing-ai-${idx}`} label={`AI ${formatShortTrainModel(trMarker.modelId)}`} />
+      ))}
       {model.oppositeMarker && (
         <TrainCapsule marker={model.oppositeMarker} trackTopClass="top-[60px]" testId="dispatch-map-opposite-ai" label={`AI ${formatShortTrainModel(model.oppositeMarker.modelId)}`} />
       )}

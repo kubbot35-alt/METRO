@@ -133,7 +133,7 @@ function buildAnalogGaugeUnit(
   rimGeo.rotateX(Math.PI / 2);
   const faceGeo = new THREE.CircleGeometry(0.106, 24);
   const faceMat = new THREE.MeshStandardMaterial({
-    map: dialTex, emissiveMap: dialTex, emissive: 0xfff3d1, emissiveIntensity: 0.72, roughness: 0.85, metalness: 0,
+    map: dialTex, emissiveMap: dialTex, emissive: 0xfff3d1, emissiveIntensity: 0.52, roughness: 0.85, metalness: 0,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   const face = new THREE.Mesh(faceGeo, faceMat);
@@ -155,7 +155,7 @@ function createGaugeNeedlePivot(
   const needlePivot = new THREE.Group();
   needlePivot.position.set(0, 0, zOffset);
   const needleGeo = new THREE.BoxGeometry(0.008, 0.086, 0.004);
-  const needleMat = createGlowMaterial(needleHex, needleHex, 0.65, 0.3);
+  const needleMat = createGlowMaterial(needleHex, needleHex, 0.55, 0.3);
   const needle = new THREE.Mesh(needleGeo, needleMat);
   needle.position.set(0, 0.034, 0);
   const capGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.01, 12);

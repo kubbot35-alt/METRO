@@ -172,6 +172,7 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
       toggleHeadlightsPressed: Boolean(input.toggleHeadlightsPressed),
       toggleCabLightPressed: Boolean(input.toggleCabLightPressed),
       toggleSunVisorPressed: Boolean(input.toggleSunVisorPressed),
+      weatherMode: sys.weather.getState().mode,
       dtSec: dt,
     };
   }

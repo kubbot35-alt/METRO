@@ -65,6 +65,7 @@ function createDynamicRunnerCallbacks(refs: IGameRuntimeRefs, cbRef: RefObject<I
     setUnlockedAchievements: (v) => cbRef.current.setUnlockedAchievements(v),
     setAchievementToast: (v) => cbRef.current.setAchievementToast(v),
     setDailyShiftState: (v) => cbRef.current.setDailyShiftState?.(v),
+    setWeeklyRosterState: (v) => cbRef.current.setWeeklyRosterState?.(v),
     setLastTachographRecord: (v) => cbRef.current.setLastTachographRecord?.(v),
     setReplayState: (v) => cbRef.current.setReplayState?.(v),
     setFreeCamState: (v) => cbRef.current.setFreeCamState?.(v),

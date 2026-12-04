@@ -40,30 +40,30 @@ function makeCarPaintMat(color: number, roughness: number, metalness: number): T
     color,
     roughness,
     metalness,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.12,
-    envMapIntensity: 1.25,
+    clearcoat: 0.72,
+    clearcoatRoughness: 0.16,
+    envMapIntensity: 0.65,
   });
 }
 
 function createSkodaLightAndGlassMaterials(ledTexture: THREE.CanvasTexture, lcdTexture?: THREE.Texture) {
   return {
     windowGlass: new THREE.MeshPhysicalMaterial({
-      color: 0x0b1118, roughness: 0.05, metalness: 0.14, clearcoat: 1.0, clearcoatRoughness: 0.04,
-      envMapIntensity: 1.45, transparent: true, opacity: 0.44, side: THREE.DoubleSide,
+      color: 0x0b1118, roughness: 0.1, metalness: 0.06, clearcoat: 0.1, clearcoatRoughness: 0.1,
+      envMapIntensity: 0.12, transparent: true, opacity: 0.18, side: THREE.DoubleSide,
     }),
     windshieldGlass: new THREE.MeshPhysicalMaterial({
-      color: 0x0a1017, roughness: 0.05, metalness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.03,
-      envMapIntensity: 1.5, transparent: true, opacity: 0.56,
+      color: 0x0a1017, roughness: 0.1, metalness: 0.04, clearcoat: 0.08, clearcoatRoughness: 0.1,
+      envMapIntensity: 0.08, transparent: true, opacity: 0.12,
     }),
-    ceilingLed: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e5, emissiveIntensity: 1.8, roughness: 0.2 }),
-    ledBoard: new THREE.MeshStandardMaterial({ map: ledTexture, emissiveMap: ledTexture, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: 0.2, metalness: 0.1 }),
-    lcdScreen: new THREE.MeshStandardMaterial({ map: lcdTexture ?? null, emissiveMap: lcdTexture ?? null, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.4, roughness: 0.2 }),
-    frontHeadlight: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 3.2, roughness: 0.1 }),
-    frontMarker: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 2.5, roughness: 0.1 }),
-    rearHeadlight: new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff1111, emissiveIntensity: 2.6, roughness: 0.1 }),
+    ceilingLed: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xfff6e5, emissiveIntensity: 0.52, roughness: 0.2 }),
+    ledBoard: new THREE.MeshStandardMaterial({ map: ledTexture, emissiveMap: ledTexture, emissive: 0xffffff, emissiveIntensity: 0.58, roughness: 0.2, metalness: 0.1 }),
+    lcdScreen: new THREE.MeshStandardMaterial({ map: lcdTexture ?? null, emissiveMap: lcdTexture ?? null, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.52, roughness: 0.2 }),
+    frontHeadlight: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.5, roughness: 0.1 }),
+    frontMarker: new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 1.1, roughness: 0.1 }),
+    rearHeadlight: new THREE.MeshStandardMaterial({ color: 0xff2222, emissive: 0xff1111, emissiveIntensity: 1.4, roughness: 0.1 }),
     rearMarker: new THREE.MeshStandardMaterial({ color: 0x222222, emissive: 0x000000, emissiveIntensity: 0.0, roughness: 0.2 }),
-    lightBeam: new THREE.MeshBasicMaterial({ color: 0xe6f2ff, transparent: true, opacity: 0.09, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+    lightBeam: new THREE.MeshBasicMaterial({ color: 0xe6f2ff, transparent: true, opacity: 0.06, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
   };
 }
 

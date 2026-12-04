@@ -32,6 +32,7 @@ export interface IMetroSimulation {
   getFleetMaintenanceStore?(): FleetMaintenanceStore;
   replaceFleetMaintenanceStore?(store: FleetMaintenanceStore): FleetMaintenanceStore;
   setTimeOfDay(timeOfDayId: TimeOfDayId): void;
+  setDynamicTimeRate?(rate: import('../dynamicCycleSystem').DynamicTimeRate): void;
   triggerSandboxOncomingTrain(): void;
   cycleSandboxNextSignal(): void;
   toggleAto?(): boolean;

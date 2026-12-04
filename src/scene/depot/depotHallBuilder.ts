@@ -37,10 +37,10 @@ function addHallShellAndTrusses(root: THREE.Group, surfY: number, maxAniso: numb
   const roofMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.72, metalness: 0.35, side: THREE.DoubleSide });
   const floorMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9, metalness: 0.08 });
   const trussMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.52, metalness: 0.65 });
-  const lampMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0xbae6fd, emissiveIntensity: 2.2 });
+  const lampMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0xbae6fd, emissiveIntensity: 0.58 });
   const hazardMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45, metalness: 0.2 });
   const signTex = createHallSignTexture('STP KABATY · HALA POSTOJOWO-NAPRAWCZA', 'TORY 1–3 · WYJAZD MAX 20 km/h', '#0f172a', '#e11d48', maxAniso);
-  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.4 });
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.4 });
   const floorGeo = new THREE.BoxGeometry(20.5, 0.3, 120);
   const sideWallGeo = new THREE.BoxGeometry(0.45, 8.2, 112);
   const backWallGeo = new THREE.BoxGeometry(17.8, 8.2, 0.5);
@@ -102,7 +102,7 @@ function addInstancedTrussesAndLights(
 function addHallTracksAndTurnout(root: THREE.Group, surfY: number, disposables: Array<{ dispose(): void }>): void {
   const railMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.34, metalness: 0.84 });
   const pitMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.95, metalness: 0.05 });
-  const greenLampMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x22c55e, emissiveIntensity: 2.6 });
+  const greenLampMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x22c55e, emissiveIntensity: 0.6 });
   const straightRailGeo = new THREE.BoxGeometry(0.08, 0.14, 142);
   const pitGeo = new THREE.BoxGeometry(1.18, 0.06, 102);
   const gateLampGeo = new THREE.SphereGeometry(0.18, 10, 10);
@@ -154,7 +154,7 @@ function addParkedTrainConsist(
   const lowerMat = new THREE.MeshStandardMaterial({ color: colors.lower, roughness: 0.45, metalness: 0.32 });
   const roofMat = new THREE.MeshStandardMaterial({ color: colors.roof, roughness: 0.55, metalness: 0.4 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.82 });
-  const headMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfde047, emissiveIntensity: 1.5 });
+  const headMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfde047, emissiveIntensity: 0.6 });
   const carGeo = new THREE.BoxGeometry(2.74, 2.86, 17.8);
   const stripeGeo = new THREE.BoxGeometry(2.78, 0.34, 17.82);
   const lowerGeo = new THREE.BoxGeometry(2.76, 0.72, 17.82);

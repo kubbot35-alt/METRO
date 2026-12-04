@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEFAULT_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../domain/routeVariant';
+import { ACTIVE_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../domain/routeVariant';
 import { resolveStationSignatureSpec } from '../domain/stationSignatureCatalog';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import { getStationPlatformLayout } from '../domain/trackGeometry';
@@ -22,7 +22,7 @@ import type { ISceneResources } from './types';
 export interface IMetroStationsRig extends ISceneResources {
   setNightServiceMode(active: boolean, dtSec: number): void;
   setClosedStationAlert?(closedStationIndex: number | null, dtSec: number): void;
-  updateClock(clockSec: number, timeOfDayId?: TimeOfDayId): void;
+  updateClock(clockSec: number, timeOfDayId?: TimeOfDayId, dynamicTimeActive?: boolean): void;
   updateSipBoards?(snapshot: ISimulationSnapshot, lang: LanguageId): void;
   updateEscalators?(dtSec: number): void;
   updateCulling(playerPosM: number, cullRangeM?: number): number;
@@ -103,6 +103,7 @@ class MetroStationsRig implements IMetroStationsRig {
   private lastNightActive = false;
   private lastClockSec = 8 * 3600;
   private lastTimeOfDayId?: TimeOfDayId;
+  private lastDynamicActive = false;
   private visibleIndices: number[] = [];
 
   public constructor(
@@ -120,13 +121,13 @@ class MetroStationsRig implements IMetroStationsRig {
       this.lastNightActive = active;
       this.sipUpdater.setNightMode(active);
       applyStationNightLighting(active, this.sharedMats, this.accentGlowMats, this.signMats, this.nightGroups);
-      this.domeControllers.forEach((d) => d.updateTimeOfDay(this.lastClockSec, active, this.lastTimeOfDayId));
+      this.domeControllers.forEach((d) => d.updateTimeOfDay(this.lastClockSec, active, this.lastTimeOfDayId, this.lastDynamicActive));
     }
     if (active) {
       this.nightClock += Math.max(0, Math.min(dtSec, 0.1));
       const pulse = Math.sin(this.nightClock * 8.5) > -0.1 ? 1 : 0.15;
-      this.sharedMats.yellowBeacon.emissiveIntensity = 0.35 + pulse * 3.8;
-      this.sharedMats.yellowBeaconHalo.opacity = 0.12 + pulse * 0.42;
+      this.sharedMats.yellowBeacon.emissiveIntensity = 0.25 + pulse * 0.6;
+      this.sharedMats.yellowBeaconHalo.opacity = 0.08 + pulse * 0.22;
     }
   }
 
@@ -135,11 +136,12 @@ class MetroStationsRig implements IMetroStationsRig {
     updateClosedStationAlertVisuals(this.closedGroups, this.alertMats, closedStationIndex, this.alertClock);
   }
 
-  public updateClock(clockSec: number, timeOfDayId?: TimeOfDayId): void {
+  public updateClock(clockSec: number, timeOfDayId?: TimeOfDayId, dynamicTimeActive = false): void {
     this.lastClockSec = clockSec;
+    this.lastDynamicActive = dynamicTimeActive;
     if (timeOfDayId) this.lastTimeOfDayId = timeOfDayId;
     this.liveClock.update(clockSec);
-    this.domeControllers.forEach((d) => d.updateTimeOfDay(clockSec, this.lastNightActive, this.lastTimeOfDayId));
+    this.domeControllers.forEach((d) => d.updateTimeOfDay(clockSec, this.lastNightActive, this.lastTimeOfDayId, dynamicTimeActive));
   }
 
   public updateSipBoards(snapshot: ISimulationSnapshot, lang: LanguageId): void {
@@ -152,7 +154,7 @@ class MetroStationsRig implements IMetroStationsRig {
     }
   }
 
-  public updateCulling(playerPosM: number, cullRangeM = DEFAULT_SCENE_CULL_RANGE_M): number {
+  public updateCulling(playerPosM: number, cullRangeM = ACTIVE_SCENE_CULL_RANGE_M): number {
     return updateStationCulling(this.stationEntries, this.visibleIndices, playerPosM, cullRangeM);
   }
 
@@ -191,8 +193,8 @@ function createSingleStation(
     metalness: finish === 'brushed_steel' ? 0.78 : finish === 'ceramic_tile' ? 0.14 : 0.24,
   });
   const signTex = createStationSignTexture(station.name, station.code, station.accentHex, maxAnisotropy, lineId);
-  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.82, roughness: 0.32 });
-  const accentGlowMat = new THREE.MeshStandardMaterial({ color: station.accentHex, emissive: station.accentHex, emissiveIntensity: 1.15, roughness: 0.28 });
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.36 });
+  const accentGlowMat = new THREE.MeshStandardMaterial({ color: station.accentHex, emissive: station.accentHex, emissiveIntensity: 0.52, roughness: 0.32 });
   disposables.push(wallPbr, wallMat, signTex, signMat, accentGlowMat);
   const [platformCenterZ, hallLength] = [58.5, station.platformLengthM + 10];
   const nightGroup = buildStationHallShell(group, localStation, layout, platformCenterZ, hallLength, wallMat, accentGlowMat, signMat, mats, disposables, sigSpec.hallHeightBoostM);

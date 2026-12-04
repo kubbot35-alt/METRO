@@ -13,7 +13,7 @@ export function addToggleSwitchBanks(
   const batGeo = new THREE.CylinderGeometry(0.0035, 0.0055, 0.034, 8);
   const lampGeo = new THREE.CylinderGeometry(0.008, 0.008, 0.01, 10);
   lampGeo.rotateX(Math.PI / 2);
-  const warmLampMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 1.3, roughness: 0.35 });
+  const warmLampMat = new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xf59e0b, emissiveIntensity: 0.58, roughness: 0.35 });
   const rightBank = new THREE.Group();
   rightBank.position.set(0.64, -0.35, -0.89);
   rightBank.rotation.set(-0.35, -0.22, 0);

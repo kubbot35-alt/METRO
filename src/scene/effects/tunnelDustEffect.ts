@@ -9,7 +9,7 @@ export interface ITunnelDustEffect {
   dispose(scene: THREE.Scene): void;
 }
 
-const MAX_DUST_MOTES = 128;
+const MAX_DUST_MOTES = 48;
 const CORRIDOR_DEPTH_M = 40;
 const CORRIDOR_NEAR_M = 2.2;
 
@@ -29,7 +29,7 @@ class TunnelDustEffect implements ITunnelDustEffect {
   private readonly tex: THREE.CanvasTexture;
   private readonly mat: THREE.PointsMaterial;
   private readonly points: THREE.Points;
-  private activeCount = 72;
+  private activeCount = 32;
   private clockSec = 0;
 
   public constructor(scene: THREE.Scene) {

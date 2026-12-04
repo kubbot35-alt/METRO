@@ -8,7 +8,7 @@ export interface IThirdRailSparkEffect {
   dispose(scene: THREE.Scene): void;
 }
 
-const MAX_SPARK_PARTICLES = 48;
+const MAX_SPARK_PARTICLES = 24;
 
 interface ISparkBuffers {
   readonly pos: Float32Array;
@@ -20,7 +20,6 @@ interface ISparkBuffers {
   readonly colAttr: THREE.BufferAttribute;
   readonly points: THREE.Points;
   readonly mat: THREE.PointsMaterial;
-  readonly light: THREE.PointLight;
   readonly arcCore: THREE.Mesh;
   readonly arcCoreMat: THREE.MeshBasicMaterial;
 }
@@ -40,8 +39,8 @@ class ThirdRailSparkEffect implements IThirdRailSparkEffect {
 
   public setQuality(nextQuality: GraphicsQualityId): void {
     this.quality = nextQuality;
-    this.budget = nextQuality === 'low' ? 16 : nextQuality === 'medium' ? 32 : MAX_SPARK_PARTICLES;
-    this.buf.mat.size = nextQuality === 'low' ? 0.2 : 0.25;
+    this.budget = nextQuality === 'low' ? 10 : nextQuality === 'medium' ? 16 : MAX_SPARK_PARTICLES;
+    this.buf.mat.size = nextQuality === 'low' ? 0.2 : 0.24;
   }
 
   public update(snapshot: ISimulationSnapshot, alignment: TrackAlignment, dtSec: number): void {
@@ -50,7 +49,7 @@ class ThirdRailSparkEffect implements IThirdRailSparkEffect {
       this.lastSparkEventId = snapshot.lightingEffects.sparkEventId;
       if (this.lastSparkEventId > 0) {
         this.cursor = spawnSparkBurst(this.buf, snapshot, alignment, this.quality, this.budget, this.cursor);
-        this.flashClock = 0.14;
+        this.flashClock = 0.065 + Math.random() * 0.055;
       }
     }
     this.flashClock = Math.max(0, this.flashClock - dt);
@@ -59,7 +58,7 @@ class ThirdRailSparkEffect implements IThirdRailSparkEffect {
   }
 
   public dispose(targetScene: THREE.Scene): void {
-    targetScene.remove(this.buf.light, this.buf.arcCore, this.buf.points);
+    targetScene.remove(this.buf.arcCore, this.buf.points);
     this.disposables.forEach((d) => d.dispose());
   }
 }
@@ -69,12 +68,11 @@ export function createThirdRailSparkEffect(scene: THREE.Scene): IThirdRailSparkE
 }
 
 function initSparkBuffers(scene: THREE.Scene, disposables: Array<{ dispose(): void }>): ISparkBuffers {
-  const light = new THREE.PointLight(0x93d5ff, 0, 34, 1.45);
   const arcCoreGeo = new THREE.SphereGeometry(0.18, 8, 8);
   const arcCoreMat = new THREE.MeshBasicMaterial({ color: 0xe0f2fe, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false });
   const arcCore = new THREE.Mesh(arcCoreGeo, arcCoreMat);
   arcCore.visible = false;
-  scene.add(light, arcCore);
+  scene.add(arcCore);
   const [pos, vel, col, life, maxLife] = [
     new Float32Array(MAX_SPARK_PARTICLES * 3), new Float32Array(MAX_SPARK_PARTICLES * 3),
     new Float32Array(MAX_SPARK_PARTICLES * 3), new Float32Array(MAX_SPARK_PARTICLES), new Float32Array(MAX_SPARK_PARTICLES),
@@ -91,7 +89,7 @@ function initSparkBuffers(scene: THREE.Scene, disposables: Array<{ dispose(): vo
   points.renderOrder = 4;
   scene.add(points);
   disposables.push(arcCoreGeo, arcCoreMat, geo, tex, mat);
-  return { pos, vel, col, life, maxLife, posAttr, colAttr, points, mat, light, arcCore, arcCoreMat };
+  return { pos, vel, col, life, maxLife, posAttr, colAttr, points, mat, arcCore, arcCoreMat };
 }
 
 function spawnSparkBurst(
@@ -106,7 +104,7 @@ function spawnSparkBurst(
   const sideDirX = Math.cos(frame.yaw) * sideSign;
   const sideDirZ = -Math.sin(frame.yaw) * sideSign;
   const speedBack = Math.max(2.5, snapshot.kinematics.speedMs * 0.42);
-  const count = quality === 'low' ? 10 : quality === 'medium' ? 20 : 30;
+  const count = quality === 'low' ? 8 : quality === 'medium' ? 14 : 20;
   let nextCursor = cursor;
   for (let i = 0; i < count; i += 1) {
     const idx = nextCursor % budget;
@@ -143,15 +141,13 @@ function updateFlashLight(buf: ISparkBuffers, snapshot: ISimulationSnapshot, ali
   const fx = snapshot.lightingEffects;
   const flicker = 0.72 + Math.sin(performance.now() * 0.09) * 0.28;
   const strength = Math.max(fx.sparkIntensity, flashClock > 0 ? 0.85 : 0);
-  if (strength <= 0.04) { buf.light.intensity = 0; buf.arcCore.visible = false; return; }
+  if (strength <= 0.04 || snapshot.cameraMode === 'cab') { buf.arcCore.visible = false; return; }
   const sideSign = fx.sparkSide === 'left' ? -1 : 1;
-  const pt = alignment.toWorldPoint(snapshot.kinematics.positionM + (snapshot.cameraMode === 'cab' ? 2.4 : -2.6), sideSign * 1.48, 0.72, false);
-  buf.light.position.set(pt.x, pt.y, pt.z);
-  buf.light.intensity = strength * 64 * flicker;
-  buf.arcCore.position.set(pt.x, pt.y - 0.16, pt.z);
+  const pt = alignment.toWorldPoint(snapshot.kinematics.positionM - 2.6, sideSign * 1.44, 0.48, false);
+  buf.arcCore.position.set(pt.x, pt.y, pt.z);
   buf.arcCore.scale.setScalar(0.75 + strength * 1.15);
-  buf.arcCoreMat.opacity = Math.min(0.95, strength * flicker);
-  buf.arcCore.visible = snapshot.cameraMode !== 'cab';
+  buf.arcCoreMat.opacity = Math.min(0.85, strength * flicker);
+  buf.arcCore.visible = true;
 }
 
 function advanceSparkParticles(buf: ISparkBuffers, dt: number): void {

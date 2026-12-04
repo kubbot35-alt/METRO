@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SHADOW_BIAS, SHADOW_NORMAL_BIAS } from '../../domain/graphicsCalibration';
 import { getMirrorUpdateInterval } from '../../domain/mirrorCctvSystem';
 import { LINE_M1_SPEED_ZONES, LINE_M1_STATIONS, METRO_LINE_M1 } from '../../domain/routeData';
-import { DEFAULT_SCENE_CULL_RANGE_M } from '../../domain/routeVariant';
+import { ACTIVE_SCENE_CULL_RANGE_M } from '../../domain/routeVariant';
 import { SEMAPHORE_DISTANCES_M } from '../../domain/signalSystem';
 import { getLineTrackAlignment } from '../../domain/trackAlignment';
 import { getTrainModelSpec, SERIA_81_SPEC, SIEMENS_INSPIRO_SPEC } from '../../domain/trainCatalog';
@@ -26,6 +26,7 @@ import { buildWalkAroundVisualsRig } from '../walkAroundVisuals';
 import { enforceSceneTexturesCrisp } from '../shared/textureSharpness';
 import { disposeLineWorldRigs, type ISceneRendererContext } from './rendererContext';
 import type { ISceneAtmosphereController } from './sceneAtmosphereController';
+import { createTrailingTrainRenderRig } from './trailingTrainSync';
 
 export interface ISceneWorldBuilder {
   setupLights(ctx: ISceneRendererContext, scene: THREE.Scene, atmosphere: ISceneAtmosphereController): void;
@@ -37,20 +38,20 @@ export interface ISceneWorldBuilder {
 
 export class SceneWorldBuilder implements ISceneWorldBuilder {
   public setupLights(ctx: ISceneRendererContext, scene: THREE.Scene, atmosphere: ISceneAtmosphereController): void {
-    ctx.hemiLight = new THREE.HemisphereLight(0x6c88ab, 0x1e1812, 0.8);
-    ctx.sunLight = new THREE.DirectionalLight(0xfff1d6, 2.2);
+    ctx.hemiLight = new THREE.HemisphereLight(0x6c88ab, 0x1e1812, 0.15);
+    ctx.sunLight = new THREE.DirectionalLight(0xfff1d6, 1.0);
     ctx.sunLight.position.set(60, 85, -140);
     ctx.sunLight.castShadow = !ctx.isSoftwareGl;
-    ctx.sunLight.shadow.mapSize.set(2048, 2048);
-    Object.assign(ctx.sunLight.shadow.camera, { near: 2, far: 360, left: -125, right: 125, top: 125, bottom: -125 });
+    ctx.sunLight.shadow.mapSize.set(1024, 1024);
+    Object.assign(ctx.sunLight.shadow.camera, { near: 2, far: 260, left: -100, right: 100, top: 100, bottom: -100 });
     ctx.sunLight.shadow.bias = SHADOW_BIAS;
     ctx.sunLight.shadow.normalBias = SHADOW_NORMAL_BIAS;
     ctx.headlightTarget = new THREE.Object3D(); ctx.headlightTarget.position.set(0, 0.65, -52);
-    ctx.headlight = new THREE.SpotLight(0xfff1d6, 155, 205, Math.PI / 3.6, 0.56, 1.2);
+    ctx.headlight = new THREE.SpotLight(0xfff1d6, 92, 185, Math.PI / 3.6, 0.56, 1.25);
     ctx.headlight.position.set(0, 1.48, -1.45); ctx.headlight.target = ctx.headlightTarget;
-    ctx.stationLightA = new THREE.PointLight(0xe0f2fe, 96, 62, 1.75);
-    ctx.stationLightB = new THREE.PointLight(0xd1fae5, 72, 52, 1.85);
-    ctx.signalLight = new THREE.PointLight(0x10b981, 14, 26, 1.7);
+    ctx.stationLightA = new THREE.PointLight(0xe0f2fe, 28, 52, 1.75);
+    ctx.stationLightB = new THREE.PointLight(0xd1fae5, 18, 44, 1.85);
+    ctx.signalLight = new THREE.PointLight(0x10b981, 5.5, 20, 1.8);
     ctx.oncomingLightTarget = new THREE.Object3D();
     ctx.oncomingLight = new THREE.SpotLight(0xfff3d4, 0, 195, Math.PI / 3.3, 0.65, 1.25);
     ctx.oncomingLight.target = ctx.oncomingLightTarget;
@@ -103,6 +104,7 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     ctx.playerTrainRig?.setLine?.(badge, line.destinationLed);
     ctx.oncomingTrainRig?.setLine?.(badge, line.oppositeDestinationLed);
     ctx.leadingTrainRig?.setLine?.(badge, line.destinationLed);
+    ctx.trailingTrain?.consist.setLine?.(badge, line.destinationLed);
     atmosphere.updateStationLights(ctx, snapshot.currentStation.station);
   }
 
@@ -142,8 +144,8 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     ctx.adTexturePool = createAdTexturePool(ctx.maxAniso, ctx.settings.language);
     ctx.tunnelRig = buildMetroTunnel(scene, ctx.alignment, LINE_M1_STATIONS, LINE_M1_SPEED_ZONES, ctx.maxAniso);
     ctx.stationsRig = buildMetroStations(scene, ctx.alignment, LINE_M1_STATIONS, ctx.maxAniso, METRO_LINE_M1, ctx.adTexturePool);
-    ctx.tunnelRig.updateCulling(0, DEFAULT_SCENE_CULL_RANGE_M);
-    ctx.stationsRig.updateCulling(0, DEFAULT_SCENE_CULL_RANGE_M);
+    ctx.tunnelRig.updateCulling(0, ACTIVE_SCENE_CULL_RANGE_M);
+    ctx.stationsRig.updateCulling(0, ACTIVE_SCENE_CULL_RANGE_M);
     ctx.surfaceDepotRig = buildSurfaceDepot(scene, ctx.alignment, ctx.maxAniso);
     ctx.rainRig = buildRainSystem(scene);
     ctx.tunnelEffectsRig = buildTunnelEffectsRig(scene);
@@ -169,11 +171,12 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     ctx.leadingTrainRig.setLine?.(METRO_LINE_M1.id, METRO_LINE_M1.destinationLed);
     ctx.leadingTrainRig.group.rotation.order = 'YXZ';
     ctx.leadingTrainRig.group.visible = false;
+    ctx.trailingTrain = createTrailingTrainRenderRig(scene, ctx.maxAniso, METRO_LINE_M1.id, METRO_LINE_M1.destinationLed);
     ctx.cabRig = buildMetroCabRig(ctx.maxAniso);
     ctx.liveMirrorSystem = new LiveMirrorSystem();
     ctx.usingLiveMirrorTextures = null;
     this.syncMirrorTextureBinding(ctx);
-    ctx.cabFillLight = new THREE.PointLight(0xcbd5e1, 0.65, 2.0, 2);
+    ctx.cabFillLight = new THREE.PointLight(0xcbd5e1, 0.2, 1.8, 2);
     ctx.cabFillLight.position.set(-0.22, 0.12, -0.58);
     camera.add(ctx.cabRig.group, ctx.cabFillLight);
     scene.add(camera);
@@ -184,8 +187,8 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     const posM = snapshot.kinematics.positionM;
     ctx.tunnelRig = buildMetroTunnel(ctx.scene!, ctx.alignment, stations, line.speedZones, ctx.maxAniso);
     ctx.stationsRig = buildMetroStations(ctx.scene!, ctx.alignment, stations, ctx.maxAniso, line, ctx.adTexturePool ?? undefined);
-    ctx.tunnelRig.updateCulling(posM, DEFAULT_SCENE_CULL_RANGE_M);
-    ctx.stationsRig.updateCulling(posM, DEFAULT_SCENE_CULL_RANGE_M);
+    ctx.tunnelRig.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
+    ctx.stationsRig.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
     ctx.surfaceDepotRig = buildSurfaceDepot(ctx.scene!, ctx.alignment, ctx.maxAniso);
     ctx.turnaroundSidingRig = buildTurnaroundSidingRig(ctx.scene!, ctx.alignment, stations, ctx.maxAniso);
     ctx.passengerRig = buildStationPassengers(ctx.scene!, ctx.alignment, stations);

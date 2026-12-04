@@ -25,6 +25,7 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       lastTachographRecord={game.lastTachographRecord} customLiveries={game.customLiveries}
       fleetMaintenanceStore={snapshot.fleetMaintenance ? { ...game.fleetMaintenanceStore, [snapshot.fleetMaintenance.activeTrain.trainModelId]: snapshot.fleetMaintenance.activeTrain } : game.fleetMaintenanceStore}
       liveryStudioOpen={game.liveryStudioOpen}
+      dynamicTimeRate={game.dynamicTimeRate} weeklyRosterState={game.weeklyRosterState} cabDecor={game.cabDecor}
       onSelectLine={game.selectMetroLine} onSelectRouteDirection={game.selectRouteDirection} onSelectStartStation={game.selectStartStation}
       onToggleDepotHallStart={game.setDepotHallStart} onSelectTrainspottingSpot={game.selectTrainspottingSpot}
       onOpenLineBuilder={() => game.openLineBuilder()} onEditCustomLine={(draft) => game.openLineBuilder(draft)} onDeleteCustomLine={game.deleteCustomLine}
@@ -36,6 +37,8 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       onToggleColdDarkStart={game.setColdDarkStart} onResetCareer={game.resetDriverProfile}
       onExportCareerSave={game.exportCareerSave} onImportCareerSave={game.importCareerSave}
       onUpdateSettings={game.updateSettings} onResetSettings={game.resetSettings} onSetLanguage={game.setLanguage}
+      onSetDynamicTimeRate={game.setDynamicTimeRate} onUpdateCabDecor={game.updateCabDecor}
+      onStartRosterDayShift={game.startRosterDayShift} onResetWeeklyRoster={game.resetWeeklyRoster}
       onToggleHelp={game.toggleHelp} onStart={game.startGame}
     />
   );

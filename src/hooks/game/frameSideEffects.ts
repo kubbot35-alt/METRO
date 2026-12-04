@@ -3,6 +3,8 @@ import type { IFreeCamDroneState } from '../../domain/freeCamDroneController';
 import { localizeAnnouncement, localizeRadioDispatch } from '../../domain/i18nDynamic';
 import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import type { IReplayPlaybackState } from '../../domain/replayBufferSystem';
+import { computeCourseRatingPercent } from '../../domain/weeklyRosterSystem';
+import type { IWeeklyRosterState, RosterDayIndex } from '../../domain/weeklyRosterTypes';
 import type {
   IAchievementRecord,
   IAchievementToast,
@@ -31,6 +33,7 @@ export interface IFrameRunnerCallbacks {
   readonly setUnlockedAchievements: (records: readonly IAchievementRecord[]) => void;
   readonly setAchievementToast: (toast: IAchievementToast | null) => void;
   readonly setDailyShiftState?: (streak: IDailyShiftStreakState) => void;
+  readonly setWeeklyRosterState?: (state: IWeeklyRosterState) => void;
   readonly setLastTachographRecord?: (rec: ISavedTachographRecord | null) => void;
   readonly setReplayState?: (state: IReplayPlaybackState) => void;
   readonly setFreeCamState?: (state: IFreeCamDroneState) => void;
@@ -77,7 +80,19 @@ export function recordGameOverEffects(refs: IGameRuntimeRefs, cb: IFrameRunnerCa
   cb.setActiveGhostRecord(refs.services.ghostRecords.recordIfBest(snap).record);
   const dailyBonus = refs.dailyShiftActiveRef.current && snap.gameMode !== 'passenger' && snap.gameMode !== 'trainspotting';
   const careerRes = refs.services.driverProfile.recordCompletedCourse(snap, dailyBonus ? 2 : 1);
-  cb.setDriverProfile(careerRes.profile);
+  let latestProfile = careerRes.profile;
+  const activeDay = refs.activeRosterDayRef.current;
+  if (activeDay !== null && snap.gameMode !== 'passenger' && snap.gameMode !== 'trainspotting') {
+    const ratingPct = computeCourseRatingPercent(snap.driverGrade, snap.score, snap.penaltiesCount);
+    const outcome = refs.services.weeklyRoster.recordDayCompletion(activeDay, ratingPct);
+    cb.setWeeklyRosterState?.(outcome.state);
+    if (outcome.weeklyBonusAwardedNow && outcome.bonusXp > 0) {
+      latestProfile = refs.services.driverProfile.addBonusXp(outcome.bonusXp);
+      refs.audio.current?.playAchievementChime();
+    }
+    (refs.activeRosterDayRef as { current: RosterDayIndex | null }).current = null;
+  }
+  cb.setDriverProfile(latestProfile);
   cb.setLastCourseXpReward(careerRes.reward);
   if (dailyBonus) cb.setDailyShiftState?.(refs.services.dailyShift.recordCompletion());
   cb.setLastTachographRecord?.(refs.services.lastTachograph.saveFromSnapshot(snap));

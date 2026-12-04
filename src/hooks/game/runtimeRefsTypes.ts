@@ -2,10 +2,12 @@ import type { RefObject } from 'react';
 import type { IAudioEngine } from '../../audio/types';
 import type { ISpeechAnnouncer } from '../../audio/speechAnnouncer';
 import type { IAchievementService } from '../../domain/achievements';
+import type { ICabDecorStorageService } from '../../domain/cabDecorTypes';
 import type { ICustomLineService } from '../../domain/customLines';
 import type { ICustomLiveryStorageService } from '../../domain/customLiveryTypes';
 import type { IDailyShiftService } from '../../domain/dailyShiftSystem';
 import type { IDriverProfileService } from '../../domain/driverProfile';
+import type { DynamicTimeRate } from '../../domain/dynamicCycleSystem';
 import type { IGhostRecordService } from '../../domain/ghostDelta';
 import type { ILastTachographService } from '../../domain/lastTachographStorage';
 import type { FreeCamDroneController } from '../../domain/freeCamDroneController';
@@ -14,6 +16,7 @@ import type { PhotoCameraController } from '../../domain/photoMode';
 import type { ReplayBufferSystem } from '../../domain/replayBufferSystem';
 import type { ISettingsService } from '../../domain/settingsService';
 import type { ITrainLiveryStorageService, SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
+import type { IWeeklyRosterService, RosterDayIndex } from '../../domain/weeklyRosterTypes';
 import type {
   CctvPreviewChannel,
   GameModeId,
@@ -40,6 +43,8 @@ export interface IGameServiceBag {
   readonly customLiveries: ICustomLiveryStorageService;
   readonly dailyShift: IDailyShiftService;
   readonly lastTachograph: ILastTachographService;
+  readonly weeklyRoster: IWeeklyRosterService;
+  readonly cabDecor: ICabDecorStorageService;
 }
 
 export interface IGameRuntimeRefs {
@@ -82,5 +87,7 @@ export interface IGameRuntimeRefs {
   readonly tcmsPanelOpenRef: RefObject<boolean>;
   readonly cabSwitchAppliedRef: RefObject<boolean>;
   readonly dailyShiftActiveRef: RefObject<boolean>;
+  readonly activeRosterDayRef: RefObject<RosterDayIndex | null>;
+  readonly dynamicTimeRateRef: RefObject<DynamicTimeRate>;
   readonly hudToastTimerRef: RefObject<number | null>;
 }

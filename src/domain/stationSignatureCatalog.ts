@@ -79,11 +79,24 @@ export function resolveStationSignatureSpec(stationName: string, lineId: string,
   return resolveSecondarySignatureSpec(key, stationName, isM2, isInterchange, fallbackAccentHex);
 }
 
+function blendHexColor(a: number, b: number, t: number): number {
+  const k = Math.max(0, Math.min(1, t));
+  const r = Math.round(((a >> 16) & 255) + (((b >> 16) & 255) - ((a >> 16) & 255)) * k);
+  const g = Math.round(((a >> 8) & 255) + (((b >> 8) & 255) - ((a >> 8) & 255)) * k);
+  const bl = Math.round((a & 255) + ((b & 255) - (a & 255)) * k);
+  return (r << 16) | (g << 8) | bl;
+}
+
 export function computeWilsonaDomePalette(clockSec: number, nightServiceActive = false): IWilsonaDomePalette {
   const normSec = ((clockSec % 86400) + 86400) % 86400;
   const hour = normSec / 3600;
-  if (nightServiceActive || hour >= 19.5 || hour < 6.0) {
-    return { coreHex: 0x6366f1, rimHex: 0x38bdf8, emissiveIntensity: nightServiceActive ? 1.45 : 2.35 };
+  if (nightServiceActive) {
+    return { coreHex: 0x6366f1, rimHex: 0x38bdf8, emissiveIntensity: 1.45 };
   }
-  return { coreHex: 0xf59e0b, rimHex: 0xe2e8f0, emissiveIntensity: 2.1 };
+  const nightWeight = hour >= 20.0 || hour < 5.5 ? 1 : hour >= 17.5 ? (hour - 17.5) / 2.5 : hour < 7.5 ? 1 - (hour - 5.5) / 2.0 : 0;
+  return {
+    coreHex: blendHexColor(0xf59e0b, 0x6366f1, nightWeight),
+    rimHex: blendHexColor(0xe2e8f0, 0x38bdf8, nightWeight),
+    emissiveIntensity: Number((2.1 + nightWeight * 0.28).toFixed(2)),
+  };
 }

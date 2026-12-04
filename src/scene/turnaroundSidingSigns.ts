@@ -73,7 +73,7 @@ function addSidingSpeedPost(
   const postGeo = new THREE.CylinderGeometry(0.045, 0.045, 2.3, 8);
   const postMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.5, metalness: 0.7 });
   const signTex = createSpeedSignTexture(TURNAROUND_SPEED_LIMIT_KMH, maxAnisotropy);
-  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.65, roughness: 0.3 });
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.35 });
   const signGeo = new THREE.PlaneGeometry(0.76, 0.76);
   const limFrame = alignment.sample(limitDistM);
   const limPt = alignment.toWorldPoint(limitDistM, 1.98, 0, false);
@@ -97,7 +97,7 @@ function addSidingStopBanner(
   disposables: Array<{ dispose(): void }>,
 ): void {
   const bannerTex = createTurnaroundBannerTexture(maxAnisotropy);
-  const bannerMat = new THREE.MeshStandardMaterial({ map: bannerTex, emissiveMap: bannerTex, emissive: 0xffffff, emissiveIntensity: 0.78, roughness: 0.25 });
+  const bannerMat = new THREE.MeshStandardMaterial({ map: bannerTex, emissiveMap: bannerTex, emissive: 0xffffff, emissiveIntensity: 0.52, roughness: 0.3 });
   const bannerGeo = new THREE.PlaneGeometry(2.8, 0.7);
   const stopFrame = alignment.sample(stopDistM);
   const stopPt = alignment.toWorldPoint(stopDistM, 0, 3.85, false);

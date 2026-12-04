@@ -12,6 +12,7 @@ export class LivePlatformClockDisplay implements ILivePlatformClock {
   public readonly texture: THREE.CanvasTexture;
   private readonly ctx: CanvasRenderingContext2D;
   private lastFormatted = '';
+  private lastPaintMs = 0;
 
   public constructor(maxAnisotropy: number) {
     const [canvas, ctx] = createTextureCanvas(256, 96, 4);
@@ -21,8 +22,11 @@ export class LivePlatformClockDisplay implements ILivePlatformClock {
   }
 
   public update(clockSec: number): void {
+    const now = performance.now();
+    if (now - this.lastPaintMs < 250) return;
     const formatted = formatClockTime(clockSec);
     if (formatted === this.lastFormatted) return;
+    this.lastPaintMs = now;
     this.paint(formatted);
   }
 

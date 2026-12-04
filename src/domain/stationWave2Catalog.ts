@@ -67,25 +67,23 @@ export function computeSkylightDaylightState(
   clockSec: number,
   nightServiceActive: boolean,
   timeOfDayId?: TimeOfDayId,
+  dynamicTimeActive = false,
 ): ISkylightDaylightState {
   const normSec = ((clockSec % 86400) + 86400) % 86400;
   const hour = normSec / 3600;
-  const isNight = nightServiceActive || timeOfDayId === 'night_service' || timeOfDayId === 'evening' || hour >= 19.2 || hour < 6.0;
+  const isNight = dynamicTimeActive
+    ? hour >= 19.6 || hour < 5.6
+    : nightServiceActive || timeOfDayId === 'night_service' || timeOfDayId === 'evening' || hour >= 19.2 || hour < 6.0;
   if (isNight) {
-    return {
-      isDaylight: false,
-      beamOpacity: 0.02,
-      glassTintHex: 0x0a1428,
-      glassEmissiveHex: 0x1e3a8a,
-      glassEmissiveIntensity: 0.25,
-    };
+    return { isDaylight: false, beamOpacity: 0.02, glassTintHex: 0x0a1428, glassEmissiveHex: 0x1e3a8a, glassEmissiveIntensity: 0.25 };
   }
-  const isWarmSun = timeOfDayId === 'rush' || timeOfDayId === 'sunset' || hour < 8.5 || hour >= 16.5;
+  const solarDay = Math.max(0, Math.min(1, Math.sin(((hour - 5.6) / 14.0) * Math.PI)));
+  const isWarmSun = dynamicTimeActive ? hour < 8.6 || hour >= 16.4 : timeOfDayId === 'rush' || timeOfDayId === 'sunset' || hour < 8.5 || hour >= 16.5;
   return {
     isDaylight: true,
-    beamOpacity: isWarmSun ? 0.16 : 0.2,
+    beamOpacity: Number((0.04 + solarDay * (isWarmSun ? 0.14 : 0.17)).toFixed(3)),
     glassTintHex: isWarmSun ? 0xfef3c7 : 0xe0f2fe,
     glassEmissiveHex: isWarmSun ? 0xfbbf24 : 0xbae6fd,
-    glassEmissiveIntensity: isWarmSun ? 1.25 : 1.55,
+    glassEmissiveIntensity: Number((0.45 + solarDay * (isWarmSun ? 0.9 : 1.15)).toFixed(2)),
   };
 }

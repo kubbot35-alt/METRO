@@ -44,9 +44,9 @@ function buildPlacWilsonaUfoDome(
   const coreGeo = new THREE.SphereGeometry(2.85, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
   const outerRingGeo = new THREE.TorusGeometry(4.25, 0.14, 12, 36);
   const innerRingGeo = new THREE.TorusGeometry(2.9, 0.11, 10, 32);
-  const shellMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xd97706, emissiveIntensity: 0.72, roughness: 0.38, metalness: 0.28, side: THREE.DoubleSide });
-  const coreMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 1.65, roughness: 0.22, side: THREE.DoubleSide });
-  const ringMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfbbf24, emissiveIntensity: 1.35, roughness: 0.25, metalness: 0.45 });
+  const shellMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xd97706, emissiveIntensity: 0.35, roughness: 0.42, metalness: 0.28, side: THREE.DoubleSide });
+  const coreMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.58, roughness: 0.28, side: THREE.DoubleSide });
+  const ringMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfbbf24, emissiveIntensity: 0.52, roughness: 0.3, metalness: 0.45 });
   disposables.push(shellGeo, coreGeo, outerRingGeo, innerRingGeo, shellMat, coreMat, ringMat);
   attachWilsonaDomeMeshes(domeGroup, shellGeo, coreGeo, outerRingGeo, innerRingGeo, shellMat, coreMat, ringMat);
   group.add(domeGroup);
@@ -71,12 +71,13 @@ function createWilsonaDomeController(
   return {
     updateTimeOfDay(clockSec: number, nightServiceActive: boolean): void {
       const pal = computeWilsonaDomePalette(clockSec, nightServiceActive);
+      const capped = Math.min(0.6, pal.emissiveIntensity * 0.45);
       shellMat.emissive.setHex(pal.coreHex);
-      shellMat.emissiveIntensity = pal.emissiveIntensity * 0.48;
+      shellMat.emissiveIntensity = capped * 0.55;
       coreMat.emissive.setHex(pal.coreHex);
-      coreMat.emissiveIntensity = pal.emissiveIntensity;
+      coreMat.emissiveIntensity = capped;
       ringMat.emissive.setHex(pal.rimHex);
-      ringMat.emissiveIntensity = pal.emissiveIntensity * 0.85;
+      ringMat.emissiveIntensity = capped * 0.85;
     },
   };
 }

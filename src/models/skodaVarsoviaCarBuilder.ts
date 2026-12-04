@@ -58,7 +58,6 @@ function addCarRoofAndCantrails(
     const cantrail = new THREE.Mesh(g.cantrailWhite, m.whiteBody);
     cantrail.position.set(s * (d.halfW - 0.14), 3.42, 0);
     cantrail.rotation.z = s * 0.56;
-    cantrail.castShadow = true;
     const header = new THREE.Mesh(g.upperBlackHeader, m.blackBand);
     header.position.set(s * (d.halfW - 0.035), 3.18, 0);
     car.add(ledStrip, cantrail, header);
@@ -66,14 +65,13 @@ function addCarRoofAndCantrails(
   for (const hz of [-4.8, 4.8]) {
     const hvac = new THREE.Mesh(g.hvacUnit, m.roofSilver);
     hvac.position.set(0, d.roofY + 0.08, hz);
-    hvac.castShadow = true;
     car.add(hvac);
   }
 }
 
 function addCarShellStructure(
-  car: THREE.Group, index: number, g: ISkodaVarsoviaGeometries,
-  m: ISkodaVarsoviaMaterials, interiorLights: THREE.PointLight[],
+  car: THREE.Group, _index: number, g: ISkodaVarsoviaGeometries,
+  m: ISkodaVarsoviaMaterials, _interiorLights: THREE.PointLight[],
 ): void {
   const d = VARSOVIA_DIMENSIONS;
   const floor = new THREE.Mesh(g.floorSlab, m.interiorFloor);
@@ -85,16 +83,9 @@ function addCarShellStructure(
   ceiling.position.y = 3.4;
   const roof = new THREE.Mesh(g.roofCenter, m.roofSilver);
   roof.position.y = d.roofY - 0.05;
-  roof.castShadow = true;
   roof.receiveShadow = true;
   car.add(floor, underSkirt, ceiling, roof);
   addCarRoofAndCantrails(car, g, m);
-  if (index % 2 === 0) {
-    const intLight = new THREE.PointLight(0xfff4e0, 2.2, 24, 1.4);
-    intLight.position.set(0, 3.15, 0);
-    car.add(intLight);
-    interiorLights.push(intLight);
-  }
 }
 
 function attachCarEnds(

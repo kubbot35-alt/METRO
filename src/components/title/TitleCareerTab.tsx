@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ICareerBackupImportResult, IDailyShiftStreakState } from '../../domain/careerBackupService';
 import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import type { IAchievementRecord, IAchievementSpec, IDriverProfileStats, ILeaderboardEntry } from '../../domain/types';
+import type { IWeeklyRosterState, RosterDayIndex } from '../../domain/weeklyRosterTypes';
 import { useI18n } from '../../i18n/LanguageContext';
 import {
   CareerAchievementsPanel,
@@ -9,16 +10,20 @@ import {
   CareerRecordsPanel,
   CareerSavePanel,
 } from './TitleCareerSubPanels';
+import { WeeklyRosterPanel } from './WeeklyRosterPanel';
 
-type CareerSubTabId = 'overview' | 'achievements' | 'records' | 'save';
+type CareerSubTabId = 'overview' | 'roster' | 'achievements' | 'records' | 'save';
 
 interface ITitleCareerTabProps {
   readonly driverProfile: IDriverProfileStats;
   readonly dailyShiftState: IDailyShiftStreakState;
+  readonly weeklyRosterState: IWeeklyRosterState;
   readonly achievementCatalog: readonly IAchievementSpec[];
   readonly unlockedAchievements: readonly IAchievementRecord[];
   readonly leaderboard: readonly ILeaderboardEntry[];
   readonly lastTachographRecord: ISavedTachographRecord | null;
+  readonly onStartRosterDay: (dayIndex: RosterDayIndex) => void;
+  readonly onResetWeeklyRoster: () => void;
   readonly onExportCareerSave: () => string;
   readonly onImportCareerSave: (rawJson: string) => ICareerBackupImportResult;
   readonly onResetCareer: () => void;
@@ -26,6 +31,7 @@ interface ITitleCareerTabProps {
 
 const CAREER_TABS: ReadonlyArray<{ readonly id: CareerSubTabId; readonly pl: string; readonly en: string }> = [
   { id: 'overview', pl: 'Podsumowanie', en: 'Overview' },
+  { id: 'roster', pl: 'Grafik Tygodniowy', en: 'Weekly Roster' },
   { id: 'achievements', pl: 'Osiągnięcia', en: 'Achievements' },
   { id: 'records', pl: 'Rekordy i Tachograf', en: 'Records & Tachograph' },
   { id: 'save', pl: 'Zapis Gry', en: 'Save Backup' },
@@ -50,6 +56,7 @@ export function TitleCareerTab(props: ITitleCareerTabProps) {
         </div>
       </div>
       {subTab === 'overview' && <CareerOverviewPanel profile={props.driverProfile} dailyShiftState={props.dailyShiftState} />}
+      {subTab === 'roster' && <WeeklyRosterPanel state={props.weeklyRosterState} onStartDay={props.onStartRosterDay} onResetWeek={props.onResetWeeklyRoster} />}
       {subTab === 'achievements' && <CareerAchievementsPanel catalog={props.achievementCatalog} unlocked={props.unlockedAchievements} />}
       {subTab === 'records' && <CareerRecordsPanel entries={props.leaderboard} lastTachograph={props.lastTachographRecord} />}
       {subTab === 'save' && <CareerSavePanel onExport={props.onExportCareerSave} onImport={props.onImportCareerSave} onReset={props.onResetCareer} />}

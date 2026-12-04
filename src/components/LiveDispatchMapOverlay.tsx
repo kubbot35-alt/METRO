@@ -35,6 +35,11 @@ function DispatchMapHeader({ model, onClose }: { readonly model: IDispatchMapMod
         <span className="hidden sm:inline text-xs text-slate-400 font-mono-tabular">{model.routeLabel}</span>
       </div>
       <div className="flex items-center gap-2">
+        {model.queuedTrailingCount > 0 && (
+          <span data-testid="dispatch-map-queued-badge" className="px-2 py-0.5 rounded border border-rose-400/70 bg-rose-500/20 text-rose-200 text-[11px] font-mono-tabular font-bold animate-pulse">
+            {tr(`Kolejka za tobą: ${model.queuedTrailingCount} S1`, `Queued behind: ${model.queuedTrailingCount} S1`)}
+          </span>
+        )}
         {model.headwayDistanceM !== null && <DispatchHeadwayBadge distanceM={model.headwayDistanceM} blocks={model.headwayBlocks} />}
         <button
           type="button" tabIndex={-1} data-testid="dispatch-map-close-btn"
@@ -55,6 +60,7 @@ function DispatchMapLegend() {
       <div className="flex flex-wrap items-center gap-3">
         <span className="flex items-center gap-1"><span className="w-2.5 h-2 rounded-sm bg-cyan-400 inline-block" />{tr('Twój pociąg ▶', 'Your train ▶')}</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2 rounded-sm bg-amber-400 inline-block" />{tr('Poprzedzający AI ▶', 'Leading AI ▶')}</span>
+        <span className="flex items-center gap-1"><span className="w-2.5 h-2 rounded-sm bg-sky-400 inline-block" />{tr('Kolejka za tobą AI ▶', 'Trailing AI ▶')}</span>
         <span className="flex items-center gap-1"><span className="w-2.5 h-2 rounded-sm bg-indigo-400 inline-block" />{tr('Przeciwny tor AI ◀', 'Opposite AI ◀')}</span>
       </div>
       <div className="flex flex-wrap items-center gap-3">

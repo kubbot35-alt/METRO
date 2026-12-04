@@ -57,7 +57,7 @@ function addIlluminatedInspectionPit(
   disposables: Array<{ dispose(): void }>,
 ): void {
   const pitWallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.76, metalness: 0.16, side: THREE.DoubleSide });
-  const pitLedMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x7dd3fc, emissiveIntensity: 3.1, roughness: 0.15 });
+  const pitLedMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0x7dd3fc, emissiveIntensity: 0.58, roughness: 0.25 });
   const curbYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42, metalness: 0.18, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const pitLen = 104;
   const pitZ = 122;
@@ -125,7 +125,7 @@ function addInteractiveServiceBoard(
     map: tex,
     emissiveMap: tex,
     emissive: 0xffffff,
-    emissiveIntensity: 0.72,
+    emissiveIntensity: 0.52,
     roughness: 0.28,
     polygonOffset: true,
     polygonOffsetFactor: -1,

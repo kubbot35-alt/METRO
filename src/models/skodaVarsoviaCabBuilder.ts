@@ -29,7 +29,6 @@ function addCabSidePillars(
     const cSide = new THREE.Mesh(sideGeo, m.whiteBody);
     cSide.position.set(s * (halfW - 0.12), 2.24, 0.16);
     cSide.rotation.x = -0.11;
-    cSide.castShadow = true;
     const cTop = new THREE.Mesh(topCornerGeo, m.whiteBody);
     cTop.position.set(s * (halfW - 0.22), 3.42, 0.02);
     cTop.rotation.z = s * 0.45;
@@ -87,18 +86,8 @@ function addCabFrontMaskAndCoupler(
   cab.add(lowerMask, frontRedAccent, deflector, couplerShaft, couplerHead);
 }
 
-function createHeadlightSpot(
-  cab: THREE.Group,
-  isFront: boolean,
-  enableSpotLights: boolean,
-): THREE.SpotLight {
-  const spotLight = new THREE.SpotLight(0xf0f7ff, 0, 55, Math.PI / 5.5, 0.6, 1.2);
-  spotLight.position.set(0, 1.45, 0.55);
-  const spotTarget = new THREE.Object3D();
-  spotTarget.position.set(0, 0, 22);
-  spotLight.target = spotTarget;
-  if (enableSpotLights && isFront) cab.add(spotLight, spotTarget);
-  return spotLight;
+function createHeadlightSpot(): THREE.SpotLight | null {
+  return null;
 }
 
 function createVolumetricBeams(
@@ -124,7 +113,6 @@ function addCabLightClusters(
   isFront: boolean,
   m: ISkodaVarsoviaMaterials,
   extraGeos: THREE.BufferGeometry[],
-  enableSpotLights: boolean,
 ): ISkodaCabLightRef {
   const headMat = isFront ? m.frontHeadlight : m.rearHeadlight;
   const markerMat = isFront ? m.frontMarker : m.rearMarker;
@@ -137,7 +125,7 @@ function addCabLightClusters(
   }
   const topMarker = new THREE.Mesh(trackBox(0.24, 0.07, 0.05, extraGeos), markerMat);
   topMarker.position.set(0, 3.38, 0.34);
-  const spotLight = createHeadlightSpot(cab, isFront, enableSpotLights);
+  const spotLight = createHeadlightSpot();
   const beamGroup = createVolumetricBeams(m, extraGeos);
   cab.add(topMarker, beamGroup);
   return { headMat, markerMat, spotLight, beamGroup };
@@ -147,7 +135,7 @@ export function buildSkodaCabAssembly(
   dir: 1 | -1,
   materials: ISkodaVarsoviaMaterials,
   extraGeos: THREE.BufferGeometry[],
-  enableSpotLights: boolean,
+  _enableSpotLights: boolean,
 ): { readonly cab: THREE.Group; readonly ref: ISkodaCabLightRef } {
   const cab = new THREE.Group();
   const isFront = dir > 0;
@@ -157,7 +145,7 @@ export function buildSkodaCabAssembly(
   addCabSidePillars(cab, materials, extraGeos);
   addCabGlazingAndDesk(cab, materials, extraGeos);
   addCabFrontMaskAndCoupler(cab, materials, extraGeos);
-  const ref = addCabLightClusters(cab, isFront, materials, extraGeos, enableSpotLights);
+  const ref = addCabLightClusters(cab, isFront, materials, extraGeos);
   return { cab, ref };
 }
 
@@ -170,10 +158,10 @@ export function applySkodaCabLightState(
   const isRed = state === 'red';
   cabRef.headMat.color.setHex(isWhite ? 0xffffff : isRed ? 0xff1e27 : 0x1e2228);
   cabRef.headMat.emissive.setHex(isWhite ? 0xf4f9ff : isRed ? 0xff0d18 : 0x000000);
-  cabRef.headMat.emissiveIntensity = isWhite ? 3.4 : isRed ? 2.8 : 0;
+  cabRef.headMat.emissiveIntensity = isWhite ? 1.5 : isRed ? 1.3 : 0;
   cabRef.markerMat.color.setHex(isWhite ? 0xffffff : isRed ? 0x1f1f1f : 0x1e2228);
   cabRef.markerMat.emissive.setHex(isWhite ? 0xffffff : 0x000000);
-  cabRef.markerMat.emissiveIntensity = isWhite ? 2.6 : 0;
-  cabRef.spotLight.intensity = isWhite ? 42 : 0;
+  cabRef.markerMat.emissiveIntensity = isWhite ? 1.1 : 0;
+  if (cabRef.spotLight) cabRef.spotLight.intensity = isWhite ? 42 : 0;
   cabRef.beamGroup.visible = isWhite;
 }

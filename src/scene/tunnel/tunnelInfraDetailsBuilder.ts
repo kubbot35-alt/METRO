@@ -57,7 +57,7 @@ function createInfraInstancedAssets(disposables: Array<{ dispose(): void }>): II
   const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.62, metalness: 0.58 });
   const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.48 });
   const orangeCableMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.35 });
-  const recessLampMat = new THREE.MeshStandardMaterial({ color: 0xd1fae5, emissive: 0x10b981, emissiveIntensity: 2.2, roughness: 0.25 });
+  const recessLampMat = new THREE.MeshStandardMaterial({ color: 0xd1fae5, emissive: 0x10b981, emissiveIntensity: 0.55, roughness: 0.25 });
   const fanBodyMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.72 });
   disposables.push(recessFrameGeo, cabinetGeo, recessLampGeo, bracketGeo, conduitGeo, fanBodyGeo, fanHubGeo, darkSteelMat, cabinetMat, orangeCableMat, recessLampMat, fanBodyMat);
   return { recessFrameGeo, cabinetGeo, recessLampGeo, bracketGeo, conduitGeo, fanBodyGeo, fanHubGeo, darkSteelMat, cabinetMat, orangeCableMat, recessLampMat, fanBodyMat };
@@ -182,7 +182,7 @@ function placeEmergencyExitSignPair(
 ): void {
   const tex = createEmergencyExitTexture(distM, stations, maxAnisotropy);
   const faceMat = new THREE.MeshStandardMaterial({
-    map: tex, emissiveMap: tex, emissive: 0x34d399, emissiveIntensity: 1.45, roughness: 0.25,
+    map: tex, emissiveMap: tex, emissive: 0x34d399, emissiveIntensity: 0.48, roughness: 0.25,
     polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1,
   });
   disposables.push(tex, faceMat);

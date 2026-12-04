@@ -180,11 +180,6 @@ function buildPolesAndTreeHandrails(
   return treeGroup;
 }
 
-export function buildSaloonLights(root: THREE.Group): readonly THREE.PointLight[] {
-  const frontLight = new THREE.PointLight(0xf0f9ff, 2.8, 9.5, 1.6);
-  frontLight.position.set(0, INTERIOR_CEIL_Y - 0.18, 5.8);
-  const rearLight = new THREE.PointLight(0xf0f9ff, 2.8, 9.5, 1.6);
-  rearLight.position.set(0, INTERIOR_CEIL_Y - 0.18, 13.2);
-  root.add(frontLight, rearLight);
-  return [frontLight, rearLight];
+export function buildSaloonLights(_root: THREE.Group): readonly THREE.PointLight[] {
+  return [];
 }

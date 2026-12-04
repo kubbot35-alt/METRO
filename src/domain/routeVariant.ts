@@ -1,6 +1,7 @@
 import { buildSpeedZonesForStations, STATION_SPACING_M } from './routeData';
 import type { IMetroLineSpec, IStationSpec, RouteDirection } from './types';
 export {
+  ACTIVE_SCENE_CULL_RANGE_M,
   DEFAULT_SCENE_CULL_RANGE_M,
   computeSlidingRouteWindow,
   isSpanWithinCullingRange,

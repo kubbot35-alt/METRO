@@ -122,7 +122,7 @@ function addInspiroLcdUnits(
 ): IDeskCctvMonitorBinding {
   const screenGeo = new THREE.PlaneGeometry(0.37, 0.21);
   const bezelGeo = new RoundedBoxGeometry(0.398, 0.236, 0.024, 2, 0.006);
-  const [leftMat, centerMat] = [createLcdScreenMaterial(leftLcdTex, 0.92, 0.88), createLcdScreenMaterial(rightLcdTex, 0.92, 0.88)];
+  const [leftMat, centerMat] = [createLcdScreenMaterial(leftLcdTex, 0.56, 0.88), createLcdScreenMaterial(rightLcdTex, 0.56, 0.88)];
   const leftLcd = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: leftMat, bezelMat, x: -0.415, y: -0.34, z: -0.91, pitchRad: -0.3, yawRad: 0.09, screenOffsetZ: 0.022 });
   const centerLcd = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: centerMat, bezelMat, x: 0, y: -0.34, z: -0.928, pitchRad: -0.3, yawRad: 0, screenOffsetZ: 0.022 });
   const deskCctvBinding = createDeskCctvMonitorUnit({ screenWidth: 0.37, screenHeight: 0.21, bezelGeo, bezelMat, overlayTex: cctvOverlayTex, x: 0.415, y: -0.34, z: -0.91, pitchRad: -0.3, yawRad: -0.09 }, disposables);

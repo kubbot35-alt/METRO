@@ -10,6 +10,7 @@ export interface IGlassDrop {
   r: number;
   alpha: number;
   streak: number;
+  angleRad: number;
   wobble: number;
   dripSpeed: number;
   isSnowflake: boolean;
@@ -22,6 +23,7 @@ export function spawnGlassDrop(target: IGlassDrop, preSeed: boolean, isSnowflake
   target.r = isSnowflake ? 2.1 + Math.random() * 2.9 : 2.3 + Math.random() * 4.1;
   target.alpha = 0.62 + Math.random() * 0.36;
   target.streak = !isSnowflake && preSeed ? 4 + Math.random() * 18 : 0;
+  target.angleRad = 0;
   target.wobble = (Math.random() - 0.5) * 4.5;
   target.dripSpeed = isSnowflake ? 3.5 + Math.random() * 6 : 7 + Math.random() * 19;
   target.isSnowflake = isSnowflake;
@@ -138,20 +140,24 @@ function paintSnowflakeDrop(ctx: CanvasRenderingContext2D, d: IGlassDrop): void 
 
 function paintWaterDrop(ctx: CanvasRenderingContext2D, d: IGlassDrop): void {
   if (d.streak > 3) {
-    const grad = ctx.createLinearGradient(d.x, d.y - d.streak, d.x, d.y);
+    const dx = Math.sin(d.angleRad) * d.streak;
+    const dy = Math.cos(d.angleRad) * d.streak;
+    const tailX = d.x - dx;
+    const tailY = d.y - dy;
+    const grad = ctx.createLinearGradient(tailX, tailY, d.x, d.y);
     grad.addColorStop(0, 'rgba(205, 226, 245, 0)');
-    grad.addColorStop(1, `rgba(218, 238, 255, ${(d.alpha * 0.44).toFixed(3)})`);
+    grad.addColorStop(1, `rgba(218, 238, 255, ${(d.alpha * 0.48).toFixed(3)})`);
     ctx.strokeStyle = grad;
-    ctx.lineWidth = Math.max(1.2, d.r * 0.62);
+    ctx.lineWidth = Math.max(1.2, d.r * 0.58);
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(d.x - d.wobble * 0.5, d.y - d.streak);
-    ctx.quadraticCurveTo(d.x + d.wobble, d.y - d.streak * 0.48, d.x, d.y);
+    ctx.moveTo(tailX - d.wobble * 0.35, tailY);
+    ctx.quadraticCurveTo(d.x - dx * 0.48 + d.wobble * 0.6, d.y - dy * 0.48, d.x, d.y);
     ctx.stroke();
   }
   ctx.fillStyle = `rgba(218, 236, 252, ${(d.alpha * 0.58).toFixed(3)})`;
   ctx.beginPath();
-  ctx.ellipse(d.x, d.y, d.r * 0.82, d.r * 1.18, 0, 0, Math.PI * 2);
+  ctx.ellipse(d.x, d.y, d.r * 0.78, d.r * (1.18 + Math.min(0.65, d.streak * 0.015)), d.angleRad, 0, Math.PI * 2);
   ctx.fill();
   ctx.strokeStyle = `rgba(248, 252, 255, ${(d.alpha * 0.74).toFixed(3)})`;
   ctx.lineWidth = 0.85;

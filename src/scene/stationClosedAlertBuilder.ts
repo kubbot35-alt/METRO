@@ -10,13 +10,13 @@ export function createClosedAlertMaterials(disposables: Array<{ dispose(): void 
   const amberMat = new THREE.MeshStandardMaterial({
     color: 0xf59e0b,
     emissive: 0xf59e0b,
-    emissiveIntensity: 3.4,
+    emissiveIntensity: 0.9,
     roughness: 0.25,
   });
   const redMat = new THREE.MeshStandardMaterial({
     color: 0xef4444,
     emissive: 0xef4444,
-    emissiveIntensity: 3.6,
+    emissiveIntensity: 0.95,
     roughness: 0.25,
   });
   disposables.push(amberMat, redMat);
@@ -62,6 +62,6 @@ export function updateClosedStationAlertVisuals(
   }
   if (closedStationIndex === null) return;
   const flash = Math.sin(clockSec * 11.5) > 0;
-  mats.amberMat.emissiveIntensity = flash ? 4.4 : 0.35;
-  mats.redMat.emissiveIntensity = flash ? 0.35 : 4.8;
+  mats.amberMat.emissiveIntensity = flash ? 1.2 : 0.25;
+  mats.redMat.emissiveIntensity = flash ? 0.25 : 1.25;
 }

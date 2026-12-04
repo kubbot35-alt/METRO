@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEFAULT_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../../domain/routeVariant';
+import { ACTIVE_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../../domain/routeVariant';
 import { computeEffectivePassengers } from '../../domain/timeOfDayCatalog';
 import type { ISimulationSnapshot } from '../../domain/types';
 import {
@@ -74,7 +74,7 @@ function updateSingleStationCrowd(
   mult: number,
   playerPosM: number,
 ): void {
-  const inRange = isWithinCullingRange(crowd.stationDistanceM, playerPosM, DEFAULT_SCENE_CULL_RANGE_M);
+  const inRange = isWithinCullingRange(crowd.stationDistanceM, playerPosM, ACTIVE_SCENE_CULL_RANGE_M);
   if (crowd.stationGroup.visible !== inRange) crowd.stationGroup.visible = inRange;
   if (!inRange) return;
   if (snapshot.emergencyProcedure?.closedStationIndex === crowd.stationIndex) {
@@ -172,7 +172,7 @@ function resetAllCrowds(
     const isFan = Boolean(surgeStation && crowd.stationName === surgeStation);
     syncCrowdFanOutfits(crowd, isFan, assets);
     const mult = computeStationCrowdMultiplier(baseMult, crowd.stationName, surgeStation, surgeMult);
-    crowd.stationGroup.visible = isWithinCullingRange(crowd.stationDistanceM, playerPosM, DEFAULT_SCENE_CULL_RANGE_M);
+    crowd.stationGroup.visible = isWithinCullingRange(crowd.stationDistanceM, playerPosM, ACTIVE_SCENE_CULL_RANGE_M);
     const activeCount = Math.min(crowd.playerUnits.length, computeEffectivePassengers(crowd.baseWaiting, mult));
     const oppCount = Math.min(crowd.oppositeUnits.length, Math.max(3, computeEffectivePassengers(Math.round(crowd.baseWaiting * 0.65), mult)));
     crowd.cleared = false;
