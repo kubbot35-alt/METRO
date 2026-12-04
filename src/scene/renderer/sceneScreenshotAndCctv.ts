@@ -68,17 +68,17 @@ export function pickCctvMonitorAtPointer(
 }
 
 const AI_TRAIN_HIGH_DETAIL_DISTANCE_M = 90;
-const AI_HEADLIGHT_SPOT_RANGE_M = 180;
 
 export function updateOncomingTrainPose(
   ctx: ISceneRendererContext,
   snapshot: ISimulationSnapshot,
   dtSec: number,
 ): void {
-  if (!ctx.oncomingTrainRig || !ctx.oncomingLight || !ctx.oncomingLightTarget) return;
+  if (!ctx.oncomingTrainRig) return;
+  if (ctx.oncomingLight) { ctx.oncomingLight.intensity = 0; ctx.oncomingLight.visible = false; }
   const oncoming = snapshot.oncomingTrain;
   ctx.oncomingTrainRig.group.visible = oncoming.active;
-  if (!oncoming.active) { ctx.oncomingLight.intensity = 0; return; }
+  if (!oncoming.active) return;
   const distM = Math.abs(oncoming.positionM - snapshot.kinematics.positionM);
   const highDetail = distM <= AI_TRAIN_HIGH_DETAIL_DISTANCE_M;
   ctx.oncomingTrainRig.setDetailLevel?.(highDetail);
@@ -96,17 +96,6 @@ export function updateOncomingTrainPose(
   ctx.oncomingTrainRig.setHeadlights(oncoming.headlightsOn);
   ctx.oncomingTrainRig.updateHeadlightGlare?.(distM, snapshot.trackProfile.outdoorBlend, oncoming.headlightsOn);
   ctx.oncomingTrainRig.updateMotion?.(oncoming.speedMs, dtSec);
-  const allowSpot = ctx.settings.graphicsQuality !== 'low' && oncoming.headlightsOn && distM <= AI_HEADLIGHT_SPOT_RANGE_M;
-  if (!allowSpot) { ctx.oncomingLight.intensity = 0; return; }
-  const proximity = 1 - Math.min(1, distM / AI_HEADLIGHT_SPOT_RANGE_M);
-  ctx.oncomingLight.intensity = 42 + proximity * 148;
-  const lampPt = ctx.alignment.toWorldPoint(oncoming.positionM - 1.5, oncomingX, 1.56, false);
-  const aimM = oncoming.positionM - 56;
-  const aimX = getOppositeTrackX(aimM, snapshot.stations);
-  const aimPt = ctx.alignment.toWorldPoint(aimM, aimX, 0.85, false);
-  ctx.oncomingLight.position.set(lampPt.x, lampPt.y, lampPt.z);
-  ctx.oncomingLightTarget.position.set(aimPt.x, aimPt.y, aimPt.z);
-  ctx.oncomingLightTarget.updateMatrixWorld();
 }
 
 export function updateLeadingTrainPose(
@@ -115,6 +104,7 @@ export function updateLeadingTrainPose(
   dtSec: number,
 ): void {
   if (!ctx.leadingTrainRig) return;
+  if (ctx.leadingLight) { ctx.leadingLight.intensity = 0; ctx.leadingLight.visible = false; }
   if (snapshot.rescueTowing.active) {
     const rescuePosM = snapshot.rescueTowing.disabledHeadPositionM;
     const distAhead = rescuePosM - snapshot.kinematics.positionM;
@@ -139,7 +129,7 @@ export function updateLeadingTrainPose(
   const distAhead = lead.positionM - snapshot.kinematics.positionM;
   const visible = lead.active && distAhead > -140 && distAhead < ACTIVE_SCENE_CULL_RANGE_M;
   ctx.leadingTrainRig.group.visible = visible;
-  if (!visible) { if (ctx.leadingLight) ctx.leadingLight.intensity = 0; return; }
+  if (!visible) return;
   ctx.leadingTrainRig.setDetailLevel?.(Math.abs(distAhead) <= AI_TRAIN_HIGH_DETAIL_DISTANCE_M);
   const frame = ctx.alignment.sample(lead.positionM);
   ctx.leadingTrainRig.group.rotation.order = 'YXZ';
@@ -152,15 +142,4 @@ export function updateLeadingTrainPose(
   ctx.leadingTrainRig.setHeadlights(lead.headlightsOn);
   ctx.leadingTrainRig.updateHeadlightGlare?.(Math.abs(distAhead), snapshot.trackProfile.outdoorBlend, lead.headlightsOn);
   ctx.leadingTrainRig.updateMotion?.(lead.speedMs, dtSec);
-  if (ctx.leadingLight && ctx.leadingLightTarget) {
-    const absD = Math.abs(distAhead);
-    const allowSpot = ctx.settings.graphicsQuality !== 'low' && lead.headlightsOn && absD <= AI_HEADLIGHT_SPOT_RANGE_M;
-    if (!allowSpot) { ctx.leadingLight.intensity = 0; return; }
-    ctx.leadingLight.intensity = 34 + (1 - absD / AI_HEADLIGHT_SPOT_RANGE_M) * 95;
-    const lampPt = ctx.alignment.toWorldPoint(lead.positionM + 1.5, 0, 1.52, false);
-    const aimPt = ctx.alignment.toWorldPoint(lead.positionM + 58, 0, 0.82, false);
-    ctx.leadingLight.position.set(lampPt.x, lampPt.y, lampPt.z);
-    ctx.leadingLightTarget.position.set(aimPt.x, aimPt.y, aimPt.z);
-    ctx.leadingLightTarget.updateMatrixWorld();
-  }
 }

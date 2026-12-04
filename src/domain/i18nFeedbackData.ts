@@ -96,6 +96,20 @@ export const FEEDBACK_EXACT_EN: ReadonlyArray<readonly [string, string]> = [
   ['Najpierw użyj Interkomu PA [I], aby sprawdzić przyczynę w wagonie!', 'Check Passenger Intercom PA [I] first before resetting the brake loop!'],
   ['TCMS: Odbudowa ciśnienia w przewodzie głównym (3 s → 5.0 bar)...', 'TCMS: Recharging main brake pipe (3 s → 5.0 bar)...'],
   ['Przewód główny 5.0 bar odbudowany! Pętla hamulca pasażerskiego zresetowana', 'Main brake pipe 5.0 bar restored! Passenger brake loop reset'],
+  ['Zawracanie przy peronie końcowym: wykonaj 3-etapową procedurę zmiany kabiny', 'Terminus platform reversal: complete the 3-step cab-change procedure'],
+  ['Hamulec postojowy zaciągnięty', 'Parking brake applied'],
+  ['Krok 1/3 zakończony — aktywna kabina zabezpieczona', 'Step 1/3 complete — active cab secured'],
+  ['Ustaw nastawnik (0) i zaciągnij hamulec postojowy przed wyłączeniem pulpitu', 'Set master controller to (0) and apply parking brake before deactivating desk'],
+  ['Przejście do przeciwległej kabiny — odblokuj nowy pulpit', 'Transferred to opposite cab — unlock the new desk'],
+  ['Nowy pulpit odblokowany i aktywowany', 'Opposite desk unlocked and activated'],
+  ['Światła czołowe białe / końcówki czerwone ustawione', 'White headlights / red tail markers configured'],
+  ['Kierunek na tablicach SIP odwrócony — gotowy do zmiany czoła [T]', 'SIP direction reversed — ready to switch cab [T]'],
+  ['Zgłoszono gotowość do odjazdu przez radiotelefon (+20 pkt)', 'Departure readiness reported via cab radio (+20 pts)'],
+  ['Dokończ wszystkie 3 etapy procedury zmiany kabiny', 'Complete all 3 steps of the cab-change procedure first'],
+  ['Ustaw nastawnik w pozycję neutralną (0) przy 0 km/h', 'Set master controller to neutral (0) at 0 km/h'],
+  ['Pasażerowie wysiedli — wybierz wjazd na tor odstawczy (≤20 km/h)', 'Passengers unloaded — enter pocket siding (≤20 km/h)'],
+  ['Dyspozytor wstrzymał odjazd — poczekaj na koniec odliczania przed ruszeniem!', 'Dispatcher hold active — wait for countdown before departing!'],
+  ['Przekroczono 20 km/h lub brak potwierdzenia sygnału zastępczego Sz!', 'Exceeded 20 km/h or unconfirmed Substitute Signal Sz!'],
 ];
 
 export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, string]> = [
@@ -110,6 +124,17 @@ export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, strin
   ['Inspekcja nocna: minięto stację ', 'Night inspection: passed station '],
   ['Stacja wyłączona (alarm): bezpieczny przejazd ≤40 km/h — ', 'Closed station (alarm): safe pass ≤40 km/h — '],
   ['Przekroczono 40 km/h przy wyłączonej stacji ', 'Exceeded 40 km/h passing closed station '],
+  ['Sygnał zastępczy Sz podany na ', 'Substitute Signal Sz authorized on '],
+  ['Bezpieczny przejazd na sygnał zastępczy Sz ', 'Safe passage on Substitute Signal Sz '],
+  ['Dyspozytor: potwierdzono postój wyrównawczy na stacji ', 'Dispatcher: headway hold confirmed at '],
+  ['Dyspozytor: przyjęto zlecenie zawracania skróconego na stacji ', 'Dispatcher: short-turn order acknowledged at '],
+  ['Dyspozytor: Odstęp na stacji ', 'Dispatcher: Headway balanced at '],
+  ['Odjazd ze stacji ', 'Departed early from '],
+  ['Zjazd skrócony na tor odstawczy przy ', 'Short-turn siding entry at '],
+  ['Minięto rozjazd zawracania na stacji ', 'Missed short-turn siding switch at '],
+  ['Dyspozytor: Wstrzymaj odjazd ze stacji ', 'Dispatcher: Hold departure at '],
+  ['Dyspozytor: Skrócenie biegu! ', 'Dispatcher: Short-turn order! '],
+  ['Dyspozytor: Awaria semafora ', 'Dispatcher: Semaphore failure '],
 ];
 
 export const FEEDBACK_MULTI_RULES: ReadonlyArray<{

@@ -24,6 +24,7 @@ export interface IIncidentOverrides {
   readonly czuwakBuzzerSec?: number | null;
   readonly caShpEnabled?: boolean | null;
   readonly disableTrackwork?: boolean;
+  readonly trackworkCountScale?: number;
 }
 
 export interface IIncidentController {
@@ -46,6 +47,7 @@ export interface IIncidentController {
   getTrackworkZones(): readonly ITrackworkZone[];
   getActiveTrackworkZone(positionM: number): ITrackworkZone | null;
   getUpcomingTrackworkDistance(positionM: number): number | null;
+  getUpcomingTrackworkZone?(positionM: number): { readonly zone: ITrackworkZone; readonly distanceM: number } | null;
   getDoorFaultState(): IDoorFaultState;
   getCzuwakState(): ICzuwakState;
   clearDoorFault?(): boolean;
@@ -53,6 +55,7 @@ export interface IIncidentController {
 
 export const INCIDENT_LIMITS = {
   TRACKWORK_LIMIT_KMH: 25,
+  TRACKWORK_SPEED_OPTIONS: [25, 30, 40, 50] as readonly number[],
   TRACKWORK_LENGTH_M: 200,
   TRACKWORK_WARN_AHEAD_M: 135,
   DOOR_FAULT_PROBABILITY: 0.28,
@@ -63,29 +66,45 @@ export const INCIDENT_LIMITS = {
   CZUWAK_ACTIVE_SPEED_KMH: 5.0,
 } as const;
 
-function buildTrackworkZone(station: IStationSpec, index: number): ITrackworkZone {
+const TSR_REASONS: ReadonlyArray<{ readonly pl: string; readonly en: string }> = [
+  { pl: 'Prace torowe i regulacja podkładów', en: 'Track maintenance and sleeper alignment' },
+  { pl: 'Przegląd szyny prądowej 750V', en: '750V third-rail inspection works' },
+  { pl: 'Konserwacja rozjazdu i sygnalizacji', en: 'Turnout & signaling maintenance' },
+  { pl: 'Prace wentylacyjne i kontrola obudowy', en: 'Tunnel ventilation & lining inspection' },
+];
+
+function buildTrackworkZone(station: IStationSpec, index: number, rng: () => number): ITrackworkZone {
   const startM = station.distanceM - 445;
+  const options = INCIDENT_LIMITS.TRACKWORK_SPEED_OPTIONS;
+  const speedIdx = Math.min(options.length - 1, Math.floor(rng() * options.length));
+  const reason = TSR_REASONS[(index + speedIdx) % TSR_REASONS.length];
   return {
     id: index + 1,
     startM,
     endM: startM + INCIDENT_LIMITS.TRACKWORK_LENGTH_M,
-    limitKmh: INCIDENT_LIMITS.TRACKWORK_LIMIT_KMH,
+    limitKmh: options[speedIdx],
+    reasonPl: reason.pl,
+    reasonEn: reason.en,
   };
 }
 
 export function generateTrackworkZones(
   stations: readonly IStationSpec[],
   rng: () => number,
+  countScale = 1.0,
 ): ITrackworkZone[] {
-  if (stations.length < 2) return [];
+  if (stations.length < 2 || countScale <= 0) return [];
+  const maxZones = Math.max(1, Math.min(4, Math.round(3 * countScale)));
   const candidates = stations.slice(1).map((_, idx) => idx + 1);
   const picked = new Set<number>();
   const firstPick = candidates[Math.floor(rng() * Math.min(3, candidates.length))];
   if (firstPick !== undefined) picked.add(firstPick);
   for (const idx of candidates) {
-    if (!picked.has(idx) && !picked.has(idx - 1) && picked.size < 3 && rng() < 0.25) picked.add(idx);
+    if (!picked.has(idx) && !picked.has(idx - 1) && picked.size < maxZones && rng() < 0.25 * countScale) {
+      picked.add(idx);
+    }
   }
   return Array.from(picked)
     .sort((a, b) => a - b)
-    .map((stationIdx, idIdx) => buildTrackworkZone(stations[stationIdx], idIdx));
+    .map((stationIdx, idIdx) => buildTrackworkZone(stations[stationIdx], idIdx, rng));
 }

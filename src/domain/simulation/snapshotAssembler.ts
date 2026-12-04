@@ -14,15 +14,17 @@ import {
 import type { ISimulationState, ISimulationSystems } from './simulationState';
 import { buildWalkAroundContext } from './walkAroundAndRadioStepHelper';
 import { buildDynamicCycleState, resolveLiveDynamicClockSec } from './dynamicCycleAndTrafficStepHelper';
+import { buildDriverRunReportCard } from '../driverRunReportCard';
 
 export interface ISnapshotAssembler {
   assemble(state: ISimulationState, sys: ISimulationSystems): ISimulationSnapshot;
 }
 
-function buildTrackProfileSnapshot(state: ISimulationState, posM: number): ISimulationSnapshot['trackProfile'] {
+function buildTrackProfileSnapshot(state: ISimulationState, sys: ISimulationSystems, posM: number): ISimulationSnapshot['trackProfile'] {
   const trackSample = state.alignment.sample(posM);
   const activeCurveLimit = state.alignment.getCurveSpeedLimitAt(posM);
   const upcomingCurve = state.alignment.getUpcomingCurveLimit(posM, 130);
+  const bogieImpulse = sys.bogieDetector.getImpulse();
   return {
     gradePercent: trackSample.gradePercent,
     elevationM: trackSample.y,
@@ -33,6 +35,8 @@ function buildTrackProfileSnapshot(state: ISimulationState, posM: number): ISimu
     inCurveLimitZone: activeCurveLimit !== null,
     upcomingCurveLimitKmh: upcomingCurve?.limitKmh ?? null,
     upcomingCurveDistanceM: upcomingCurve?.distanceAheadM ?? null,
+    turnoutBogieImpulseY: bogieImpulse.impulseY,
+    turnoutBogieImpulseRollRad: bogieImpulse.impulseRollRad,
   };
 }
 
@@ -46,10 +50,12 @@ function buildSop2Snapshot(
   const base = sys.sop2.getState();
   const posM = state.kinematics.positionM;
   const em = sys.emergencyProcedures.getState();
+  const upcomingTsr = sys.incidents.getUpcomingTrackworkZone?.(posM) ?? null;
   const target = resolveSop2Target({
     positionM: posM, currentLimitKmh: speedLimitKmh, speedZones: state.speedZones,
     upcomingCurve: state.alignment.getUpcomingCurveLimit(posM, SOP2_LOOKAHEAD_M),
-    upcomingTrackworkDistanceM: sys.incidents.getUpcomingTrackworkDistance(posM),
+    upcomingTrackworkDistanceM: upcomingTsr?.distanceM ?? sys.incidents.getUpcomingTrackworkDistance(posM),
+    upcomingTrackworkLimitKmh: upcomingTsr?.zone.limitKmh ?? null,
     nextSignal, currentStation, skipStations: shouldSkipPassengerStations(state),
     stationPassLimitKmh: getActiveChallenge(state)?.stationPassLimitKmh ?? null,
     closedStationIndex: em.closedStationIndex, closedStationLimitKmh: em.closedStationLimitKmh,
@@ -168,13 +174,13 @@ export class SnapshotAssembler implements ISnapshotAssembler {
     const emergencyProcedure = sys.emergencyProcedures.getState();
     const rawTcms = sys.tcms.getState();
     const tcms = emergencyProcedure.passengerBrakeActive ? { ...rawTcms, mainPipePressureBar: emergencyProcedure.brakePipeBar } : rawTcms;
-    const trackProfile = buildTrackProfileSnapshot(state, posM);
+    const trackProfile = buildTrackProfileSnapshot(state, sys, posM);
     const passengerLoad = computePassengerLoadState({
       passengersCarried: state.passengersCarried, stationIndex: state.stationIndex,
       challengeId: getActiveChallenge(state)?.id ?? null, netAccelerationMs2: state.kinematics.netAccelerationMs2,
       curvatureRadPerM: trackProfile.curvatureRadPerM, speedMs: state.kinematics.speedMs, skipStations: shouldSkipPassengerStations(state),
     });
-    return {
+    const partialSnap: ISimulationSnapshot = {
       phase: state.phase, gameMode: state.gameMode,
       atoEnabled: state.atoEnabled, atoStatus: state.atoEnabled ? state.atoStatus : 'off',
       challenge: getActiveChallenge(state), challengeOutcome: state.challengeOutcome,
@@ -195,6 +201,11 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       turnoutSwitches: sys.turnoutSwitches.getSwitches(),
       fleetMaintenance: sys.fleetMaintenance.getSnapshot(state.trainModel.id, state.kinematics.speedKmh, state.kinematics.serviceBrake > 0.08 || state.kinematics.emergencyBrake, currentStation.distanceToTargetM),
       dynamicCycle: buildDynamicCycleState(state), trailingTraffic: sys.trailingTraffic.getState(),
+      liveDispatchOrder: sys.liveDispatcher.getState(),
+    };
+    return {
+      ...partialSnap,
+      driverReportCard: buildDriverRunReportCard(partialSnap),
     };
   }
 }

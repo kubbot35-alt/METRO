@@ -54,6 +54,7 @@ class InspiroCabScreens implements IInspiroCabScreens {
   public readonly mirrorMonitorTexture: THREE.CanvasTexture;
   private elapsed = 1;
   private lastOpenDoorSide: DoorSide | null | undefined = undefined;
+  private lastRenderKey = '';
 
   public constructor(maxAnisotropy: number) {
     this.left = createCanvasTextureSurface({ width: 1024, height: 640, maxAnisotropy });
@@ -75,6 +76,25 @@ class InspiroCabScreens implements IInspiroCabScreens {
     }
     if (this.elapsed < 0.24) return;
     this.elapsed = 0;
+    const renderKey = [
+      Math.round(snapshot.kinematics.speedKmh),
+      Math.round(snapshot.speedLimitKmh),
+      Math.round(snapshot.kinematics.throttle * 20),
+      Math.round(snapshot.kinematics.serviceBrake * 20),
+      snapshot.kinematics.emergencyBrake ? 1 : 0,
+      snapshot.doorState,
+      snapshot.openDoorSide ?? 'none',
+      snapshot.currentStation.stationIndex,
+      Math.round(snapshot.currentStation.distanceToTargetM),
+      snapshot.nextSignal?.signal.aspect ?? 'none',
+      snapshot.nextSignal?.signal.code ?? '',
+      snapshot.sop2.status,
+      snapshot.tcms.activeFault,
+      Math.floor(snapshot.schedule.currentClockSec),
+      snapshot.czuwak.phase ?? (snapshot.czuwak.active ? 'active' : 'idle'),
+    ].join('|');
+    if (renderKey === this.lastRenderKey) return;
+    this.lastRenderKey = renderKey;
     this.paintScaled(this.left.ctx, () => drawInspiroLeftLcd(this.left.ctx, snapshot));
     this.paintScaled(this.right.ctx, () => drawInspiroRightLcd(this.right.ctx, snapshot));
     this.left.texture.needsUpdate = true;

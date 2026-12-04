@@ -4,7 +4,13 @@ export const TCMS_PROCEDURE_BONUS_PTS = 150;
 export const TCMS_CAR_COUNT = 6;
 
 export type TcmsCarDoorStatus = 'closed' | 'open' | 'fault';
-export type TcmsFaultKind = 'none' | 'inverter_overheat' | 'car3_door_lock' | 'pressure_drop' | 'ca_shp_lockout';
+export type TcmsFaultKind =
+  | 'none'
+  | 'inverter_overheat'
+  | 'car3_door_lock'
+  | 'pressure_drop'
+  | 'aux_converter'
+  | 'ca_shp_lockout';
 export type TcmsResolutionAction = 'reset' | 'isolate';
 
 export interface ITcmsCarDiagnostic {
@@ -82,6 +88,14 @@ const FAULT_SPECS: Readonly<Record<Exclude<TcmsFaultKind, 'none'>, IFaultSpec>> 
     hintEn: 'Open TCMS [T] and click compressor SYSTEM RESET',
     recommended: 'reset',
   },
+  aux_converter: {
+    carNumber: 4,
+    titlePl: 'USTERKA TCMS: Przeciążenie przetwornicy pomocniczej (Wagon #4)',
+    titleEn: 'TCMS FAULT: Auxiliary converter overload (Car #4)',
+    hintPl: 'Otwórz TCMS [T] i kliknij IZOLUJ USTERKĘ lub RESET SYSTEMU',
+    hintEn: 'Open TCMS [T] and click ISOLATE FAULT or SYSTEM RESET',
+    recommended: 'isolate',
+  },
   ca_shp_lockout: {
     carNumber: 1,
     titlePl: 'BLOKADA CA/SHP: Hamowanie awaryjne — wymagany RESET TCMS [T] po zatrzymaniu!',
@@ -116,7 +130,7 @@ export class TcmsSystem implements ITcmsSystem {
   }
 
   public forceTriggerFault(kind?: TcmsFaultKind): boolean {
-    const seq: readonly Exclude<TcmsFaultKind, 'none'>[] = ['inverter_overheat', 'car3_door_lock', 'pressure_drop'];
+    const seq: readonly Exclude<TcmsFaultKind, 'none'>[] = ['inverter_overheat', 'car3_door_lock', 'pressure_drop', 'aux_converter'];
     this.activeFault = kind && kind !== 'none' ? kind : seq[this.faultCycleIdx % seq.length];
     this.faultCycleIdx += 1;
     this.isolatedCarNumber = null;
@@ -161,12 +175,16 @@ export class TcmsSystem implements ITcmsSystem {
     const ctx = this.lastCtx;
     const spec = this.activeFault !== 'none' ? FAULT_SPECS[this.activeFault] : null;
     const cars = this.buildCarsDiagnostic(ctx, spec?.carNumber ?? null);
-    const lineVoltageV = ctx.powerOutageActive ? 0 : Math.round(750 - ctx.throttle * 24 + (ctx.serviceBrake > 0.1 && ctx.trainModelId !== 'seria81' ? 14 : 0));
+    const lineVoltageV = ctx.powerOutageActive
+      ? 0
+      : Math.round(750 - ctx.throttle * 24 - (this.activeFault === 'aux_converter' ? 32 : 0) + (ctx.serviceBrake > 0.1 && ctx.trainModelId !== 'seria81' ? 14 : 0));
     const basePipeBar = this.activeFault === 'pressure_drop' ? 3.4 : 5.0 - (ctx.emergencyBrake ? 1.4 : ctx.serviceBrake * 0.65);
     const meanInverterTempC = Math.round(cars.reduce((acc, c) => acc + c.inverterTempC, 0) / cars.length);
     const tractionLimitMultiplier = this.activeFault === 'ca_shp_lockout'
       ? 0
-      : this.activeFault === 'inverter_overheat' || this.activeFault === 'pressure_drop' ? 0.68 : 1.0;
+      : this.activeFault === 'inverter_overheat' || this.activeFault === 'pressure_drop'
+        ? 0.68
+        : this.activeFault === 'aux_converter' ? 0.85 : 1.0;
     return {
       cars, lineVoltageV, mainPipePressureBar: Number(Math.max(2.8, basePipeBar).toFixed(1)), meanInverterTempC,
       activeFault: this.activeFault, faultCarNumber: spec?.carNumber ?? null,
@@ -182,10 +200,12 @@ export class TcmsSystem implements ITcmsSystem {
   private evaluateFaultTriggers(ctx: ITcmsStepContext, dt: number): boolean {
     if (ctx.doorFaultActive && this.activeFault === 'none') { this.activeFault = 'car3_door_lock'; return true; }
     if (!ctx.enabled || this.activeFault !== 'none') return false;
-    this.faultCooldownSec = Math.max(0, this.faultCooldownSec - dt);
     const chanceScale = ctx.faultChanceMultiplier ?? 1;
+    if (chanceScale <= 0) return false;
+    this.faultCooldownSec = Math.max(0, this.faultCooldownSec - dt);
     if (this.faultCooldownSec <= 0 && ctx.speedKmh > 24 && this.rng() < dt * 0.035 * chanceScale) {
-      this.activeFault = this.rng() < 0.55 ? 'inverter_overheat' : 'pressure_drop';
+      const roll = this.rng();
+      this.activeFault = roll < 0.38 ? 'inverter_overheat' : roll < 0.72 ? 'pressure_drop' : 'aux_converter';
       this.faultCooldownSec = 65;
       return true;
     }

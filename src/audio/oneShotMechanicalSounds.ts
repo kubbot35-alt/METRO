@@ -150,3 +150,21 @@ export function playSwitchMotorThrow(ctx: AudioContext | null, trainBus: AudioNo
   playNoiseBurst(ctx, 0.055, 1950, 0.15, 0.24, trainBus);
   playTone(ctx, 118, 0.06, 0.12, 'square', 0.25, trainBus);
 }
+
+export function playBogieTurnoutClack(
+  ctx: AudioContext | null,
+  speedKmh: number,
+  isFrontBogie: boolean,
+  bus: AudioNode | null,
+): void {
+  const speedMs = Math.max(2.5, speedKmh / 3.6);
+  const axleGapSec = Math.max(0.055, Math.min(0.24, 2.2 / speedMs));
+  const speedScale = Math.max(0.35, Math.min(1.15, speedKmh / 48));
+  const vol = (isFrontBogie ? 0.115 : 0.082) * speedScale;
+  const cutoff = isFrontBogie ? 330 : 215;
+  const baseHz = isFrontBogie ? 96 : 68;
+  playNoiseBurst(ctx, 0.048, cutoff, vol, 0, bus);
+  playTone(ctx, baseHz, 0.052, vol * 0.88, 'triangle', 0, bus);
+  playNoiseBurst(ctx, 0.056, cutoff * 0.85, vol * 1.05, axleGapSec, bus);
+  playTone(ctx, baseHz * 0.88, 0.058, vol * 0.92, 'sine', axleGapSec, bus);
+}

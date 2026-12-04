@@ -8,7 +8,7 @@ import {
   createTunnelTubingPbrSet,
 } from './proceduralTextures';
 import { addConnectorTunnelDetails } from './tunnel/connectorTunnelBuilder';
-import { addChunkedTunnelInfraDetails, addEmergencyExitSigns } from './tunnel/tunnelInfraDetailsBuilder';
+import { addChunkedTunnelInfraDetails, addEmergencyExitSigns, type ITunnelInfraFansController } from './tunnel/tunnelInfraDetailsBuilder';
 import { addChunkedTunnelRibsAndLamps, addCurvedTunnelShells } from './tunnel/tunnelShellAndRibsBuilder';
 import { addCurveWarningSigns, addMeterMarkerPlaques, addSpeedLimitSigns } from './tunnel/tunnelSignageBuilder';
 import { addChunkedInstancedSleepers, addChunkedTrackBedAndRails } from './tunnel/tunnelTrackBedBuilder';
@@ -20,6 +20,7 @@ import type { ISceneResources } from './types';
 export interface IMetroTunnelRig extends ISceneResources {
   updateCulling(playerPosM: number, cullRangeM?: number): number;
   syncTurnouts?(switches: readonly ITurnoutSwitchState[]): void;
+  updateFans?(dtSec: number): void;
 }
 
 interface ICullableSpan { readonly startM: number; readonly endM: number; readonly object: THREE.Object3D; visible: boolean; }
@@ -29,6 +30,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
   private readonly cullables: ICullableSpan[] = [];
   private readonly root = new THREE.Group();
   private turnoutRig: IAnimatedTurnoutRig | null = null;
+  private fanController: ITunnelInfraFansController | null = null;
 
   public constructor(
     private readonly scene: THREE.Scene,
@@ -50,6 +52,10 @@ class MetroTunnelRig implements IMetroTunnelRig {
     this.turnoutRig?.sync(switches);
   }
 
+  public updateFans(dtSec: number): void {
+    this.fanController?.updateFans(dtSec);
+  }
+
   public dispose(): void { this.scene.remove(this.root); this.disposables.forEach((item) => item.dispose()); }
 
   private populateTunnelChunks(
@@ -67,7 +73,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addChunkedInstancedSleepers(this.root, alignment, routeLengthM, stations, sleeperPbr, this.disposables, register);
     addCurvedTunnelShells(this.root, alignment, routeLengthM, stations, tubingPbr, this.disposables, register);
     addChunkedTunnelRibsAndLamps(this.root, alignment, routeLengthM, stations, this.disposables, register);
-    addChunkedTunnelInfraDetails(this.root, alignment, routeLengthM, stations, this.disposables, register);
+    this.fanController = addChunkedTunnelInfraDetails(this.root, alignment, routeLengthM, stations, this.disposables, register);
     addEmergencyExitSigns(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);
     addSpeedLimitSigns(this.root, alignment, speedZones, maxAnisotropy, this.disposables, register);
     addCurveWarningSigns(this.root, alignment, maxAnisotropy, this.disposables, register);

@@ -19,6 +19,7 @@ export interface ISop2TargetQuery {
   readonly speedZones: readonly ISpeedLimitZone[];
   readonly upcomingCurve: { readonly limitKmh: number; readonly distanceAheadM: number } | null;
   readonly upcomingTrackworkDistanceM: number | null;
+  readonly upcomingTrackworkLimitKmh?: number | null;
   readonly nextSignal: ISemaphoreProgress | null;
   readonly currentStation: IStationProgress;
   readonly skipStations: boolean;
@@ -57,7 +58,10 @@ function buildSignalCandidate(
   if (!nextSignal || nextSignal.distanceAheadM < 0 || nextSignal.distanceAheadM > SOP2_LOOKAHEAD_M) {
     return null;
   }
-  const { aspect, code, speedStripKmh } = nextSignal.signal;
+  const { aspect, code, speedStripKmh, substituteAuthorized } = nextSignal.signal;
+  if (code === 'Sz' || substituteAuthorized) {
+    return 20 < currentLimitKmh ? { limitKmh: 20, distanceM: nextSignal.distanceAheadM, reason: 'signal' } : null;
+  }
   if (aspect === 'red' || code === 'S1') {
     return { limitKmh: 0, distanceM: nextSignal.distanceAheadM, reason: 'signal' };
   }
@@ -114,8 +118,9 @@ export function resolveSop2Target(query: ISop2TargetQuery): ISop2TargetResolutio
   if (query.upcomingCurve && query.upcomingCurve.limitKmh < query.currentLimitKmh) {
     candidates.push({ limitKmh: query.upcomingCurve.limitKmh, distanceM: query.upcomingCurve.distanceAheadM, reason: 'curve' });
   }
-  if (query.upcomingTrackworkDistanceM !== null && 25 < query.currentLimitKmh) {
-    candidates.push({ limitKmh: 25, distanceM: query.upcomingTrackworkDistanceM, reason: 'trackwork' });
+  const tsrLimit = query.upcomingTrackworkLimitKmh ?? 25;
+  if (query.upcomingTrackworkDistanceM !== null && tsrLimit < query.currentLimitKmh) {
+    candidates.push({ limitKmh: tsrLimit, distanceM: query.upcomingTrackworkDistanceM, reason: 'trackwork' });
   }
   const sig = buildSignalCandidate(query.nextSignal, query.currentLimitKmh);
   if (sig) candidates.push(sig);

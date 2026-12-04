@@ -72,7 +72,7 @@ export class TunnelSignalSystem implements ISignalController {
     this.distances = configs.map((c) => c.distanceM);
     this.signals = configs.map((cfg, idx) => ({
       id: idx + 1, distanceM: cfg.distanceM, aspect: cfg.aspect, baseAspect: cfg.aspect,
-      blockOverride: null, waitRequiredSec: cfg.waitSec, waitElapsedSec: 0, violated: false,
+      blockOverride: null, waitRequiredSec: cfg.waitSec, waitElapsedSec: 0, violated: false, substituteAuthorized: false,
       profile: { ...buildWarsawSemaphoreProfile(idx, cfg.distanceM, this.warsawCtx), ...cfg.profile },
     }));
   }
@@ -82,9 +82,16 @@ export class TunnelSignalSystem implements ISignalController {
     if (!next) return null;
     const nextAspect: SignalAspect = next.aspect === 'green' ? 'yellow' : next.aspect === 'yellow' ? 'red' : 'green';
     next.aspect = nextAspect; next.baseAspect = nextAspect;
-    next.blockOverride = null; next.waitElapsedSec = 0; next.violated = false;
+    next.blockOverride = null; next.waitElapsedSec = 0; next.violated = false; next.substituteAuthorized = false;
     if (nextAspect === 'green') this.activeLimitKmh = null;
     return nextAspect;
+  }
+
+  public authorizeSubstituteSignal(signalId: number): boolean {
+    const sig = this.signals.find((s) => s.id === signalId);
+    if (!sig || sig.aspect !== 'red') return false;
+    sig.substituteAuthorized = true;
+    return true;
   }
 
   public syncLeadingTrainBlocks(leadPosM: number | null, trainLengthM = 118): void {
@@ -99,7 +106,7 @@ export class TunnelSignalSystem implements ISignalController {
     this.signals = baseDists.map((distanceM, idx) => ({
       id: idx + 1, distanceM, aspect: 'green', baseAspect: 'green', blockOverride: null,
       waitRequiredSec: WAIT_MIN_SEC + this.rng() * (WAIT_MAX_SEC - WAIT_MIN_SEC),
-      waitElapsedSec: 0, violated: false,
+      waitElapsedSec: 0, violated: false, substituteAuthorized: false,
       profile: buildWarsawSemaphoreProfile(idx, distanceM, this.warsawCtx),
     }));
     this.assignInitialAspects();
@@ -125,7 +132,8 @@ export class TunnelSignalSystem implements ISignalController {
   private resolveApproachLimitKmh(posM: number): number | null {
     const next = this.findNextMutable(posM);
     if (!next || next.distanceM - posM > 140) return null;
-    const { code } = resolveWarsawSignalCode(next.aspect, next.profile);
+    const { code } = resolveWarsawSignalCode(next.aspect, next.profile, next.substituteAuthorized);
+    if (code === 'Sz') return 20;
     if (code === 'S5') return CAUTION_SPEED_LIMIT_KMH;
     if (code === 'S10') return 40;
     if (code === 'S13' || code === 'Ms2') return 20;
@@ -157,6 +165,11 @@ export class TunnelSignalSystem implements ISignalController {
   }
 
   private applySignalPassage(sig: IMutableSemaphore): boolean {
+    if (sig.aspect === 'red' && sig.substituteAuthorized) {
+      sig.substituteAuthorized = false;
+      this.activeLimitKmh = 20;
+      return false;
+    }
     if (sig.aspect === 'red' && !sig.violated) {
       sig.violated = true;
       this.activeLimitKmh = null;

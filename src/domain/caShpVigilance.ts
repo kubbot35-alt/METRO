@@ -41,7 +41,14 @@ export class CaShpVigilanceController {
   }
 
   public configure(partial: Partial<ICaShpConfig>): void {
-    this.cfg = { ...this.cfg, ...partial };
+    this.cfg = {
+      enabled: partial.enabled ?? this.cfg.enabled,
+      minIntervalSec: partial.minIntervalSec ?? this.cfg.minIntervalSec,
+      maxIntervalSec: partial.maxIntervalSec ?? this.cfg.maxIntervalSec,
+      activeSpeedKmh: partial.activeSpeedKmh ?? this.cfg.activeSpeedKmh,
+      lampDurationSec: partial.lampDurationSec ?? this.cfg.lampDurationSec,
+      buzzerDurationSec: partial.buzzerDurationSec ?? this.cfg.buzzerDurationSec,
+    };
     if (!this.cfg.enabled && this.phase !== 'lockout') {
       this.phase = 'idle';
       this.remainingSec = 0;

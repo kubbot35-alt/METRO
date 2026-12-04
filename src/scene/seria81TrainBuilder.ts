@@ -31,6 +31,12 @@ export class Seria81TrainConsist implements ITrainConsist {
     this.model.setFrontLights(headlightsOn, false);
   }
 
+  public setMarkerLightsMode(mode: 'forward' | 'reverse' | 'parked' | 'off'): void {
+    if (mode === 'forward') this.model.setFrontLights(true, false);
+    else if (mode === 'reverse') this.model.setFrontLights(false, true);
+    else this.model.setFrontLights(false, false);
+  }
+
   public setLine(_lineId: MetroLineId, _destinationLed: string): void {
     // Headsign initialized at consist creation
   }

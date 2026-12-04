@@ -80,6 +80,7 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
         const pts = isFreeRideMode(state) ? 0 : isNightServiceActive(state) ? 50 : 100;
         state.score += pts;
         this.recordCurrentStationTelemetry(state, sys);
+        sys.schedule.recordStationDeparture?.(state.stationIndex, state.legElapsedTimeSec, true);
         const prefix = isNightServiceActive(state) ? 'Inspekcja nocna: minięto stację' : 'Przejazd techniczny przez stację';
         sys.feedback.push(`${prefix} ${station.name}`, pts, 'success');
         onAdvanceStation();
@@ -87,6 +88,13 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
       return;
     }
     if (state.kinematics.positionM > station.distanceM + station.stopZoneHalfWidthM + 2) {
+      const ord = sys.liveDispatcher.getState();
+      if (state.stopAwarded && ord.active && ord.kind === 'short_turn' && ord.stationIndex === state.stationIndex) {
+        if (state.kinematics.positionM > station.distanceM + station.stopZoneHalfWidthM + 16) {
+          onAdvanceStation();
+        }
+        return;
+      }
       state.stationsMissed += 1;
       applyPenalty(state, sys, sys.scoring.getMissedStationPenalty(), `Przejechano stację ${station.name}!`, 'danger');
       onAdvanceStation();
@@ -126,6 +134,10 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
     if (state.boardingCompleted) {
       const faultOutcome = this.checkDoorCloseFault(state, sys);
       if (faultOutcome) return faultOutcome;
+      const ord = sys.liveDispatcher.getState();
+      if (ord.active && ord.kind === 'station_hold' && ord.stationIndex === state.stationIndex && ord.holdRemainingSec > 0.5) {
+        sys.feedback.push('Dyspozytor wstrzymał odjazd — poczekaj na koniec odliczania przed ruszeniem!', 0, 'warning');
+      }
     } else {
       this.warnIfPrematureDoorClose(state, sys);
     }
@@ -158,13 +170,36 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
   private completeDoorClose(state: ISimulationState, sys: ISimulationSystems, onAdvanceStation: () => void): DoorState {
     state.doorState = 'closed';
     state.openDoorSide = null;
+    const station = state.stations[state.stationIndex];
     if (!shouldSkipPassengerStations(state)) {
-      sys.announcements.triggerDoorClosingWarning?.(state.stations[state.stationIndex]?.name);
+      sys.announcements.triggerDoorClosingWarning?.(station?.name);
     }
     if (state.boardingCompleted) {
       state.stationsServed += 1;
       this.recordCurrentStationTelemetry(state, sys);
-      onAdvanceStation();
+      const dep = sys.schedule.recordStationDeparture?.(state.stationIndex, state.legElapsedTimeSec, false);
+      const canPenalizeEarly =
+        !isFreeRideMode(state) &&
+        !shouldSkipPassengerStations(state) &&
+        state.gameMode !== 'academy' &&
+        state.gameMode !== 'exam' &&
+        (state.stationIndex > 0 || (station?.distanceM ?? 0) >= 50);
+      if (canPenalizeEarly && dep && dep.earlySec >= 3) {
+        applyPenalty(
+          state,
+          sys,
+          -30,
+          `Przedwczesny odjazd ze stacji ${station?.name ?? ''} (−${Math.round(dep.earlySec)} s przed rozkładem)`,
+          'warning',
+        );
+      }
+      const ord = sys.liveDispatcher.getState();
+      const deferAdvanceForShortTurn = ord.active && ord.kind === 'short_turn' && ord.stationIndex === state.stationIndex;
+      if (!deferAdvanceForShortTurn) {
+        onAdvanceStation();
+      } else {
+        sys.feedback.push('Pasażerowie wysiedli — wybierz wjazd na tor odstawczy (≤20 km/h)', 0, 'neutral');
+      }
     }
     return 'closed';
   }

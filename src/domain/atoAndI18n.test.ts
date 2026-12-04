@@ -111,8 +111,8 @@ describe('ATO Autopilot (Automatic Train Operation)', () => {
     let openedDoors = false;
     let servedFirstStation = false;
 
-    const dt = 0.1;
-    for (let i = 0; i < 1600; i += 1) {
+    const dt = 0.05;
+    for (let i = 0; i < 3200; i += 1) {
       sim.step(IDLE_INPUT, dt);
       const snap = sim.getSnapshot();
       if (snap.kinematics.speedKmh > 35) {

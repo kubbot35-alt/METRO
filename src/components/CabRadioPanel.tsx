@@ -84,6 +84,18 @@ export function CabRadioPanel({ snapshot, onSelectChannel, onTransmit, onClose }
         )}
       </div>
 
+      {snapshot.liveDispatchOrder?.active && (radio.activeChannel === 1 || radio.activeChannel === 2) && (
+        <div data-testid="cab-radio-live-order" className="mx-2 mt-2 p-2 rounded-lg border border-amber-400/70 bg-amber-950/35 text-[10px] space-y-1">
+          <div className="flex items-center justify-between font-mono-tabular font-bold text-amber-200">
+            <span>{tr('AKTYWNY ROZKAZ DYSPOZYTORA', 'ACTIVE DISPATCHER ORDER')}</span>
+            <span>{snapshot.liveDispatchOrder.confirmed ? tr('✓ POTWIERDZONO', '✓ CONFIRMED') : tr('WYMAGA [R]', 'CONFIRM [R]')}</span>
+          </div>
+          <div className="text-slate-100 leading-snug">
+            {tr(snapshot.liveDispatchOrder.messagePl, snapshot.liveDispatchOrder.messageEn)}
+          </div>
+        </div>
+      )}
+
       <div className="p-2 space-y-1.5">
         {actions.map((act) => (
           <button

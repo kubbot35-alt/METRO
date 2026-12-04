@@ -39,6 +39,7 @@ export interface IWalkAroundContext {
   readonly platformSide: DoorSide;
   readonly doorState: DoorState;
   readonly turnaroundPhase: TurnaroundPhase;
+  readonly turnaroundStep1Secured?: boolean;
   readonly coldDarkEnabled: boolean;
 }
 

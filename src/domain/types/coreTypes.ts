@@ -6,7 +6,7 @@ export type DoorSide = 'left' | 'right';
 
 export type SignalAspect = 'green' | 'yellow' | 'red';
 
-export type WarsawSignalCode = 'S1' | 'S2' | 'S5' | 'S10' | 'S13' | 'Ms2';
+export type WarsawSignalCode = 'S1' | 'S2' | 'S5' | 'S10' | 'S13' | 'Ms2' | 'Sz';
 
 export type SemaphoreKind = 'tunnel' | 'mast' | 'dwarf_shunt';
 
@@ -118,6 +118,8 @@ export interface INightInspectionState {
 
 export type HudVisibilityMode = 'full' | 'minimal' | 'clean';
 
+export type OperationalEventsMode = 'off' | 'low' | 'realistic' | 'frequent';
+
 export interface IGameSettings {
   readonly masterVolume: number;
   readonly trainVolume: number;
@@ -139,5 +141,6 @@ export interface IGameSettings {
   readonly aoEnabled?: boolean;
   readonly exposurePercent?: number;
   readonly coldDarkHintsEnabled?: boolean;
+  readonly operationalEventsMode?: OperationalEventsMode;
   readonly language: LanguageId;
 }

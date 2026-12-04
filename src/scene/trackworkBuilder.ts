@@ -15,13 +15,14 @@ class TrackworkRig implements ITrackworkRig {
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly root = new THREE.Group();
   private readonly slots: ITrackworkSlot[] = [];
+  private readonly assets: ReturnType<typeof createTrackworkSharedAssets>;
   private flashClock = 0;
 
   public constructor(private readonly scene: THREE.Scene, maxAnisotropy: number) {
     this.root.name = 'TunnelTrackworkGroup';
     this.scene.add(this.root);
-    const assets = createTrackworkSharedAssets(maxAnisotropy, this.disposables);
-    for (let i = 0; i < MAX_SLOTS; i += 1) this.slots.push(createTrackworkSlot(this.root, assets, this.disposables));
+    this.assets = createTrackworkSharedAssets(maxAnisotropy, this.disposables);
+    for (let i = 0; i < MAX_SLOTS; i += 1) this.slots.push(createTrackworkSlot(this.root, this.assets, this.disposables));
   }
 
   public sync(zones: readonly ITrackworkZone[], alignment: TrackAlignment, dtSec: number, playerPosM?: number): void {
@@ -42,6 +43,8 @@ class TrackworkRig implements ITrackworkRig {
       slot.wallBeacons.forEach((b) => { b.visible = false; });
       return;
     }
+    const targetMat = this.assets.startSignMats.get(zone.limitKmh) ?? this.assets.startSignMat;
+    if (slot.startSignMesh.material !== targetMat) slot.startSignMesh.material = targetMat;
     slot.startGroup.visible = true;
     slot.endGroup.visible = true;
     slot.crewGroup.visible = true;

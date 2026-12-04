@@ -78,6 +78,10 @@ export class VarsoviaTrainConsist extends BaseTrainConsist {
     this.varsovia.setLightsMode(on ? 'forward' : 'parked');
   }
 
+  public setMarkerLightsMode(mode: 'forward' | 'reverse' | 'parked' | 'off'): void {
+    this.varsovia.setLightsMode(mode);
+  }
+
   public setLine(lineId: MetroLineId, destinationLed: string): void {
     this.varsovia.setLedDisplay(lineId, destinationLed);
   }

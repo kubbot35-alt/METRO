@@ -90,6 +90,22 @@ export const METRO_AD_CAMPAIGNS: readonly IAdCampaignSpec[] = [
     footerPl: 'Zachowaj odstęp od krawędzi peronu do zatrzymania składu', footerEn: 'Stand behind the yellow tactile line until the train stops',
     bgStartHex: '#18181b', bgEndHex: '#27272a', accentHex: '#facc15', textHex: '#fef08a',
   },
+  {
+    id: 'informator_m1_m2', motif: 'transit',
+    badgePl: 'INFORMATOR PASAŻERA WTP', badgeEn: 'WTP PASSENGER GUIDE',
+    titlePl: 'PRZESIADKA M1 ↔ M2', titleEn: 'M1 ↔ M2 TRANSFER HUB',
+    taglinePl: 'Łącznik Świętokrzyska • Peron w 90 s', taglineEn: 'Świętokrzyska Hub • 90s cross-platform walk',
+    footerPl: 'Informacje o ruchu i przesiadkach na tablicach SIP i LCD', footerEn: 'Live departures & transfer guidance on platform SIP displays',
+    bgStartHex: '#0a192f', bgEndHex: '#1d4ed8', accentHex: '#38bdf8', textHex: '#f8fafc',
+  },
+  {
+    id: 'system_bezpieczenstwa_sop2', motif: 'safety',
+    badgePl: 'SYSTEM KONTROLI RUCHU', badgeEn: 'ATP TRAIN PROTECTION',
+    titlePl: 'CHRONI CIĘ SOP-2', titleEn: 'PROTECTED BY SOP-2',
+    taglinePl: 'Automatyczny nadzór prędkości i odstępu', taglineEn: 'Automated speed & headway supervision',
+    footerPl: 'Bezpieczna separacja pociągów na całej sieci Metra Warszawskiego', footerEn: 'Safe train separation across the entire Warsaw Metro network',
+    bgStartHex: '#0f172a', bgEndHex: '#334155', accentHex: '#10b981', textHex: '#ecfdf5',
+  },
 ];
 
 export function getDoohSlideIndex(

@@ -7,6 +7,7 @@ import {
 } from './hvacAndAcousticsLayer';
 import {
   playAtpAlarm,
+  playBogieTurnoutClack,
   playContactorClick,
   playDoorCloseBeeps,
   playNoiseBurst,
@@ -66,6 +67,7 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     if (events.contactorClick) playContactorClick(ctx, trainBus);
     if (events.railJointPulse) playRailJointTaDam(ctx, snapshot.kinematics.speedKmh, trainBus);
     if (events.turnoutThud) playTurnoutThud(ctx, snapshot.kinematics.speedKmh, trainBus);
+    if (events.turnoutBogiePulse) playBogieTurnoutClack(ctx, snapshot.kinematics.speedKmh, events.turnoutBogiePulse === 'front', trainBus);
     if (events.switchMotorThrow) playSwitchMotorThrow(ctx, trainBus);
     if (events.passingTrainWhoosh && ctx && trainBus) playPassingTrainWhoosh(ctx, trainBus);
   }

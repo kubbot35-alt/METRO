@@ -26,8 +26,8 @@ function makeStation(name: string, distanceM: number): IStationSpec {
 }
 
 describe('metroAdsCatalog', () => {
-  it('provides 10 complete bilingual (PL/EN) fictional metro ad campaigns', () => {
-    assert.equal(METRO_AD_CAMPAIGNS.length, 10);
+  it('provides 12 complete bilingual (PL/EN) fictional metro ad campaigns', () => {
+    assert.equal(METRO_AD_CAMPAIGNS.length, 12);
     for (const ad of METRO_AD_CAMPAIGNS) {
       assert.ok(ad.titlePl.length > 0);
       assert.ok(ad.titleEn.length > 0);

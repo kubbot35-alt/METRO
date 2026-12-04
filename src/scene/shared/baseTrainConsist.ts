@@ -13,11 +13,14 @@ export interface ISlidingDoorPair {
   readonly side: DoorSide;
 }
 
+export type ConsistMarkerLightMode = 'forward' | 'reverse' | 'parked' | 'off';
+
 export interface ITrainConsist {
   readonly group: THREE.Group;
   setVisualProfile(visual: ITrainVisualProfile): void;
   setDoorsOpen(openSide: DoorSide | null, dtSec: number): void;
   setHeadlights(on: boolean): void;
+  setMarkerLightsMode?(mode: ConsistMarkerLightMode): void;
   setLine(lineId: MetroLineId, destinationLed: string): void;
   setDetailLevel?(highDetail: boolean): void;
   setPassengerLoad?(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void;

@@ -22,6 +22,7 @@ import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHe
 import { applyCustomLiveryToState, performFleetTechnicalService, resolveTrainSpecWithLiveryAndWear } from './simulation/fleetAndTurnoutStepHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
+import { buildNextSignalProgress, buildStationProgress } from './simulation/simulationHelpers';
 import { executeSetCabRadioChannel, executeToggleWalkAround, executeTransmitCabRadio, executeWalkAroundInteract } from './simulation/walkAroundAndRadioStepHelper';
 import type { IWalkAroundMoveInput, WalkInteractableId } from './walkAroundTypes';
 import type { ITachographRecorder } from './tachographSystem';
@@ -34,7 +35,7 @@ import type { ITurnaroundController } from './turnaroundSystem';
 import type {
   ChallengeId, ColdDarkStepId, ExamId, GameModeId, HeadlightMode, IAudioEvents, IControlInput, IMetroLineSpec,
   IMetroSimulation, IScoringEvaluator, ISimulationSnapshot, ISpeedLimitZone, IStationSpec,
-  ITrainPhysicsModel, MetroLineId, PaAnnouncementId, TimeOfDayId, TrainLiveryId, TrainModelId, WeatherModeId,
+  ITrainPhysicsModel, MetroLineId, OperationalEventsMode, PaAnnouncementId, TimeOfDayId, TrainLiveryId, TrainModelId, WeatherModeId,
 } from './types';
 import type { IWeatherController } from './weatherSystem';
 
@@ -104,10 +105,21 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public toggleCabLight(): boolean { const n = this.ctx.sys.lighting.toggleCabLight(); this.ctx.sys.feedback.push(n ? 'Lampka kabiny: WŁ.' : 'Lampka kabiny: WYŁ.', 0, 'neutral'); return n; }
   public toggleSunVisor(): boolean { const n = this.ctx.sys.lighting.toggleSunVisor?.() ?? false; this.ctx.sys.feedback.push(n ? 'Roleta przeciwsłoneczna: OPUSZCZONA [O]' : 'Roleta przeciwsłoneczna: PODNIESIONA [O]', 0, 'neutral'); return n; }
   public setSop2InterventionEnabled(enabled: boolean): void { this.ctx.state.sop2SettingEnabled = enabled; this.ctx.state.sop2SandboxOverride = this.ctx.state.gameMode === 'sandbox'; this.ctx.sys.sop2.setInterventionEnabled(enabled); }
+  public setOperationalEventsMode(mode: OperationalEventsMode): void { this.ctx.state.operationalEventsMode = mode; this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys); }
   public triggerPaAnnouncement(id: PaAnnouncementId) { return this.ctx.commands.triggerPaAnnouncement(this.ctx.state, this.ctx.sys, id); }
   public enterTurnaroundSiding(): boolean { return this.ctx.commands.enterTurnaroundSiding(this.ctx.state, this.ctx.sys); }
+  public enterDirectTerminusTurnaround(): boolean { return this.ctx.commands.enterDirectTerminusTurnaround(this.ctx.state, this.ctx.sys); }
+  public enterTechnicalSidingFinish(): boolean { return this.ctx.commands.enterTechnicalSidingFinish(this.ctx.state, this.ctx.sys); }
+  public performTurnaroundStepAction(action: import('./types').TurnaroundProcedureActionId): boolean { return this.ctx.commands.performTurnaroundProcedureAction(this.ctx.state, this.ctx.sys, action); }
+  public advanceTurnaroundProcedure(): boolean { return this.ctx.commands.advanceTurnaroundProcedure(this.ctx.state, this.ctx.sys); }
   public beginCabSwitch(): boolean { return this.ctx.commands.beginCabSwitch(this.ctx.state, this.ctx.sys); }
   public completeCabSwitch(reversedLine: IMetroLineSpec): boolean { return this.ctx.commands.completeCabSwitch(this.ctx.state, this.ctx.sys, this.ctx.modeRules, reversedLine); }
+  public confirmLiveDispatchOrder(): boolean { return this.ctx.commands.confirmLiveDispatchOrder(this.ctx.state, this.ctx.sys); }
+  public enterShortTurnSiding(): boolean { return this.ctx.commands.enterShortTurnSiding(this.ctx.state, this.ctx.sys); }
+  public forceTriggerLiveDispatchOrder(kind: import('./types').LiveDispatchOrderKind): boolean {
+    const progress = buildStationProgress(this.ctx.state);
+    return this.ctx.sys.liveDispatcher.forceTriggerOrder(kind, progress.stationIndex, progress.station.name, buildNextSignalProgress(this.ctx.state, this.ctx.sys));
+  }
   public setChallenge(challengeId: ChallengeId): void { this.ctx.state.challengeId = challengeId; if (this.ctx.state.gameMode === 'challenge') this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys); }
   public setWeatherMode(mode: WeatherModeId): void { this.ctx.sys.weather.setMode(mode); }
   public triggerSandboxOncomingTrain(): void { this.ctx.commands.triggerSandboxOncomingTrain(this.ctx.state, this.ctx.sys); }

@@ -23,6 +23,7 @@ export function buildWalkAroundContext(state: ISimulationState, sys: ISimulation
   }
   const depotEnabled = state.depotHallStart || (state.gameMode === 'full_shift' && state.line.hasSurfaceStart);
   const depotZone = computeDepotZoneState(posM, state.kinematics.speedKmh, state.alignment.hasSurfaceStart, depotEnabled);
+  const turnaround = sys.turnaround.getState(posM);
   return {
     phase: state.phase,
     gameMode: state.gameMode,
@@ -34,7 +35,8 @@ export function buildWalkAroundContext(state: ISimulationState, sys: ISimulation
     distanceToStationM: nearestDistM,
     platformSide: getStationPlatformSide(nearest),
     doorState: state.doorState,
-    turnaroundPhase: sys.turnaround.getState(posM).phase,
+    turnaroundPhase: turnaround.phase,
+    turnaroundStep1Secured: turnaround.procedure?.step1Complete ?? true,
     coldDarkEnabled: sys.coldDark.getState().enabled,
   };
 }
@@ -74,9 +76,19 @@ export function executeWalkAroundInteract(
   } else if (outcome.action === 'board_front_cab') {
     if (outcome.feedbackPl) sys.feedback.push(outcome.feedbackPl, 0, 'neutral');
   } else if (outcome.action === 'board_rear_cab') {
-    commands.beginCabSwitch(state, sys);
-    if (outcome.feedbackPl) sys.feedback.push(outcome.feedbackPl, 25, 'success');
-    state.score += 25;
+    const marked = sys.turnaround.markWalkAroundCabTransfer?.() ?? false;
+    if (marked) {
+      const bonus = outcome.bonusPoints ?? 50;
+      state.score += bonus;
+      state.pendingCabSwitchChime = true;
+      if (outcome.feedbackPl) sys.feedback.push(outcome.feedbackPl, bonus, 'success');
+    } else {
+      commands.beginCabSwitch(state, sys);
+      if (outcome.feedbackPl) sys.feedback.push(outcome.feedbackPl, 25, 'success');
+      state.score += 25;
+    }
+  } else if (outcome.action === 'none' && outcome.feedbackPl) {
+    sys.feedback.push(outcome.feedbackPl, 0, 'warning');
   }
   return outcome;
 }
@@ -98,6 +110,15 @@ export function executeTransmitCabRadio(
   if (res.acknowledgeActiveDispatch) {
     const ackRes = sys.radio.step(state.stationIndex, state.kinematics.positionM, state.kinematics.speedKmh, true, 0);
     if (ackRes.acknowledgedNow) state.score += ackRes.bonusPoints;
+  }
+  if (actionId === 'ch1_confirm_dispatch' || actionId === 'ch2_confirm_dispatch') {
+    const ord = sys.liveDispatcher.getState();
+    if (ord.active && !ord.confirmed) {
+      commands.confirmLiveDispatchOrder(state, sys);
+    }
+  }
+  if ((actionId === 'ch1_request_departure' || actionId === 'ch2_request_departure') && sys.turnaround.markRadioDepartureReported?.()) {
+    state.score += 20;
   }
   if (res.paAnnouncementId) {
     commands.triggerPaAnnouncement(state, sys, res.paAnnouncementId);

@@ -44,6 +44,8 @@ export interface ITrackProfileSnapshot {
   readonly inCurveLimitZone: boolean;
   readonly upcomingCurveLimitKmh: number | null;
   readonly upcomingCurveDistanceM: number | null;
+  readonly turnoutBogieImpulseY?: number;
+  readonly turnoutBogieImpulseRollRad?: number;
 }
 
 export interface ICustomStationDraft {
@@ -168,6 +170,7 @@ export interface ISemaphoreState {
   readonly kind?: import('./coreTypes').SemaphoreKind;
   readonly speedStripKmh?: 20 | 40 | null;
   readonly directionArrow?: 'straight' | 'diverge' | null;
+  readonly substituteAuthorized?: boolean;
 }
 
 export interface ISemaphoreProgress {
@@ -180,4 +183,6 @@ export interface ITrackworkZone {
   readonly startM: number;
   readonly endM: number;
   readonly limitKmh: number;
+  readonly reasonPl?: string;
+  readonly reasonEn?: string;
 }

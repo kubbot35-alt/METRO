@@ -8,10 +8,13 @@ import type { ITrainModelSpec, TrainModelId } from '../types';
 import type { ISimulationState, ISimulationSystems } from './simulationContracts';
 import { buildStationProgress } from './simulationHelpers';
 
+import type { BogiePulseKind } from '../bogieTurnoutDetector';
+
 export interface IFleetAndTurnoutStepOutput {
   readonly switchMotorThrow: boolean;
   readonly brakeSquealIntensity: number;
   readonly washedNow: boolean;
+  readonly turnoutBogiePulse: BogiePulseKind | null;
 }
 
 export function resolveTrainSpecWithLiveryAndWear(
@@ -96,9 +99,11 @@ export function stepFleetAndTurnoutSubsystems(
     turnaroundPhase: sys.turnaround.getState(posM).phase,
     dtSec,
   });
+  const bogieRes = sys.bogieDetector.step(prevPosM, posM, state.kinematics.speedKmh, turnoutRes.switches, dtSec);
   return {
     switchMotorThrow: turnoutRes.switchMotorTriggered,
     brakeSquealIntensity: maintRes.brakeSquealIntensity,
     washedNow: maintRes.washedNow,
+    turnoutBogiePulse: bogieRes.pulse,
   };
 }

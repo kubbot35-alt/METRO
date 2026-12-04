@@ -65,6 +65,12 @@ export const WARSAW_SIGNAL_CATALOG: Readonly<Record<WarsawSignalCode, IWarsawSig
     detailPl: 'Tarcza manewrowa (2 białe): jazda manewrowa dozwolona (≤ 20 km/h)',
     detailEn: 'Dwarf shunting signal (2 white): shunting movement allowed (≤ 20 km/h)',
   },
+  Sz: {
+    code: 'Sz', aspect: 'red', maxSpeedKmh: 20, speedStripKmh: null,
+    labelPl: 'Sz · SYGNAŁ ZASTĘPCZY (≤ 20)', labelEn: 'Sz · SUBSTITUTE SIGNAL (≤ 20)',
+    detailPl: 'Sygnał zastępczy na polecenie dyspozytora: wolno minąć S1 z prędkością ≤ 20 km/h',
+    detailEn: 'Substitute signal authorized by dispatcher: pass S1 at max 20 km/h',
+  },
 };
 
 export function getWarsawSignalSpec(code: WarsawSignalCode): IWarsawSignalSpec {
@@ -74,8 +80,11 @@ export function getWarsawSignalSpec(code: WarsawSignalCode): IWarsawSignalSpec {
 export function resolveWarsawSignalCode(
   aspect: SignalAspect,
   profile: IWarsawSemaphoreProfile,
+  substituteAuthorized = false,
 ): { readonly code: WarsawSignalCode; readonly speedStripKmh: 20 | 40 | null } {
-  if (aspect === 'red') return { code: 'S1', speedStripKmh: null };
+  if (aspect === 'red') {
+    return substituteAuthorized ? { code: 'Sz', speedStripKmh: null } : { code: 'S1', speedStripKmh: null };
+  }
   if (profile.isShunting) return { code: 'Ms2', speedStripKmh: null };
   if (aspect === 'yellow') return { code: 'S5', speedStripKmh: null };
   if (profile.turnoutLimitKmh === 20) return { code: 'S13', speedStripKmh: 20 };

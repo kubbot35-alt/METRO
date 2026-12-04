@@ -16,6 +16,7 @@ import type {
   HudVisibilityMode,
   IGameSettings,
   LanguageId,
+  OperationalEventsMode,
   ResolutionScaleId,
   TouchControlsMode,
 } from './types';
@@ -76,6 +77,12 @@ function parseLanguage(value: unknown): LanguageId {
   return value === 'pl' || value === 'en' ? value : DEFAULT_GAME_SETTINGS.language;
 }
 
+function parseOperationalEventsMode(value: unknown): OperationalEventsMode {
+  return value === 'off' || value === 'low' || value === 'realistic' || value === 'frequent'
+    ? value
+    : (DEFAULT_GAME_SETTINGS.operationalEventsMode ?? 'realistic');
+}
+
 function parseBool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
@@ -107,6 +114,7 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     aoEnabled: parseBool(obj.aoEnabled, DEFAULT_GAME_SETTINGS.aoEnabled ?? false),
     exposurePercent: Math.round(clampNum(obj.exposurePercent, 40, 115, DEFAULT_GAME_SETTINGS.exposurePercent ?? 72)),
     coldDarkHintsEnabled: parseBool(obj.coldDarkHintsEnabled, DEFAULT_GAME_SETTINGS.coldDarkHintsEnabled ?? true),
+    operationalEventsMode: parseOperationalEventsMode(obj.operationalEventsMode),
     language: parseLanguage(obj.language),
   };
 }

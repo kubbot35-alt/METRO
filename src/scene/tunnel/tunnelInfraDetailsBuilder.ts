@@ -9,25 +9,73 @@ const CHUNK_LEN_M = 600, RIGHT_WALL_X = 3.2, EXIT_SIGN_STEP_M = 135, RECESS_STEP
 interface IInfraInstancedAssets {
   readonly recessFrameGeo: THREE.BoxGeometry; readonly cabinetGeo: THREE.BoxGeometry; readonly recessLampGeo: THREE.BoxGeometry;
   readonly bracketGeo: THREE.BoxGeometry; readonly conduitGeo: THREE.BoxGeometry;
-  readonly fanBodyGeo: THREE.CylinderGeometry; readonly fanHubGeo: THREE.CylinderGeometry;
+  readonly fanBodyGeo: THREE.CylinderGeometry; readonly fanHubGeo: THREE.CylinderGeometry; readonly fanBladeGeo: THREE.BoxGeometry;
   readonly darkSteelMat: THREE.MeshStandardMaterial; readonly cabinetMat: THREE.MeshStandardMaterial;
   readonly orangeCableMat: THREE.MeshStandardMaterial; readonly recessLampMat: THREE.MeshStandardMaterial;
   readonly fanBodyMat: THREE.MeshStandardMaterial;
 }
 
+interface IFanPoseSpec {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly pitch: number;
+  readonly yaw: number;
+  readonly phaseOffset: number;
+}
+
+interface IFanChunkAnimator {
+  readonly chunkGroup: THREE.Group;
+  readonly bladeInst: THREE.InstancedMesh;
+  readonly fans: readonly IFanPoseSpec[];
+}
+
+export interface ITunnelInfraFansController {
+  updateFans(dtSec: number): void;
+}
+
 export function addChunkedTunnelInfraDetails(
   root: THREE.Group, alignment: TrackAlignment, routeLengthM: number,
   stations: readonly IStationSpec[], disposables: Array<{ dispose(): void }>, registerCullable: CullableRegistrar,
-): void {
+): ITunnelInfraFansController {
   const startBoundary = alignment.tunnelPortalDistanceM !== null ? alignment.tunnelPortalDistanceM + 14 : -96;
   const endBoundary = routeLengthM + 12;
   const assets = createInfraInstancedAssets(disposables);
   const dummy = new THREE.Object3D(); dummy.rotation.order = 'YXZ';
+  const fanChunks: IFanChunkAnimator[] = [];
   for (let chunkStart = startBoundary; chunkStart < endBoundary; chunkStart += CHUNK_LEN_M) {
     const chunkEnd = Math.min(endBoundary, chunkStart + CHUNK_LEN_M);
-    const group = buildInfraChunk(chunkStart, chunkEnd, alignment, stations, assets, dummy);
-    if (group.children.length > 0) { root.add(group); registerCullable(chunkStart, chunkEnd, group); }
+    const { group, fanAnimator } = buildInfraChunk(chunkStart, chunkEnd, alignment, stations, assets, dummy);
+    if (group.children.length > 0) {
+      root.add(group);
+      registerCullable(chunkStart, chunkEnd, group);
+      if (fanAnimator) fanChunks.push(fanAnimator);
+    }
   }
+  let spinAngle = 0;
+  return {
+    updateFans(dtSec: number): void {
+      if (fanChunks.length === 0 || dtSec <= 0) return;
+      spinAngle = (spinAngle + dtSec * 8.5) % (Math.PI * 2);
+      for (let c = 0; c < fanChunks.length; c += 1) {
+        const chunk = fanChunks[c];
+        if (!chunk.chunkGroup.visible) continue;
+        for (let f = 0; f < chunk.fans.length; f += 1) {
+          const fan = chunk.fans[f];
+          const angleA = spinAngle + fan.phaseOffset;
+          dummy.position.set(fan.x, fan.y, fan.z);
+          dummy.scale.set(1, 1, 1);
+          dummy.rotation.set(fan.pitch, fan.yaw, angleA);
+          dummy.updateMatrix();
+          chunk.bladeInst.setMatrixAt(f * 2, dummy.matrix);
+          dummy.rotation.set(fan.pitch, fan.yaw, angleA + Math.PI / 2);
+          dummy.updateMatrix();
+          chunk.bladeInst.setMatrixAt(f * 2 + 1, dummy.matrix);
+        }
+        chunk.bladeInst.instanceMatrix.needsUpdate = true;
+      }
+    },
+  };
 }
 
 export function addEmergencyExitSigns(
@@ -54,13 +102,14 @@ function createInfraInstancedAssets(disposables: Array<{ dispose(): void }>): II
   const conduitGeo = new THREE.BoxGeometry(0.09, 0.09, BRACKET_STEP_M + 0.12);
   const fanBodyGeo = new THREE.CylinderGeometry(0.34, 0.34, 1.65, 12).rotateX(Math.PI / 2);
   const fanHubGeo = new THREE.CylinderGeometry(0.16, 0.16, 1.74, 10).rotateX(Math.PI / 2);
+  const fanBladeGeo = new THREE.BoxGeometry(0.54, 0.045, 0.12);
   const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.62, metalness: 0.58 });
   const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.48 });
   const orangeCableMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.35 });
   const recessLampMat = new THREE.MeshStandardMaterial({ color: 0xd1fae5, emissive: 0x10b981, emissiveIntensity: 0.55, roughness: 0.25 });
   const fanBodyMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.72 });
-  disposables.push(recessFrameGeo, cabinetGeo, recessLampGeo, bracketGeo, conduitGeo, fanBodyGeo, fanHubGeo, darkSteelMat, cabinetMat, orangeCableMat, recessLampMat, fanBodyMat);
-  return { recessFrameGeo, cabinetGeo, recessLampGeo, bracketGeo, conduitGeo, fanBodyGeo, fanHubGeo, darkSteelMat, cabinetMat, orangeCableMat, recessLampMat, fanBodyMat };
+  disposables.push(recessFrameGeo, cabinetGeo, recessLampGeo, bracketGeo, conduitGeo, fanBodyGeo, fanHubGeo, fanBladeGeo, darkSteelMat, cabinetMat, orangeCableMat, recessLampMat, fanBodyMat);
+  return { recessFrameGeo, cabinetGeo, recessLampGeo, bracketGeo, conduitGeo, fanBodyGeo, fanHubGeo, fanBladeGeo, darkSteelMat, cabinetMat, orangeCableMat, recessLampMat, fanBodyMat };
 }
 
 function collectStepDistances(startM: number, endM: number, stepM: number, stations: readonly IStationSpec[]): number[] {
@@ -74,15 +123,15 @@ function collectStepDistances(startM: number, endM: number, stepM: number, stati
 function buildInfraChunk(
   chunkStart: number, chunkEnd: number, alignment: TrackAlignment,
   stations: readonly IStationSpec[], assets: IInfraInstancedAssets, dummy: THREE.Object3D,
-): THREE.Group {
+): { readonly group: THREE.Group; readonly fanAnimator: IFanChunkAnimator | null } {
   const group = new THREE.Group();
   const brackets = collectStepDistances(chunkStart, chunkEnd, BRACKET_STEP_M, stations);
   const recesses = collectStepDistances(chunkStart + 20, chunkEnd, RECESS_STEP_M, stations);
   const fans = collectStepDistances(chunkStart + 36, chunkEnd, FAN_STEP_M, stations);
   if (brackets.length > 0) populateBracketsAndConduits(group, brackets, alignment, stations, assets, dummy);
   if (recesses.length > 0) populateTechnicalRecesses(group, recesses, alignment, stations, assets, dummy);
-  if (fans.length > 0) populateCeilingFans(group, fans, alignment, stations, assets, dummy);
-  return group;
+  const fanAnimator = fans.length > 0 ? populateCeilingFans(group, fans, alignment, stations, assets, dummy) : null;
+  return { group, fanAnimator };
 }
 
 function setPose(dummy: THREE.Object3D, alignment: TrackAlignment, distM: number, latX: number, upY: number): THREE.Matrix4 {
@@ -137,18 +186,36 @@ function populateTechnicalRecesses(
 function populateCeilingFans(
   group: THREE.Group, dists: readonly number[], alignment: TrackAlignment,
   stations: readonly IStationSpec[], assets: IInfraInstancedAssets, dummy: THREE.Object3D,
-): void {
+): IFanChunkAnimator {
   const n = dists.length;
   const bodyInst = new THREE.InstancedMesh(assets.fanBodyGeo, assets.fanBodyMat, n * 2);
   const hubInst = new THREE.InstancedMesh(assets.fanHubGeo, assets.darkSteelMat, n * 2);
+  const bladeInst = new THREE.InstancedMesh(assets.fanBladeGeo, assets.darkSteelMat, n * 4);
+  const fans: IFanPoseSpec[] = [];
   dists.forEach((d, i) => {
     const oppX = getOppositeTrackX(d, stations);
+    const s = alignment.sample(d);
+    const leftPt = alignment.toWorldPoint(d, -0.45, 4.64, false);
+    const rightPt = alignment.toWorldPoint(d, oppX + 0.45, 4.64, false);
     bodyInst.setMatrixAt(i * 2, setPose(dummy, alignment, d, -0.45, 4.64));
     bodyInst.setMatrixAt(i * 2 + 1, setPose(dummy, alignment, d, oppX + 0.45, 4.64));
     hubInst.setMatrixAt(i * 2, setPose(dummy, alignment, d, -0.45, 4.64));
     hubInst.setMatrixAt(i * 2 + 1, setPose(dummy, alignment, d, oppX + 0.45, 4.64));
+    fans.push({ x: leftPt.x, y: leftPt.y, z: leftPt.z, pitch: s.pitch, yaw: s.yaw, phaseOffset: i * 0.7 });
+    fans.push({ x: rightPt.x, y: rightPt.y, z: rightPt.z, pitch: s.pitch, yaw: s.yaw, phaseOffset: i * 0.7 + 0.35 });
+    for (let f = 0; f < 2; f += 1) {
+      const fan = fans[i * 2 + f];
+      dummy.position.set(fan.x, fan.y, fan.z);
+      dummy.rotation.set(fan.pitch, fan.yaw, fan.phaseOffset);
+      dummy.updateMatrix();
+      bladeInst.setMatrixAt((i * 2 + f) * 2, dummy.matrix);
+      dummy.rotation.set(fan.pitch, fan.yaw, fan.phaseOffset + Math.PI / 2);
+      dummy.updateMatrix();
+      bladeInst.setMatrixAt((i * 2 + f) * 2 + 1, dummy.matrix);
+    }
   });
-  [bodyInst, hubInst].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; group.add(m); });
+  [bodyInst, hubInst, bladeInst].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; group.add(m); });
+  return { chunkGroup: group, bladeInst, fans };
 }
 
 function createEmergencyExitTexture(distM: number, stations: readonly IStationSpec[], maxAnisotropy: number): THREE.CanvasTexture {

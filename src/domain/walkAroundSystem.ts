@@ -123,8 +123,18 @@ export class WalkAroundSystem implements IWalkAroundController {
       return { action: 'board_front_cab', feedbackPl: 'Powrót do kabiny czołowej' };
     }
     if (target === 'rear_cab') {
+      if (ctx.turnaroundStep1Secured === false) {
+        return {
+          action: 'none',
+          feedbackPl: 'Najpierw zabezpiecz aktywną kabinę (Krok 1: nastawnik 0, hamulec postojowy, wyłącz pulpit)',
+        };
+      }
       this.exit();
-      return { action: 'board_rear_cab', feedbackPl: 'Piesza zmiana kabiny — zajęto stanowisko w przeciwległej kabinie!' };
+      return {
+        action: 'board_rear_cab',
+        bonusPoints: 50,
+        feedbackPl: 'Piesza zmiana kabiny (+50 pkt) — odblokuj nowy pulpit i ustaw światła (Krok 3/3)',
+      };
     }
     if (target === 'service_board') {
       return { action: 'service_board', feedbackPl: 'Tablica Serwisowa STP Kabaty — przegląd techniczny taboru' };
@@ -162,7 +172,7 @@ export class WalkAroundSystem implements IWalkAroundController {
       inspectionCompleted, inspectionXpBonusPct: inspectionCompleted && ctx.coldDarkEnabled ? INSPECTION_XP_BONUS_PCT : 0,
       nearbyInteractable: nearby,
       canBoardFrontCab: this.active && Math.hypot(this.localX, this.localZ + 1.5) <= 4.2,
-      canBoardRearCab: this.active && ctx.turnaroundPhase === 'ready_to_switch' && Math.abs(this.localZ + 116.0) <= 5.5,
+      canBoardRearCab: this.active && ctx.turnaroundPhase === 'ready_to_switch' && ctx.turnaroundStep1Secured !== false && Math.abs(this.localZ + 116.0) <= 5.5,
     };
   }
 

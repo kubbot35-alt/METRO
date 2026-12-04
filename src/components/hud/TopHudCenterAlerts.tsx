@@ -9,6 +9,8 @@ import { RouteLineStrip } from '../RouteLineStrip';
 interface ITopHudCenterAlertsProps {
   readonly snapshot: ISimulationSnapshot;
   readonly onAcknowledgeRadio: () => void;
+  readonly onConfirmLiveDispatch?: () => void;
+  readonly onEnterShortTurnSiding?: () => void;
 }
 
 function getFeedbackColor(tone: FeedbackTone): string {
@@ -125,7 +127,81 @@ function Sop2InterventionBanner({ active, limitKmh }: { readonly active: boolean
   );
 }
 
-export function TopHudCenterAlerts({ snapshot, onAcknowledgeRadio }: ITopHudCenterAlertsProps) {
+function LiveDispatchOrderBanner({
+  snapshot, onConfirmLiveDispatch, onEnterShortTurnSiding,
+}: {
+  readonly snapshot: ISimulationSnapshot;
+  readonly onConfirmLiveDispatch?: () => void;
+  readonly onEnterShortTurnSiding?: () => void;
+}) {
+  const { lang, tr } = useI18n();
+  const ord = snapshot.liveDispatchOrder;
+  if (!ord || !ord.active) return null;
+  const borderCls = ord.kind === 'substitute_sz'
+    ? 'border-slate-100 bg-[#121624]/96 text-slate-50'
+    : ord.kind === 'short_turn'
+      ? 'border-amber-400 bg-[#241608]/96 text-amber-50'
+      : 'border-cyan-400 bg-[#081a28]/96 text-cyan-50';
+  const badgeCls = ord.kind === 'substitute_sz'
+    ? 'text-slate-100'
+    : ord.kind === 'short_turn'
+      ? 'text-amber-300'
+      : 'text-cyan-300';
+  return (
+    <div role="alert" data-testid="live-dispatch-order-banner" className={`pointer-events-auto w-full max-w-[560px] px-3.5 py-2 rounded-md border-2 shadow-2xl flex flex-col gap-1.5 ${borderCls}`}>
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div className="flex items-center gap-2">
+          <span className={`w-2.5 h-2.5 rounded-full shrink-0 animate-pulse ${ord.kind === 'substitute_sz' ? 'bg-white' : ord.kind === 'short_turn' ? 'bg-amber-400' : 'bg-cyan-300'}`} />
+          <span className={`text-[10px] font-mono-tabular font-bold uppercase tracking-[0.15em] ${badgeCls}`}>
+            {ord.kind === 'substitute_sz'
+              ? tr('ROZKAZ SZ · SYGNAŁ ZASTĘPCZY', 'ORDER SZ · SUBSTITUTE SIGNAL')
+              : ord.kind === 'short_turn'
+                ? tr('ZLECENIE DYSPOZYTORA · ZAWRACANIE SKRÓCONE', 'DISPATCH ORDER · SHORT-TURN')
+                : tr('ZLECENIE DYSPOZYTORA · KONTROLA ODSTĘPU', 'DISPATCH ORDER · HEADWAY HOLD')}
+          </span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          {ord.kind === 'substitute_sz' && ord.confirmed && (
+            <span data-testid="sz-authorized-badge" className="px-2 py-0.5 rounded bg-white text-slate-950 font-mono-tabular font-extrabold text-[10px] animate-pulse">
+              {tr('Sz PODANY ≤20 km/h', 'Sz ACTIVE ≤20 km/h')}
+            </span>
+          )}
+          {!ord.confirmed && onConfirmLiveDispatch && (
+            <button
+              type="button"
+              data-testid="live-dispatch-confirm-btn"
+              onClick={(e) => { e.currentTarget.blur(); onConfirmLiveDispatch(); }}
+              className="px-2.5 py-1 rounded bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-mono-tabular font-bold text-[11px] whitespace-nowrap cursor-pointer"
+            >
+              {tr('Potwierdź [R]', 'Confirm [R]')}
+            </button>
+          )}
+          {ord.kind === 'short_turn' && ord.readyForShortTurnSiding && onEnterShortTurnSiding && (
+            <button
+              type="button"
+              data-testid="short-turn-siding-btn"
+              onClick={(e) => { e.currentTarget.blur(); onEnterShortTurnSiding(); }}
+              className="px-2.5 py-1 rounded bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono-tabular font-bold text-[11px] whitespace-nowrap cursor-pointer"
+            >
+              {tr('Wjedź na tor odstawczy (≤20)', 'Enter pocket siding (≤20)')}
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="text-xs font-medium text-slate-100 leading-snug">{lang === 'en' ? ord.messageEn : ord.messagePl}</p>
+      {ord.kind === 'station_hold' && ord.holdTotalSec > 0 && (
+        <div className="flex items-center gap-2">
+          <div className="flex-1 h-1.5 bg-slate-800 rounded overflow-hidden">
+            <div className="h-full bg-cyan-400 transition-transform origin-left" style={{ transform: `scaleX(${Math.max(0, Math.min(1, ord.holdRemainingSec / ord.holdTotalSec))})` }} />
+          </div>
+          <span className="text-[11px] font-mono-tabular font-bold text-cyan-200">{ord.holdRemainingSec.toFixed(0)}s</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function TopHudCenterAlerts({ snapshot, onAcknowledgeRadio, onConfirmLiveDispatch, onEnterShortTurnSiding }: ITopHudCenterAlertsProps) {
   const { lang } = useI18n();
   const cameraLabel = snapshot.cameraNotice ? getLocalizedCameraLabel(lang, snapshot.cameraMode, snapshot.cameraNotice.label) : null;
   return (
@@ -134,6 +210,7 @@ export function TopHudCenterAlerts({ snapshot, onAcknowledgeRadio }: ITopHudCent
       <MetroLedDisplay announcement={snapshot.announcement} lineId={snapshot.line.badgeCode ?? snapshot.line.id} lineCssColor={snapshot.line.cssColor} />
       <Sop2InterventionBanner active={snapshot.sop2.interventionActive} limitKmh={snapshot.sop2.currentLimitKmh} />
       <PaBroadcastBanner snapshot={snapshot} />
+      <LiveDispatchOrderBanner snapshot={snapshot} onConfirmLiveDispatch={onConfirmLiveDispatch} onEnterShortTurnSiding={onEnterShortTurnSiding} />
       <RadioDispatchBanner snapshot={snapshot} onAcknowledgeRadio={onAcknowledgeRadio} />
       <DimHighBeamPrompt active={snapshot.lightingEffects.dimHighBeamPromptActive} />
       <NightCrewWarningBanner snapshot={snapshot} />

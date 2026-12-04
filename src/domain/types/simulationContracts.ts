@@ -4,14 +4,16 @@ import type {
 } from './coreTypes';
 import type {
   IAcademySnapshot, IAnnouncementState, ICameraNotice, IChallengeOutcome, IChallengeSpec,
-  ICzuwakState, IDoorFaultState, IFeedbackMessage, IPaIntercomState, IPassengerComfortState,
-  IRadioDispatchState, IScheduleSnapshot, ISop2State, ITurnaroundState,
+  ICzuwakState, IDoorFaultState, IFeedbackMessage, ILiveDispatchOrderState, IPaIntercomState,
+  IPassengerComfortState, IRadioDispatchState, IScheduleSnapshot, ISop2State, ITurnaroundState,
 } from './gameplaySystemsTypes';
 import type {
   ILeadingTrainState, IMetroLineSpec, IOncomingTrainState, ISemaphoreProgress, ISemaphoreState,
   IStationProgress, IStationSpec, ITimeOfDaySpec, ITrackProfileSnapshot, ITrackworkZone,
 } from './routeAndTrackTypes';
-import type { DriverGrade, IGhostStationSplit, ITachographSnapshot } from './telemetryAndCareerTypes';
+import type {
+  DriverGrade, IDriverRunReportCard, IGhostStationSplit, ITachographSnapshot,
+} from './telemetryAndCareerTypes';
 import type { IEcoDrivingState, ITrainKinematics, ITrainModelSpec } from './trainAndPhysicsTypes';
 import type { IColdDarkState } from '../coldDarkSystem';
 import type { IDepotZoneState } from '../depotHallSystem';
@@ -112,6 +114,7 @@ export interface IAudioEvents {
   readonly inspectionCheckChime?: boolean;
   readonly switchMotorThrow?: boolean;
   readonly brakeSquealIntensity?: number;
+  readonly turnoutBogiePulse?: 'front' | 'rear' | null;
 }
 
 export interface ISimulationSnapshot {
@@ -203,4 +206,6 @@ export interface ISimulationSnapshot {
   readonly turnoutSwitches?: readonly ITurnoutSwitchState[];
   readonly fleetMaintenance?: IFleetMaintenanceSnapshot;
   readonly dynamicCycle?: IDynamicCycleState; readonly trailingTraffic?: ITrailingTrafficQueueState;
+  readonly liveDispatchOrder?: ILiveDispatchOrderState;
+  readonly driverReportCard?: IDriverRunReportCard;
 }

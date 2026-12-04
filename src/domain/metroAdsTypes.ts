@@ -10,7 +10,9 @@ export type AdCampaignId =
   | 'energia_rekuperacji'
   | 'kino_tunel'
   | 'muzea_noca'
-  | 'bezpieczny_peron';
+  | 'bezpieczny_peron'
+  | 'informator_m1_m2'
+  | 'system_bezpieczenstwa_sop2';
 
 export type AdGraphicMotif =
   | 'coffee'

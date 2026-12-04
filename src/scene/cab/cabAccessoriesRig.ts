@@ -136,6 +136,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
   private compactMode = false;
   private visorDeploy = 0;
   private accumSec = 1;
+  private lastRenderKey = '';
 
   public constructor(maxAnisotropy: number) {
     this.group.name = 'SharedCabAccessoriesRig';
@@ -155,6 +156,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
   public cycleTimetablePage(): void {
     this.compactMode = !this.compactMode;
     this.accumSec = 1;
+    this.lastRenderKey = '';
   }
 
   public update(snapshot: ISimulationSnapshot, dtSec: number, language: LanguageId): void {
@@ -172,6 +174,23 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
     this.accumSec += Math.max(0.01, dtSec);
     if (this.accumSec < 0.25) return;
     this.accumSec = 0;
+    const renderKey = [
+      language,
+      this.compactMode ? 1 : 0,
+      snapshot.line.id,
+      snapshot.trainModel.id,
+      Math.floor(snapshot.schedule.currentClockSec),
+      Math.round(snapshot.schedule.deviationSec),
+      snapshot.currentStation.stationIndex,
+      Math.round(snapshot.currentStation.distanceToTargetM),
+      Math.round(snapshot.kinematics.speedKmh),
+      Math.round(snapshot.speedLimitKmh),
+      snapshot.doorState,
+      snapshot.schedule.earlyDeparturesCount ?? 0,
+      snapshot.trackworkZones.length,
+    ].join('|');
+    if (renderKey === this.lastRenderKey) return;
+    this.lastRenderKey = renderKey;
     paintETimetableTablet(this.tabletCtx, snapshot, language, this.compactMode);
     this.tabletTex.needsUpdate = true;
   }

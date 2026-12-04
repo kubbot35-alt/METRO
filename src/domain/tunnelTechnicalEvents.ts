@@ -24,6 +24,7 @@ export interface ITunnelTechnicalStepContext {
   readonly distanceToStationM: number;
   readonly trackworkZones: readonly ITrackworkZone[];
   readonly dtSec: number;
+  readonly powerOutageScale?: number;
 }
 
 export interface ITunnelTechnicalStepResult {
@@ -161,7 +162,8 @@ export class TunnelTechnicalEventsSystem implements ITunnelTechnicalEventsContro
       return { triggeredNow: false, restoredNow: false };
     }
     this.rolledSegments.add(ctx.stationIndex);
-    if (this.rng() < POWER_OUTAGE_PROBABILITY) {
+    const scale = ctx.powerOutageScale ?? 1.0;
+    if (scale > 0 && this.rng() < POWER_OUTAGE_PROBABILITY * scale) {
       this.forceTriggerPowerOutage(POWER_OUTAGE_DURATION_SEC);
       return { triggeredNow: true, restoredNow: false };
     }

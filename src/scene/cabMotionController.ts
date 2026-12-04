@@ -76,12 +76,14 @@ export class MetroCabMotionController implements ICabMotionController {
       vibPhaseRad: this.vibPhase,
       cabShakeEnabled,
       passingTrainImpulse,
+      bogieTurnoutImpulseY: track.turnoutBogieImpulseY,
+      bogieTurnoutImpulseRollRad: track.turnoutBogieImpulseRollRad,
     });
     this.swayX = THREE.MathUtils.damp(this.swayX, targets.targetOffsetX, 11, dt);
-    this.bobY = THREE.MathUtils.damp(this.bobY, targets.targetOffsetY, 12, dt);
+    this.bobY = THREE.MathUtils.damp(this.bobY, targets.targetOffsetY, 15, dt);
     this.zDipOffset = THREE.MathUtils.damp(this.zDipOffset, targets.targetOffsetZ, 7, dt);
-    this.pitchOffset = THREE.MathUtils.damp(this.pitchOffset, targets.targetPitchOffsetRad, 7, dt);
-    this.rollRad = THREE.MathUtils.damp(this.rollRad, targets.targetRollRad, 6.2, dt);
+    this.pitchOffset = THREE.MathUtils.damp(this.pitchOffset, targets.targetPitchOffsetRad, 7.5, dt);
+    this.rollRad = THREE.MathUtils.damp(this.rollRad, targets.targetRollRad, 7.2, dt);
   }
 
   private stepControlsAndLights(snapshot: ISimulationSnapshot, dt: number): void {

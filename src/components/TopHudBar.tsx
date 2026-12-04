@@ -26,6 +26,8 @@ interface ITopHudBarProps {
   readonly onSandboxSpawnTrain: () => void;
   readonly onSandboxCycleSignal: () => void;
   readonly onAcknowledgeRadio: () => void;
+  readonly onConfirmLiveDispatch?: () => void;
+  readonly onEnterShortTurnSiding?: () => void;
 }
 
 function getThemeBarClasses(theme: TrainVisualTheme): string {
@@ -41,7 +43,12 @@ export function TopHudBar(props: ITopHudBarProps) {
         snapshot={props.snapshot} ghostDelta={props.ghostDelta} barClasses={barClasses}
         onSandboxSpawnTrain={props.onSandboxSpawnTrain} onSandboxCycleSignal={props.onSandboxCycleSignal}
       />
-      <TopHudCenterAlerts snapshot={props.snapshot} onAcknowledgeRadio={props.onAcknowledgeRadio} />
+      <TopHudCenterAlerts
+        snapshot={props.snapshot}
+        onAcknowledgeRadio={props.onAcknowledgeRadio}
+        onConfirmLiveDispatch={props.onConfirmLiveDispatch}
+        onEnterShortTurnSiding={props.onEnterShortTurnSiding}
+      />
       <TopHudActionButtons
         muted={props.muted} hudMode={props.hudMode} cctvPreviewOpen={props.cctvPreviewOpen}
         dispatchMapOpen={props.dispatchMapOpen} tcmsPanelOpen={props.tcmsPanelOpen}

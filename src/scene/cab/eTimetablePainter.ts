@@ -73,9 +73,11 @@ function drawStationRow(
   idx: number,
   name: string,
   sideLabel: string,
-  schedClockSec: number,
+  arrivalSec: number,
+  departureSec: number,
   distM: number,
   isNext: boolean,
+  lang: LanguageId,
 ): void {
   ctx.fillStyle = isNext ? '#10243d' : '#0b1320';
   ctx.fillRect(18, y, 476, 98);
@@ -87,25 +89,42 @@ function drawStationRow(
   ctx.font = 'bold 15px "JetBrains Mono", monospace';
   ctx.fillText(`#${idx + 1} · ${sideLabel} · ${Math.max(0, Math.round(distM))} m`, 32, y + 28);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 25px "Inter", sans-serif';
-  ctx.fillText(name.slice(0, 22), 32, y + 66);
+  ctx.font = 'bold 24px "Inter", sans-serif';
+  ctx.fillText(name.slice(0, 19), 32, y + 66);
   ctx.textAlign = 'right';
   ctx.fillStyle = isNext ? '#38bdf8' : '#cbd5e1';
-  ctx.font = 'bold 23px "JetBrains Mono", monospace';
-  ctx.fillText(formatClockTime(schedClockSec), 478, y + 64);
+  ctx.font = 'bold 20px "JetBrains Mono", monospace';
+  ctx.fillText(`${lang === 'en' ? 'ARR' : 'PRZ'} ${formatClockTime(arrivalSec)}`, 478, y + 42);
+  ctx.fillStyle = isNext ? '#fbbf24' : '#94a3b8';
+  ctx.font = '600 17px "JetBrains Mono", monospace';
+  ctx.fillText(`${lang === 'en' ? 'DEP' : 'ODJ'} ${formatClockTime(departureSec)}`, 478, y + 74);
+}
+
+function findUpcomingTsr(s: ISimulationSnapshot): { readonly limitKmh: number; readonly distM: number } | null {
+  const posM = s.kinematics.positionM;
+  for (const zone of s.trackworkZones) {
+    if (zone.endM < posM) continue;
+    const distM = zone.startM - posM;
+    if (distM <= 950) return { limitKmh: zone.limitKmh, distM: Math.max(0, Math.round(distM)) };
+  }
+  return null;
 }
 
 function drawUpcomingStations(ctx: CanvasRenderingContext2D, s: ISimulationSnapshot, lang: LanguageId, compact: boolean): void {
   const startIdx = s.currentStation.stationIndex;
   const count = compact ? 1 : 3;
   const baseStation = s.stations[startIdx];
+  const entries = s.schedule.entries ?? [];
   for (let i = 0; i < count; i += 1) {
-    const st = s.stations[startIdx + i];
+    const idx = startIdx + i;
+    const st = s.stations[idx];
     if (!st) break;
+    const entry = entries[idx];
     const distDelta = Math.max(0, st.distanceM - (baseStation?.distanceM ?? st.distanceM));
-    const estClock = s.schedule.nextArrivalClockSec + (distDelta / 560) * 54;
+    const arrSec = entry ? entry.plannedArrivalClockSec : s.schedule.nextArrivalClockSec + (distDelta / 560) * 54;
+    const depSec = entry ? entry.plannedDepartureClockSec : arrSec + 14;
     const sideLabel = st.platformSide === 'left' ? (lang === 'en' ? 'LEFT' : 'LEWY') : (lang === 'en' ? 'RIGHT' : 'PRAWY');
-    drawStationRow(ctx, 232 + i * 112, startIdx + i, st.name, sideLabel, estClock, st.distanceM - s.kinematics.positionM, i === 0);
+    drawStationRow(ctx, 232 + i * 112, idx, st.name, sideLabel, arrSec, depSec, st.distanceM - s.kinematics.positionM, i === 0, lang);
   }
   if (compact) {
     ctx.fillStyle = '#0d1726';
@@ -129,12 +148,12 @@ export function paintETimetableTablet(
   drawHeader(ctx, s, lang, compact);
   drawTelemetryBanner(ctx, s, lang);
   drawUpcomingStations(ctx, s, lang, compact);
-  ctx.fillStyle = '#64748b';
-  ctx.font = '600 14px "JetBrains Mono", monospace';
+  const tsr = findUpcomingTsr(s);
+  ctx.fillStyle = tsr ? '#f59e0b' : '#64748b';
+  ctx.font = tsr ? 'bold 15px "JetBrains Mono", monospace' : '600 14px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
-  ctx.fillText(
-    lang === 'en' ? 'CLICK TABLET TO SWITCH VIEW · [O] VISOR · [K] CAB LIGHT' : 'KLIKNIJ TABLET ABY ZMIENIĆ WIDOK · [O] ROLETA · [K] LAMPKA',
-    256,
-    614,
-  );
+  const footerText = tsr
+    ? (lang === 'en' ? `TSR ${tsr.limitKmh} km/h (${tsr.distM} m) · WORK ZONE` : `OGRANICZENIE ${tsr.limitKmh} km/h (${tsr.distM} m) · ROBOTY`)
+    : (lang === 'en' ? 'CLICK TABLET TO SWITCH VIEW · [O] VISOR · [K] CAB LIGHT' : 'KLIKNIJ TABLET ABY ZMIENIĆ WIDOK · [O] ROLETA · [K] LAMPKA');
+  ctx.fillText(footerText, 256, 614);
 }

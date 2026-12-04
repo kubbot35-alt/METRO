@@ -36,6 +36,7 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
   readonly toggleTcmsPanel: () => void;
   readonly closeTcmsPanel: () => void;
   readonly triggerCabSwitch: () => void;
+  readonly advanceTurnaroundProcedure: () => void;
   readonly toggleMute: () => void;
   readonly restartGame: () => void;
   readonly pauseGame: () => void;

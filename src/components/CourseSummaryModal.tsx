@@ -1,6 +1,7 @@
 import { getLocalizedGradeTitle, getLocalizedTimeOfDay } from '../domain/i18nCatalog';
 import type { DriverGrade, ICourseXpReward, IDriverProfileStats, ISimulationSnapshot } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
+import { DriverCardSection } from './modals/DriverCardSection';
 import { ExamReportPanel } from './modals/ExamReportPanel';
 import { FullShiftReportPanel } from './modals/FullShiftReportPanel';
 import { SummaryBanners, SummaryXpCard } from './modals/SummaryBannersAndXp';
@@ -14,6 +15,8 @@ interface ICourseSummaryModalProps {
   readonly xpReward?: ICourseXpReward | null;
   readonly driverProfile?: IDriverProfileStats;
   readonly onEnterTurnaroundSiding?: () => void;
+  readonly onEnterDirectTerminusTurnaround?: () => void;
+  readonly onEnterTechnicalSidingFinish?: () => void;
   readonly onRestart: () => void;
   readonly onTitle: () => void;
 }
@@ -39,19 +42,35 @@ function GradeBadgeBox({ grade }: { readonly grade: DriverGrade }) {
   );
 }
 
-function SummaryActionButtons({ canEnterSiding, onEnterTurnaroundSiding, onRestart, onTitle }: {
+function SummaryActionButtons({ canEnterSiding, onEnterTurnaroundSiding, onEnterDirectTerminusTurnaround, onEnterTechnicalSidingFinish, onRestart, onTitle }: {
   readonly canEnterSiding: boolean;
   readonly onEnterTurnaroundSiding?: () => void;
+  readonly onEnterDirectTerminusTurnaround?: () => void;
+  readonly onEnterTechnicalSidingFinish?: () => void;
   readonly onRestart: () => void;
   readonly onTitle: () => void;
 }) {
   const { tr } = useI18n();
   return (
     <>
-      {canEnterSiding && onEnterTurnaroundSiding && (
-        <button type="button" data-testid="enter-turnaround-btn" onClick={onEnterTurnaroundSiding} className="w-full mb-2.5 py-2.5 px-4 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-bold rounded-md cursor-pointer shadow-lg flex items-center justify-center gap-2">
-          <span>{tr('Jedź na tor odstawczy (Kurs powrotny)', 'Drive to Turnaround Siding (Return Trip)')}</span>
-        </button>
+      {canEnterSiding && (onEnterTurnaroundSiding || onEnterDirectTerminusTurnaround || onEnterTechnicalSidingFinish) && (
+        <div className="flex flex-col sm:flex-row flex-wrap gap-2 mb-2.5">
+          {onEnterTurnaroundSiding && (
+            <button type="button" data-testid="enter-turnaround-btn" onClick={onEnterTurnaroundSiding} className="flex-1 min-w-[200px] py-2.5 px-3 bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-display font-bold text-sm rounded-md cursor-pointer shadow-lg flex items-center justify-center gap-2">
+              <span>{tr('Tor odstawczy (Kurs powrotny)', 'Turnaround Siding (Return Trip)')}</span>
+            </button>
+          )}
+          {onEnterDirectTerminusTurnaround && (
+            <button type="button" data-testid="enter-direct-turnaround-btn" onClick={onEnterDirectTerminusTurnaround} className="flex-1 min-w-[200px] py-2.5 px-3 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm rounded-md cursor-pointer shadow-lg flex items-center justify-center gap-2">
+              <span>{tr('Zawróć przy peronie (Zmiana czoła)', 'Platform Reversal (Switch Cab)')}</span>
+            </button>
+          )}
+          {onEnterTechnicalSidingFinish && (
+            <button type="button" data-testid="enter-technical-siding-btn" onClick={onEnterTechnicalSidingFinish} className="flex-1 min-w-[200px] py-2.5 px-3 bg-slate-800 hover:bg-slate-700 border border-cyan-500/60 text-cyan-200 font-display font-bold text-sm rounded-md cursor-pointer shadow-md flex items-center justify-center gap-2">
+              <span>{tr('Zjazd techniczny na tor odstawczy', 'Technical Siding Finish')}</span>
+            </button>
+          )}
+        </div>
       )}
       <div className="flex flex-col sm:flex-row gap-2.5">
         <button type="button" data-start="true" onClick={onRestart} className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-bold rounded-md cursor-pointer">{tr('Jedź ponownie', 'Drive Again')}</button>
@@ -61,7 +80,7 @@ function SummaryActionButtons({ canEnterSiding, onEnterTurnaroundSiding, onResta
   );
 }
 
-export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProfile, onEnterTurnaroundSiding, onRestart, onTitle }: ICourseSummaryModalProps) {
+export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProfile, onEnterTurnaroundSiding, onEnterDirectTerminusTurnaround, onEnterTechnicalSidingFinish, onRestart, onTitle }: ICourseSummaryModalProps) {
   const { lang, tr } = useI18n();
   const gradeTitle = getLocalizedGradeTitle(lang, snapshot.driverGrade, GRADE_STYLES[snapshot.driverGrade].title);
   const localizedTime = getLocalizedTimeOfDay(lang, snapshot.timeOfDay.id, { name: snapshot.timeOfDay.name, description: snapshot.timeOfDay.description });
@@ -90,10 +109,11 @@ export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProf
       <FullShiftReportPanel snapshot={snapshot} xpReward={xpReward} />
       <SummaryBanners snapshot={snapshot} isNewRecord={isNewRecord} />
       <p className="text-sm text-slate-300 -mt-2 mb-4">{gradeTitle}</p>
+      <DriverCardSection snapshot={snapshot} />
       <SummaryMetricsGrid snapshot={snapshot} />
       <TachographChart tachograph={snapshot.tachograph} />
       <SummaryXpCard snapshot={snapshot} xpReward={xpReward} driverProfile={driverProfile} />
-      <SummaryActionButtons canEnterSiding={canEnterSiding} onEnterTurnaroundSiding={onEnterTurnaroundSiding} onRestart={onRestart} onTitle={onTitle} />
+      <SummaryActionButtons canEnterSiding={canEnterSiding} onEnterTurnaroundSiding={onEnterTurnaroundSiding} onEnterDirectTerminusTurnaround={onEnterDirectTerminusTurnaround} onEnterTechnicalSidingFinish={onEnterTechnicalSidingFinish} onRestart={onRestart} onTitle={onTitle} />
     </ModalDialogShell>
   );
 }

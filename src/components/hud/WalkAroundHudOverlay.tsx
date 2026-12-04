@@ -9,11 +9,15 @@ interface IWalkAroundHudOverlayProps {
   readonly onToggleRadio: () => void;
 }
 
-function resolvePromptLabel(wa: IWalkAroundState, tr: (pl: string, en: string) => string): string | null {
+function resolvePromptLabel(wa: IWalkAroundState, step1Secured: boolean, tr: (pl: string, en: string) => string): string | null {
   const id = wa.nearbyInteractable;
   if (!id) return null;
   if (id === 'front_cab') return tr('[E] Wsiądź do kabiny czołowej', '[E] Board front cab');
-  if (id === 'rear_cab') return tr('[E] Piesza zmiana kabiny — wsiądź do tylnej kabiny', '[E] Walk-around cab switch — board rear cab');
+  if (id === 'rear_cab') {
+    return step1Secured
+      ? tr('[E] Piesza zmiana kabiny (+50 pkt) — wsiądź do tylnej kabiny', '[E] Walk-around cab switch (+50 pts) — board rear cab')
+      : tr('Najpierw zabezpiecz kabinę przednią (Krok 1/3 w panelu)', 'Secure active cab first (Step 1/3)');
+  }
   if (id === 'service_board') return tr('[E] Tablica Serwisowa STP — Wykonaj Przegląd Techniczny (120 XP)', '[E] STP Service Board — Technical Service (120 XP)');
   const cp = wa.checkpoints.find((c) => c.id === id);
   if (!cp) return null;
@@ -46,7 +50,8 @@ export function WalkAroundHudOverlay({
     : wa.surfaceType === 'car_floor'
       ? tr('PODŁOGA WAGONU', 'SALOON FLOOR')
       : tr('BETON', 'CONCRETE');
-  const promptText = resolvePromptLabel(wa, tr);
+  const step1Secured = snapshot.turnaround.procedure?.step1Complete ?? true;
+  const promptText = resolvePromptLabel(wa, step1Secured, tr);
 
   return (
     <div data-testid="walk-around-hud" className="fixed inset-0 z-20 pointer-events-none">

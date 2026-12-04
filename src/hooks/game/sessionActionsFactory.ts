@@ -78,6 +78,7 @@ function buildRestoredSimulation(refs: IGameRuntimeRefs, snap: ISimulationSnapsh
   freshSim.setDynamicTimeRate?.(refs.dynamicTimeRateRef.current ?? 0);
   freshSim.setSop2InterventionEnabled?.(refs.settingsRef.current.sop2InterventionEnabled);
   freshSim.setCaShpEnabled?.(refs.settingsRef.current.caShpEnabled !== false);
+  freshSim.setOperationalEventsMode?.(refs.settingsRef.current.operationalEventsMode ?? 'realistic');
   (refs.sim as { current: MetroSimulationEngine }).current = freshSim;
 }
 
@@ -173,6 +174,35 @@ function createTurnaroundActions({ refs, syncNow, setPaPanelOpen, setIsNewRecord
       refs.paPanelOpenRef.current = false; setPaPanelOpen(false); refs.cabSwitchAppliedRef.current = false;
       if (!refs.sim.current.enterTurnaroundSiding?.()) return;
       refs.recordedGameOverRef.current = false; setIsNewRecord(false); setLastCourseXpReward(null);
+      syncNow();
+    },
+    enterDirectTerminusTurnaround: (): void => {
+      refs.audio.current?.unlock(); refs.input.current?.clearHeld();
+      refs.paPanelOpenRef.current = false; setPaPanelOpen(false); refs.cabSwitchAppliedRef.current = false;
+      if (!refs.sim.current.enterDirectTerminusTurnaround?.()) return;
+      refs.recordedGameOverRef.current = false; setIsNewRecord(false); setLastCourseXpReward(null);
+      syncNow();
+    },
+    enterTechnicalSidingFinish: (): void => {
+      refs.audio.current?.unlock(); refs.input.current?.clearHeld();
+      refs.paPanelOpenRef.current = false; setPaPanelOpen(false); refs.cabSwitchAppliedRef.current = false;
+      if (!refs.sim.current.enterTechnicalSidingFinish?.()) return;
+      refs.recordedGameOverRef.current = false; setIsNewRecord(false); setLastCourseXpReward(null);
+      syncNow();
+    },
+    performTurnaroundStepAction: (action: import('../../domain/types').TurnaroundProcedureActionId): void => {
+      refs.audio.current?.unlock(); refs.input.current?.clearHeld();
+      if (!refs.sim.current.performTurnaroundStepAction?.(action)) return;
+      refs.paPanelOpenRef.current = false; setPaPanelOpen(false);
+      syncNow();
+    },
+    advanceTurnaroundProcedure: (): void => {
+      refs.audio.current?.unlock(); refs.input.current?.clearHeld();
+      if (!refs.sim.current.advanceTurnaroundProcedure?.()) {
+        syncNow();
+        return;
+      }
+      refs.paPanelOpenRef.current = false; setPaPanelOpen(false);
       syncNow();
     },
     triggerCabSwitch: (): void => {

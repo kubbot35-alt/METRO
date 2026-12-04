@@ -22,7 +22,7 @@ function GamePhaseModals({ game }: { readonly game: IMetroGameController }) {
         <StatusModal snapshot={snapshot} replayAvailable={game.replayState.frameCount >= 2} exposurePercent={game.settings.exposurePercent ?? 100} onUpdateExposure={(exposurePercent) => game.updateSettings({ exposurePercent })} onResume={game.resumeGame} onRestart={game.restartGame} onOpenReplay={game.toggleReplay} onOpenPhotoMode={game.enterPhotoMode} onOpenSettings={game.openSettings} onOpenHelp={game.toggleHelp} onTitle={game.returnToTitle} />
       )}
       {snapshot.phase === 'gameover' && (
-        <CourseSummaryModal snapshot={snapshot} isNewRecord={game.isNewRecord} xpReward={game.lastCourseXpReward} driverProfile={game.driverProfile} onEnterTurnaroundSiding={game.enterTurnaroundSiding} onRestart={game.restartGame} onTitle={game.returnToTitle} />
+        <CourseSummaryModal snapshot={snapshot} isNewRecord={game.isNewRecord} xpReward={game.lastCourseXpReward} driverProfile={game.driverProfile} onEnterTurnaroundSiding={game.enterTurnaroundSiding} onEnterDirectTerminusTurnaround={game.enterDirectTerminusTurnaround} onEnterTechnicalSidingFinish={game.enterTechnicalSidingFinish} onRestart={game.restartGame} onTitle={game.returnToTitle} />
       )}
     </>
   );

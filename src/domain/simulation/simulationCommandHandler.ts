@@ -5,20 +5,36 @@ import { getLineTrackAlignment } from '../trackAlignment';
 import { getTrainModelSpec } from '../trainCatalog';
 import { applyLiveryToTrainSpec } from '../trainLiveryCatalog';
 import { buildTrainspottingSpots, clampTrainspottingWalkOffset } from '../trainspottingSystem';
-import type { HeadlightMode, IMetroLineSpec, PaAnnouncementId, TimeOfDayId, TrainModelId } from '../types';
+import type { HeadlightMode, IMetroLineSpec, PaAnnouncementId, TimeOfDayId, TrainModelId, TurnaroundProcedureActionId } from '../types';
 import type { IModeRulesCoordinator } from './modeRulesCoordinator';
 import type { ISimulationState, ISimulationSystems } from './simulationContracts';
 import { buildNextSignalProgress, buildStationProgress, getActiveBoardingDurationSec, isFreeRideMode } from './simulationHelpers';
 import { resolveInitialTrainPositionM } from './simulationState';
-import { executeBeginCabSwitch, executeCompleteCabSwitch, executeEnterTurnaroundSiding } from './turnaroundCommandHandler';
+import {
+  executeAdvanceTurnaroundProcedure,
+  executeBeginCabSwitch,
+  executeCompleteCabSwitch,
+  executeConfirmLiveDispatchOrder,
+  executeEnterDirectTerminusTurnaround,
+  executeEnterShortTurnSiding,
+  executeEnterTechnicalSidingFinish,
+  executeEnterTurnaroundSiding,
+  executeTurnaroundProcedureAction,
+} from './turnaroundCommandHandler';
 
 export interface ISimulationCommandHandler {
   toggleAto(state: ISimulationState, sys: ISimulationSystems): boolean;
   cycleHeadlightMode(state: ISimulationState, sys: ISimulationSystems): HeadlightMode;
   triggerPaAnnouncement(state: ISimulationState, sys: ISimulationSystems, id: PaAnnouncementId): { readonly accepted: boolean; readonly announcementId: number; readonly specId: PaAnnouncementId };
   enterTurnaroundSiding(state: ISimulationState, sys: ISimulationSystems): boolean;
+  enterDirectTerminusTurnaround(state: ISimulationState, sys: ISimulationSystems): boolean;
+  enterTechnicalSidingFinish(state: ISimulationState, sys: ISimulationSystems): boolean;
+  performTurnaroundProcedureAction(state: ISimulationState, sys: ISimulationSystems, action: TurnaroundProcedureActionId): boolean;
+  advanceTurnaroundProcedure(state: ISimulationState, sys: ISimulationSystems): boolean;
   beginCabSwitch(state: ISimulationState, sys: ISimulationSystems): boolean;
   completeCabSwitch(state: ISimulationState, sys: ISimulationSystems, modeRules: IModeRulesCoordinator, reversedLine: IMetroLineSpec): boolean;
+  confirmLiveDispatchOrder(state: ISimulationState, sys: ISimulationSystems): boolean;
+  enterShortTurnSiding(state: ISimulationState, sys: ISimulationSystems): boolean;
   triggerSandboxOncomingTrain(state: ISimulationState, sys: ISimulationSystems): void;
   cycleSandboxNextSignal(state: ISimulationState, sys: ISimulationSystems): void;
   applyTrainModel(state: ISimulationState, sys: ISimulationSystems, modelId: TrainModelId): void;
@@ -86,12 +102,36 @@ export class SimulationCommandHandler implements ISimulationCommandHandler {
     return executeEnterTurnaroundSiding(state, sys);
   }
 
+  public enterDirectTerminusTurnaround(state: ISimulationState, sys: ISimulationSystems): boolean {
+    return executeEnterDirectTerminusTurnaround(state, sys);
+  }
+
+  public enterTechnicalSidingFinish(state: ISimulationState, sys: ISimulationSystems): boolean {
+    return executeEnterTechnicalSidingFinish(state, sys);
+  }
+
+  public performTurnaroundProcedureAction(state: ISimulationState, sys: ISimulationSystems, action: TurnaroundProcedureActionId): boolean {
+    return executeTurnaroundProcedureAction(state, sys, action);
+  }
+
+  public advanceTurnaroundProcedure(state: ISimulationState, sys: ISimulationSystems): boolean {
+    return executeAdvanceTurnaroundProcedure(state, sys);
+  }
+
   public beginCabSwitch(state: ISimulationState, sys: ISimulationSystems): boolean {
     return executeBeginCabSwitch(state, sys);
   }
 
   public completeCabSwitch(state: ISimulationState, sys: ISimulationSystems, modeRules: IModeRulesCoordinator, reversedLine: IMetroLineSpec): boolean {
     return executeCompleteCabSwitch(state, sys, modeRules, reversedLine);
+  }
+
+  public confirmLiveDispatchOrder(state: ISimulationState, sys: ISimulationSystems): boolean {
+    return executeConfirmLiveDispatchOrder(state, sys);
+  }
+
+  public enterShortTurnSiding(state: ISimulationState, sys: ISimulationSystems): boolean {
+    return executeEnterShortTurnSiding(state, sys);
   }
 
   public triggerSandboxOncomingTrain(state: ISimulationState, sys: ISimulationSystems): void {

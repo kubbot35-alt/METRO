@@ -29,6 +29,7 @@ export class MetroIncidentSystem implements IIncidentController {
   private doorFaultRemainingSec = 0;
   private doorFaultProb: number = L.DOOR_FAULT_PROBABILITY;
   private disableTrackwork = false;
+  private trackworkCountScale = 1.0;
 
   public constructor(stations: readonly IStationSpec[] = LINE_M1_STATIONS, rng: () => number = Math.random) {
     this.stations = stations;
@@ -65,7 +66,14 @@ export class MetroIncidentSystem implements IIncidentController {
   public configureOverrides(overrides: IIncidentOverrides): void {
     this.doorFaultProb = overrides.doorFaultProbability ?? L.DOOR_FAULT_PROBABILITY;
     this.disableTrackwork = Boolean(overrides.disableTrackwork);
-    if (this.disableTrackwork) this.trackworkZones = [];
+    const nextScale = overrides.trackworkCountScale ?? 1.0;
+    const scaleChanged = Math.abs(nextScale - this.trackworkCountScale) > 0.01;
+    this.trackworkCountScale = nextScale;
+    if (this.disableTrackwork || nextScale <= 0) {
+      this.trackworkZones = [];
+    } else if (scaleChanged && this.enabled && this.trackworkZones.length === 0) {
+      this.trackworkZones = generateTrackworkZones(this.stations, this.rng, this.trackworkCountScale);
+    }
     this.caShp.configure({
       enabled: overrides.caShpEnabled ?? undefined,
       minIntervalSec: overrides.czuwakMinSec ?? L.CZUWAK_MIN_INTERVAL_SEC,
@@ -86,7 +94,10 @@ export class MetroIncidentSystem implements IIncidentController {
     this.doorFaultPhase = 'none';
     this.doorFaultRemainingSec = 0;
     this.caShp.reset();
-    this.trackworkZones = this.enabled && !this.disableTrackwork ? generateTrackworkZones(this.stations, this.rng) : [];
+    this.trackworkZones =
+      this.enabled && !this.disableTrackwork
+        ? generateTrackworkZones(this.stations, this.rng, this.trackworkCountScale)
+        : [];
   }
 
   public step(
@@ -132,12 +143,15 @@ export class MetroIncidentSystem implements IIncidentController {
   public getActiveTrackworkZone(positionM: number): ITrackworkZone | null {
     return this.trackworkZones.find((z) => positionM >= z.startM && positionM <= z.endM) ?? null;
   }
-  public getUpcomingTrackworkDistance(positionM: number): number | null {
+  public getUpcomingTrackworkZone(positionM: number): { readonly zone: ITrackworkZone; readonly distanceM: number } | null {
     for (const z of this.trackworkZones) {
       const dist = z.startM - positionM;
-      if (dist > 0 && dist <= L.TRACKWORK_WARN_AHEAD_M) return dist;
+      if (dist > 0 && dist <= L.TRACKWORK_WARN_AHEAD_M) return { zone: z, distanceM: dist };
     }
     return null;
+  }
+  public getUpcomingTrackworkDistance(positionM: number): number | null {
+    return this.getUpcomingTrackworkZone(positionM)?.distanceM ?? null;
   }
   public getDoorFaultState(): IDoorFaultState { return { phase: this.doorFaultPhase, remainingSec: this.doorFaultRemainingSec }; }
   public getCzuwakState(): ICzuwakState { return this.caShp.getState(); }

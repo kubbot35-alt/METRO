@@ -91,7 +91,7 @@ export function createSemaphoreLensMaterial(hex: number): THREE.MeshStandardMate
 export function getWarsawHaloHex(code: WarsawSignalCode): number {
   if (code === 'S1') return 0xff3b3b;
   if (code === 'S5') return 0xffb020;
-  if (code === 'Ms2') return 0xf8fafc;
+  if (code === 'Ms2' || code === 'Sz') return 0xf8fafc;
   if (code === 'S13') return 0xf59e0b;
   return 0x10f59d;
 }

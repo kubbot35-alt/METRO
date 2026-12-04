@@ -8,6 +8,7 @@ import { buildSemaphoreDistances } from '../signalSystem';
 import { getTimeOfDaySpec } from '../timeOfDayCatalog';
 import { getLineTrackAlignment } from '../trackAlignment';
 import { buildTrainspottingSpots, pickDefaultTrainspottingSpotIndex } from '../trainspottingSystem';
+import { resolveOperationalEventScales } from '../operationalEventsConfig';
 import type { IMetroLineSpec } from '../types';
 import { buildExamTelemetry } from './examStepHelper';
 import {
@@ -91,12 +92,22 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     sys.signals.setRedProbability?.(isExam ? 0.14 : (challenge?.redSignalProbability ?? state.timeOfDay.redSignalProbability));
     sys.traffic.setSpawnIntervalRange?.(state.timeOfDay.trafficSpawnMinSec, state.timeOfDay.trafficSpawnMaxSec);
     sys.schedule.configure?.(state.activeScheduleStartClockSec ?? state.timeOfDay.startClockSec, state.timeOfDay.boardingDurationSec);
+    const opScales = resolveOperationalEventScales(state.operationalEventsMode);
+    const baseDoorFaultProb = isNight || isExam ? 0 : (challenge?.doorFaultProbability ?? null);
+    const effectiveDoorFaultProb =
+      baseDoorFaultProb !== null
+        ? baseDoorFaultProb
+        : opScales.incidentProbabilityScale === 1.0
+          ? null
+          : 0.28 * opScales.incidentProbabilityScale;
     sys.incidents.setEnabled?.(state.gameMode !== 'sandbox');
     sys.incidents.configureOverrides?.({
-      doorFaultProbability: isNight || isExam ? 0 : challenge?.doorFaultProbability ?? null,
+      doorFaultProbability: effectiveDoorFaultProb,
       czuwakMinSec: challenge?.czuwakMinSec ?? 35, czuwakMaxSec: challenge?.czuwakMaxSec ?? 45,
       czuwakActiveSpeedKmh: 15, czuwakLampSec: 4.0, czuwakBuzzerSec: 3.0,
-      caShpEnabled: isExam ? true : state.caShpSettingEnabled, disableTrackwork: isNight || isExam,
+      caShpEnabled: isExam ? true : state.caShpSettingEnabled,
+      disableTrackwork: isNight || isExam || opScales.trackworkZoneCountScale <= 0,
+      trackworkCountScale: opScales.trackworkZoneCountScale,
     });
     sys.radio.setEnabled(true); sys.radio.setAutoTrigger?.(!isNight && !isExam);
     const sop2Enabled = state.gameMode === 'sandbox'

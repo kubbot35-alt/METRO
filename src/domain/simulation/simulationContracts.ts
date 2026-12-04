@@ -1,6 +1,7 @@
 import type { IAcademyController } from '../academySystem';
 import type { IAnnouncementTracker } from '../announcementTracker';
 import type { IAtoController } from '../atoSystem';
+import type { IBogieTurnoutDetector } from '../bogieTurnoutDetector';
 import type { ICabRadioController } from '../cabRadioSystem';
 import type { IColdDarkController } from '../coldDarkSystem';
 import type { IPassengerComfortController } from '../comfortSystem';
@@ -17,6 +18,7 @@ import type { IWalkAroundController, IWalkAroundMoveInput } from '../walkAroundT
 import type { IIncidentController } from '../incidentSystem';
 import type { ILeadingTrainController } from '../leadingTrainSystem';
 import type { ILightingAndSparksController } from '../lightingAndSparksSystem';
+import type { ILiveDispatchOrderController } from '../liveDispatcherOrders';
 import type { INightInspectionController } from '../nightInspectionSystem';
 import type { IPaIntercomController } from '../paIntercomSystem';
 import type { IRadioController } from '../radioSystem';
@@ -53,6 +55,7 @@ import type {
   ITrainKinematics,
   ITrainModelSpec,
   ITrainPhysicsModel,
+  OperationalEventsMode,
   TrainLiveryId,
 } from '../types';
 import type { IWeatherController } from '../weatherSystem';
@@ -91,6 +94,8 @@ export interface ISimulationSystems {
   readonly fleetMaintenance: IFleetMaintenanceController;
   readonly turnoutSwitches: ITurnoutSwitchController;
   readonly trailingTraffic: ITrailingTrafficQueueController;
+  readonly liveDispatcher: ILiveDispatchOrderController;
+  readonly bogieDetector: IBogieTurnoutDetector;
 }
 
 export interface ISimulationState {
@@ -181,4 +186,6 @@ export interface ISimulationState {
   pendingRadioSquelch: boolean;
   pendingInspectionChime: boolean;
   dynamicTimeRate: DynamicTimeRate;
+  operationalEventsMode: OperationalEventsMode;
+  pendingLiveDispatchAckChime: boolean;
 }

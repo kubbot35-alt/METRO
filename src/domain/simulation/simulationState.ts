@@ -1,6 +1,7 @@
 import { AcademyController } from '../academySystem';
 import { StationAnnouncementTracker } from '../announcementTracker';
 import { MetroAtoController } from '../atoSystem';
+import { BogieTurnoutDetector } from '../bogieTurnoutDetector';
 import { CabRadioSystem } from '../cabRadioSystem';
 import { ColdDarkStartupSystem } from '../coldDarkSystem';
 import { PassengerComfortSystem } from '../comfortSystem';
@@ -16,6 +17,7 @@ import { TrailingTrafficQueueSystem } from '../trailingTrafficQueueSystem';
 import { MetroIncidentSystem } from '../incidentSystem';
 import { LeadingTrainSystem } from '../leadingTrainSystem';
 import { LightingAndSparksSystem } from '../lightingAndSparksSystem';
+import { LiveDispatcherOrderSystem } from '../liveDispatcherOrders';
 import { NightInspectionSystem } from '../nightInspectionSystem';
 import { PaIntercomSystem } from '../paIntercomSystem';
 import type { PassengerSeatId } from '../passengerViewModel';
@@ -94,6 +96,8 @@ export function buildDefaultSystems(
     fleetMaintenance: overrides.fleetMaintenance ?? new FleetMaintenanceSystem(),
     turnoutSwitches: overrides.turnoutSwitches ?? new TurnoutSwitchSystem(),
     trailingTraffic: overrides.trailingTraffic ?? new TrailingTrafficQueueSystem(),
+    liveDispatcher: overrides.liveDispatcher ?? new LiveDispatcherOrderSystem(),
+    bogieDetector: overrides.bogieDetector ?? new BogieTurnoutDetector(),
   };
 }
 
@@ -157,7 +161,8 @@ export function createInitialSimulationState(
     examId: 'exam_seria81' as ExamId, caShpSettingEnabled: true, lastLeverTarget: 0,
     s1AbortPending: false, s1Aborted: false, examScriptedFaultTriggered: false, examScriptedCzuwakTriggered: false,
     walkAroundMoveInput: { forward: false, backward: false, left: false, right: false, sprint: false },
-    pendingRadioSquelch: false, pendingInspectionChime: false, dynamicTimeRate: 0,
+    pendingRadioSquelch: false, pendingInspectionChime: false, dynamicTimeRate: 0, operationalEventsMode: 'realistic',
+    pendingLiveDispatchAckChime: false,
   };
 }
 
@@ -187,6 +192,7 @@ export function resetRunMetrics(state: ISimulationState): void {
   state.fullShiftStage = 1; state.fullShiftDepotDone = false; state.fullShiftOutboundDone = false;
   state.fullShiftTurnaroundDone = false; state.fullShiftReturnDone = false; state.priorLegsTotalStations = 0;
   state.pendingRadioSquelch = false; state.pendingInspectionChime = false;
+  state.pendingLiveDispatchAckChime = false;
   state.walkAroundMoveInput = { forward: false, backward: false, left: false, right: false, sprint: false };
 }
 
@@ -203,5 +209,5 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.exam.configure(state.gameMode === 'exam', state.examId);
   sys.walkAround.reset();
   sys.cabRadio.reset(state.line.id === 'M2' ? 2 : 1);
-  sys.turnoutSwitches.reset(); sys.trailingTraffic.reset();
+  sys.turnoutSwitches.reset(); sys.trailingTraffic.reset(); sys.liveDispatcher.reset(); sys.bogieDetector.reset();
 }

@@ -101,7 +101,13 @@ export interface IMetroGameActions {
   setDispatcherTimeScale: (scale: DispatcherTimeScale) => void;
   finishDispatcherShift: () => void;
   enterTurnaroundSiding: () => void;
+  enterDirectTerminusTurnaround: () => void;
+  enterTechnicalSidingFinish: () => void;
+  performTurnaroundStepAction: (action: import('../../domain/types').TurnaroundProcedureActionId) => void;
+  advanceTurnaroundProcedure: () => void;
   triggerCabSwitch: () => void;
+  confirmLiveDispatchOrder: () => void;
+  enterShortTurnSiding: () => void;
   toggleCctvPreview: () => void;
   closeCctvPreview: () => void;
   selectCctvChannel: (channel: CctvPreviewChannel) => void;

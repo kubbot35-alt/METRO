@@ -88,7 +88,27 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
   }
 
   public evaluateRadio(state: ISimulationState, sys: ISimulationSystems, ackPressed: boolean, dt: number) {
-    return this.signalIncidents.evaluateRadio(state, sys, ackPressed, dt);
+    let liveConfirmedNow = false;
+    if (ackPressed) {
+      const liveOrd = sys.liveDispatcher.getState();
+      if (liveOrd.active && !liveOrd.confirmed) {
+        const ack = sys.liveDispatcher.confirmActiveOrder();
+        if (ack.confirmedNow) {
+          liveConfirmedNow = true;
+          if (ack.authorizeSignalId !== null) {
+            sys.signals.authorizeSubstituteSignal?.(ack.authorizeSignalId);
+          }
+          if (!isFreeRideMode(state) && ack.scoreDelta !== 0) {
+            state.score = Math.max(0, state.score + ack.scoreDelta);
+          }
+          if (ack.feedbackPl) {
+            sys.feedback.push(ack.feedbackPl, isFreeRideMode(state) ? 0 : ack.scoreDelta, 'success');
+          }
+        }
+      }
+    }
+    const res = this.signalIncidents.evaluateRadio(state, sys, ackPressed, dt);
+    return liveConfirmedNow ? { ...res, acknowledgedNow: true } : res;
   }
 
   public evaluateOverspeed(state: ISimulationState, sys: ISimulationSystems, dt: number): boolean {
@@ -99,10 +119,12 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const posM = state.kinematics.positionM;
     const limitKmh = computeEffectiveSpeedLimit(state, sys);
     const em = sys.emergencyProcedures.getState();
+    const upcomingTsr = sys.incidents.getUpcomingTrackworkZone?.(posM) ?? null;
     const res = sys.sop2.step({
       positionM: posM, currentLimitKmh: limitKmh, speedZones: state.speedZones,
       upcomingCurve: state.alignment.getUpcomingCurveLimit(posM, SOP2_LOOKAHEAD_M),
-      upcomingTrackworkDistanceM: sys.incidents.getUpcomingTrackworkDistance(posM),
+      upcomingTrackworkDistanceM: upcomingTsr?.distanceM ?? sys.incidents.getUpcomingTrackworkDistance(posM),
+      upcomingTrackworkLimitKmh: upcomingTsr?.zone.limitKmh ?? null,
       nextSignal: buildNextSignalProgress(state, sys), currentStation: buildStationProgress(state),
       skipStations: shouldSkipPassengerStations(state), stationPassLimitKmh: getActiveChallenge(state)?.stationPassLimitKmh ?? null,
       closedStationIndex: em.closedStationIndex, closedStationLimitKmh: em.closedStationLimitKmh,

@@ -74,6 +74,7 @@ function buildMountCallbacks(
     toggleDispatchMap: cctvPa.toggleDispatchMap,
     closeDispatchMap: cctvPa.closeDispatchMap, toggleTcmsPanel: cctvPa.toggleTcmsPanel,
     closeTcmsPanel: cctvPa.closeTcmsPanel, triggerCabSwitch: session.triggerCabSwitch,
+    advanceTurnaroundProcedure: session.advanceTurnaroundProcedure,
     toggleMute: session.toggleMute, restartGame: session.restartGame, pauseGame: session.pauseGame,
     resumeGame: session.resumeGame, exitPhotoMode: photo.exitPhotoMode, closePaPanel: cctvPa.closePaPanel,
     closeSettings: modals.closeSettings, closeHelp: session.closeHelp, handle3dMonitorClick: cctvPa.handle3dMonitorClick,

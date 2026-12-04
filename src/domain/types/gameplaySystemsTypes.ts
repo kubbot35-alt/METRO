@@ -99,15 +99,42 @@ export interface IAnnouncementState {
 
 export type PunctualityStatus = 'on-time' | 'slight-delay' | 'heavy-delay';
 export type DoorFaultPhase = 'none' | 'awaiting-retry' | 'resetting';
+export type TimetableEntryStatus =
+  | 'upcoming'
+  | 'at_station'
+  | 'departed_on_time'
+  | 'departed_early'
+  | 'departed_late'
+  | 'skipped';
+
+export interface ITimetableStationEntry {
+  readonly stationId: number;
+  readonly stationIndex: number;
+  readonly stationName: string;
+  readonly stationCode: string;
+  readonly platformSide: DoorSide;
+  readonly distanceM: number;
+  readonly plannedArrivalClockSec: number;
+  readonly plannedDepartureClockSec: number;
+  readonly actualArrivalClockSec: number | null;
+  readonly actualDepartureClockSec: number | null;
+  readonly arrivalDeviationSec: number | null;
+  readonly departureDeviationSec: number | null;
+  readonly earlyDepartureSec: number;
+  readonly status: TimetableEntryStatus;
+}
 
 export interface IScheduleSnapshot {
   readonly currentClockSec: number;
   readonly nextArrivalClockSec: number;
+  readonly nextDepartureClockSec?: number;
   readonly deviationSec: number;
   readonly status: PunctualityStatus;
   readonly averageDeviationSec: number;
   readonly punctualitySamples: number;
   readonly punctualArrivalsCount?: number;
+  readonly earlyDeparturesCount?: number;
+  readonly entries?: readonly ITimetableStationEntry[];
 }
 
 export interface IDoorFaultState {
@@ -179,9 +206,62 @@ export interface IPaIntercomState {
 
 export type TurnaroundPhase = 'inactive' | 'entering_siding' | 'ready_to_switch' | 'switching_cab';
 
+export type TurnaroundProcedureStepId =
+  | 'secure_active_cab'
+  | 'move_to_opposite_cab'
+  | 'activate_opposite_cab'
+  | 'completed';
+
+export interface ITurnaroundProcedureState {
+  readonly activeStep: TurnaroundProcedureStepId;
+  readonly leverNeutral: boolean;
+  readonly parkingBrakeApplied: boolean;
+  readonly deskDeactivated: boolean;
+  readonly step1Complete: boolean;
+  readonly movedToOppositeCab: boolean;
+  readonly walkAroundBonusEarned: boolean;
+  readonly step2Complete: boolean;
+  readonly oppositeDeskActivated: boolean;
+  readonly markerLightsConfigured: boolean;
+  readonly sipDirectionReversed: boolean;
+  readonly radioDepartureReported: boolean;
+  readonly step3Complete: boolean;
+}
+
+export type TurnaroundProcedureActionId =
+  | 'apply_parking_brake'
+  | 'deactivate_desk'
+  | 'move_walk_transfer'
+  | 'activate_opposite_desk'
+  | 'configure_lights'
+  | 'reverse_sip'
+  | 'report_radio_ready'
+  | 'start_cab_switch';
+
+export type LiveDispatchOrderKind = 'station_hold' | 'short_turn' | 'substitute_sz';
+
+export interface ILiveDispatchOrderState {
+  readonly active: boolean;
+  readonly orderId: number;
+  readonly kind: LiveDispatchOrderKind | null;
+  readonly confirmed: boolean;
+  readonly stationIndex: number | null;
+  readonly stationName: string;
+  readonly signalId: number | null;
+  readonly signalDesignation: string;
+  readonly holdTotalSec: number;
+  readonly holdRemainingSec: number;
+  readonly readyForShortTurnSiding: boolean;
+  readonly messagePl: string;
+  readonly messageEn: string;
+  readonly completedCount: number;
+  readonly violatedCount: number;
+}
+
 export interface ITurnaroundState {
   readonly phase: TurnaroundPhase;
   readonly canEnterSiding: boolean;
+  readonly directTerminusMode?: boolean;
   readonly sidingStartM: number;
   readonly bufferStopM: number;
   readonly distanceToBufferM: number;
@@ -190,6 +270,8 @@ export interface ITurnaroundState {
   readonly switchProgress: number;
   readonly legsCompleted: number;
   readonly cumulativeDistanceM: number;
+  readonly technicalDiversionCompleted?: boolean;
+  readonly procedure?: ITurnaroundProcedureState;
 }
 
 export type Sop2Status = 'normal' | 'warning' | 'intervention';

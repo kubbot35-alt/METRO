@@ -4,7 +4,7 @@ import type { DoorSide, ISimulationSnapshot, ITrainVisualProfile, LanguageId, Me
 import { attachTrainHeadlightGlareSprites, type ITrainHeadlightGlareRig } from './effects/lensGlareHelper';
 import { buildInspiroConsist } from './inspiroTrainBuilder';
 import { buildSeria81Consist } from './seria81TrainBuilder';
-import type { ITrainConsist } from './shared/baseTrainConsist';
+import type { ConsistMarkerLightMode, ITrainConsist } from './shared/baseTrainConsist';
 import { addTrainContactShadows, type IArticulatedContactShadows } from './shared/contactShadowFactory';
 import {
   applyPaintFinishAndWearToConsist,
@@ -18,6 +18,7 @@ export interface ITrainConsistRig {
   setTheme(visual: ITrainVisualProfile): void;
   setDoorsOpen(openSide: DoorSide | null, dtSec: number): void;
   setHeadlights(on: boolean): void;
+  setMarkerLightsMode?(mode: ConsistMarkerLightMode): void;
   setLine?(lineId: MetroLineId, destinationLed: string): void;
   setDetailLevel?(highDetail: boolean): void;
   setPassengerLoad?(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void;
@@ -81,6 +82,15 @@ class MetroConsistRig implements ITrainConsistRig {
 
   public setHeadlights(on: boolean): void {
     this.consists.get(this.activeTheme)?.setHeadlights(on);
+  }
+
+  public setMarkerLightsMode(mode: ConsistMarkerLightMode): void {
+    const consist = this.consists.get(this.activeTheme);
+    if (consist?.setMarkerLightsMode) {
+      consist.setMarkerLightsMode(mode);
+    } else {
+      consist?.setHeadlights(mode === 'forward');
+    }
   }
 
   public setLine(lineId: MetroLineId, destinationLed: string): void {

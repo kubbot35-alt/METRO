@@ -31,6 +31,12 @@ export class InspiroTrainConsist implements ITrainConsist {
     this.model.setFrontLights(headlightsOn, false);
   }
 
+  public setMarkerLightsMode(mode: 'forward' | 'reverse' | 'parked' | 'off'): void {
+    if (mode === 'forward') this.model.setFrontLights(true, false);
+    else if (mode === 'reverse') this.model.setFrontLights(false, true);
+    else this.model.setFrontLights(false, false);
+  }
+
   public setLine(_lineId: MetroLineId, _destinationLed: string): void {
     // Destination display initialized at consist creation
   }

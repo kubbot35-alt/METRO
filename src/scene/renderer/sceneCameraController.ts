@@ -37,7 +37,7 @@ export class SceneCameraController implements ISceneCameraController {
     ctx.playerTrainRig.group.visible = true;
     if (ctx.cabFillLight) { ctx.cabFillLight.intensity = 28; ctx.cabFillLight.distance = 32; }
     if (snapshot.cameraMode === 'mirror') this.applyMirrorCamera(ctx, snapshot, posM, dtSec);
-    else if (snapshot.cameraMode === 'bogie') this.applyBogieCamera(ctx, snapshot, posM, dtSec);
+    else if (snapshot.cameraMode === 'bogie') this.applyBogieCamera(ctx, snapshot, posM, state, dtSec);
     else if (snapshot.cameraMode === 'station') this.applyStationCamera(ctx, snapshot, posM, dtSec);
     else if (snapshot.cameraMode === 'cinematic') this.applyCinematicCamera(ctx, snapshot, posM, dtSec);
     else this.applyExteriorCamera(ctx, snapshot, posM, dtSec);
@@ -148,10 +148,10 @@ export class SceneCameraController implements ISceneCameraController {
     this.updateCameraFov(ctx, 64, dtSec);
   }
 
-  private applyBogieCamera(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {
+  private applyBogieCamera(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, state: ReturnType<ICabMotionController['step']>, dtSec: number): void {
     const safeSign = getStationPlatformSide(snapshot.currentStation.station) === 'right' ? -1 : 1;
-    const eyePt = ctx.alignment.toWorldPoint(posM + 0.35, safeSign * 1.82, 0.72, false);
-    const lookPt = ctx.alignment.toWorldPoint(posM - 7.5, safeSign * 0.45, 0.58, false);
+    const eyePt = ctx.alignment.toWorldPoint(posM + 0.35, safeSign * 1.82, 0.72 + state.offsetY * 0.6, false);
+    const lookPt = ctx.alignment.toWorldPoint(posM - 7.5, safeSign * 0.45, 0.58 + state.offsetY * 0.25, false);
     ctx.camera!.position.set(eyePt.x, eyePt.y, eyePt.z);
     ctx.camera!.lookAt(lookPt.x, lookPt.y, lookPt.z);
     this.updateCameraFov(ctx, 66, dtSec);

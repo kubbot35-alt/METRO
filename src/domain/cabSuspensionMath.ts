@@ -10,6 +10,8 @@ export interface ICabSuspensionInput {
   readonly vibPhaseRad: number;
   readonly cabShakeEnabled: boolean;
   readonly passingTrainImpulse?: number;
+  readonly bogieTurnoutImpulseY?: number;
+  readonly bogieTurnoutImpulseRollRad?: number;
 }
 
 export interface ICabSuspensionTargets {
@@ -69,16 +71,18 @@ export function computeCabSuspensionTargets(input: ICabSuspensionInput): ICabSus
     Math.sin(input.vibPhaseRad) * speedRatio * speedRatio * 0.0065;
   const brakeDecel = Math.min(2.1, Math.max(0, -input.netAccelerationMs2));
   const accelSquat = Math.min(1.0, Math.max(0, input.netAccelerationMs2));
-  const curveCentrifugalRoll = -input.curvatureRadPerM * speedRatio * speedRatio * 2.8;
-  const curveRoll = input.cantRollRad * (0.72 + 0.58 * speedRatio) + curveCentrifugalRoll;
+  const curveCentrifugalRoll = -input.curvatureRadPerM * speedRatio * speedRatio * 3.15;
+  const curveRoll = input.cantRollRad * (0.76 + 0.54 * speedRatio) + curveCentrifugalRoll;
   const highSpeedRoll = Math.sin(input.bobPhaseRad * 0.65) * highSpeedFactor * 0.014;
   const pressureImpulse = input.passingTrainImpulse ?? 0;
+  const bogieImpulseY = input.bogieTurnoutImpulseY ?? 0;
+  const bogieImpulseRoll = input.bogieTurnoutImpulseRollRad ?? 0;
   return {
     targetOffsetX: baseSwayX + highSpeedSwayX + turnoutJoltX - pressureImpulse * 0.044,
-    targetOffsetY: baseBobY + turnoutJoltY - brakeDecel * 0.014,
-    targetOffsetZ: -brakeDecel * 0.044 + accelSquat * 0.015,
-    targetPitchOffsetRad: -brakeDecel * 0.038 + accelSquat * 0.012,
-    targetRollRad: curveRoll + highSpeedRoll - turnoutStrength * 0.028 - pressureImpulse * 0.02,
+    targetOffsetY: baseBobY + turnoutJoltY + bogieImpulseY - brakeDecel * 0.016 + accelSquat * 0.004,
+    targetOffsetZ: -brakeDecel * 0.046 + accelSquat * 0.016,
+    targetPitchOffsetRad: -brakeDecel * 0.041 + accelSquat * 0.013 + bogieImpulseY * 0.18,
+    targetRollRad: curveRoll + highSpeedRoll + bogieImpulseRoll - turnoutStrength * 0.028 - pressureImpulse * 0.02,
   };
 }
 

@@ -26,6 +26,7 @@ export interface ISignalController {
   configureWarsawContext?(ctx: IWarsawPlacementContext): void;
   configureScriptedSignals?(configs: readonly IScriptedSignalConfig[]): void;
   cycleNextSignalAspect?(positionM: number): SignalAspect | null;
+  authorizeSubstituteSignal?(signalId: number): boolean;
   syncLeadingTrainBlocks?(leadPosM: number | null, trainLengthM?: number): void;
   reset(): void;
   step(prevPosM: number, nextPosM: number, speedKmh: number, dtSec: number): ISignalStepResult;
@@ -42,6 +43,7 @@ export interface IMutableSemaphore {
   waitRequiredSec: number;
   waitElapsedSec: number;
   violated: boolean;
+  substituteAuthorized: boolean;
   readonly profile: IWarsawSemaphoreProfile;
 }
 
@@ -58,12 +60,13 @@ export function buildSemaphoreDistances(stations: readonly IStationSpec[]): read
 export const SEMAPHORE_DISTANCES_M: readonly number[] = buildSemaphoreDistances(LINE_M1_STATIONS);
 
 export function toSemaphoreSnapshot(s: IMutableSemaphore): ISemaphoreState {
-  const { code, speedStripKmh } = resolveWarsawSignalCode(s.aspect, s.profile);
+  const { code, speedStripKmh } = resolveWarsawSignalCode(s.aspect, s.profile, s.substituteAuthorized);
   return {
     id: s.id,
     distanceM: s.distanceM,
     aspect: s.aspect,
     violated: s.violated,
+    substituteAuthorized: s.substituteAuthorized,
     waitRemainingSec:
       s.aspect === 'red' && s.waitElapsedSec > 0
         ? Math.max(0, s.waitRequiredSec - s.waitElapsedSec)

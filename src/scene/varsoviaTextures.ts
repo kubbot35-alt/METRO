@@ -50,6 +50,8 @@ class VarsoviaCabScreens implements IVarsoviaCabScreens {
   private readonly centerCtx: CanvasRenderingContext2D;
   private readonly rightCtx: CanvasRenderingContext2D;
   private accumSec = 1;
+  private lastRenderKey = '';
+  private lastOpenDoorSide: string | undefined = undefined;
 
   public constructor(maxAnisotropy: number) {
     const left = createCanvasTextureSurface({ width: 1024, height: 600, maxAnisotropy });
@@ -63,15 +65,38 @@ class VarsoviaCabScreens implements IVarsoviaCabScreens {
   }
 
   public update(snapshot: ISimulationSnapshot, dtSec: number): void {
+    const doorKey = snapshot.openDoorSide ?? 'none';
+    if (doorKey !== this.lastOpenDoorSide) {
+      this.lastOpenDoorSide = doorKey;
+      this.paintScaled(this.rightCtx, () => drawCctvDualCameraOverlay(this.rightCtx, snapshot.openDoorSide));
+      this.rightScreenTexture.needsUpdate = true;
+    }
     this.accumSec += Math.max(dtSec, 0.016);
     if (this.accumSec < 0.24) return;
     this.accumSec = 0;
+    const renderKey = [
+      Math.round(snapshot.kinematics.speedKmh),
+      Math.round(snapshot.speedLimitKmh),
+      Math.round(snapshot.kinematics.throttle * 20),
+      Math.round(snapshot.kinematics.serviceBrake * 20),
+      snapshot.kinematics.emergencyBrake ? 1 : 0,
+      snapshot.doorState,
+      doorKey,
+      snapshot.currentStation.stationIndex,
+      Math.round(snapshot.currentStation.distanceToTargetM),
+      snapshot.nextSignal?.signal.aspect ?? 'none',
+      snapshot.nextSignal?.signal.code ?? '',
+      snapshot.sop2.status,
+      snapshot.tcms.activeFault,
+      Math.floor(snapshot.schedule.currentClockSec),
+      snapshot.czuwak.phase ?? (snapshot.czuwak.active ? 'active' : 'idle'),
+    ].join('|');
+    if (renderKey === this.lastRenderKey) return;
+    this.lastRenderKey = renderKey;
     this.paintScaled(this.leftCtx, () => drawVarsoviaLeftScreen(this.leftCtx, snapshot));
     this.paintScaled(this.centerCtx, () => drawVarsoviaCenterScreen(this.centerCtx, snapshot));
-    this.paintScaled(this.rightCtx, () => drawCctvDualCameraOverlay(this.rightCtx, snapshot.openDoorSide));
     this.leftScreenTexture.needsUpdate = true;
     this.centerScreenTexture.needsUpdate = true;
-    this.rightScreenTexture.needsUpdate = true;
   }
 
   private paintScaled(ctx: CanvasRenderingContext2D, draw: () => void): void {

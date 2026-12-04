@@ -67,7 +67,17 @@ function syncActivePlayerTrainRig(
     rig.setPassengerLoad?.(load.occupancyPercent / 100, load.standingSwayRad, load.lateralSwayRad, load.matchFanRatio);
     rig.setRouteDisplay?.(snapshot, ctx.settings.language);
     rig.setDoorsOpen(snapshot.openDoorSide, dtSec);
-    rig.setHeadlights(snapshot.headlightsOn);
+    const proc = snapshot.turnaround.procedure;
+    const markerMode =
+      snapshot.turnaround.phase === 'switching_cab'
+        ? 'reverse'
+        : snapshot.turnaround.phase === 'ready_to_switch'
+          ? (proc?.markerLightsConfigured ? 'reverse' : 'parked')
+          : snapshot.headlightsOn
+            ? 'forward'
+            : 'parked';
+    if (rig.setMarkerLightsMode) rig.setMarkerLightsMode(markerMode);
+    else rig.setHeadlights(snapshot.headlightsOn);
     rig.updateMotion?.(snapshot.kinematics.speedMs, dtSec);
   }
 }
@@ -82,6 +92,7 @@ function syncTracksideEnvironmentRigs(
   const isNight = snapshot.timeOfDay.id === 'night_service';
   ctx.tunnelRig?.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
   ctx.tunnelRig?.syncTurnouts?.(snapshot.turnoutSwitches ?? []);
+  if (ctx.settings.graphicsQuality !== 'low') ctx.tunnelRig?.updateFans?.(dtSec);
   ctx.stationsRig?.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
   ctx.stationsRig?.setNightServiceMode(isNight, dtSec);
   ctx.stationsRig?.setClosedStationAlert?.(snapshot.emergencyProcedure?.closedStationIndex ?? null, dtSec);

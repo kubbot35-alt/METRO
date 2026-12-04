@@ -31,6 +31,7 @@ export function configureRendererAndAudio(
   const s = refs.settingsRef.current;
   refs.sim.current.setSop2InterventionEnabled?.(s.sop2InterventionEnabled);
   refs.sim.current.setCaShpEnabled?.(s.caShpEnabled !== false);
+  refs.sim.current.setOperationalEventsMode?.(s.operationalEventsMode ?? 'realistic');
   renderer.applySettings?.(s);
   renderer.setOnCctvMonitorClick?.((side) => cbRef.current.handle3dMonitorClick(side));
   renderer.setOnCabControlHover?.((tooltip) => cbRef.current.setCabHoverTooltip(tooltip));
@@ -85,7 +86,7 @@ export function attachKeyboard(
     onDispatchMapToggle: () => cbRef.current.toggleDispatchMap(),
     onSwitchCabRequested: () => {
       const snap = refs.sim.current.getSnapshot();
-      if (snap.turnaround.phase === 'ready_to_switch') cbRef.current.triggerCabSwitch();
+      if (snap.turnaround.phase === 'ready_to_switch') cbRef.current.advanceTurnaroundProcedure();
       else cbRef.current.toggleTcmsPanel();
     },
     onColdDarkStep: (step) => {

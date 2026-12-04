@@ -9,11 +9,12 @@ import type {
   GameModeId,
   HeadlightMode,
   MetroLineId,
+  OperationalEventsMode,
   TimeOfDayId,
   TrainModelId,
   WeatherModeId,
 } from './coreTypes';
-import type { PaAnnouncementId } from './gameplaySystemsTypes';
+import type { PaAnnouncementId, TurnaroundProcedureActionId } from './gameplaySystemsTypes';
 import type { IMetroLineSpec } from './routeAndTrackTypes';
 import type { IAudioEvents, ISimulationSnapshot } from './simulationContracts';
 import type { IControlInput, TrainLiveryId } from './trainAndPhysicsTypes';
@@ -41,6 +42,7 @@ export interface IMetroSimulation {
   cycleHeadlightMode?(): HeadlightMode;
   setSop2InterventionEnabled?(enabled: boolean): void;
   setCaShpEnabled?(enabled: boolean): void;
+  setOperationalEventsMode?(mode: OperationalEventsMode): void;
   setExam?(examId: import('./coreTypes').ExamId): void;
   triggerPaAnnouncement?(id: PaAnnouncementId): {
     readonly accepted: boolean;
@@ -48,8 +50,15 @@ export interface IMetroSimulation {
     readonly specId: PaAnnouncementId;
   };
   enterTurnaroundSiding?(): boolean;
+  enterDirectTerminusTurnaround?(): boolean;
+  enterTechnicalSidingFinish?(): boolean;
+  performTurnaroundStepAction?(action: TurnaroundProcedureActionId): boolean;
+  advanceTurnaroundProcedure?(): boolean;
   beginCabSwitch?(): boolean;
   completeCabSwitch?(reversedLine: IMetroLineSpec): boolean;
+  confirmLiveDispatchOrder?(): boolean;
+  enterShortTurnSiding?(): boolean;
+  forceTriggerLiveDispatchOrder?(kind: import('./gameplaySystemsTypes').LiveDispatchOrderKind): boolean;
   setDepotHallStart?(enabled: boolean): void;
   setPassengerSeat?(seatId: 'window_left' | 'window_right' | 'behind_cab'): void;
   setPassengerCarIndex?(carIndex: number): void;

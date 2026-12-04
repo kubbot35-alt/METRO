@@ -64,10 +64,11 @@ export class SignalIncidentEvaluator implements ISignalIncidentEvaluator {
       leverChanged,
     );
     if (res.enteredTrackworkWarning) {
-      sys.feedback.push(`Roboty torowe – max ${res.enteredTrackworkWarning.limitKmh} km/h (200 m)`, 0, 'warning');
+      const tsrLimit = res.enteredTrackworkWarning.limitKmh;
+      sys.feedback.push(`Roboty torowe – max ${tsrLimit} km/h (200 m)`, 0, 'warning');
       if (state.gameMode === 'duty' || state.gameMode === 'full_shift') {
         sys.radio.forceTriggerDispatch?.(
-          'Dyspozytor: Uwaga, roboty torowe w tunelu — ograniczenie 25 km/h, podaj sygnał Baczność [H]!',
+          `Dyspozytor: Uwaga, roboty torowe w tunelu — ograniczenie ${tsrLimit} km/h, podaj sygnał Baczność [H]!`,
           16,
           'inspection',
         );

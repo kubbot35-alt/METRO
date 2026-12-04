@@ -193,3 +193,28 @@ export interface IPhotoMoveInput {
   readonly down: boolean;
   readonly boost: boolean;
 }
+
+export interface IDriverRunReportCard {
+  readonly punctualityScorePercent: number;
+  readonly punctualArrivalsCount: number;
+  readonly lateArrivalsCount: number;
+  readonly earlyDeparturesCount: number;
+  readonly averageDeviationSec: number;
+  readonly comfortScorePercent: number;
+  readonly harshEventsCount: number;
+  readonly signalingScorePercent: number;
+  readonly overspeedViolations: number;
+  readonly redSignalViolations: number;
+  readonly czuwakViolations: number;
+  readonly sop2InterventionsCount: number;
+  readonly operationalEventsResolvedCount: number;
+  readonly tcmsResolvedCount: number;
+  readonly doorFaultsResolvedCount: number;
+  readonly hasUnresolvedFault: boolean;
+  readonly distanceKm: number;
+  readonly energyConsumedKwh: number;
+  readonly energyRegeneratedKwh: number;
+  readonly netEnergyKwh: number;
+  readonly ecoGrade: 'A+' | 'A' | 'B' | 'C';
+  readonly overallScorePercent: number;
+}
