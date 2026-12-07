@@ -157,7 +157,10 @@ function createPhotoAdjustAndCaptureActions(deps: IPhotoActionDeps) {
   const { refs } = deps;
   return {
     setPhotoFov: (fov: number): void => { const n = refs.photoController.current.setFov(fov); deps.setPhotoState(n); renderPhotoPose(refs, n); },
+    setPhotoFocalLength: (mm: number): void => { const n = refs.photoController.current.setFocalLength(mm); deps.setPhotoState(n); renderPhotoPose(refs, n); },
     setPhotoTilt: (roll: number): void => { const n = refs.photoController.current.setTilt(roll); deps.setPhotoState(n); renderPhotoPose(refs, n); },
+    setPhotoExposureEv: (ev: number): void => deps.setPhotoState(refs.photoController.current.setExposureEv(ev)),
+    setPhotoShowWatermark: (show: boolean): void => deps.setPhotoState(refs.photoController.current.setShowWatermark(show)),
     setPhotoFilter: (filter: PhotoFilterId): void => deps.setPhotoState(refs.photoController.current.setFilter(filter)),
     resetPhotoCamera: (): void => { const n = refs.photoController.current.resetToInitial(); deps.setPhotoState(n); renderPhotoPose(refs, n); },
     capturePhotoPng: (): void => capturePngSnapshot(deps),
@@ -167,10 +170,13 @@ function createPhotoAdjustAndCaptureActions(deps: IPhotoActionDeps) {
 function capturePngSnapshot(deps: IPhotoActionDeps): void {
   const renderer = deps.refs.renderer.current;
   if (!renderer || !deps.refs.photoModeActiveRef.current) return;
-  const filter = deps.refs.photoController.current.getState().filter;
+  const st = deps.refs.photoController.current.getState();
   deps.setPhotoCapturing(true);
   window.requestAnimationFrame(() => {
-    const dataUrl = renderer.captureScreenshotPng?.(filter) ?? null;
+    const dataUrl = renderer.captureScreenshotPng?.(st.filter, {
+      exposureEv: st.exposureEv ?? 0,
+      showWatermark: st.showWatermark !== false,
+    }) ?? null;
     if (dataUrl) {
       const snap = deps.refs.sim.current.getSnapshot();
       triggerPngDownload(dataUrl, (snap.line.badgeCode ?? snap.line.id).replace(/[^a-zA-Z0-9_-]/g, ''), snap.trainModel.id);

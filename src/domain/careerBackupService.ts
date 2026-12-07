@@ -93,7 +93,7 @@ function sanitizeSelectedLiveries(raw: unknown): SelectedLiveryMap {
   const valid = new Set<string>(TRAIN_LIVERIES.map((l) => l.id));
   const pick = (val: unknown): TrainLiveryId =>
     typeof val === 'string' && (valid.has(val) || isCustomLiveryId(val)) ? (val as TrainLiveryId) : 'default';
-  return { seria81: pick(obj.seria81), inspiro: pick(obj.inspiro), varsovia: pick(obj.varsovia) };
+  return { seria81: pick(obj.seria81), alstom: pick(obj.alstom), inspiro: pick(obj.inspiro), varsovia: pick(obj.varsovia) };
 }
 
 export function buildCareerBackupPayload(

@@ -91,6 +91,7 @@ export function attachKeyboard(
     },
     onColdDarkStep: (step) => {
       if (refs.sim.current.getSnapshot().coldDark.enabled) cbRef.current.triggerColdDarkStep(step);
+      else if (step === 'reverser_sip') refs.sim.current.toggleLeanOutMirrorView?.();
     },
     onPauseToggle: () => invokePauseToggle(refs, cbRef.current),
     onMuteToggle: () => cbRef.current.toggleMute(),

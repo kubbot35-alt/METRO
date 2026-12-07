@@ -12,7 +12,8 @@ import {
   type IJsonRepository,
   type IKeyValueStorage,
 } from './persistence/jsonStorageRepository';
-import type { DriverGrade, ICourseXpReward, IDriverProfileStats, ISimulationSnapshot } from './types';
+import { pickBetterScenarioMedal } from './storyScenarioSystem';
+import type { DriverGrade, ExamId, ICourseXpReward, IDriverProfileStats, ISimulationSnapshot, ScenarioMedal, StoryScenarioId, TrainModelId } from './types';
 
 export type IDriverProfileStorage = IKeyValueStorage;
 
@@ -60,22 +61,35 @@ function sanitizeNonNeg(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0;
 }
 
-function sanitizeLicensedTrains(raw: unknown): readonly ('seria81' | 'inspiro' | 'varsovia')[] {
+function sanitizeLicensedTrains(raw: unknown): readonly TrainModelId[] {
   if (!Array.isArray(raw)) return [];
-  const out: ('seria81' | 'inspiro' | 'varsovia')[] = [];
+  const out: TrainModelId[] = [];
   for (const item of raw) {
-    if ((item === 'seria81' || item === 'inspiro' || item === 'varsovia') && !out.includes(item)) out.push(item);
+    if ((item === 'seria81' || item === 'alstom' || item === 'inspiro' || item === 'varsovia') && !out.includes(item)) {
+      out.push(item);
+    }
   }
   return out;
 }
 
-function sanitizeExamBestScores(raw: unknown): Partial<Record<'exam_seria81' | 'exam_inspiro' | 'exam_varsovia', number>> {
+function sanitizeExamBestScores(raw: unknown): Partial<Record<ExamId, number>> {
   if (!raw || typeof raw !== 'object') return {};
   const obj = raw as Record<string, unknown>;
-  const out: Partial<Record<'exam_seria81' | 'exam_inspiro' | 'exam_varsovia', number>> = {};
-  for (const key of ['exam_seria81', 'exam_inspiro', 'exam_varsovia'] as const) {
+  const out: Partial<Record<ExamId, number>> = {};
+  for (const key of ['exam_seria81', 'exam_alstom', 'exam_inspiro', 'exam_varsovia'] as const) {
     const val = obj[key];
     if (typeof val === 'number' && Number.isFinite(val) && val >= 0) out[key] = Math.min(100, Math.round(val));
+  }
+  return out;
+}
+
+function sanitizeScenarioMedals(raw: unknown): Partial<Record<StoryScenarioId, ScenarioMedal>> {
+  if (!raw || typeof raw !== 'object') return {};
+  const obj = raw as Record<string, unknown>;
+  const out: Partial<Record<StoryScenarioId, ScenarioMedal>> = {};
+  for (const key of ['winter_morning_m1', 'power_fault_node', 'last_night_run'] as const) {
+    const val = obj[key];
+    if (val === 'bronze' || val === 'silver' || val === 'gold' || val === 'none') out[key] = val;
   }
   return out;
 }
@@ -98,6 +112,7 @@ export function sanitizeDriverProfile(raw: unknown): IDriverProfileStats {
     xp: Math.round(sanitizeNonNeg(obj.xp)),
     licensedTrains: sanitizeLicensedTrains(obj.licensedTrains),
     examBestScores: sanitizeExamBestScores(obj.examBestScores),
+    scenarioMedals: sanitizeScenarioMedals(obj.scenarioMedals),
   };
 }
 
@@ -140,6 +155,11 @@ export class DriverProfileService implements IDriverProfileService {
     if (examReport) {
       examBestScores[examReport.examId] = Math.max(examBestScores[examReport.examId] ?? 0, examReport.totalScore);
     }
+    const scenarioMedals = { ...(prev.scenarioMedals ?? {}) };
+    const story = snapshot.storyScenario;
+    if (story?.active && story.scenarioId && story.earnedMedal !== 'none') {
+      scenarioMedals[story.scenarioId] = pickBetterScenarioMedal(scenarioMedals[story.scenarioId], story.earnedMedal);
+    }
     const next: IDriverProfileStats = {
       totalDistanceKm: Number((prev.totalDistanceKm + routeKm).toFixed(2)),
       totalPassengers: prev.totalPassengers + Math.max(0, snapshot.passengersCarried),
@@ -152,6 +172,7 @@ export class DriverProfileService implements IDriverProfileService {
       xp: reward.totalXpAfter,
       licensedTrains,
       examBestScores,
+      scenarioMedals,
     };
     this.repo.save(next);
     return { profile: next, reward };

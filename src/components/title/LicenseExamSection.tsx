@@ -89,10 +89,10 @@ export function LicenseExamSection({ driverProfile, onStartLicenseExam }: ILicen
           </h3>
         </div>
         <span className="px-2.5 py-1 rounded-md border border-slate-700 bg-slate-900/90 text-[11px] font-mono-tabular font-bold text-emerald-300">
-          {tr(`Zdobyte licencje: ${licensed.length} / 3`, `Earned Licenses: ${licensed.length} / 3`)}
+          {tr(`Zdobyte licencje: ${licensed.length} / ${LICENSE_EXAM_CATALOG.length}`, `Earned Licenses: ${licensed.length} / ${LICENSE_EXAM_CATALOG.length}`)}
         </span>
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {LICENSE_EXAM_CATALOG.map((spec) => (
           <LicenseExamCard
             key={spec.id}

@@ -13,7 +13,10 @@ export interface IPhotoModeActions {
   exitPhotoMode: () => void;
   togglePhotoMode: () => void;
   setPhotoFov: (fovDeg: number) => void;
+  setPhotoFocalLength: (focalLengthMm: number) => void;
   setPhotoTilt: (rollDeg: number) => void;
+  setPhotoExposureEv: (exposureEv: number) => void;
+  setPhotoShowWatermark: (show: boolean) => void;
   setPhotoFilter: (filter: PhotoFilterId) => void;
   resetPhotoCamera: () => void;
   capturePhotoPng: () => void;

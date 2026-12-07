@@ -149,9 +149,10 @@ export class KeyboardInputController implements IInputController {
     this.callbacks?.onFirstInteraction();
     const isTitle = document.body.dataset.state === 'title';
     const isModalOpen = document.body.dataset.modalOpen === '1';
-    if (event.code === 'F1' || event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'ArrowDown' || (event.code === 'Tab' && !isTitle && !isModalOpen)) event.preventDefault();
+    if (event.code === 'F1' || event.code === 'F10' || event.code === 'Space' || event.code === 'ArrowUp' || event.code === 'ArrowDown' || (event.code === 'Tab' && !isTitle && !isModalOpen)) event.preventDefault();
     if (!event.repeat && event.code === 'F8' && !isTitle && !isModalOpen) { event.preventDefault(); this.callbacks?.onFreeCamToggle?.(); return; }
     if (!event.repeat && event.code === 'F9' && !isTitle) { event.preventDefault(); this.callbacks?.onReplayToggle?.(); return; }
+    if (!event.repeat && event.code === 'F10' && !isTitle && !isModalOpen) { event.preventDefault(); this.callbacks?.onPhotoModeToggle?.(); return; }
     if (this.handleIsolatedOverlayKey(event, document.body.dataset.freeCam === '1', document.body.dataset.replayMode === '1')) return;
     if (document.body.dataset.walkAround === '1' && !isModalOpen) {
       if (!event.repeat && (event.code === 'KeyC' || event.code === 'Escape')) { this.callbacks?.onWalkAroundExit?.(); return; }
@@ -161,7 +162,7 @@ export class KeyboardInputController implements IInputController {
       return;
     }
     if (['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown', 'Space'].includes(event.code)) this.virtualLeverAxis = null;
-    if (document.body.dataset.photoMode === '1') { if (!event.repeat && (event.code === 'KeyF' || event.code === 'Escape')) this.callbacks?.onPhotoModeToggle?.(); return; }
+    if (document.body.dataset.photoMode === '1') { if (!event.repeat && (event.code === 'KeyF' || event.code === 'F10' || event.code === 'Escape')) this.callbacks?.onPhotoModeToggle?.(); return; }
     if (isTitle && !isModalOpen && !this.isInteractiveTarget(event.target) && (event.code === 'Enter' || event.code === 'Space')) { this.callbacks?.onStartRequested(); return; }
     if (!event.repeat) {
       if (event.code === 'Space' && !isTitle && !isModalOpen) this.queuedActions.add('czuwak');

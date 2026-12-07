@@ -21,7 +21,12 @@ import {
   playTone,
   playTurnoutThud,
 } from './oneShotMechanicalSounds';
-import { playPassingTrainWhoosh } from './squealAndEchoLayers';
+import { computePassingAiDopplerParams } from '../domain/spatialAcousticsMath';
+import {
+  playPassingAiDopplerAndThump,
+  playWsArcTripSound,
+  playWsBreakerCloseClunk,
+} from './reverbAndDopplerAudio';
 import { playFootstepSound, playInspectionCheckChime, playRadioChannelClick } from './walkAndRadioAudio';
 
 export interface IAudioMixerBuses {
@@ -60,7 +65,7 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
       if (s81) { playNoiseBurst(ctx, 0.46, 1780, 0.17, 0.0, trainBus); playTone(ctx, 74, 0.095, 0.15, 'sine', 0.32, trainBus); }
       else { playTone(ctx, 587, 0.16, 0.14, 'sine', 0, sipBus); playNoiseBurst(ctx, 0.28, 1150, 0.1, 0.02, trainBus); playTone(ctx, 84, 0.075, 0.09, 'sine', 0.24, trainBus); }
     } else if (events.doorToggledTo === 'closed') {
-      playDoorCloseBeeps(ctx, sipBus, trainBus);
+      playDoorCloseBeeps(ctx, sipBus, trainBus, snapshot.trainModel.id);
       if (s81) { playNoiseBurst(ctx, 0.52, 1650, 0.18, 0.18, trainBus); playTone(ctx, 68, 0.11, 0.16, 'sine', 0.52, trainBus); }
     }
     if (events.brakeStopHiss || events.airReleaseHiss) playNoiseBurst(ctx, s81 ? 0.68 : 0.48, s81 ? 1950 : 1550, s81 ? 0.16 : 0.1, 0, trainBus);
@@ -73,7 +78,17 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     if (events.turnoutThud) playTurnoutThud(ctx, snapshot.kinematics.speedKmh, trainBus);
     if (events.turnoutBogiePulse) playBogieTurnoutClack(ctx, snapshot.kinematics.speedKmh, events.turnoutBogiePulse === 'front', trainBus);
     if (events.switchMotorThrow) playSwitchMotorThrow(ctx, trainBus);
-    if (events.passingTrainWhoosh && ctx && trainBus) playPassingTrainWhoosh(ctx, trainBus);
+    if (events.passingTrainWhoosh && ctx && trainBus) {
+      const dopplerParams = computePassingAiDopplerParams(
+        snapshot.kinematics.speedKmh,
+        snapshot.oncomingTrain.speedMs,
+        snapshot.trackProfile.outdoorBlend,
+        true,
+      );
+      playPassingAiDopplerAndThump(ctx, trainBus, dopplerParams);
+    }
+    if (events.wsBreakerTripArc) playWsArcTripSound(ctx, trainBus, buses.alertsBus);
+    if (events.wsBreakerCloseClunk) playWsBreakerCloseClunk(ctx, trainBus);
   }
 
   private triggerSafetyAndRadio(events: IAudioEvents, buses: IAudioMixerBuses): void {

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import { getOppositeTrackX, getOppositeTrackYaw } from '../../domain/trackGeometry';
+import type { IThirdRailDeadZoneSpec } from '../../domain/thirdRailDeadZoneSystem';
 import type { IStationSpec } from '../../domain/types';
 import type { IPbrTextureSet } from '../proceduralTextures';
 import {
@@ -19,6 +20,7 @@ export type CullableRegistrar = (startM: number, endM: number, object: THREE.Obj
 export function addChunkedTrackBedAndRails(
   root: THREE.Group, alignment: TrackAlignment, routeLengthM: number, stations: readonly IStationSpec[],
   ballastPbr: IPbrTextureSet, disposables: Array<{ dispose(): void }>, registerCullable: CullableRegistrar,
+  deadZones: readonly IThirdRailDeadZoneSpec[] = [],
 ): void {
   const endDist = routeLengthM + 30;
   const floorMat = new THREE.MeshStandardMaterial({
@@ -38,7 +40,7 @@ export function addChunkedTrackBedAndRails(
   const railMats: readonly THREE.Material[] = [railCrownMat, railRustSideMat];
   for (let chunkStart = -110; chunkStart < endDist; chunkStart += TRACK_CHUNK_LENGTH_M) {
     const chunkEnd = Math.min(endDist, chunkStart + TRACK_CHUNK_LENGTH_M + 4);
-    const geos = buildTrackChunkGeometries(chunkStart, chunkEnd, alignment, stations);
+    const geos = buildTrackChunkGeometries(chunkStart, chunkEnd, alignment, stations, deadZones);
     const chunkGroup = buildChunkGroup(geos, floorMat, railMats, thirdRailMat);
     root.add(chunkGroup);
     registerCullable(chunkStart, chunkEnd, chunkGroup);
@@ -66,6 +68,7 @@ function buildChunkGroup(
 
 function buildTrackChunkGeometries(
   chunkStart: number, chunkEnd: number, alignment: TrackAlignment, stations: readonly IStationSpec[],
+  deadZones: readonly IThirdRailDeadZoneSpec[],
 ): THREE.BufferGeometry[] {
   return [
     createTrackFloorRibbon(chunkStart, chunkEnd, alignment),
@@ -73,8 +76,8 @@ function buildTrackChunkGeometries(
     createProfiledRailGeometry(chunkStart, chunkEnd, alignment, () => 0.72, true),
     createProfiledRailGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) - 0.72, false),
     createProfiledRailGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) + 0.72, false),
-    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, () => -1.32, 0.14, 0.12, 0.22, true),
-    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) - 1.32, 0.14, 0.12, 0.22, false),
+    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, () => -1.32, 0.14, 0.12, 0.22, true, deadZones),
+    createTrackBeamGeometry(chunkStart, chunkEnd, alignment, (d) => getOppositeTrackX(d, stations) - 1.32, 0.14, 0.12, 0.22, false, []),
   ];
 }
 
@@ -143,16 +146,28 @@ function populateSleeperChunk(
   }
 }
 
+function isInsideAnyDeadZone(distM: number, deadZones: readonly IThirdRailDeadZoneSpec[]): boolean {
+  for (let i = 0; i < deadZones.length; i += 1) {
+    if (distM >= deadZones[i].startM && distM <= deadZones[i].endM) return true;
+  }
+  return false;
+}
+
 function createTrackBeamGeometry(
   startDistM: number, endDistM: number, alignment: TrackAlignment, getLateralX: (distM: number) => number,
   width: number, height: number, centerY: number, applyCant: boolean,
+  deadZones: readonly IThirdRailDeadZoneSpec[] = [],
 ): THREE.BufferGeometry {
-  const steps = Math.max(1, Math.ceil((endDistM - startDistM) / RAIL_SAMPLE_STEP_M));
+  const stepM = deadZones.length > 0 ? 2 : RAIL_SAMPLE_STEP_M;
+  const steps = Math.max(1, Math.ceil((endDistM - startDistM) / stepM));
   const positions: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= steps; i += 1) {
-    const distM = Math.min(endDistM, startDistM + i * RAIL_SAMPLE_STEP_M);
-    appendBeamCrossSection(positions, indices, i, i < steps, distM, getLateralX(distM), width * 0.5, height * 0.5, centerY, applyCant, alignment);
+    const distM = Math.min(endDistM, startDistM + i * stepM);
+    const nextDistM = Math.min(endDistM, startDistM + (i + 1) * stepM);
+    const midDistM = (distM + nextDistM) * 0.5;
+    const connectNext = i < steps && !isInsideAnyDeadZone(midDistM, deadZones);
+    appendBeamCrossSection(positions, indices, i, connectNext, distM, getLateralX(distM), width * 0.5, height * 0.5, centerY, applyCant, alignment);
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));

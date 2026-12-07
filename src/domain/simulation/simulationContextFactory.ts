@@ -45,6 +45,7 @@ export function createEngineRuntimeContext(
   sys.leadingTrain.setStations(stations);
   sys.turnaround.setStations(stations);
   state.alignment = getLineTrackAlignment(state.line.id, stations);
+  sys.deadZones.configureRoute(state.line.id, stations, state.alignment.hasSurfaceStart);
   sys.physics.setConfig?.(state.trainModel.physics);
   return { sys, state, modeRules, commands, pipeline, snapshotAssembler };
 }

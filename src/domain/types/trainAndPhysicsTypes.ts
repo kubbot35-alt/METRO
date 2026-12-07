@@ -10,6 +10,7 @@ export interface ITrainAudioProfile {
   readonly waveHarm: 'sawtooth' | 'sine';
   readonly regenerativeHum?: boolean;
   readonly brakeSquealScale?: number;
+  readonly onixMultistage?: boolean;
 }
 
 export type TrainLiveryId =
@@ -19,6 +20,7 @@ export type TrainLiveryId =
   | 'stealth_night'
   | 'golden_legend'
   | 'depot_classic_81'
+  | 'depot_alstom_onix'
   | 'depot_metro_inspiro'
   | 'depot_varsovia_pro'
   | 'custom_1'

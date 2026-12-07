@@ -71,6 +71,7 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     sys.radio.setStations(nextLine.stations);
     sys.nightInspection.setStations(nextLine.stations);
     sys.turnaround.setStations(nextLine.stations);
+    sys.deadZones.configureRoute(nextLine.id, nextLine.stations, surface);
     sys.announcements.reset();
   }
 

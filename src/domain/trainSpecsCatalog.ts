@@ -35,6 +35,17 @@ const SPECS_BY_ID: Record<TrainModelId, ITrainTechnicalSpecs> = {
     massTons: 196,
     manufacturer: 'Siemens Mobility / Newag',
   },
+  alstom: {
+    id: 'alstom',
+    maxSpeedKmh: 90,
+    lengthMeters: 116.7,
+    carsLabelPl: '6 wagonów · Skład klasyczny M1',
+    carsLabelEn: '6 Cars · Iconic M1 Consist',
+    propulsionPl: 'Falownik ONIX IGBT (wielostopniowy) + ED',
+    propulsionEn: 'ONIX Multi-Stage IGBT Inverter + ED Brake',
+    massTons: 178,
+    manufacturer: 'Alstom Konstal (Metropolis 98B)',
+  },
   seria81: {
     id: 'seria81',
     maxSpeedKmh: 90,

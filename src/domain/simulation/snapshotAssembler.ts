@@ -202,6 +202,10 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       fleetMaintenance: sys.fleetMaintenance.getSnapshot(state.trainModel.id, state.kinematics.speedKmh, state.kinematics.serviceBrake > 0.08 || state.kinematics.emergencyBrake, currentStation.distanceToTargetM),
       dynamicCycle: buildDynamicCycleState(state), trailingTraffic: sys.trailingTraffic.getState(),
       liveDispatchOrder: sys.liveDispatcher.getState(),
+      deadZone: sys.deadZones.getState(),
+      storyScenario: sys.storyScenario.getState(),
+      occJumpInActive: state.occJumpInTrainId !== null,
+      occJumpInTrainCode: state.occJumpInTrainCode,
     };
     return {
       ...partialSnap,

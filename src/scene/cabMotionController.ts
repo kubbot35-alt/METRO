@@ -65,6 +65,8 @@ export class MetroCabMotionController implements ICabMotionController {
       snapshot.kinematics.positionM,
       oncoming.active ? oncoming.positionM : null,
       oncoming.speedMs,
+      snapshot.kinematics.speedKmh,
+      track.outdoorBlend,
     );
     const targets = computeCabSuspensionTargets({
       speedKmh: snapshot.kinematics.speedKmh,
@@ -90,8 +92,9 @@ export class MetroCabMotionController implements ICabMotionController {
     this.leverAngle = THREE.MathUtils.damp(this.leverAngle, -snapshot.leverTarget * MAX_LEVER_ANGLE_RAD, 9.5, dt);
     const targetLight = snapshot.headlightMode === 'high' ? HEADLIGHT_HIGH_INTENSITY : snapshot.headlightMode === 'low' ? HEADLIGHT_LOW_INTENSITY : 0;
     this.headlightIntensity = THREE.MathUtils.damp(this.headlightIntensity, targetLight, 14, dt);
-    const emergencyDim = snapshot.powerOutage?.emergencyLightingActive === true;
-    const desiredCabDome = emergencyDim ? 0.15 : snapshot.cabLightOn ? 0.85 : 0.22;
-    this.cabDomeIntensity = THREE.MathUtils.damp(this.cabDomeIntensity, desiredCabDome, 12, dt);
+    const emergencyDim = snapshot.powerOutage?.emergencyLightingActive === true || snapshot.deadZone?.emergencyLightingActive === true;
+    const arcBoost = (snapshot.deadZone?.arcFlashRemainingSec ?? 0) > 0 ? 1.45 : 0;
+    const desiredCabDome = arcBoost > 0 ? arcBoost : emergencyDim ? 0.14 : snapshot.cabLightOn ? 0.85 : 0.22;
+    this.cabDomeIntensity = THREE.MathUtils.damp(this.cabDomeIntensity, desiredCabDome, 14, dt);
   }
 }

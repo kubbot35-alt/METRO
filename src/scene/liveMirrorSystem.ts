@@ -1,5 +1,9 @@
 import * as THREE from 'three';
-import { getMirrorUpdateInterval, resolveCctvChannel, type ResolvedCctvChannel } from '../domain/mirrorCctvSystem';
+import {
+  resolveCctvChannel,
+  shouldRenderLiveCctvNow,
+  type ResolvedCctvChannel,
+} from '../domain/mirrorCctvSystem';
 import { getStationPlatformSide } from '../domain/trackGeometry';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import type { CctvPreviewChannel, GraphicsQualityId, ISimulationSnapshot } from '../domain/types';
@@ -63,6 +67,8 @@ export class LiveMirrorSystem implements ILiveMirrorSystem {
   private readonly pixelBuf = new Uint8Array(MIRROR_RT_WIDTH * MIRROR_RT_HEIGHT * 4);
   private readonly gammaLut = buildSrgbGammaLut();
   private pipImageData: ImageData | null = null;
+  private elapsedSinceRenderSec = 1;
+  private dirty = true;
 
   public constructor() {
     const rtOpts: THREE.RenderTargetOptions = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: true, stencilBuffer: false };
@@ -74,14 +80,28 @@ export class LiveMirrorSystem implements ILiveMirrorSystem {
     this.interiorTarget.texture.colorSpace = THREE.SRGBColorSpace;
     this.leftLiveTexture = this.leftRT.texture;
     this.rightLiveTexture = this.rightRT.texture;
-    this.leftFallbackTexture = createStaticMirrorFallbackTexture('CAM L');
-    this.rightFallbackTexture = createStaticMirrorFallbackTexture('CAM P');
+    this.leftFallbackTexture = createStaticMirrorFallbackTexture('CAM-L');
+    this.rightFallbackTexture = createStaticMirrorFallbackTexture('CAM-R');
   }
 
-  public markDirty(): void {}
+  public markDirty(): void {
+    this.dirty = true;
+  }
 
   public renderIfDue(ctx: IMirrorRenderContext): boolean {
-    if (getMirrorUpdateInterval(ctx.quality, ctx.liveMirrorsEnabled) <= 0) return false;
+    const dt = Math.max(0, Math.min(ctx.dtSec || 0.016, 0.25));
+    this.elapsedSinceRenderSec += dt;
+    const speedKmh = ctx.snapshot?.kinematics.speedKmh ?? 0;
+    const due = shouldRenderLiveCctvNow(
+      speedKmh,
+      this.elapsedSinceRenderSec,
+      ctx.quality,
+      ctx.liveMirrorsEnabled,
+      this.dirty,
+    );
+    if (!due) return false;
+    this.elapsedSinceRenderSec = 0;
+    this.dirty = false;
     this.executeRenderPasses(ctx);
     return true;
   }

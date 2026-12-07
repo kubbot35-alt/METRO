@@ -51,7 +51,7 @@ function PauseExtraButtons({ replayAvailable, onOpenReplay, onOpenPhotoMode, onO
       )}
       {onOpenPhotoMode && (
         <button type="button" data-testid="pause-photo-mode-btn" onClick={onOpenPhotoMode} className="w-full py-2.5 bg-cyan-500/18 hover:bg-cyan-500/28 border border-cyan-400/70 text-cyan-100 font-display font-bold text-sm rounded-lg cursor-pointer">
-          {tr('Tryb Fotograficzny [F]', 'Photo Mode [F]')}
+          {tr('Tryb Foto DSLR 2.0 [F10]', 'Photo Mode DSLR 2.0 [F10]')}
         </button>
       )}
       <button type="button" onClick={onRestart} className="w-full py-2.5 bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-medium text-sm rounded-lg cursor-pointer">

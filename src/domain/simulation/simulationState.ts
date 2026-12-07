@@ -39,6 +39,8 @@ import { createInitialKinematics } from '../trainPhysics';
 import { buildTrainspottingSpots, pickDefaultTrainspottingSpotIndex } from '../trainspottingSystem';
 import { TunnelTechnicalEventsSystem } from '../tunnelTechnicalEvents';
 import { TerminusTurnaroundSystem } from '../turnaroundSystem';
+import { ThirdRailDeadZoneSystem } from '../thirdRailDeadZoneSystem';
+import { StoryScenarioSystem } from '../storyScenarioSystem';
 import type {
   AtoStatus,
   CameraMode,
@@ -98,6 +100,8 @@ export function buildDefaultSystems(
     trailingTraffic: overrides.trailingTraffic ?? new TrailingTrafficQueueSystem(),
     liveDispatcher: overrides.liveDispatcher ?? new LiveDispatcherOrderSystem(),
     bogieDetector: overrides.bogieDetector ?? new BogieTurnoutDetector(),
+    deadZones: overrides.deadZones ?? new ThirdRailDeadZoneSystem(),
+    storyScenario: overrides.storyScenario ?? new StoryScenarioSystem(),
   };
 }
 
@@ -163,6 +167,12 @@ export function createInitialSimulationState(
     walkAroundMoveInput: { forward: false, backward: false, left: false, right: false, sprint: false },
     pendingRadioSquelch: false, pendingInspectionChime: false, dynamicTimeRate: 0, operationalEventsMode: 'realistic',
     pendingLiveDispatchAckChime: false,
+    pendingWsBreakerCloseClunk: false,
+    occJumpInTrainId: null,
+    occJumpInTrainCode: null,
+    occJumpInReturnLine: null,
+    activeStoryScenarioId: null,
+    storyScenarioSzTriggered: false,
   };
 }
 
@@ -193,6 +203,7 @@ export function resetRunMetrics(state: ISimulationState): void {
   state.fullShiftTurnaroundDone = false; state.fullShiftReturnDone = false; state.priorLegsTotalStations = 0;
   state.pendingRadioSquelch = false; state.pendingInspectionChime = false;
   state.pendingLiveDispatchAckChime = false;
+  state.pendingWsBreakerCloseClunk = false;
   state.walkAroundMoveInput = { forward: false, backward: false, left: false, right: false, sprint: false };
 }
 
@@ -210,4 +221,7 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.walkAround.reset();
   sys.cabRadio.reset(state.line.id === 'M2' ? 2 : 1);
   sys.turnoutSwitches.reset(); sys.trailingTraffic.reset(); sys.liveDispatcher.reset(); sys.bogieDetector.reset();
+  sys.deadZones.configureRoute(state.line.id, state.stations, state.alignment.hasSurfaceStart);
+  sys.deadZones.reset();
+  sys.storyScenario.reset();
 }

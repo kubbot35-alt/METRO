@@ -31,6 +31,8 @@ export interface ITcmsState {
   readonly motorRpmSpikePct?: number;
   readonly axleSlipActive?: boolean;
   readonly wspActive?: boolean;
+  readonly wsBreakerTripped?: boolean;
+  readonly photocellBlocked?: boolean;
 }
 
 export interface ITcmsStepContext {
@@ -38,7 +40,12 @@ export interface ITcmsStepContext {
   readonly speedKmh: number; readonly throttle: number;
   readonly serviceBrake: number; readonly emergencyBrake: boolean;
   readonly doorState: DoorState; readonly doorFaultActive: boolean;
-  readonly powerOutageActive: boolean; readonly dtSec: number;
+  readonly doorFaultCarNumber?: number | null;
+  readonly photocellBlocked?: boolean;
+  readonly powerOutageActive: boolean;
+  readonly deadZoneVoltageV?: number;
+  readonly wsBreakerTripped?: boolean;
+  readonly dtSec: number;
   readonly faultChanceMultiplier?: number;
   readonly wheelSlipKind?: 'none' | 'slip' | 'slide';
   readonly wheelSlipIntensity?: number;
@@ -58,6 +65,7 @@ export interface ITcmsSystem {
   step(ctx: ITcmsStepContext): ITcmsStepOutcome;
   resolveActiveFault(action: TcmsResolutionAction): ITcmsResolveOutcome;
   forceTriggerFault(kind?: TcmsFaultKind): boolean;
+  clearDoorLockFault?(): boolean;
 }
 
 interface IFaultSpec {
@@ -177,16 +185,24 @@ export class TcmsSystem implements ITcmsSystem {
     };
   }
 
+  public clearDoorLockFault(): boolean {
+    if (this.activeFault !== 'car3_door_lock') return false;
+    this.activeFault = 'none';
+    return true;
+  }
+
   public getState(): ITcmsState {
     const ctx = this.lastCtx;
     const spec = this.activeFault !== 'none' ? FAULT_SPECS[this.activeFault] : null;
-    const cars = this.buildCarsDiagnostic(ctx, spec?.carNumber ?? null);
-    const lineVoltageV = ctx.powerOutageActive
+    const dynamicDoorCar = this.activeFault === 'car3_door_lock' ? (ctx.doorFaultCarNumber ?? spec?.carNumber ?? 3) : (spec?.carNumber ?? null);
+    const cars = this.buildCarsDiagnostic(ctx, dynamicDoorCar);
+    const noPower = ctx.powerOutageActive || Boolean(ctx.wsBreakerTripped) || ctx.deadZoneVoltageV === 0;
+    const lineVoltageV = noPower
       ? 0
       : Math.round(750 - ctx.throttle * 24 - (this.activeFault === 'aux_converter' ? 32 : 0) + (ctx.serviceBrake > 0.1 && ctx.trainModelId !== 'seria81' ? 14 : 0));
     const basePipeBar = this.activeFault === 'pressure_drop' ? 3.4 : 5.0 - (ctx.emergencyBrake ? 1.4 : ctx.serviceBrake * 0.65);
     const meanInverterTempC = Math.round(cars.reduce((acc, c) => acc + c.inverterTempC, 0) / cars.length);
-    const tractionLimitMultiplier = this.activeFault === 'ca_shp_lockout'
+    const tractionLimitMultiplier = this.activeFault === 'ca_shp_lockout' || Boolean(ctx.wsBreakerTripped)
       ? 0
       : this.activeFault === 'inverter_overheat' || this.activeFault === 'pressure_drop'
         ? 0.68
@@ -194,23 +210,37 @@ export class TcmsSystem implements ITcmsSystem {
     const axleSlipActive = ctx.wheelSlipKind === 'slip';
     const wspActive = ctx.wheelSlipKind === 'slide';
     const slipInt = ctx.wheelSlipIntensity ?? 0;
-    const baseMotorCurrentA = ctx.powerOutageActive ? 0 : Math.round(ctx.throttle * 680 + (ctx.speedKmh > 2 ? 35 : 10));
+    const baseMotorCurrentA = noPower ? 0 : Math.round(ctx.throttle * 680 + (ctx.speedKmh > 2 ? 35 : 10));
     const motorCurrentA = axleSlipActive ? Math.round(baseMotorCurrentA + 260 + slipInt * 240) : baseMotorCurrentA;
     const motorRpmSpikePct = axleSlipActive ? Math.round(28 + slipInt * 34) : 0;
+    const isPhotocell = this.activeFault === 'car3_door_lock' && Boolean(ctx.photocellBlocked);
+    const faultTitlePl = isPhotocell
+      ? `FOTOKOMÓRKA DRZWI: Przeszkoda w świetle drzwi (Wagon #${dynamicDoorCar ?? 3})`
+      : spec?.titlePl ?? 'Systemy pokładowe TCMS w normie (6/6 wagonów OK)';
+    const faultTitleEn = isPhotocell
+      ? `DOOR PHOTOCELL: Passenger blocking doorway (Car #${dynamicDoorCar ?? 3})`
+      : spec?.titleEn ?? 'TCMS On-Board Systems Nominal (6/6 cars OK)';
+    const faultHintPl = isPhotocell
+      ? 'Nadaj komunikat PA [R · CH4] „Proszę odsunąć się od drzwi” lub użyj TCMS'
+      : spec?.hintPl ?? 'Wszystkie obwody trakcyjne, hamulcowe i drzwiowe sprawne';
+    const faultHintEn = isPhotocell
+      ? 'Broadcast Radio PA [R · CH4] "Please stand clear of the doors" or use TCMS'
+      : spec?.hintEn ?? 'All traction, braking and door circuits operational';
     return {
       cars, lineVoltageV, mainPipePressureBar: Number(Math.max(2.8, basePipeBar).toFixed(1)), meanInverterTempC,
-      activeFault: this.activeFault, faultCarNumber: spec?.carNumber ?? null,
-      faultTitlePl: spec?.titlePl ?? 'Systemy pokładowe TCMS w normie (6/6 wagonów OK)',
-      faultTitleEn: spec?.titleEn ?? 'TCMS On-Board Systems Nominal (6/6 cars OK)',
-      faultHintPl: spec?.hintPl ?? 'Wszystkie obwody trakcyjne, hamulcowe i drzwiowe sprawne',
-      faultHintEn: spec?.hintEn ?? 'All traction, braking and door circuits operational',
+      activeFault: this.activeFault, faultCarNumber: dynamicDoorCar,
+      faultTitlePl, faultTitleEn, faultHintPl, faultHintEn,
       recommendedAction: spec?.recommended ?? 'reset', resolvedFaultsCount: this.resolvedFaultsCount,
       tractionLimitMultiplier, motorCurrentA, motorRpmSpikePct, axleSlipActive, wspActive,
+      wsBreakerTripped: Boolean(ctx.wsBreakerTripped), photocellBlocked: isPhotocell,
     };
   }
 
   private evaluateFaultTriggers(ctx: ITcmsStepContext, dt: number): boolean {
     if (ctx.doorFaultActive && this.activeFault === 'none') { this.activeFault = 'car3_door_lock'; return true; }
+    if (!ctx.doorFaultActive && this.activeFault === 'car3_door_lock' && ctx.photocellBlocked === false) {
+      this.activeFault = 'none';
+    }
     if (!ctx.enabled || this.activeFault !== 'none') return false;
     const chanceScale = ctx.faultChanceMultiplier ?? 1;
     if (chanceScale <= 0) return false;
@@ -226,15 +256,16 @@ export class TcmsSystem implements ITcmsSystem {
 
   private buildCarsDiagnostic(ctx: ITcmsStepContext, faultCar: number | null): readonly ITcmsCarDiagnostic[] {
     const cylinderBar = ctx.emergencyBrake ? 3.8 : Number((ctx.serviceBrake * 3.2).toFixed(1));
+    const doorFaultCar = ctx.doorFaultCarNumber ?? 3;
     return [1, 2, 3, 4, 5, 6].map((i) => {
       const isMotorCar = i >= 2 && i <= 5;
-      const isDoorFaultCar = this.activeFault === 'car3_door_lock' && i === 3;
+      const isDoorFaultCar = (this.activeFault === 'car3_door_lock' || ctx.doorFaultActive) && i === doorFaultCar;
       const doorStatus: TcmsCarDoorStatus = isDoorFaultCar ? 'fault' : ctx.doorState === 'open' ? 'open' : 'closed';
       const tempC = Math.round(this.thermalLoadC + (isMotorCar ? (i % 2 === 0 ? 4 : 2) : -9) + (this.activeFault === 'inverter_overheat' && i === 2 ? 36 : 0));
       return {
         carNumber: i, isMotorCar, doorStatus, inverterTempC: tempC,
         brakeCylinderBar: this.activeFault === 'pressure_drop' && i === 5 ? 1.8 : cylinderBar,
-        faultActive: faultCar === i, isolated: this.isolatedCarNumber === i,
+        faultActive: faultCar === i || isDoorFaultCar, isolated: this.isolatedCarNumber === i,
       };
     });
   }

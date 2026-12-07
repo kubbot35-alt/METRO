@@ -20,6 +20,22 @@ export interface IStationCameraResolution {
 }
 
 export const STATION_CAMERA_MAX_RANGE_M = 135;
+export const CCTV_MAX_ACTIVE_SPEED_KMH = 25;
+export const CCTV_MAX_FPS = 12;
+export const CCTV_MIN_FRAME_INTERVAL_SEC = 1 / CCTV_MAX_FPS;
+
+export function shouldRenderLiveCctvNow(
+  speedKmh: number,
+  elapsedSinceLastRenderSec: number,
+  quality: GraphicsQualityId,
+  liveMirrorsEnabled: boolean,
+  forceRefresh = false,
+): boolean {
+  if (!liveMirrorsEnabled || quality === 'low') return false;
+  if (speedKmh >= CCTV_MAX_ACTIVE_SPEED_KMH) return false;
+  if (forceRefresh) return true;
+  return elapsedSinceLastRenderSec >= CCTV_MIN_FRAME_INTERVAL_SEC;
+}
 
 export function getMirrorUpdateInterval(
   quality: GraphicsQualityId,
@@ -53,20 +69,20 @@ export function getMirrorPerformancePolicy(
     return {
       enabled: true,
       updateEveryNFrames: 4,
-      approxFpsLabel: '~15 FPS',
+      approxFpsLabel: '~10 FPS (<25 km/h)',
     };
   }
   if (interval === 1) {
     return {
       enabled: true,
       updateEveryNFrames: 1,
-      approxFpsLabel: '~60 FPS',
+      approxFpsLabel: '~12 FPS (<25 km/h)',
     };
   }
   return {
     enabled: true,
     updateEveryNFrames: 2,
-    approxFpsLabel: '~30 FPS',
+    approxFpsLabel: '~12 FPS (<25 km/h)',
   };
 }
 

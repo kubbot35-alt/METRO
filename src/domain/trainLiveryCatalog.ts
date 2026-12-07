@@ -38,6 +38,7 @@ const RANK_ORDER: Record<DriverRankId, number> = {
 };
 const DEFAULT_SELECTED_LIVERIES: SelectedLiveryMap = {
   seria81: 'default',
+  alstom: 'default',
   inspiro: 'default',
   varsovia: 'default',
 };
@@ -134,6 +135,7 @@ function sanitizeLiveryMap(raw: unknown): SelectedLiveryMap {
   const parsed = raw as Record<string, unknown>;
   return {
     seria81: sanitizeForTrain('seria81', parsed.seria81),
+    alstom: sanitizeForTrain('alstom', parsed.alstom),
     inspiro: sanitizeForTrain('inspiro', parsed.inspiro),
     varsovia: sanitizeForTrain('varsovia', parsed.varsovia),
   };

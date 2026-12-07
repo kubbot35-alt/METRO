@@ -140,6 +140,8 @@ export interface IScheduleSnapshot {
 export interface IDoorFaultState {
   readonly phase: DoorFaultPhase;
   readonly remainingSec: number;
+  readonly blockedCarNumber?: number | null;
+  readonly photocellBlocked?: boolean;
 }
 
 export type CzuwakPhase = 'idle' | 'lamp' | 'buzzer' | 'lockout';

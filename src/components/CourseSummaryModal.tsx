@@ -107,6 +107,17 @@ export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProf
     >
       <ExamReportPanel snapshot={snapshot} />
       <FullShiftReportPanel snapshot={snapshot} xpReward={xpReward} />
+      {snapshot.storyScenario?.active && snapshot.storyScenario.spec && (
+        <div data-testid="story-summary-medal-banner" className="mb-3 rounded-lg border border-amber-400/70 bg-[#151209] p-3 flex items-center justify-between gap-2">
+          <div>
+            <p className="text-[10px] font-mono-tabular uppercase tracking-wider text-amber-300 font-bold">{tr('Scenariusz Fabularny', 'Story Scenario')}</p>
+            <p className="font-display text-sm font-bold text-slate-50">{tr(snapshot.storyScenario.spec.titlePl, snapshot.storyScenario.spec.titleEn)}</p>
+          </div>
+          <span className="px-3 py-1 rounded bg-[#f5c71a] text-slate-950 font-display font-bold text-xs uppercase">
+            {snapshot.storyScenario.earnedMedal === 'gold' ? tr('MEDAL ZŁOTY', 'GOLD MEDAL') : snapshot.storyScenario.earnedMedal === 'silver' ? tr('MEDAL SREBRNY', 'SILVER MEDAL') : snapshot.storyScenario.earnedMedal === 'bronze' ? tr('MEDAL BRĄZOWY', 'BRONZE MEDAL') : tr('UKOŃCZONO', 'COMPLETED')}
+          </span>
+        </div>
+      )}
       <SummaryBanners snapshot={snapshot} isNewRecord={isNewRecord} />
       <p className="text-sm text-slate-300 -mt-2 mb-4">{gradeTitle}</p>
       <DriverCardSection snapshot={snapshot} />

@@ -20,49 +20,95 @@ export interface IPhotoCameraController {
   applyLookDelta(deltaX: number, deltaY: number): IPhotoCameraState;
   applyWheelZoom(deltaY: number): IPhotoCameraState;
   setFov(fovDeg: number): IPhotoCameraState;
+  setFocalLength(focalLengthMm: number): IPhotoCameraState;
   setTilt(rollDeg: number): IPhotoCameraState;
+  setExposureEv(exposureEv: number): IPhotoCameraState;
+  setShowWatermark(showWatermark: boolean): IPhotoCameraState;
   setFilter(filter: PhotoFilterId): IPhotoCameraState;
 }
 
-export const MIN_PHOTO_FOV_DEG = 30;
-export const MAX_PHOTO_FOV_DEG = 100;
-export const DEFAULT_PHOTO_FOV_DEG = 62;
-export const MIN_PHOTO_TILT_DEG = -25;
-export const MAX_PHOTO_TILT_DEG = 25;
+export const MIN_PHOTO_FOCAL_MM = 24;
+export const MAX_PHOTO_FOCAL_MM = 120;
+export const DEFAULT_PHOTO_FOCAL_MM = 35;
+export const MIN_PHOTO_FOV_DEG = 20;
+export const MAX_PHOTO_FOV_DEG = 88;
+export const DEFAULT_PHOTO_FOV_DEG = 54;
+export const MIN_PHOTO_TILT_DEG = -20;
+export const MAX_PHOTO_TILT_DEG = 20;
+export const MIN_PHOTO_EXPOSURE_EV = -1.0;
+export const MAX_PHOTO_EXPOSURE_EV = 1.0;
 
 export const PHOTO_FILTERS: readonly IPhotoFilterSpec[] = [
   {
     id: 'normal',
-    label: 'Normalny',
-    shortDesc: 'Naturalne barwy 3D',
+    label: 'Naturalny',
+    shortDesc: 'Czyste barwy DSLR 3D',
     cssFilter: 'none',
   },
   {
-    id: 'cinematic',
-    label: 'Kinowy',
-    shortDesc: 'Wysoki kontrast i głębia',
-    cssFilter: 'contrast(1.26) saturate(1.18) brightness(0.95)',
+    id: 'night_cinema',
+    label: 'Kino Nocne',
+    shortDesc: 'Kinowy kontrast i chłodne cienie',
+    cssFilter: 'contrast(1.24) saturate(1.16) brightness(0.94) hue-rotate(-4deg)',
   },
   {
-    id: 'vhs',
-    label: 'Retro VHS',
-    shortDesc: 'Ciepły filtr pod Serię 81',
-    cssFilter: 'sepia(0.36) contrast(1.14) saturate(1.3) hue-rotate(-8deg) brightness(1.02)',
+    id: 'analog_81',
+    label: 'Analog Seria 81',
+    shortDesc: 'Ciepła klisza retro 35 mm',
+    cssFilter: 'sepia(0.32) contrast(1.14) saturate(1.22) hue-rotate(-8deg) brightness(1.02)',
   },
   {
-    id: 'noir',
-    label: 'Noir',
+    id: 'golden_hour',
+    label: 'Złota Godzina',
+    shortDesc: 'Ciepłe światło STP Kabaty',
+    cssFilter: 'sepia(0.22) saturate(1.34) contrast(1.08) brightness(1.05) hue-rotate(-10deg)',
+  },
+  {
+    id: 'mono',
+    label: 'Monochromatyczny',
     shortDesc: 'Kontrastowa czerń i biel',
     cssFilter: 'grayscale(1) contrast(1.32) brightness(0.96)',
   },
 ];
 
-export function getPhotoFilterSpec(id: PhotoFilterId): IPhotoFilterSpec {
-  return PHOTO_FILTERS.find((f) => f.id === id) ?? PHOTO_FILTERS[0];
-}
+const LEGACY_FILTER_ALIAS: Readonly<Partial<Record<PhotoFilterId, PhotoFilterId>>> = {
+  cinematic: 'night_cinema',
+  vhs: 'analog_81',
+  noir: 'mono',
+};
 
 function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
+}
+
+export function normalizePhotoFilterId(id: PhotoFilterId): PhotoFilterId {
+  return LEGACY_FILTER_ALIAS[id] ?? id;
+}
+
+export function getPhotoFilterSpec(id: PhotoFilterId): IPhotoFilterSpec {
+  const normalized = normalizePhotoFilterId(id);
+  return PHOTO_FILTERS.find((f) => f.id === normalized) ?? PHOTO_FILTERS[0];
+}
+
+export function focalLengthToFovDeg(focalLengthMm: number): number {
+  const mm = clamp(focalLengthMm, MIN_PHOTO_FOCAL_MM, MAX_PHOTO_FOCAL_MM);
+  const rawDeg = (2 * Math.atan(36 / (2 * mm)) * 180) / Math.PI;
+  return clamp(Math.round(rawDeg), MIN_PHOTO_FOV_DEG, MAX_PHOTO_FOV_DEG);
+}
+
+export function fovDegToFocalLengthMm(fovDeg: number): number {
+  const deg = clamp(fovDeg, MIN_PHOTO_FOV_DEG, MAX_PHOTO_FOV_DEG);
+  const rad = (deg * Math.PI) / 180;
+  const mm = 36 / (2 * Math.tan(rad / 2));
+  return clamp(Math.round(mm), MIN_PHOTO_FOCAL_MM, MAX_PHOTO_FOCAL_MM);
+}
+
+export function buildPhotoCssFilter(filterId: PhotoFilterId, exposureEv = 0): string {
+  const base = getPhotoFilterSpec(filterId).cssFilter;
+  const ev = clamp(exposureEv, MIN_PHOTO_EXPOSURE_EV, MAX_PHOTO_EXPOSURE_EV);
+  const expGain = Number((1 + ev * 0.42).toFixed(2));
+  if (Math.abs(expGain - 1) < 0.01) return base;
+  return base === 'none' ? `brightness(${expGain})` : `${base} brightness(${expGain})`;
 }
 
 export function createDefaultPhotoCameraState(): IPhotoCameraState {
@@ -73,7 +119,10 @@ export function createDefaultPhotoCameraState(): IPhotoCameraState {
     yaw: 0.55,
     pitch: -0.1,
     rollDeg: 0,
-    fovDeg: DEFAULT_PHOTO_FOV_DEG,
+    fovDeg: focalLengthToFovDeg(DEFAULT_PHOTO_FOCAL_MM),
+    focalLengthMm: DEFAULT_PHOTO_FOCAL_MM,
+    exposureEv: 0,
+    showWatermark: true,
     filter: 'normal',
   };
 }
@@ -101,9 +150,7 @@ export class PhotoCameraController implements IPhotoCameraController {
   private state: IPhotoCameraState = createDefaultPhotoCameraState();
   private initialPose: IPhotoCameraState = this.state;
 
-  public getState(): IPhotoCameraState {
-    return this.state;
-  }
+  public getState(): IPhotoCameraState { return this.state; }
 
   public initializeFromPose(
     x: number,
@@ -113,6 +160,7 @@ export class PhotoCameraController implements IPhotoCameraController {
     pitch: number,
     fovDeg = DEFAULT_PHOTO_FOV_DEG,
   ): IPhotoCameraState {
+    const clampedFov = clamp(Math.round(fovDeg), MIN_PHOTO_FOV_DEG, MAX_PHOTO_FOV_DEG);
     const next: IPhotoCameraState = {
       x,
       y,
@@ -120,8 +168,11 @@ export class PhotoCameraController implements IPhotoCameraController {
       yaw,
       pitch: clamp(pitch, -1.4, 1.4),
       rollDeg: 0,
-      fovDeg: clamp(Math.round(fovDeg), MIN_PHOTO_FOV_DEG, MAX_PHOTO_FOV_DEG),
-      filter: this.state.filter,
+      fovDeg: clampedFov,
+      focalLengthMm: fovDegToFocalLengthMm(clampedFov),
+      exposureEv: this.state.exposureEv ?? 0,
+      showWatermark: this.state.showWatermark ?? true,
+      filter: normalizePhotoFilterId(this.state.filter),
     };
     this.state = next;
     this.initialPose = next;
@@ -129,7 +180,7 @@ export class PhotoCameraController implements IPhotoCameraController {
   }
 
   public resetToInitial(): IPhotoCameraState {
-    this.state = { ...this.initialPose };
+    this.state = { ...this.initialPose, exposureEv: 0, rollDeg: 0 };
     return this.state;
   }
 
@@ -157,13 +208,19 @@ export class PhotoCameraController implements IPhotoCameraController {
   }
 
   public applyWheelZoom(deltaY: number): IPhotoCameraState {
-    const step = deltaY > 0 ? 3 : -3;
-    return this.setFov(this.state.fovDeg + step);
+    const currentMm = this.state.focalLengthMm ?? fovDegToFocalLengthMm(this.state.fovDeg);
+    return this.setFocalLength(currentMm + (deltaY > 0 ? -4 : 4));
   }
 
   public setFov(fovDeg: number): IPhotoCameraState {
     const clamped = clamp(Math.round(fovDeg), MIN_PHOTO_FOV_DEG, MAX_PHOTO_FOV_DEG);
-    this.state = { ...this.state, fovDeg: clamped };
+    this.state = { ...this.state, fovDeg: clamped, focalLengthMm: fovDegToFocalLengthMm(clamped) };
+    return this.state;
+  }
+
+  public setFocalLength(focalLengthMm: number): IPhotoCameraState {
+    const mm = clamp(Math.round(focalLengthMm), MIN_PHOTO_FOCAL_MM, MAX_PHOTO_FOCAL_MM);
+    this.state = { ...this.state, focalLengthMm: mm, fovDeg: focalLengthToFovDeg(mm) };
     return this.state;
   }
 
@@ -173,8 +230,19 @@ export class PhotoCameraController implements IPhotoCameraController {
     return this.state;
   }
 
+  public setExposureEv(exposureEv: number): IPhotoCameraState {
+    const clamped = Number(clamp(exposureEv, MIN_PHOTO_EXPOSURE_EV, MAX_PHOTO_EXPOSURE_EV).toFixed(2));
+    this.state = { ...this.state, exposureEv: clamped };
+    return this.state;
+  }
+
+  public setShowWatermark(showWatermark: boolean): IPhotoCameraState {
+    this.state = { ...this.state, showWatermark };
+    return this.state;
+  }
+
   public setFilter(filter: PhotoFilterId): IPhotoCameraState {
-    this.state = { ...this.state, filter };
+    this.state = { ...this.state, filter: normalizePhotoFilterId(filter) };
     return this.state;
   }
 }

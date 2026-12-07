@@ -13,6 +13,7 @@ export interface IDoorCloseAttemptResult {
   readonly allowedToCloseNow: boolean;
   readonly faultTriggered: boolean;
   readonly retryStarted: boolean;
+  readonly blockedCarNumber?: number | null;
 }
 
 export interface IIncidentOverrides {
@@ -34,6 +35,8 @@ export interface IIncidentController {
   clearCzuwakLockout?(): void;
   configureOverrides?(overrides: IIncidentOverrides): void;
   forceTriggerCzuwak?(windowSec?: number): boolean;
+  forceTriggerPhotocellBlockage?(carNumber?: number): number;
+  clearPhotocellViaPa?(): { readonly cleared: boolean; readonly carNumber: number | null };
   reset(): void;
   step(
     positionM: number,
@@ -43,7 +46,11 @@ export interface IIncidentController {
     dtSec: number,
     leverChanged?: boolean,
   ): IIncidentStepResult;
-  attemptDoorClose(stationIndex: number, faultProbabilityScale?: number): IDoorCloseAttemptResult;
+  attemptDoorClose(
+    stationIndex: number,
+    faultProbabilityScale?: number,
+    crowdingMultiplier?: number,
+  ): IDoorCloseAttemptResult;
   getTrackworkZones(): readonly ITrackworkZone[];
   getActiveTrackworkZone(positionM: number): ITrackworkZone | null;
   getUpcomingTrackworkDistance(positionM: number): number | null;

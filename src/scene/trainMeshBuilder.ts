@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import type { DoorSide, ISimulationSnapshot, ITrainVisualProfile, LanguageId, MetroLineId, TrainVisualTheme } from '../domain/types';
+import { buildAlstomConsist } from './alstomTrainBuilder';
 import { attachTrainHeadlightGlareSprites, type ITrainHeadlightGlareRig } from './effects/lensGlareHelper';
 import { buildInspiroConsist } from './inspiroTrainBuilder';
 import { buildSeria81Consist } from './seria81TrainBuilder';
@@ -51,6 +52,7 @@ class MetroConsistRig implements ITrainConsistRig {
     this.group.name = 'MetroTrainConsist';
     this.consists = new Map<TrainVisualTheme, ITrainConsist>([
       ['retro', buildSeria81Consist(maxAnisotropy)],
+      ['alstom', buildAlstomConsist(maxAnisotropy)],
       ['modern', buildInspiroConsist(maxAnisotropy)],
       ['varsovia', buildVarsoviaConsist(maxAnisotropy, !isAiTrain)],
     ]);

@@ -37,6 +37,7 @@ interface ITrainAndLiverySectionProps {
 function getTrainCardStyles(theme: ITrainModelSpec['visual']['theme'], selected: boolean): { card: string; badge: string } {
   if (!selected) return { card: 'border-slate-700/80 bg-[#0d1118]/90 hover:border-slate-500', badge: 'bg-slate-800 text-slate-400' };
   if (theme === 'retro') return { card: 'border-emerald-400 bg-[#15221e]/95 shadow-lg', badge: 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/50' };
+  if (theme === 'alstom') return { card: 'border-sky-400 bg-[#0d1927]/95 shadow-lg', badge: 'bg-sky-500/20 text-sky-200 border border-sky-400/50' };
   if (theme === 'varsovia') return { card: 'border-cyan-400 bg-[#0d1c27]/95 shadow-lg', badge: 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/50' };
   return { card: 'border-amber-400 bg-[#121926]/95 shadow-lg', badge: 'bg-amber-500/20 text-amber-300 border border-amber-400/50' };
 }
@@ -92,7 +93,7 @@ export function TrainAndLiverySection({ selectedModelId, selectedLiveryId, curre
   return (
     <div className="mb-2.5">
       <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-slate-400 mb-1">{tr('2. Wybierz skład metra i malowanie (Zajezdnia)', '2. Select Train Model & Livery (Depot)')}</p>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         {TRAIN_CATALOG.map((spec) => <TrainSelectionCard key={spec.id} spec={spec} selected={spec.id === selectedModelId} onSelect={() => onSelectModel(spec.id)} />)}
       </div>
       <div data-testid="train-livery-selector" className="mt-2 rounded-lg border border-slate-700/80 bg-[#0b1019]/95 px-2.5 py-2 flex flex-col gap-1.5">

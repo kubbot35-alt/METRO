@@ -4,6 +4,7 @@ import type { GraphicsQualityId, ISimulationSnapshot, LanguageId, TrainVisualThe
 import { buildCabAccessoriesRig, type ICabAccessoriesRig } from './cab/cabAccessoriesRig';
 import { buildCabLightSweepRig, type ICabLightSweepRig } from './cab/cabLightSweepRig';
 import { buildCabPersonalDecorRig, type ICabPersonalDecorRig } from './cab/cabPersonalDecorRig';
+import { buildAlstomCabInterior } from './alstomCabBuilder';
 import { buildInspiroCabInterior } from './inspiroCabBuilder';
 import { buildSeria81CabInterior } from './seria81CabBuilder';
 import type { ICabInterior } from './shared/baseCabInterior';
@@ -40,6 +41,7 @@ class MetroCabRig implements ICabRig {
     this.group.name = 'MetroCabRig';
     this.cabs = new Map<TrainVisualTheme, ICabInterior>([
       ['retro', buildSeria81CabInterior(maxAnisotropy)],
+      ['alstom', buildAlstomCabInterior(maxAnisotropy)],
       ['modern', buildInspiroCabInterior(maxAnisotropy)],
       ['varsovia', buildVarsoviaCabInterior(maxAnisotropy)],
     ]);

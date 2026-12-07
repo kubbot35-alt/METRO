@@ -4,12 +4,14 @@ import type { ISimulationSnapshot, TrainVisualTheme } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
 import { TcmsAdhesionAndNightStrip } from './TcmsAdhesionAndNightStrip';
 import { TcmsEmergencyBrakeSection } from './TcmsEmergencyBrakeSection';
+import { TcmsWsBreakerStrip } from './TcmsWsBreakerStrip';
 
 interface ITcmsOverlayPanelProps {
   readonly snapshot: ISimulationSnapshot;
   readonly onResolveFault: (action: 'reset' | 'isolate') => void;
   readonly onResetPassengerBrake?: () => void;
   readonly onToggleNightGrinder?: () => void;
+  readonly onCloseWsBreaker?: () => void;
   readonly onSimulateFault: () => void;
   readonly onClose: () => void;
 }
@@ -40,9 +42,17 @@ function getPanelThemeClasses(theme: TrainVisualTheme): {
   };
 }
 
-function getDoorBadgeSpec(doorStatus: ITcmsCarDiagnostic['doorStatus'], tr: (pl: string, en: string) => string) {
+function getDoorBadgeSpec(
+  doorStatus: ITcmsCarDiagnostic['doorStatus'],
+  photocellBlocked: boolean,
+  tr: (pl: string, en: string) => string,
+) {
   if (doorStatus === 'fault') {
-    return { dot: 'bg-rose-500 animate-ping', badge: 'bg-rose-950 border-rose-500 text-rose-200', label: tr('AWARIA', 'FAULT') };
+    return {
+      dot: 'bg-rose-500',
+      badge: 'bg-rose-950 border-rose-500 text-rose-200',
+      label: photocellBlocked ? tr('FOTOKOMÓRKA', 'PHOTOCELL') : tr('AWARIA', 'FAULT'),
+    };
   }
   if (doorStatus === 'open') {
     return { dot: 'bg-amber-400', badge: 'bg-amber-950 border-amber-400 text-amber-200', label: tr('OTWARTE', 'OPEN') };
@@ -78,9 +88,11 @@ function TcmsTopTelemetryGauges({ tcms, load, theme }: { readonly tcms: ITcmsSta
   );
 }
 
-function TcmsCarCard({ car, lineVoltageV, cardBg }: { readonly car: ITcmsCarDiagnostic; readonly lineVoltageV: number; readonly cardBg: string }) {
+function TcmsCarCard({
+  car, lineVoltageV, photocellBlocked, cardBg,
+}: { readonly car: ITcmsCarDiagnostic; readonly lineVoltageV: number; readonly photocellBlocked: boolean; readonly cardBg: string }) {
   const { tr } = useI18n();
-  const door = getDoorBadgeSpec(car.doorStatus, tr);
+  const door = getDoorBadgeSpec(car.doorStatus, photocellBlocked, tr);
   const borderCls = car.faultActive ? 'border-2 border-rose-500 bg-rose-950/60' : `border ${cardBg}`;
   return (
     <div data-testid={`tcms-car-${car.carNumber}`} className={`rounded p-2 flex flex-col justify-between gap-1.5 ${borderCls}`}>
@@ -158,15 +170,17 @@ function TcmsFaultActionSection({
   );
 }
 
-export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBrake, onToggleNightGrinder, onSimulateFault, onClose }: ITcmsOverlayPanelProps) {
+export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBrake, onToggleNightGrinder, onCloseWsBreaker, onSimulateFault, onClose }: ITcmsOverlayPanelProps) {
   const { tr } = useI18n();
   const theme = snapshot.trainModel.visual.theme;
   const styles = getPanelThemeClasses(theme);
   const systemLabel = theme === 'retro'
     ? tr('TABLICA DIAGNOSTYCZNA SERII 81 · 6 WAGONÓW', 'SERIA 81 DIAGNOSTIC SWITCHBOARD · 6 CARS')
-    : theme === 'varsovia'
-      ? tr('TERMINAL POKŁADOWY ŠKODA TCMS · 6 WAGONÓW', 'ŠKODA TCMS ON-BOARD TERMINAL · 6 CARS')
-      : tr('KOMPUTER POKŁADOWY SIEMENS SIMIS / TCMS · 6 WAGONÓW', 'SIEMENS SIMIS / TCMS DIAGNOSTIC COMPUTER · 6 CARS');
+    : theme === 'alstom'
+      ? tr('TERMINAL DIAGNOSTYCZNY ALSTOM ONIX · 6 WAGONÓW', 'ALSTOM ONIX DIAGNOSTIC TERMINAL · 6 CARS')
+      : theme === 'varsovia'
+        ? tr('TERMINAL POKŁADOWY ŠKODA TCMS · 6 WAGONÓW', 'ŠKODA TCMS ON-BOARD TERMINAL · 6 CARS')
+        : tr('KOMPUTER POKŁADOWY SIEMENS SIMIS / TCMS · 6 WAGONÓW', 'SIEMENS SIMIS / TCMS DIAGNOSTIC COMPUTER · 6 CARS');
   return (
     <div data-testid="tcms-overlay-panel" className="fixed inset-x-0 top-[74px] z-30 flex justify-center px-3 pointer-events-none">
       <div className={`pointer-events-auto w-full max-w-4xl rounded-md shadow-2xl p-3.5 space-y-2.5 ${styles.shell}`}>
@@ -180,10 +194,11 @@ export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBra
           </button>
         </div>
         <TcmsTopTelemetryGauges tcms={snapshot.tcms} load={snapshot.passengerLoad} theme={theme} />
+        <TcmsWsBreakerStrip deadZone={snapshot.deadZone} onCloseWsBreaker={onCloseWsBreaker} />
         <TcmsAdhesionAndNightStrip tcms={snapshot.tcms} weather={snapshot.weather} nightInspection={snapshot.nightInspection} onToggleNightGrinder={onToggleNightGrinder} />
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
           {snapshot.tcms.cars.map((car) => (
-            <TcmsCarCard key={car.carNumber} car={car} lineVoltageV={snapshot.tcms.lineVoltageV} cardBg={styles.cardBg} />
+            <TcmsCarCard key={car.carNumber} car={car} lineVoltageV={snapshot.tcms.lineVoltageV} photocellBlocked={Boolean(snapshot.tcms.photocellBlocked)} cardBg={styles.cardBg} />
           ))}
         </div>
         <TcmsEmergencyBrakeSection emergency={snapshot.emergencyProcedure} onResetBrakeLoop={onResetPassengerBrake} />

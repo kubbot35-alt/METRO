@@ -35,6 +35,8 @@ export function computePassingTrainPressureImpulse(
   playerPosM: number,
   oncomingPosM: number | null,
   oncomingSpeedMs: number,
+  playerSpeedKmh = 0,
+  outdoorBlend = 0,
 ): number {
   if (oncomingPosM === null || oncomingSpeedMs <= 4) {
     return 0;
@@ -45,7 +47,9 @@ export function computePassingTrainPressureImpulse(
   }
   const u = (28 - deltaM) / 56;
   const envelope = Math.sin(u * Math.PI);
-  const speedScale = Math.min(1.4, oncomingSpeedMs / 16);
+  const combinedKmh = Math.max(0, playerSpeedKmh) + oncomingSpeedMs * 3.6;
+  const tunnelBoost = outdoorBlend < 0.35 && combinedKmh > 60 ? 1.42 : 1.0;
+  const speedScale = Math.min(1.65, (oncomingSpeedMs / 16) * tunnelBoost);
   return Math.sin(u * Math.PI * 2) * envelope * speedScale;
 }
 

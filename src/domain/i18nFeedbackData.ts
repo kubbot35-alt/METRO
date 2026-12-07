@@ -113,6 +113,13 @@ export const FEEDBACK_EXACT_EN: ReadonlyArray<readonly [string, string]> = [
   ['Przegląd Techniczny STP Kabaty ukończony — stan taboru i piasecznica 100%!', 'STP Kabaty technical inspection complete — fleet & sand tank 100%!'],
   ['Szlifierka torowa WŁĄCZONA [G] — utrzymuj 5–30 km/h w strefie szlifowania', 'Rail grinder ENABLED [G] — maintain 5–30 km/h inside grinding zone'],
   ['Szlifierka torowa WYŁĄCZONA [G]', 'Rail grinder DISABLED [G]'],
+  ['Wyłącznik Szybki (WS) jest już załączony', 'High-Speed Circuit Breaker (WS) is already closed'],
+  ['Opuść strefę martwą 3. szyny przed załączeniem WS', 'Exit the 3rd-rail dead zone before closing WS breaker'],
+  ['Ustaw nastawnik w pozycję 0 przed załączeniem Wyłącznika Szybkiego (WS)!', 'Set master controller to neutral (0) before closing High-Speed Breaker (WS)!'],
+  ['Wyłącznik Szybki (WS) załączony — napięcie 750V DC przywrócone!', 'High-Speed Circuit Breaker (WS) closed — 750V DC restored!'],
+  ['WYBITY WYŁĄCZNIK SZYBKI (WS)! Przejazd pod obciążeniem przez strefę martwą 750V — ustaw nastawnik 0 i załącz WS', 'HIGH-SPEED BREAKER (WS) TRIPPED! Powered pass through 750V dead zone — set lever to 0 and close WS'],
+  ['Widok wychylenia z okna / lusterko peronowe [4]', 'Lean-out window / platform mirror view [4]'],
+  ['Powrót do fotela maszynisty [4]', 'Returned to driver cab seat [4]'],
 ];
 
 export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, string]> = [
@@ -139,6 +146,9 @@ export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, strin
   ['Dyspozytor: Skrócenie biegu! ', 'Dispatcher: Short-turn order! '],
   ['Dyspozytor: Awaria semafora ', 'Dispatcher: Semaphore failure '],
   ['Szlifowanie szyn #', 'Rail grinding #'],
+  ['Czysty wybieg przez strefę martwą 750V (+25 pkt) — ', 'Clean coast through 750V dead zone (+25 pts) — '],
+  ['Fotokomórka drzwi (Wagon #', 'Door photocell blocked (Car #'],
+  ['PA [CH4]: Fotokomórka zwolniona (Wagon #', 'PA [CH4]: Door photocell cleared (Car #'],
 ];
 
 export const FEEDBACK_MULTI_RULES: ReadonlyArray<{

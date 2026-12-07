@@ -48,6 +48,12 @@ export abstract class BaseCabInterior implements ICabInterior {
     const platformSide = getStationPlatformSide(snapshot.currentStation.station);
     const nearStation = Math.abs(snapshot.currentStation.distanceToTargetM) < 95;
     this.mirrorHardware.setActivePlatformSide(platformSide, nearStation);
+    this.mirrorHardware.updateOverlay?.(
+      snapshot.schedule.currentClockSec,
+      snapshot.kinematics.speedKmh,
+      Boolean(snapshot.doorFault.photocellBlocked),
+      snapshot.doorFault.blockedCarNumber,
+    );
     this.wiperPivot.rotation.z = THREE.MathUtils.lerp(
       this.wiperSweep.parkRad,
       this.wiperSweep.sweepRad,
@@ -72,7 +78,8 @@ export abstract class BaseCabInterior implements ICabInterior {
       snapshot.atpActive ||
       snapshot.sop2.status !== 'normal' ||
       snapshot.weather.wheelSlipActive ||
-      snapshot.emergencyProcedure?.passengerBrakeActive === true
+      snapshot.emergencyProcedure?.passengerBrakeActive === true ||
+      snapshot.deadZone?.breakerTripped === true
     );
   }
 

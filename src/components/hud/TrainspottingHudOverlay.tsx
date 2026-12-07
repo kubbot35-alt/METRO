@@ -14,6 +14,7 @@ interface ITrainspottingHudOverlayProps {
 
 function formatModelLabel(id: TrainModelId): string {
   if (id === 'varsovia') return 'Varsovia';
+  if (id === 'alstom') return 'Alstom 98B';
   if (id === 'seria81') return 'Seria 81';
   return 'Inspiro';
 }

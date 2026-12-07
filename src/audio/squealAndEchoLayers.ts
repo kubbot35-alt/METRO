@@ -1,11 +1,11 @@
-import { isInsideConnectorTunnel } from '../domain/connectorRouteSpec';
 import type { ISimulationSnapshot } from '../domain/types';
+import {
+  buildSpatialReverbBus,
+  updateSpatialReverbBus,
+  type ISpatialReverbBus,
+} from './reverbAndDopplerAudio';
 
-export interface ITunnelEchoBus {
-  readonly input: GainNode;
-  readonly wetGain: GainNode;
-  readonly feedbackGain: GainNode;
-}
+export type ITunnelEchoBus = ISpatialReverbBus;
 
 export interface ICurveFlangeSquealNodes {
   readonly oscA: OscillatorNode;
@@ -21,39 +21,11 @@ export interface IBrakeSquealNodes {
 }
 
 export function buildTunnelEchoBus(ctx: AudioContext, destination: AudioNode): ITunnelEchoBus {
-  const input = ctx.createGain();
-  input.gain.value = 1.0;
-  const delayA = ctx.createDelay(0.5);
-  delayA.delayTime.value = 0.085;
-  const delayB = ctx.createDelay(0.5);
-  delayB.delayTime.value = 0.165;
-  const damp = ctx.createBiquadFilter();
-  damp.type = 'lowpass';
-  damp.frequency.value = 1350;
-  const feedbackGain = ctx.createGain();
-  feedbackGain.gain.value = 0.28;
-  const wetGain = ctx.createGain();
-  wetGain.gain.value = 0.26;
-  input.connect(destination);
-  input.connect(delayA);
-  delayA.connect(damp);
-  damp.connect(wetGain);
-  damp.connect(delayB);
-  delayB.connect(feedbackGain);
-  feedbackGain.connect(delayA);
-  delayB.connect(wetGain);
-  wetGain.connect(destination);
-  return { input, wetGain, feedbackGain };
+  return buildSpatialReverbBus(ctx, destination);
 }
 
 export function updateTunnelEcho(bus: ITunnelEchoBus, snapshot: ISimulationSnapshot, now: number): void {
-  const tunnelFactor = Math.max(0, 1 - snapshot.trackProfile.outdoorBlend);
-  const inConnector = isInsideConnectorTunnel(snapshot.line.id, snapshot.stations, snapshot.kinematics.positionM);
-  const baseWet = snapshot.cameraMode === 'interior' ? 0.34 : 0.26;
-  const wetScale = inConnector ? baseWet * 1.38 : baseWet;
-  const fbScale = inConnector ? 0.42 : 0.3;
-  bus.wetGain.gain.setTargetAtTime(tunnelFactor * wetScale, now, 0.15);
-  bus.feedbackGain.gain.setTargetAtTime(tunnelFactor * fbScale, now, 0.15);
+  updateSpatialReverbBus(bus, snapshot, now);
 }
 
 export function buildCurveFlangeSquealLayer(ctx: AudioContext, destination: AudioNode): ICurveFlangeSquealNodes {
@@ -81,20 +53,22 @@ export function buildCurveFlangeSquealLayer(ctx: AudioContext, destination: Audi
 export function updateCurveFlangeSqueal(nodes: ICurveFlangeSquealNodes, snapshot: ISimulationSnapshot, now: number): void {
   const speedKmh = snapshot.kinematics.speedKmh;
   const absCurv = Math.abs(snapshot.trackProfile.curvatureRadPerM);
-  const isTightConnectorCurve = absCurv >= 0.0042;
-  const minSpeedKmh = isTightConnectorCurve ? 9 : 35;
-  if (speedKmh <= minSpeedKmh || absCurv < 0.00065) {
+  const turnout = snapshot.trackProfile.turnoutSwayFactor;
+  const effectiveCurv = Math.max(absCurv, turnout * 0.0028);
+  const isTightCurve = effectiveCurv >= 0.0022;
+  const minSpeedKmh = isTightCurve ? 8 : 32;
+  if (speedKmh <= minSpeedKmh || effectiveCurv < 0.00065) {
     nodes.gain.gain.setTargetAtTime(0, now, 0.08);
     return;
   }
-  const speedSpan = isTightConnectorCurve ? 13 : 38;
+  const speedSpan = isTightCurve ? 16 : 36;
   const speedFactor = Math.min(1, (speedKmh - minSpeedKmh) / speedSpan);
-  const curvFactor = Math.min(1.45, (absCurv - 0.00065) / 0.0018);
-  const shimmer = Math.sin(now * 13.0) * 48;
-  nodes.oscA.frequency.setTargetAtTime(3220 + speedFactor * 240 + shimmer, now, 0.05);
-  nodes.oscB.frequency.setTargetAtTime(3480 + speedFactor * 210 - shimmer * 0.7, now, 0.05);
-  nodes.filter.frequency.setTargetAtTime(3340 + speedFactor * 220, now, 0.06);
-  const gainScale = isTightConnectorCurve ? 0.056 : 0.042;
+  const curvFactor = Math.min(1.5, (effectiveCurv - 0.00065) / 0.0017);
+  const shimmer = Math.sin(now * 14.5) * 52;
+  nodes.oscA.frequency.setTargetAtTime(3240 + speedFactor * 260 + shimmer, now, 0.05);
+  nodes.oscB.frequency.setTargetAtTime(3510 + speedFactor * 220 - shimmer * 0.7, now, 0.05);
+  nodes.filter.frequency.setTargetAtTime(3360 + speedFactor * 240, now, 0.06);
+  const gainScale = isTightCurve ? 0.062 : 0.044;
   nodes.gain.gain.setTargetAtTime(speedFactor * curvFactor * gainScale, now, 0.07);
 }
 

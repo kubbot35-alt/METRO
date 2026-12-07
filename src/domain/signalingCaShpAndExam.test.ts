@@ -158,8 +158,8 @@ test('CA/SHP timeout in MetroSimulationEngine locks traction until TCMS Reset an
   assert.equal(s1Sim.getSnapshot().s1Aborted, true);
 });
 
-test('License Exam system configures all 3 train exams, grades >= 85/100, awards profile license, unlocks depot livery, and backs up JSON', () => {
-  assert.equal(LICENSE_EXAM_CATALOG.length, 3);
+test('License Exam system configures all 4 train exams, grades >= 85/100, awards profile license, unlocks depot livery, and backs up JSON', () => {
+  assert.equal(LICENSE_EXAM_CATALOG.length, 4);
   const examSys = new LicenseExamSystem();
   examSys.configure(true, 'exam_seria81');
   examSys.step({

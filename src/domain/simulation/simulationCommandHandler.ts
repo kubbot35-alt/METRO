@@ -89,11 +89,24 @@ export class SimulationCommandHandler implements ISimulationCommandHandler {
     });
     if (!result.accepted) return { accepted: false, announcementId: 0, specId: id };
     if (id === 'passenger_ebrake_check' && paxActive) sys.emergencyProcedures.acknowledgePassengerBrakeViaPa();
+    let photocellClearedMsg: string | null = null;
+    if (id === 'stand_clear_doors') {
+      const cleared = sys.incidents.clearPhotocellViaPa?.();
+      if (cleared?.cleared) {
+        sys.tcms.clearDoorLockFault?.();
+        state.doorFaultsResolvedCount += 1;
+        state.score += 20;
+        const carSuffix = cleared.carNumber ? ` (Wagon #${cleared.carNumber})` : '';
+        const closeKey = state.openDoorSide === 'right' ? 'E' : 'Q';
+        photocellClearedMsg = `PA: Pasażer odsunął się od drzwi${carSuffix} — fotokomórka czysta, zamknij drzwi [${closeKey}] (+20 pkt)`;
+      }
+    }
     if (result.boardingSpeedupSec > 0 && state.doorState === 'open' && !state.boardingCompleted) {
       state.boardingTimerSec = Math.min(getActiveBoardingDurationSec(state), state.boardingTimerSec + result.boardingSpeedupSec);
     }
     if (result.comfortBonus > 0) sys.comfort.applyBoost(result.comfortBonus);
-    if (result.effectFeedbackPl) sys.feedback.push(result.effectFeedbackPl, 0, result.effectTone);
+    if (photocellClearedMsg) sys.feedback.push(photocellClearedMsg, 20, 'success');
+    else if (result.effectFeedbackPl) sys.feedback.push(result.effectFeedbackPl, 0, result.effectTone);
     state.pendingPaAudio = true;
     return { accepted: true, announcementId: result.announcementId, specId: result.spec.id };
   }

@@ -1,10 +1,11 @@
 import { CHALLENGE_CATALOG } from '../../domain/challengeCatalog';
 import { getLocalizedChallenge } from '../../domain/i18nCatalog';
 import { SPECIAL_MODE_CARDS, type SpecialModeCardId } from '../../domain/specialModesCatalog';
-import type { ChallengeId, ExamId, GameModeId, IDriverProfileStats, IMetroLineSpec } from '../../domain/types';
+import type { ChallengeId, ExamId, GameModeId, IDriverProfileStats, IMetroLineSpec, StoryScenarioId } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
 import { LicenseExamSection } from './LicenseExamSection';
 import { PassengerAndSpottingPanel } from './PassengerAndSpottingPanel';
+import { StoryScenariosSection } from './StoryScenariosSection';
 
 interface ITitleSpecialModesTabProps {
   readonly activeLine: IMetroLineSpec;
@@ -13,6 +14,7 @@ interface ITitleSpecialModesTabProps {
   readonly selectedChallengeId: ChallengeId;
   readonly trainspottingSpotIndex: number;
   readonly onStartLicenseExam: (examId: ExamId) => void;
+  readonly onStartStoryScenario: (scenarioId: StoryScenarioId) => void;
   readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
   readonly onSelectGameMode: (mode: GameModeId) => void;
   readonly onSelectChallenge: (id: ChallengeId) => void;
@@ -100,9 +102,10 @@ export function TitleSpecialModesTab(props: ITitleSpecialModesTabProps) {
   return (
     <section data-testid="title-special-tab" className="w-full max-w-[920px] metro-glass-panel rounded-xl p-4 sm:p-5 space-y-4 shadow-2xl">
       <div>
-        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Operacje specjalne, egzaminy i narzędzia', 'Special Operations, License Exams & Tools')}</p>
+        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Scenariusze fabularne, egzaminy, OCC 2.0 i narzędzia', 'Story Scenarios, License Exams, OCC 2.0 & Tools')}</p>
         <h2 className="font-display text-xl font-bold text-slate-50 mt-0.5">{tr('Tryby Specjalne', 'Special Modes')}</h2>
       </div>
+      <StoryScenariosSection driverProfile={props.driverProfile} onStartStoryScenario={props.onStartStoryScenario} />
       <LicenseExamSection driverProfile={props.driverProfile} onStartLicenseExam={props.onStartLicenseExam} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {SPECIAL_MODE_CARDS.map((card) => (

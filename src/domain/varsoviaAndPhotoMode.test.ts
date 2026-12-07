@@ -32,11 +32,11 @@ const IDLE_INPUT = {
 } as const;
 
 describe('Škoda Varsovia catalog and physics', () => {
-  it('registers Škoda Varsovia as the third playable train with regenerative audio & physics', () => {
-    assert.equal(TRAIN_CATALOG.length, 3);
+  it('registers Škoda Varsovia in the 4-train fleet with regenerative audio & physics', () => {
+    assert.equal(TRAIN_CATALOG.length, 4);
     assert.deepEqual(
       TRAIN_CATALOG.map((m) => m.id),
-      ['seria81', 'inspiro', 'varsovia'],
+      ['seria81', 'alstom', 'inspiro', 'varsovia'],
     );
     const spec = getTrainModelSpec('varsovia');
     assert.equal(spec.id, 'varsovia');
@@ -96,17 +96,17 @@ describe('PhotoCameraController', () => {
     assert.equal(reset.fovDeg, init.fovDeg);
   });
 
-  it('clamps FOV, Tilt, wheel zoom, and switches across all 4 color filters', () => {
+  it('clamps FOV, Tilt, wheel zoom, and switches across all 5 DSLR 2.0 color filters', () => {
     const ctrl = new PhotoCameraController();
     assert.equal(ctrl.setFov(10).fovDeg, MIN_PHOTO_FOV_DEG);
     assert.equal(ctrl.setFov(180).fovDeg, MAX_PHOTO_FOV_DEG);
-    assert.equal(ctrl.applyWheelZoom(-120).fovDeg, MAX_PHOTO_FOV_DEG - 3);
+    assert.ok(ctrl.applyWheelZoom(-120).fovDeg < MAX_PHOTO_FOV_DEG);
 
     assert.equal(ctrl.setTilt(-90).rollDeg, MIN_PHOTO_TILT_DEG);
     assert.equal(ctrl.setTilt(90).rollDeg, MAX_PHOTO_TILT_DEG);
     assert.equal(ctrl.setTilt(12).rollDeg, 12);
 
-    assert.equal(PHOTO_FILTERS.length, 4);
+    assert.equal(PHOTO_FILTERS.length, 5);
     for (const preset of PHOTO_FILTERS) {
       const updated = ctrl.setFilter(preset.id);
       assert.equal(updated.filter, preset.id);

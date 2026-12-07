@@ -49,12 +49,40 @@ export function playNoiseBurst(
   source.start(ctx.currentTime + delaySec);
 }
 
-export function playDoorCloseBeeps(ctx: AudioContext | null, sipBus: AudioNode | null, trainBus: AudioNode | null): void {
-  playTone(ctx, 980, 0.09, 0.14, 'square', 0.0, sipBus);
-  playTone(ctx, 980, 0.09, 0.14, 'square', 0.15, sipBus);
-  playTone(ctx, 980, 0.09, 0.14, 'square', 0.3, sipBus);
-  playNoiseBurst(ctx, 0.32, 820, 0.1, 0.42, trainBus);
-  playTone(ctx, 72, 0.09, 0.11, 'sine', 0.68, trainBus);
+export function playDoorCloseBeeps(
+  ctx: AudioContext | null,
+  sipBus: AudioNode | null,
+  trainBus: AudioNode | null,
+  trainModelId?: string,
+): void {
+  if (trainModelId === 'seria81') {
+    // Seria 81: głośny brzęczyk elektromechaniczny + ciężkie syknięcie pneumatyki
+    playTone(ctx, 620, 0.22, 0.19, 'sawtooth', 0.0, sipBus);
+    playTone(ctx, 685, 0.22, 0.14, 'square', 0.0, sipBus);
+    playTone(ctx, 620, 0.24, 0.19, 'sawtooth', 0.28, sipBus);
+    playTone(ctx, 685, 0.24, 0.14, 'square', 0.28, sipBus);
+    playNoiseBurst(ctx, 0.44, 1480, 0.16, 0.48, trainBus);
+    playTone(ctx, 66, 0.11, 0.15, 'sine', 0.84, trainBus);
+    return;
+  }
+  if (trainModelId === 'alstom') {
+    // Alstom Metropolis 98B: charakterystyczny potrójny sygnał ostrzegawczy + płynne zasunięcie drzwi
+    playTone(ctx, 1180, 0.12, 0.15, 'triangle', 0.0, sipBus);
+    playTone(ctx, 1180, 0.12, 0.15, 'triangle', 0.21, sipBus);
+    playTone(ctx, 1180, 0.15, 0.15, 'triangle', 0.42, sipBus);
+    playNoiseBurst(ctx, 0.34, 1120, 0.12, 0.52, trainBus);
+    playTone(ctx, 72, 0.09, 0.11, 'sine', 0.82, trainBus);
+    return;
+  }
+  // Škoda Varsovia & Siemens Inspiro: nowoczesny rytmiczny sygnał harmoniczny
+  playTone(ctx, 880, 0.095, 0.13, 'sine', 0.0, sipBus);
+  playTone(ctx, 1046.5, 0.085, 0.11, 'triangle', 0.0, sipBus);
+  playTone(ctx, 880, 0.095, 0.13, 'sine', 0.17, sipBus);
+  playTone(ctx, 1046.5, 0.085, 0.11, 'triangle', 0.17, sipBus);
+  playTone(ctx, 880, 0.11, 0.13, 'sine', 0.34, sipBus);
+  playTone(ctx, 1046.5, 0.1, 0.11, 'triangle', 0.34, sipBus);
+  playNoiseBurst(ctx, 0.28, 920, 0.09, 0.46, trainBus);
+  playTone(ctx, 78, 0.08, 0.095, 'sine', 0.7, trainBus);
 }
 
 export function playContactorClick(ctx: AudioContext | null, bus: AudioNode | null): void {

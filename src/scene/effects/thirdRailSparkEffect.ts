@@ -54,6 +54,11 @@ class ThirdRailSparkEffect implements IThirdRailSparkEffect {
         this.flashClock = 0.065 + Math.random() * 0.055;
       }
     }
+    const deadZoneArc = (snapshot.deadZone?.arcFlashRemainingSec ?? 0) > 0;
+    if (deadZoneArc && this.flashClock < 0.08) {
+      this.cursor = spawnSparkBurst(this.buf, snapshot, alignment, this.quality, this.budget, this.cursor);
+      this.flashClock = 0.24;
+    }
     if (snapshot.nightInspection.grinderSparkingNow) {
       this.grindAccumSec += dt;
       if (this.grindAccumSec >= 0.035) {
@@ -180,14 +185,16 @@ function spawnSparkBurst(
 
 function updateFlashLight(buf: ISparkBuffers, snapshot: ISimulationSnapshot, alignment: TrackAlignment, flashClock: number): void {
   const fx = snapshot.lightingEffects;
+  const deadZoneArc = (snapshot.deadZone?.arcFlashRemainingSec ?? 0) > 0;
   const flicker = 0.72 + Math.sin(performance.now() * 0.09) * 0.28;
-  const strength = Math.max(fx.sparkIntensity, flashClock > 0 ? 0.85 : 0);
-  if (strength <= 0.04 || snapshot.cameraMode === 'cab') { buf.arcCore.visible = false; return; }
-  const sideSign = fx.sparkSide === 'left' ? -1 : 1;
-  const pt = alignment.toWorldPoint(snapshot.kinematics.positionM - 2.6, sideSign * 1.44, 0.48, false);
+  const strength = Math.max(fx.sparkIntensity, flashClock > 0 ? 0.92 : 0, deadZoneArc ? 1.0 : 0);
+  if (strength <= 0.04 || (snapshot.cameraMode === 'cab' && !deadZoneArc)) { buf.arcCore.visible = false; return; }
+  const sideSign = deadZoneArc ? -1 : fx.sparkSide === 'left' ? -1 : 1;
+  const forwardOffset = deadZoneArc && snapshot.cameraMode === 'cab' ? 2.4 : -2.6;
+  const pt = alignment.toWorldPoint(snapshot.kinematics.positionM + forwardOffset, sideSign * 1.38, 0.42, false);
   buf.arcCore.position.set(pt.x, pt.y, pt.z);
-  buf.arcCore.scale.setScalar(0.75 + strength * 1.15);
-  buf.arcCoreMat.opacity = Math.min(0.85, strength * flicker);
+  buf.arcCore.scale.setScalar(0.85 + strength * 1.45);
+  buf.arcCoreMat.opacity = Math.min(0.92, strength * flicker);
   buf.arcCore.visible = true;
 }
 

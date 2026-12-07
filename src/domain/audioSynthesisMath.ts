@@ -34,6 +34,19 @@ const VARSOVIA_STEP_BREAKPOINTS: ReadonlyArray<readonly [number, number]> = [
   [28.0, 680],
 ];
 
+/**
+ * Iconic Alstom Metropolis 98B ONIX multi-stage inverter modulation:
+ * deep space-like harmonic pitch stepping especially prominent across 10–35 km/h.
+ */
+const ALSTOM_ONIX_STEP_BREAKPOINTS: ReadonlyArray<readonly [number, number]> = [
+  [4.5, 118],
+  [10.0, 162],
+  [15.5, 224],
+  [21.5, 304],
+  [28.0, 408],
+  [35.0, 535],
+];
+
 function resolveIgbtStepFreq(speedKmh: number, table: ReadonlyArray<readonly [number, number]>): number {
   for (let i = 0; i < table.length; i += 1) {
     if (speedKmh <= table[i][0]) {
@@ -57,25 +70,41 @@ export function computeIgbtHarmonicProfile(
   const drive = Math.max(0, Math.min(1, throttle));
   const brake = Math.max(0, Math.min(1, serviceBrake));
   const isVarsovia = trainModelId === 'varsovia';
-  const table = isVarsovia ? VARSOVIA_STEP_BREAKPOINTS : INSPIRO_STEP_BREAKPOINTS;
+  const isAlstom = trainModelId === 'alstom';
+  const table = isVarsovia
+    ? VARSOVIA_STEP_BREAKPOINTS
+    : isAlstom
+      ? ALSTOM_ONIX_STEP_BREAKPOINTS
+      : INSPIRO_STEP_BREAKPOINTS;
   const speedRatio = Math.min(1, safeSpeed / 82);
   const stepBase = resolveIgbtStepFreq(safeSpeed, table);
   const regenActive = brake > 0.06 && safeSpeed > 4.5;
   const regenIntensity = regenActive ? brake * Math.min(1, safeSpeed / 16) : 0;
   const activeEffort = Math.max(drive, regenIntensity * 0.92);
-  const fundamentalHz = isVarsovia ? 118 + speedRatio * 560 : 96 + speedRatio * 470;
-  const harmonicHz = regenActive ? stepBase * (isVarsovia ? 1.18 : 1.08) : stepBase;
-  const carrierHz = isVarsovia ? 1180 + speedRatio * 520 : 880 + speedRatio * 410;
+  const onixStageBoost = isAlstom && safeSpeed >= 9 && safeSpeed <= 36 ? 1.24 : 1.0;
+  const fundamentalHz = isVarsovia
+    ? 118 + speedRatio * 560
+    : isAlstom
+      ? 74 + speedRatio * 410 + (safeSpeed >= 10 && safeSpeed <= 35 ? Math.floor((safeSpeed - 10) / 5.5) * 18 : 0)
+      : 96 + speedRatio * 470;
+  const harmonicHz = regenActive
+    ? stepBase * (isVarsovia ? 1.18 : isAlstom ? 1.14 : 1.08)
+    : stepBase;
+  const carrierHz = isVarsovia
+    ? 1180 + speedRatio * 520
+    : isAlstom
+      ? 680 + speedRatio * 560
+      : 880 + speedRatio * 410;
   const baseLevel = (safeSpeed > 0.4 || drive > 0.04) ? activeEffort : 0;
   return {
     fundamentalHz,
     harmonicHz,
     carrierHz,
-    fundamentalGain: Math.min(0.11, baseLevel * (isVarsovia ? 0.072 : 0.088)),
-    harmonicGain: Math.min(0.085, baseLevel * (isVarsovia ? 0.065 : 0.058)),
-    carrierGain: Math.min(0.032, baseLevel * (safeSpeed < 26 ? 0.028 : 0.011)),
-    regenSingingGain: Math.min(0.075, regenIntensity * (isVarsovia ? 0.068 : 0.056)),
-    filterCutoffHz: isVarsovia ? 1450 + speedRatio * 1450 : 1200 + speedRatio * 1250,
+    fundamentalGain: Math.min(0.115, baseLevel * (isVarsovia ? 0.072 : isAlstom ? 0.096 : 0.088)),
+    harmonicGain: Math.min(0.095, baseLevel * (isVarsovia ? 0.065 : isAlstom ? 0.074 * onixStageBoost : 0.058)),
+    carrierGain: Math.min(0.042, baseLevel * (isAlstom && safeSpeed < 36 ? 0.036 : safeSpeed < 26 ? 0.028 : 0.011)),
+    regenSingingGain: Math.min(0.082, regenIntensity * (isVarsovia ? 0.068 : isAlstom ? 0.072 : 0.056)),
+    filterCutoffHz: isVarsovia ? 1450 + speedRatio * 1450 : isAlstom ? 1050 + speedRatio * 1350 : 1200 + speedRatio * 1250,
   };
 }
 

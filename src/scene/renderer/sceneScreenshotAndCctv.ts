@@ -1,33 +1,56 @@
 import * as THREE from 'three';
 import { computeArticulatedConsistPose } from '../../domain/articulatedConsistMath';
-import { getPhotoFilterSpec } from '../../domain/photoMode';
+import { buildPhotoCssFilter, normalizePhotoFilterId } from '../../domain/photoMode';
 import { ACTIVE_SCENE_CULL_RANGE_M } from '../../domain/routeVariant';
 import { getOppositeTrackX, getOppositeTrackYaw } from '../../domain/trackGeometry';
 import type { ISimulationSnapshot, PhotoFilterId } from '../../domain/types';
 import type { ISceneRendererContext } from './rendererContext';
 
-function applyVhsOverlay(ctx2d: CanvasRenderingContext2D, width: number, height: number): void {
+function applyAnalog81Overlay(ctx2d: CanvasRenderingContext2D, width: number, height: number): void {
   ctx2d.fillStyle = 'rgba(255, 224, 175, 0.06)';
   ctx2d.fillRect(0, 0, width, height);
-  ctx2d.fillStyle = 'rgba(0, 0, 0, 0.14)';
+  ctx2d.fillStyle = 'rgba(0, 0, 0, 0.12)';
   for (let y = 0; y < height; y += 4) ctx2d.fillRect(0, y, width, 1);
   ctx2d.fillStyle = 'rgba(254, 240, 138, 0.85)';
-  ctx2d.font = `bold ${Math.max(16, Math.round(height * 0.028))}px "JetBrains Mono", monospace`;
-  ctx2d.fillText('REC ● METRO WAW', Math.round(width * 0.03), Math.round(height * 0.06));
+  ctx2d.font = `bold ${Math.max(15, Math.round(height * 0.024))}px "JetBrains Mono", monospace`;
+  ctx2d.fillText('ANALOG 35mm · SERIA 81', Math.round(width * 0.03), Math.round(height * 0.055));
 }
 
-function applyVignetteOverlay(ctx2d: CanvasRenderingContext2D, width: number, height: number, isNoir: boolean): void {
+function applyVignetteOverlay(ctx2d: CanvasRenderingContext2D, width: number, height: number, isMono: boolean): void {
   const grad = ctx2d.createRadialGradient(width * 0.5, height * 0.5, Math.min(width, height) * 0.34, width * 0.5, height * 0.5, Math.max(width, height) * 0.68);
   grad.addColorStop(0, 'rgba(0,0,0,0)');
-  grad.addColorStop(1, isNoir ? 'rgba(0,0,0,0.48)' : 'rgba(0,0,0,0.34)');
+  grad.addColorStop(1, isMono ? 'rgba(0,0,0,0.48)' : 'rgba(0,0,0,0.34)');
   ctx2d.fillStyle = grad;
   ctx2d.fillRect(0, 0, width, height);
+}
+
+function applyCornerWatermark(ctx2d: CanvasRenderingContext2D, width: number, height: number): void {
+  const padX = Math.max(18, Math.round(width * 0.024));
+  const padY = Math.max(18, Math.round(height * 0.03));
+  const fontSize = Math.max(13, Math.round(height * 0.02));
+  ctx2d.save();
+  ctx2d.font = `700 ${fontSize}px "JetBrains Mono", monospace`;
+  const text = 'METRO WARSZAWA SIM';
+  const metrics = ctx2d.measureText(text);
+  const boxW = metrics.width + 22;
+  const boxH = fontSize + 14;
+  const x = width - padX - boxW;
+  const y = height - padY - boxH;
+  ctx2d.fillStyle = 'rgba(8, 12, 20, 0.62)';
+  ctx2d.fillRect(x, y, boxW, boxH);
+  ctx2d.fillStyle = '#f5c71a';
+  ctx2d.fillRect(x, y, 4, boxH);
+  ctx2d.fillStyle = 'rgba(241, 245, 249, 0.92)';
+  ctx2d.textBaseline = 'middle';
+  ctx2d.fillText(text, x + 12, y + boxH / 2 + 1);
+  ctx2d.restore();
 }
 
 export function captureFilteredScreenshotPng(
   ctx: ISceneRendererContext,
   filterId: PhotoFilterId,
   renderNow: () => void,
+  options?: { readonly exposureEv?: number; readonly showWatermark?: boolean },
 ): string | null {
   if (!ctx.renderer || !ctx.scene || !ctx.camera) return null;
   renderNow();
@@ -39,11 +62,16 @@ export function captureFilteredScreenshotPng(
   out.height = height;
   const ctx2d = out.getContext('2d');
   if (!ctx2d) return null;
-  ctx2d.filter = getPhotoFilterSpec(filterId).cssFilter;
+  const normFilter = normalizePhotoFilterId(filterId);
+  ctx2d.filter = buildPhotoCssFilter(normFilter, options?.exposureEv ?? 0);
   ctx2d.drawImage(glCanvas, 0, 0, width, height);
   ctx2d.filter = 'none';
-  if (filterId === 'cinematic' || filterId === 'noir') applyVignetteOverlay(ctx2d, width, height, filterId === 'noir');
-  else if (filterId === 'vhs') applyVhsOverlay(ctx2d, width, height);
+  if (normFilter === 'night_cinema' || normFilter === 'mono' || normFilter === 'golden_hour') {
+    applyVignetteOverlay(ctx2d, width, height, normFilter === 'mono');
+  } else if (normFilter === 'analog_81') {
+    applyAnalog81Overlay(ctx2d, width, height);
+  }
+  if (options?.showWatermark !== false) applyCornerWatermark(ctx2d, width, height);
   return out.toDataURL('image/png');
 }
 

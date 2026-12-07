@@ -89,16 +89,26 @@ function buildDeskCctvFeedMeshes(
   return { camLMesh: left.mesh, camPMesh: right.mesh, camLMat: left.mat, camPMat: right.mat };
 }
 
-function createWingMirrorGeometries() {
-  const outArmGeo = new THREE.CylinderGeometry(0.01, 0.011, 0.24, 8);
-  outArmGeo.rotateZ(Math.PI / 2);
-  const rearArmGeo = new THREE.CylinderGeometry(0.01, 0.011, 0.3, 8);
-  rearArmGeo.rotateX(Math.PI / 2);
+function createWingMirrorGeometries(side: -1 | 1) {
+  const upperCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(side * 0.22, 0.16, 0.25),
+    new THREE.Vector3(side * 0.21, 0.165, 0.08),
+    new THREE.Vector3(side * 0.14, 0.16, -0.02),
+    new THREE.Vector3(0, 0.155, -0.028),
+  ]);
+  const lowerCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(side * 0.22, -0.16, 0.25),
+    new THREE.Vector3(side * 0.21, -0.165, 0.08),
+    new THREE.Vector3(side * 0.14, -0.16, -0.02),
+    new THREE.Vector3(0, -0.155, -0.028),
+  ]);
   return {
-    outArmGeo, rearArmGeo,
-    strutGeo: new THREE.CylinderGeometry(0.009, 0.009, 0.34, 10),
-    casingGeo: new RoundedBoxGeometry(0.185, 0.285, 0.038, 2, 0.012),
-    glassGeo: createMirroredPlaneGeometry(0.162, 0.26),
+    upperArmGeo: new THREE.TubeGeometry(upperCurve, 18, 0.01, 12, false),
+    lowerArmGeo: new THREE.TubeGeometry(lowerCurve, 18, 0.01, 12, false),
+    strutGeo: new THREE.CylinderGeometry(0.011, 0.011, 0.34, 16),
+    hingeGeo: new THREE.CylinderGeometry(0.019, 0.019, 0.044, 16),
+    casingGeo: new RoundedBoxGeometry(0.188, 0.29, 0.042, 3, 0.016),
+    glassGeo: createMirroredPlaneGeometry(0.164, 0.262),
   };
 }
 
@@ -106,15 +116,19 @@ export function addSeria81CabWingMirrors(
   group: THREE.Group, steelMat: THREE.MeshStandardMaterial,
   housingMat: THREE.MeshStandardMaterial, disposables: Array<{ dispose(): void }>,
 ): ICabMirrorHardware {
-  const geos = createWingMirrorGeometries();
   const leftGlassMat = createMirrorGlassMaterial();
   const rightGlassMat = createMirrorGlassMaterial();
-  const interactiveMeshes = ([-1, 1] as const).map((side) =>
-    attachWingMirrorSide(group, side, steelMat, housingMat, geos, side === -1 ? leftGlassMat : rightGlassMat),
+  const leftGeos = createWingMirrorGeometries(-1);
+  const rightGeos = createWingMirrorGeometries(1);
+  const leftGlass = attachWingMirrorSide(group, -1, steelMat, housingMat, leftGeos, leftGlassMat);
+  const rightGlass = attachWingMirrorSide(group, 1, steelMat, housingMat, rightGeos, rightGlassMat);
+  disposables.push(
+    leftGeos.upperArmGeo, leftGeos.lowerArmGeo, leftGeos.strutGeo, leftGeos.hingeGeo, leftGeos.casingGeo, leftGeos.glassGeo,
+    rightGeos.upperArmGeo, rightGeos.lowerArmGeo, rightGeos.strutGeo, rightGeos.hingeGeo, rightGeos.casingGeo, rightGeos.glassGeo,
+    leftGlassMat, rightGlassMat,
   );
-  disposables.push(geos.outArmGeo, geos.rearArmGeo, geos.strutGeo, geos.casingGeo, geos.glassGeo, leftGlassMat, rightGlassMat);
   return {
-    interactiveMeshes,
+    interactiveMeshes: [leftGlass, rightGlass],
     setMirrorTextures: (leftTex, rightTex) => {
       leftGlassMat.map = leftTex;
       leftGlassMat.needsUpdate = true;
@@ -125,22 +139,6 @@ export function addSeria81CabWingMirrors(
   };
 }
 
-function addMirrorBracketArms(
-  mount: THREE.Group, side: -1 | 1, steelMat: THREE.MeshStandardMaterial,
-  geos: ReturnType<typeof createWingMirrorGeometries>,
-): void {
-  for (const y of [0.162, -0.162] as const) {
-    const outArm = new THREE.Mesh(geos.outArmGeo, steelMat);
-    outArm.position.set(side * 0.11, y, -0.022);
-    const rearArm = new THREE.Mesh(geos.rearArmGeo, steelMat);
-    rearArm.position.set(side * 0.22, y, 0.12);
-    mount.add(outArm, rearArm);
-  }
-  const vertPost = new THREE.Mesh(geos.strutGeo, steelMat);
-  vertPost.position.set(0, 0, -0.026);
-  mount.add(vertPost);
-}
-
 function attachWingMirrorSide(
   group: THREE.Group, side: -1 | 1, steelMat: THREE.MeshStandardMaterial, housingMat: THREE.MeshStandardMaterial,
   geos: ReturnType<typeof createWingMirrorGeometries>, glassMat: THREE.MeshBasicMaterial,
@@ -149,11 +147,21 @@ function attachWingMirrorSide(
   const mount = new THREE.Group();
   mount.name = `Seria81WingMirror_${channel}`;
   mount.position.set(side * 1.04, 0.12, -1.36);
-  addMirrorBracketArms(mount, side, steelMat, geos);
+
+  const upperArm = new THREE.Mesh(geos.upperArmGeo, steelMat);
+  const lowerArm = new THREE.Mesh(geos.lowerArmGeo, steelMat);
+  const vertPost = new THREE.Mesh(geos.strutGeo, steelMat);
+  vertPost.position.set(0, 0, -0.028);
+  const topHinge = new THREE.Mesh(geos.hingeGeo, steelMat);
+  topHinge.position.set(side * 0.22, 0.16, 0.25);
+  const botHinge = new THREE.Mesh(geos.hingeGeo, steelMat);
+  botHinge.position.set(side * 0.22, -0.16, 0.25);
+  mount.add(upperArm, lowerArm, vertPost, topHinge, botHinge);
+
   const mirrorHead = new THREE.Group();
   mirrorHead.rotation.set(0.04, -side * 0.38, 0);
   const glass = new THREE.Mesh(geos.glassGeo, glassMat);
-  glass.position.set(0, 0, 0.02);
+  glass.position.set(0, 0, 0.022);
   glass.userData.cctvChannel = channel;
   mirrorHead.add(new THREE.Mesh(geos.casingGeo, housingMat), glass);
   mount.add(mirrorHead);

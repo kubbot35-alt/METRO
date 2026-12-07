@@ -17,7 +17,8 @@ export type CabControlId =
   | 'sun_visor'
   | 'cab_light'
   | 'e_timetable'
-  | 'cab_door';
+  | 'cab_door'
+  | 'ws_breaker';
 
 export interface ICabControlSpec {
   readonly id: CabControlId;
@@ -58,6 +59,7 @@ export const CAB_CONTROLS_CATALOG: readonly ICabControlSpec[] = [
   { id: 'cab_light', labelPl: 'Lampka kabiny', labelEn: 'Cab Dome Light', keyHint: 'K', baseHex: 0x334155, activeHex: 0xfde047 },
   { id: 'e_timetable', labelPl: 'Tablet E-Rozkład (karta)', labelEn: 'E-Timetable Tablet', keyHint: 'Klik', baseHex: 0x0f172a, activeHex: 0x38bdf8 },
   { id: 'cab_door', labelPl: 'Drzwi kabiny (Wyjdź pieszo)', labelEn: 'Cab Door (Walk-Around FPP)', keyHint: 'C', baseHex: 0x1e293b, activeHex: 0x22c55e },
+  { id: 'ws_breaker', labelPl: 'Wyłącznik Szybki (WS 750V)', labelEn: 'High-Speed Breaker (WS 750V)', keyHint: 'Klik / T', baseHex: 0x14532d, activeHex: 0x22c55e },
 ];
 
 export function getCabControlSpec(id: CabControlId): ICabControlSpec {
@@ -189,5 +191,10 @@ export function computeCabLampStates(
     cab_door: snapshot.walkAround?.canEnter
       ? { emissiveHex: 0x22c55e, intensity: 1.15, active: true }
       : { emissiveHex: 0x1e293b, intensity: 0.1, active: false },
+    ws_breaker: darkDesk ? offLamp : snapshot.deadZone?.breakerTripped
+      ? { emissiveHex: 0xef4444, intensity: blinkFast ? 2.9 : 0.35, active: true }
+      : snapshot.deadZone?.activeZone !== null && snapshot.deadZone?.activeZone !== undefined
+        ? { emissiveHex: 0xf59e0b, intensity: blinkSlow ? 1.8 : 0.4, active: false }
+        : { emissiveHex: 0x22c55e, intensity: 1.15, active: false },
   };
 }

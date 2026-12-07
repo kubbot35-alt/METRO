@@ -158,6 +158,7 @@ export interface IDriverProfileStats {
   readonly xp: number;
   readonly licensedTrains?: readonly TrainModelId[];
   readonly examBestScores?: Partial<Record<import('./coreTypes').ExamId, number>>;
+  readonly scenarioMedals?: Partial<Record<import('./coreTypes').StoryScenarioId, import('./coreTypes').ScenarioMedal>>;
 }
 
 export interface ICourseXpReward {
@@ -199,6 +200,9 @@ export interface IPhotoCameraState {
   readonly pitch: number;
   readonly rollDeg: number;
   readonly fovDeg: number;
+  readonly focalLengthMm?: number;
+  readonly exposureEv?: number;
+  readonly showWatermark?: boolean;
   readonly filter: PhotoFilterId;
 }
 

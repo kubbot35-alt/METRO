@@ -70,6 +70,15 @@ export interface IMetroSimulation {
   coupleRescueTrain?(): boolean;
   dispatchTrafficTrain?(direction: 'forward' | 'reverse', modelId?: TrainModelId): boolean;
   toggleDispatcherSignal?(signalId: number): boolean;
+  authorizeDispatcherSignalSz?(signalId: number): boolean;
+  toggleDispatcherSwitch?(switchId: string): boolean;
+  dispatchReserveFromStp?(modelId?: TrainModelId): boolean;
+  divertDispatcherTrainToSiding?(trainId: string): boolean;
+  routeDispatcherTrainViaConnector?(trainId: string): boolean;
+  jumpInDispatcherTrain?(trainId: string): boolean;
+  returnToOccDispatcher?(): boolean;
+  startStoryScenario?(scenarioId: import('./coreTypes').StoryScenarioId): void;
+  clearStoryScenario?(): void;
   toggleDispatcherTrainHold?(trainId: string): boolean;
   resolveDispatcherIncident?(): boolean;
   setDispatcherTimeScale?(scale: 1 | 3 | 10): void;
@@ -87,6 +96,9 @@ export interface IMetroSimulation {
   setCabRadioChannel?(channel: CabRadioChannelId): boolean;
   transmitCabRadio?(actionId: CabRadioActionId): boolean;
   toggleNightGrinder?(): boolean;
+  closeWsBreaker?(): boolean;
+  toggleLeanOutMirrorView?(): boolean;
+  forceTriggerPhotocellBlockage?(carNumber?: number): number;
   start(): void;
   pause(): void;
   resume(): void;

@@ -139,13 +139,15 @@ describe('EcoDrivingSystem (Energy Consumption kWh & Regeneration)', () => {
 });
 
 describe('Train Depot Liveries (Zajezdnia / Malowania składów)', () => {
-  it('provides all 8 liveries and filters compatible liveries per train model', () => {
-    assert.equal(TRAIN_LIVERIES.length, 8);
+  it('provides all 9 liveries and filters compatible liveries per train model', () => {
+    assert.equal(TRAIN_LIVERIES.length, 9);
     const seria81Liveries = getLiveriesForTrain('seria81').map((l) => l.id);
+    const alstomLiveries = getLiveriesForTrain('alstom').map((l) => l.id);
     const inspiroLiveries = getLiveriesForTrain('inspiro').map((l) => l.id);
     const varsoviaLiveries = getLiveriesForTrain('varsovia').map((l) => l.id);
 
     assert.deepEqual(seria81Liveries, ['default', 'retro_1995', 'golden_legend', 'depot_classic_81']);
+    assert.ok(alstomLiveries.includes('depot_alstom_onix'));
     assert.deepEqual(inspiroLiveries, ['default', 'jubilee', 'golden_legend', 'depot_metro_inspiro']);
     assert.deepEqual(varsoviaLiveries, ['default', 'stealth_night', 'golden_legend', 'depot_varsovia_pro']);
   });

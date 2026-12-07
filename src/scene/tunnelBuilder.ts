@@ -1,13 +1,15 @@
 import * as THREE from 'three';
 import { ACTIVE_SCENE_CULL_RANGE_M, isSpanWithinCullingRange } from '../domain/routeVariant';
 import type { TrackAlignment } from '../domain/trackAlignment';
-import type { ISpeedLimitZone, IStationSpec } from '../domain/types';
+import { buildThirdRailDeadZones } from '../domain/thirdRailDeadZoneSystem';
+import type { ISpeedLimitZone, IStationSpec, MetroLineId } from '../domain/types';
 import {
   createSleeperConcretePbrSet,
   createTrackBallastPbrSet,
   createTunnelTubingPbrSet,
 } from './proceduralTextures';
 import { addConnectorTunnelDetails } from './tunnel/connectorTunnelBuilder';
+import { addThirdRailDeadZoneProps } from './tunnel/thirdRailDeadZoneBuilder';
 import { addChunkedTunnelInfraDetails, addEmergencyExitSigns, type ITunnelInfraFansController } from './tunnel/tunnelInfraDetailsBuilder';
 import { addChunkedTunnelRibsAndLamps, addCurvedTunnelShells } from './tunnel/tunnelShellAndRibsBuilder';
 import { addCurveWarningSigns, addMeterMarkerPlaques, addSpeedLimitSigns } from './tunnel/tunnelSignageBuilder';
@@ -38,10 +40,11 @@ class MetroTunnelRig implements IMetroTunnelRig {
     stations: readonly IStationSpec[],
     speedZones: readonly ISpeedLimitZone[],
     maxAnisotropy: number,
+    lineId: MetroLineId = 'M1',
   ) {
     this.root.name = 'MetroTunnelGroup';
     this.scene.add(this.root);
-    this.populateTunnelChunks(alignment, stations, speedZones, maxAnisotropy);
+    this.populateTunnelChunks(alignment, stations, speedZones, maxAnisotropy, lineId);
   }
 
   public updateCulling(playerPosM: number, cullRangeM = ACTIVE_SCENE_CULL_RANGE_M): number {
@@ -59,17 +62,18 @@ class MetroTunnelRig implements IMetroTunnelRig {
   public dispose(): void { this.scene.remove(this.root); this.disposables.forEach((item) => item.dispose()); }
 
   private populateTunnelChunks(
-    alignment: TrackAlignment, stations: readonly IStationSpec[], speedZones: readonly ISpeedLimitZone[], maxAnisotropy: number,
+    alignment: TrackAlignment, stations: readonly IStationSpec[], speedZones: readonly ISpeedLimitZone[], maxAnisotropy: number, lineId: MetroLineId,
   ): void {
     const register = (startM: number, endM: number, object: THREE.Object3D): void => {
       this.cullables.push({ startM, endM, object, visible: true });
     };
     const routeLengthM = (stations[stations.length - 1]?.distanceM ?? 3000) + 270;
+    const deadZones = buildThirdRailDeadZones(lineId, stations, alignment.hasSurfaceStart);
     const tubingPbr = createTunnelTubingPbrSet(maxAnisotropy);
     const ballastPbr = createTrackBallastPbrSet(maxAnisotropy, 1);
     const sleeperPbr = createSleeperConcretePbrSet(maxAnisotropy);
     this.disposables.push(tubingPbr, ballastPbr, sleeperPbr);
-    addChunkedTrackBedAndRails(this.root, alignment, routeLengthM, stations, ballastPbr, this.disposables, register);
+    addChunkedTrackBedAndRails(this.root, alignment, routeLengthM, stations, ballastPbr, this.disposables, register, deadZones);
     addChunkedInstancedSleepers(this.root, alignment, routeLengthM, stations, sleeperPbr, this.disposables, register);
     addCurvedTunnelShells(this.root, alignment, routeLengthM, stations, tubingPbr, this.disposables, register);
     addChunkedTunnelRibsAndLamps(this.root, alignment, routeLengthM, stations, this.disposables, register);
@@ -79,14 +83,15 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addCurveWarningSigns(this.root, alignment, maxAnisotropy, this.disposables, register);
     addMeterMarkerPlaques(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);
     addConnectorTunnelDetails(this.root, alignment, stations, maxAnisotropy, this.disposables, register);
+    addThirdRailDeadZoneProps(this.root, alignment, deadZones, maxAnisotropy, this.disposables, register);
     this.turnoutRig = addTurnoutChambers(this.root, alignment, stations, tubingPbr, maxAnisotropy, this.disposables, register);
   }
 }
 
 export function buildMetroTunnel(
-  scene: THREE.Scene, alignment: TrackAlignment, stations: readonly IStationSpec[], speedZones: readonly ISpeedLimitZone[], maxAnisotropy: number,
+  scene: THREE.Scene, alignment: TrackAlignment, stations: readonly IStationSpec[], speedZones: readonly ISpeedLimitZone[], maxAnisotropy: number, lineId: MetroLineId = 'M1',
 ): IMetroTunnelRig {
-  return new MetroTunnelRig(scene, alignment, stations, speedZones, maxAnisotropy);
+  return new MetroTunnelRig(scene, alignment, stations, speedZones, maxAnisotropy, lineId);
 }
 
 function updateTunnelCulling(cullables: readonly ICullableSpan[], playerPosM: number, cullRangeM: number): number {

@@ -5,7 +5,7 @@ import { buildRootTelemetryAttributes } from './components/app/rootTelemetryAttr
 import { FpsCounterBadge } from './components/FpsCounterBadge';
 import { PortraitHintBanner } from './components/PortraitHintBanner';
 import { TitleOverlay } from './components/TitleOverlay';
-import { getPhotoFilterSpec } from './domain/photoMode';
+import { buildPhotoCssFilter } from './domain/photoMode';
 import { useMetroGame, type IMetroGameController } from './hooks/useMetroGame';
 import { LanguageProvider } from './i18n/LanguageContext';
 
@@ -33,7 +33,7 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       onOpenLiveryStudio={game.openLiveryStudio} onPerformFleetService={game.performFleetTechnicalService}
       onSelectTimeOfDay={game.selectTimeOfDay}
       onSelectWeatherMode={game.selectWeatherMode} onSelectGameMode={game.selectGameMode} onSelectChallenge={game.selectChallenge}
-      onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onStartLicenseExam={game.startLicenseExam} onLaunchSpecialMode={game.launchSpecialMode}
+      onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onStartLicenseExam={game.startLicenseExam} onStartStoryScenario={game.startStoryScenario} onLaunchSpecialMode={game.launchSpecialMode}
       onToggleColdDarkStart={game.setColdDarkStart} onResetCareer={game.resetDriverProfile}
       onExportCareerSave={game.exportCareerSave} onImportCareerSave={game.importCareerSave}
       onUpdateSettings={game.updateSettings} onResetSettings={game.resetSettings} onSetLanguage={game.setLanguage}
@@ -47,7 +47,9 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
 export default function App() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const game = useMetroGame(mountRef);
-  const canvasStyle = game.photoModeActive ? { filter: getPhotoFilterSpec(game.photoState.filter).cssFilter } : undefined;
+  const canvasStyle = game.photoModeActive
+    ? { filter: buildPhotoCssFilter(game.photoState.filter, game.photoState.exposureEv ?? 0) }
+    : undefined;
   return (
     <LanguageProvider language={game.settings.language} onSetLanguage={game.setLanguage}>
       <main className="relative w-full h-full overflow-hidden bg-[#06080d]" data-testid="metro-simulator-root" {...buildRootTelemetryAttributes(game)}>

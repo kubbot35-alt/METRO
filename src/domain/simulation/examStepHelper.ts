@@ -51,6 +51,7 @@ export function applyExamPresetToState(
 export function buildExamTelemetry(state: ISimulationState, sys: ISimulationSystems): IExamTelemetryInput {
   const posM = state.kinematics.positionM;
   const conn = resolveConnectorZoneSpan(state.line.id, state.stations);
+  const dz = sys.deadZones.getState();
   return {
     positionM: posM,
     speedKmh: state.kinematics.speedKmh,
@@ -68,6 +69,9 @@ export function buildExamTelemetry(state: ISimulationState, sys: ISimulationSyst
     comfortAveragePercent: sys.comfort.getState().averagePercent,
     inConnectorZone: conn !== null && posM >= conn.startM && posM <= conn.endM,
     passedConnectorZone: conn !== null && posM > conn.endM,
+    deadZoneCleanPasses: dz.cleanPassesCount,
+    wsBreakerTripCount: dz.tripsCount,
+    wsBreakerTrippedNow: dz.breakerTripped,
   };
 }
 

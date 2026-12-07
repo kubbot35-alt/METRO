@@ -34,7 +34,7 @@ export interface ILiveryAndMaintenanceController {
   reloadFleetAndLiveriesFromStorage: () => void;
 }
 
-const ALL_TRAINS: readonly TrainModelId[] = ['seria81', 'inspiro', 'varsovia'];
+const ALL_TRAINS: readonly TrainModelId[] = ['seria81', 'alstom', 'inspiro', 'varsovia'];
 
 function showTemporaryToast(refs: IGameRuntimeRefs, setHudToastText: (t: string | null) => void, text: string): void {
   setHudToastText(text);

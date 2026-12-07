@@ -41,6 +41,13 @@ export const TRAIN_EN: Record<TrainModelId, ILocalizedTrainSpec> = {
     accelLabel: 'Dynamic',
     brakeLabel: 'Very responsive',
   },
+  alstom: {
+    subtitle: 'Iconic ONIX · 2000',
+    description:
+      'Warsaw Line M1 legend with a curved composite front mask, iconic multi-stage ONIX inverter sound, and ergonomic cab with analog reserve gauge.',
+    accelLabel: 'ONIX Stepped',
+    brakeLabel: 'Electrodynamic',
+  },
   varsovia: {
     subtitle: 'Flagship · 2022',
     description:
@@ -130,10 +137,14 @@ export const QUALITY_EN: Record<GraphicsQualityId, { readonly label: string; rea
 };
 
 export const PHOTO_FILTER_EN: Record<PhotoFilterId, { readonly label: string; readonly shortDesc: string }> = {
-  normal: { label: 'Normal', shortDesc: 'Natural colors' },
+  normal: { label: 'Natural', shortDesc: 'Natural calibrated colors' },
   cinematic: { label: 'Cinematic', shortDesc: 'Warm contrast' },
   vhs: { label: 'Retro VHS', shortDesc: 'Warm 90s film' },
   noir: { label: 'Noir B&W', shortDesc: 'Monochrome' },
+  night_cinema: { label: 'Night Cinema', shortDesc: 'Cool tungsten & teal shadows' },
+  analog_81: { label: 'Analog Seria 81', shortDesc: '90s film grain & warm highlights' },
+  golden_hour: { label: 'Golden Hour', shortDesc: 'Amber sunlight & rich contrast' },
+  mono: { label: 'Monochrome', shortDesc: 'High-contrast silver B&W' },
 };
 
 export const GRADE_TITLES_EN: Record<DriverGrade, string> = {

@@ -18,6 +18,8 @@ import type { CabRadioActionId, CabRadioChannelId } from './cabRadioCatalog';
 import { applyColdDarkOnSessionStart, applyColdDarkStartConfig, executeColdDarkStepTrigger } from './simulation/coldDarkStepHelper';
 import { executeResetPassengerBrake, executeTriggerClosedStation, executeTriggerPassengerBrake } from './simulation/emergencyStepHelper';
 import { applyExamPresetToState } from './simulation/examStepHelper';
+import { executeOccJumpIn, executeReturnToOcc } from './simulation/occJumpInHelper';
+import { applyStoryScenarioPresetToState } from './simulation/storyScenarioStepHelper';
 import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHelper';
 import { applyCustomLiveryToState, performFleetTechnicalService, resolveTrainSpecWithLiveryAndWear } from './simulation/fleetAndTurnoutStepHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
@@ -159,8 +161,21 @@ export class MetroSimulationEngine implements IMetroSimulation {
   }
   public coupleRescueTrain(): boolean { return executeCoupleRescueTrain(this.ctx.state, this.ctx.sys); }
   public dispatchTrafficTrain(direction: DispatcherTrackDirection, modelId?: TrainModelId): boolean { return this.ctx.sys.trafficDispatcher.dispatchTrain(direction, modelId); }
+  public dispatchReserveFromStp(modelId?: TrainModelId): boolean { return this.ctx.sys.trafficDispatcher.dispatchReserveFromStp(modelId); }
   public toggleDispatcherSignal(signalId: number): boolean { return this.ctx.sys.trafficDispatcher.toggleSignalAspect(signalId); }
+  public authorizeDispatcherSignalSz(signalId: number): boolean { return this.ctx.sys.trafficDispatcher.authorizeSignalSz(signalId); }
+  public toggleDispatcherSwitch(switchId: string): boolean { return this.ctx.sys.trafficDispatcher.toggleSwitch(switchId); }
   public toggleDispatcherTrainHold(trainId: string): boolean { return this.ctx.sys.trafficDispatcher.toggleTrainHold(trainId); }
+  public divertDispatcherTrainToSiding(trainId: string): boolean { return this.ctx.sys.trafficDispatcher.divertTrainToSiding(trainId); }
+  public routeDispatcherTrainViaConnector(trainId: string): boolean { return this.ctx.sys.trafficDispatcher.routeTrainViaConnector(trainId); }
+  public jumpInDispatcherTrain(trainId: string): boolean { return executeOccJumpIn(this.ctx.state, this.ctx.sys, this.ctx.modeRules, trainId); }
+  public returnToOccDispatcher(): boolean { return executeReturnToOcc(this.ctx.state, this.ctx.sys, this.ctx.modeRules); }
+  public startStoryScenario(scenarioId: import('./types').StoryScenarioId): void {
+    applyStoryScenarioPresetToState(this.ctx.state, this.ctx.sys, scenarioId, (l) => this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l));
+    this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
+    this.start();
+  }
+  public clearStoryScenario(): void { this.ctx.state.activeStoryScenarioId = null; this.ctx.sys.storyScenario.deactivate(); }
   public resolveDispatcherIncident(): boolean { return this.ctx.sys.trafficDispatcher.resolveActiveIncident(); }
   public setDispatcherTimeScale(scale: DispatcherTimeScale): void { this.ctx.sys.trafficDispatcher.setTimeScale(scale); }
   public finishDispatcherShift(): void { this.ctx.sys.trafficDispatcher.finishShiftNow(); const d = this.ctx.sys.trafficDispatcher.getState(); this.ctx.state.score = d.score; this.ctx.state.passengersCarried = d.passengersCarried; this.ctx.state.phase = 'gameover'; }
@@ -186,6 +201,36 @@ export class MetroSimulationEngine implements IMetroSimulation {
       );
     }
     return enabled;
+  }
+  public closeWsBreaker(): boolean {
+    const s = this.ctx.state;
+    const res = this.ctx.sys.deadZones.closeBreaker(s.leverTarget, s.kinematics.throttle);
+    if (res.closed) {
+      s.pendingWsBreakerCloseClunk = true;
+      this.ctx.sys.feedback.push('Wyłącznik Szybki (WS) ZAŁĄCZONY — napięcie 750V DC przywrócone!', 0, 'success');
+      return true;
+    }
+    if (res.reason === 'lever_not_zero') {
+      this.ctx.sys.feedback.push('Ustaw nastawnik w pozycji neutralnej (0) przed załączeniem WS!', 0, 'warning');
+    } else if (res.reason === 'in_dead_zone') {
+      this.ctx.sys.feedback.push('Pociąg nadal w strefie martwej — wyjedź z izolatora sekcyjnego przed załączeniem WS!', 0, 'warning');
+    }
+    return false;
+  }
+  public toggleLeanOutMirrorView(): boolean {
+    const s = this.ctx.state;
+    if (s.phase !== 'playing') return false;
+    s.cameraMode = s.cameraMode === 'mirror' ? 'cab' : 'mirror';
+    s.cameraNotice = {
+      id: s.cameraNoticeId,
+      label: s.cameraMode === 'mirror' ? 'Wychylenie z okna / Lusterko [4]' : 'Kabina maszynisty',
+      remainingSec: 2.2,
+    };
+    s.cameraNoticeId += 1;
+    return s.cameraMode === 'mirror';
+  }
+  public forceTriggerPhotocellBlockage(carNumber?: number): number {
+    return this.ctx.sys.incidents.forceTriggerPhotocellBlockage?.(carNumber) ?? 3;
   }
 
   public start(): void {

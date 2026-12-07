@@ -146,13 +146,18 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
 
   private checkDoorCloseFault(state: ISimulationState, sys: ISimulationSystems): IDoorToggleOutcome | null {
     const faultScale = sys.paIntercom.isDoorFaultProtected(state.stationIndex) ? 0.35 : 1.0;
-    const attempt = sys.incidents.attemptDoorClose(state.stationIndex, faultScale);
+    const station = state.stations[state.stationIndex];
+    const waiting = station ? getEffectiveWaitingPassengers(state, station) : 30;
+    const crowdingMultiplier = waiting >= 65 ? 1.55 : waiting >= 45 ? 1.25 : 0.9;
+    const attempt = sys.incidents.attemptDoorClose(state.stationIndex, faultScale, crowdingMultiplier);
     if (attempt.faultTriggered) {
-      sys.feedback.push(`Awaria drzwi – powtórz zamykanie [${state.openDoorSide === 'right' ? 'E' : 'Q'}]`, 0, 'warning');
+      const carTxt = attempt.blockedCarNumber ? ` (Wagon #${attempt.blockedCarNumber})` : '';
+      const key = state.openDoorSide === 'right' ? 'E' : 'Q';
+      sys.feedback.push(`Fotokomórka drzwi zablokowana${carTxt} — nadaj PA [R · CH4] lub powtórz [${key}]`, 0, 'warning');
       return { toggledTo: null, faultBeep: true };
     }
     if (attempt.retryStarted) {
-      sys.feedback.push('Ponowne zamykanie drzwi — oczekiwanie 3 s', 0, 'neutral');
+      sys.feedback.push('Ponowne zamykanie drzwi — oczekiwanie 3 s (lub nadaj PA [R · CH4])', 0, 'neutral');
       return { toggledTo: null, faultBeep: false };
     }
     return attempt.allowedToCloseNow ? null : { toggledTo: null, faultBeep: false };

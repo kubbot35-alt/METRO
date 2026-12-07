@@ -33,7 +33,9 @@ export const TRAFFIC_CONSTANTS = {
 
 export function pickRandomTrafficModel(rng: () => number): TrainModelId {
   const roll = rng();
-  return roll < 0.34 ? 'seria81' : roll < 0.67 ? 'inspiro' : 'varsovia';
+  if (roll < 0.25) return 'seria81';
+  if (roll < 0.5) return 'alstom';
+  return roll < 0.75 ? 'inspiro' : 'varsovia';
 }
 
 export interface IApproachingOppositeStation {

@@ -16,7 +16,20 @@ function GamePhaseModals({ game }: { readonly game: IMetroGameController }) {
   return (
     <>
       {game.photoModeActive && (
-        <PhotoModeOverlay state={game.photoState} capturing={game.photoCapturing} savedNotice={game.photoSavedNotice} trainName={snapshot.trainModel.name} onFovChange={game.setPhotoFov} onTiltChange={game.setPhotoTilt} onFilterChange={game.setPhotoFilter} onResetCamera={game.resetPhotoCamera} onCapturePng={game.capturePhotoPng} onClose={game.exitPhotoMode} />
+        <PhotoModeOverlay
+          state={game.photoState}
+          capturing={game.photoCapturing}
+          savedNotice={game.photoSavedNotice}
+          trainName={snapshot.trainModel.name}
+          onFocalLengthChange={game.setPhotoFocalLength}
+          onTiltChange={game.setPhotoTilt}
+          onExposureEvChange={game.setPhotoExposureEv}
+          onShowWatermarkChange={game.setPhotoShowWatermark}
+          onFilterChange={game.setPhotoFilter}
+          onResetCamera={game.resetPhotoCamera}
+          onCapturePng={game.capturePhotoPng}
+          onClose={game.exitPhotoMode}
+        />
       )}
       {snapshot.phase === 'paused' && !game.photoModeActive && !game.replayState.active && !game.helpOpen && !game.settingsOpen && (
         <StatusModal snapshot={snapshot} replayAvailable={game.replayState.frameCount >= 2} exposurePercent={game.settings.exposurePercent ?? 100} onUpdateExposure={(exposurePercent) => game.updateSettings({ exposurePercent })} onResume={game.resumeGame} onRestart={game.restartGame} onOpenReplay={game.toggleReplay} onOpenPhotoMode={game.enterPhotoMode} onOpenSettings={game.openSettings} onOpenHelp={game.toggleHelp} onTitle={game.returnToTitle} />

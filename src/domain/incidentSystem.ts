@@ -27,6 +27,8 @@ export class MetroIncidentSystem implements IIncidentController {
   private faultedStationIndices = new Set<number>();
   private doorFaultPhase: IDoorFaultState['phase'] = 'none';
   private doorFaultRemainingSec = 0;
+  private blockedCarNumber: number | null = null;
+  private photocellBlocked = false;
   private doorFaultProb: number = L.DOOR_FAULT_PROBABILITY;
   private disableTrackwork = false;
   private trackworkCountScale = 1.0;
@@ -88,11 +90,32 @@ export class MetroIncidentSystem implements IIncidentController {
     return this.caShp.forceTrigger(windowSec);
   }
 
+  public forceTriggerPhotocellBlockage(carNumber?: number): number {
+    const car = carNumber !== undefined ? Math.max(2, Math.min(5, Math.round(carNumber))) : 2 + Math.floor(this.rng() * 4);
+    this.doorFaultPhase = 'awaiting-retry';
+    this.doorFaultRemainingSec = L.DOOR_FAULT_RESET_SEC;
+    this.blockedCarNumber = car;
+    this.photocellBlocked = true;
+    return car;
+  }
+
+  public clearPhotocellViaPa(): { readonly cleared: boolean; readonly carNumber: number | null } {
+    if (this.doorFaultPhase === 'none') return { cleared: false, carNumber: null };
+    const carNumber = this.blockedCarNumber;
+    this.doorFaultPhase = 'none';
+    this.doorFaultRemainingSec = 0;
+    this.blockedCarNumber = null;
+    this.photocellBlocked = false;
+    return { cleared: true, carNumber };
+  }
+
   public reset(): void {
     this.warnedZoneIds.clear();
     this.faultedStationIndices.clear();
     this.doorFaultPhase = 'none';
     this.doorFaultRemainingSec = 0;
+    this.blockedCarNumber = null;
+    this.photocellBlocked = false;
     this.caShp.reset();
     this.trackworkZones =
       this.enabled && !this.disableTrackwork
@@ -121,22 +144,28 @@ export class MetroIncidentSystem implements IIncidentController {
     };
   }
 
-  public attemptDoorClose(stationIndex: number, faultProbabilityScale = 1.0): IDoorCloseAttemptResult {
-    if (!this.enabled) return { allowedToCloseNow: true, faultTriggered: false, retryStarted: false };
+  public attemptDoorClose(
+    stationIndex: number,
+    faultProbabilityScale = 1.0,
+    crowdingMultiplier = 1.0,
+  ): IDoorCloseAttemptResult {
+    if (!this.enabled) return { allowedToCloseNow: true, faultTriggered: false, retryStarted: false, blockedCarNumber: null };
     if (this.doorFaultPhase === 'awaiting-retry') {
       this.doorFaultPhase = 'resetting';
       this.doorFaultRemainingSec = L.DOOR_FAULT_RESET_SEC;
-      return { allowedToCloseNow: false, faultTriggered: false, retryStarted: true };
+      return { allowedToCloseNow: false, faultTriggered: false, retryStarted: true, blockedCarNumber: this.blockedCarNumber };
     }
-    if (this.doorFaultPhase === 'resetting') return { allowedToCloseNow: false, faultTriggered: false, retryStarted: false };
-    const effectiveProb = this.doorFaultProb * Math.max(0, Math.min(1, faultProbabilityScale));
+    if (this.doorFaultPhase === 'resetting') {
+      return { allowedToCloseNow: false, faultTriggered: false, retryStarted: false, blockedCarNumber: this.blockedCarNumber };
+    }
+    const crowdScale = Math.max(0.7, Math.min(1.85, crowdingMultiplier));
+    const effectiveProb = Math.min(0.65, this.doorFaultProb * Math.max(0, Math.min(1, faultProbabilityScale)) * crowdScale);
     if (!this.faultedStationIndices.has(stationIndex) && this.rng() < effectiveProb) {
       this.faultedStationIndices.add(stationIndex);
-      this.doorFaultPhase = 'awaiting-retry';
-      this.doorFaultRemainingSec = L.DOOR_FAULT_RESET_SEC;
-      return { allowedToCloseNow: false, faultTriggered: true, retryStarted: false };
+      const car = this.forceTriggerPhotocellBlockage();
+      return { allowedToCloseNow: false, faultTriggered: true, retryStarted: false, blockedCarNumber: car };
     }
-    return { allowedToCloseNow: true, faultTriggered: false, retryStarted: false };
+    return { allowedToCloseNow: true, faultTriggered: false, retryStarted: false, blockedCarNumber: null };
   }
 
   public getTrackworkZones(): readonly ITrackworkZone[] { return this.trackworkZones; }
@@ -153,14 +182,18 @@ export class MetroIncidentSystem implements IIncidentController {
   public getUpcomingTrackworkDistance(positionM: number): number | null {
     return this.getUpcomingTrackworkZone(positionM)?.distanceM ?? null;
   }
-  public getDoorFaultState(): IDoorFaultState { return { phase: this.doorFaultPhase, remainingSec: this.doorFaultRemainingSec }; }
+  public getDoorFaultState(): IDoorFaultState {
+    return {
+      phase: this.doorFaultPhase,
+      remainingSec: this.doorFaultRemainingSec,
+      blockedCarNumber: this.blockedCarNumber,
+      photocellBlocked: this.photocellBlocked,
+    };
+  }
   public getCzuwakState(): ICzuwakState { return this.caShp.getState(); }
 
   public clearDoorFault(): boolean {
-    if (this.doorFaultPhase === 'none') return false;
-    this.doorFaultPhase = 'none';
-    this.doorFaultRemainingSec = 0;
-    return true;
+    return this.clearPhotocellViaPa().cleared;
   }
 
   private stepDoorFault(doorsOpen: boolean, dtSec: number): boolean {
@@ -168,6 +201,8 @@ export class MetroIncidentSystem implements IIncidentController {
     this.doorFaultRemainingSec = Math.max(0, this.doorFaultRemainingSec - dtSec);
     if (this.doorFaultRemainingSec <= 0) {
       this.doorFaultPhase = 'none';
+      this.blockedCarNumber = null;
+      this.photocellBlocked = false;
       return true;
     }
     return false;

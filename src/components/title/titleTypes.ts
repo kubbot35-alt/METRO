@@ -22,6 +22,7 @@ import type {
   LanguageId,
   MetroLineId,
   RouteDirection,
+  StoryScenarioId,
   TimeOfDayId,
   TrainLiveryId,
   TrainModelId,
@@ -80,6 +81,7 @@ export interface ITitleOverlayProps {
   readonly onSelectDailyShift: () => void;
   readonly onStartDailyShift: () => void;
   readonly onStartLicenseExam: (examId: ExamId) => void;
+  readonly onStartStoryScenario: (scenarioId: StoryScenarioId) => void;
   readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
   readonly onToggleColdDarkStart: (enabled: boolean) => void;
   readonly onResetCareer: () => void;

@@ -33,6 +33,8 @@ import type { IFleetMaintenanceSnapshot } from '../fleetMaintenanceTypes';
 import type { ITurnoutSwitchState } from '../turnoutSwitchSystem';
 import type { IDynamicCycleState } from '../dynamicCycleSystem';
 import type { ITrailingTrafficQueueState } from '../trailingTrafficQueueTypes';
+import type { IThirdRailDeadZoneState } from '../thirdRailDeadZoneSystem';
+import type { IStoryScenarioState } from '../storyScenarioCatalog';
 
 export interface IStopEvaluation {
   readonly points: number;
@@ -117,6 +119,10 @@ export interface IAudioEvents {
   readonly turnoutBogiePulse?: 'front' | 'rear' | null;
   readonly wspValveHiss?: boolean;
   readonly railGrinderActive?: boolean;
+  readonly wsBreakerTripArc?: boolean;
+  readonly wsBreakerCloseClunk?: boolean;
+  readonly passingTrainCombinedSpeedKmh?: number;
+  readonly passingTrainUnderground?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -210,4 +216,8 @@ export interface ISimulationSnapshot {
   readonly dynamicCycle?: IDynamicCycleState; readonly trailingTraffic?: ITrailingTrafficQueueState;
   readonly liveDispatchOrder?: ILiveDispatchOrderState;
   readonly driverReportCard?: IDriverRunReportCard;
+  readonly deadZone?: IThirdRailDeadZoneState;
+  readonly storyScenario?: IStoryScenarioState;
+  readonly occJumpInActive?: boolean;
+  readonly occJumpInTrainCode?: string | null;
 }

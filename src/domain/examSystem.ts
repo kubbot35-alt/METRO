@@ -26,6 +26,9 @@ export interface IExamTelemetryInput {
   readonly comfortAveragePercent: number;
   readonly inConnectorZone: boolean;
   readonly passedConnectorZone: boolean;
+  readonly deadZoneCleanPasses?: number;
+  readonly wsBreakerTripCount?: number;
+  readonly wsBreakerTrippedNow?: boolean;
 }
 
 export interface ILicenseExamController {
@@ -110,6 +113,7 @@ export class LicenseExamSystem implements ILicenseExamController {
   private evaluateCriteria(spec: IExamSpec, input: IExamTelemetryInput, abortedByS1: boolean): readonly IExamCriterionResult[] {
     if (spec.id === 'exam_seria81') return this.evalSeria81(spec, input);
     if (spec.id === 'exam_inspiro') return this.evalInspiro(spec, input, abortedByS1);
+    if (spec.id === 'exam_alstom') return this.evalAlstom(spec, input, abortedByS1);
     return this.evalVarsovia(spec, input, abortedByS1);
   }
 
@@ -150,6 +154,24 @@ export class LicenseExamSystem implements ILicenseExamController {
       this.mk(cM2, m2Ok ? cM2.maxPoints : i.stationsServed >= 1 ? 12 : 0, m2Ok ? 'passed' : 'pending', `Obsłużono stacji M2: ${Math.max(0, i.stationsServed - 1)}`, `M2 stations served: ${Math.max(0, i.stationsServed - 1)}`),
       this.mk(cHud, cHud.maxPoints, 'passed', 'Aktywny Minimalny HUD [F1]', 'Minimal HUD [F1] active'),
       this.mk(cClean, cleanOk ? cClean.maxPoints : 5, cleanOk ? 'passed' : 'failed', cleanOk ? 'Czysty przejazd SOP-2' : `Naruszenia SOP-2: ${i.sop2Interventions + i.overspeedViolations}`, cleanOk ? 'Clean SOP-2 run' : `SOP-2 violations: ${i.sop2Interventions + i.overspeedViolations}`),
+    ];
+  }
+
+  private evalAlstom(spec: IExamSpec, i: IExamTelemetryInput, aborted: boolean): readonly IExamCriterionResult[] {
+    const [cDead, cWs, cW4, cSafe] = spec.criteria;
+    const cleanPasses = i.deadZoneCleanPasses ?? 0;
+    const trips = i.wsBreakerTripCount ?? 0;
+    const deadOk = cleanPasses > 0;
+    const wsOk = trips === 0 && !i.wsBreakerTrippedNow;
+    const w4Ok = i.bestStopErrorM !== null && i.bestStopErrorM <= 1.5;
+    const w4Mid = i.bestStopErrorM !== null && i.bestStopErrorM <= 3.0;
+    const w4Pts = w4Ok ? cW4.maxPoints : w4Mid ? 16 : i.stationsServed > 0 ? 8 : 0;
+    const safeOk = !aborted && i.redSignalViolations === 0 && i.sop2Interventions === 0 && i.overspeedViolations === 0;
+    return [
+      this.mk(cDead, deadOk ? cDead.maxPoints : i.stationsServed >= 2 ? 15 : 0, deadOk ? 'passed' : 'pending', deadOk ? `Czysty wybieg 750V (${cleanPasses}×)` : 'Przejedź wybiegiem strefę martwą 750V', deadOk ? `Clean 750V coast (${cleanPasses}×)` : 'Coast through 750V dead zone'),
+      this.mk(cWs, wsOk ? cWs.maxPoints : Math.max(8, cWs.maxPoints - trips * 10), wsOk ? 'passed' : 'failed', wsOk ? 'Zero wybić WS (0)' : `Wybicia WS: ${trips} (reset [B])`, wsOk ? 'Zero WS trips (0)' : `WS trips: ${trips} (reset [B])`),
+      this.mk(cW4, w4Pts, w4Ok ? 'passed' : i.stationsServed > 0 ? 'failed' : 'pending', i.bestStopErrorM !== null ? `Najlepszy stop: ±${i.bestStopErrorM.toFixed(2)} m` : 'Zatrzymaj ≤ 1,5 m od W4', i.bestStopErrorM !== null ? `Best stop: ±${i.bestStopErrorM.toFixed(2)} m` : 'Stop within ≤ 1.5 m of W4'),
+      this.mk(cSafe, safeOk ? cSafe.maxPoints : Math.max(0, cSafe.maxPoints - (i.overspeedViolations + i.sop2Interventions) * 8), safeOk ? 'passed' : 'failed', safeOk ? 'Wzorowa jazda SOP-2' : `Naruszenia: ${i.overspeedViolations + i.sop2Interventions}`, safeOk ? 'Exemplary SOP-2 run' : `Violations: ${i.overspeedViolations + i.sop2Interventions}`),
     ];
   }
 

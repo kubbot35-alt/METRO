@@ -125,7 +125,12 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.ctx.freeCamPose = pose && pose.active ? pose : null;
     if (this.ctx.freeCamPose && snapshot) applyFreeCamDronePose(this.ctx, this.ctx.freeCamPose, snapshot);
   }
-  public captureScreenshotPng(filterId: PhotoFilterId): string | null { return captureFilteredScreenshotPng(this.ctx, filterId, () => this.render()); }
+  public captureScreenshotPng(
+    filterId: PhotoFilterId,
+    options?: { readonly exposureEv?: number; readonly showWatermark?: boolean },
+  ): string | null {
+    return captureFilteredScreenshotPng(this.ctx, filterId, () => this.render(), options);
+  }
   public getDrawCalls(): number { return this.ctx.renderer?.info.render.calls ?? 0; }
 
   public render(): void {

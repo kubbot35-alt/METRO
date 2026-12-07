@@ -14,7 +14,8 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
       <TitleSpecialModesTab
         activeLine={props.activeLine} driverProfile={props.driverProfile} selectedGameMode={props.selectedGameMode}
         selectedChallengeId={props.selectedChallengeId} trainspottingSpotIndex={props.trainspottingSpotIndex}
-        onStartLicenseExam={props.onStartLicenseExam} onLaunchSpecialMode={props.onLaunchSpecialMode}
+        onStartLicenseExam={props.onStartLicenseExam} onStartStoryScenario={props.onStartStoryScenario}
+        onLaunchSpecialMode={props.onLaunchSpecialMode}
         onSelectGameMode={props.onSelectGameMode} onSelectChallenge={props.onSelectChallenge}
         onSelectTrainspottingSpot={props.onSelectTrainspottingSpot} onStart={props.onStart}
       />

@@ -68,6 +68,7 @@ function resolveStationStatus(
 
 export function formatShortTrainModel(modelId: TrainModelId): string {
   if (modelId === 'varsovia') return 'VARSOVIA';
+  if (modelId === 'alstom') return 'ALSTOM 98B';
   return modelId === 'seria81' ? 'SERIA 81' : 'INSPIRO';
 }
 

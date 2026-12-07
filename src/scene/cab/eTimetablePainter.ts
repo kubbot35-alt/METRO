@@ -4,6 +4,7 @@ import type { ISimulationSnapshot, LanguageId } from '../../domain/types';
 function resolveTrainBadge(s: ISimulationSnapshot): string {
   if (s.trainModel.id === 'varsovia') return 'ŠKODA VARSOVIA';
   if (s.trainModel.id === 'seria81') return 'SERIA 81-717';
+  if (s.trainModel.id === 'alstom') return 'ALSTOM METROPOLIS 98B';
   return 'SIEMENS INSPIRO';
 }
 

@@ -17,7 +17,7 @@ import {
 } from './fleetMaintenanceTypes';
 import type { TrainModelId } from './types';
 
-const TRAIN_IDS: readonly TrainModelId[] = ['seria81', 'inspiro', 'varsovia'];
+const TRAIN_IDS: readonly TrainModelId[] = ['seria81', 'alstom', 'inspiro', 'varsovia'];
 
 function clampPct(value: unknown, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
@@ -30,10 +30,10 @@ function clampKm(value: unknown, fallback: number): number {
 }
 
 export function createDefaultTrainMaintenanceRecord(trainModelId: TrainModelId): ITrainMaintenanceRecord {
-  const initialKm = trainModelId === 'seria81' ? 148.4 : trainModelId === 'inspiro' ? 62.5 : 18.2;
-  const initialBrakes = trainModelId === 'seria81' ? 84 : trainModelId === 'inspiro' ? 93 : 98;
-  const initialTraction = trainModelId === 'seria81' ? 88 : trainModelId === 'inspiro' ? 95 : 99;
-  const initialClean = trainModelId === 'seria81' ? 86 : 96;
+  const initialKm = trainModelId === 'seria81' ? 148.4 : trainModelId === 'alstom' ? 98.6 : trainModelId === 'inspiro' ? 62.5 : 18.2;
+  const initialBrakes = trainModelId === 'seria81' ? 84 : trainModelId === 'alstom' ? 90 : trainModelId === 'inspiro' ? 93 : 98;
+  const initialTraction = trainModelId === 'seria81' ? 88 : trainModelId === 'alstom' ? 92 : trainModelId === 'inspiro' ? 95 : 99;
+  const initialClean = trainModelId === 'seria81' ? 86 : trainModelId === 'alstom' ? 92 : 96;
   return {
     trainModelId,
     mileageKm: initialKm,
@@ -48,6 +48,7 @@ export function createDefaultTrainMaintenanceRecord(trainModelId: TrainModelId):
 export function createDefaultFleetMaintenanceStore(): FleetMaintenanceStore {
   return {
     seria81: createDefaultTrainMaintenanceRecord('seria81'),
+    alstom: createDefaultTrainMaintenanceRecord('alstom'),
     inspiro: createDefaultTrainMaintenanceRecord('inspiro'),
     varsovia: createDefaultTrainMaintenanceRecord('varsovia'),
   };

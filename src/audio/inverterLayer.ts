@@ -86,7 +86,11 @@ function updateIgbtPropulsion(nodes: IInverterNodes, snapshot: ISimulationSnapsh
   nodes.filter.frequency.setTargetAtTime(igbt.filterCutoffHz, now, 0.07);
   nodes.gain.gain.setTargetAtTime(totalGain, now, 0.055);
   const speedRatio = Math.min(1, speedKmh / 85);
-  const whineHz = snapshot.trainModel.id === 'varsovia' ? 1120 + speedRatio * 740 : 880 + speedRatio * 560;
+  const whineHz = snapshot.trainModel.id === 'varsovia'
+    ? 1120 + speedRatio * 740
+    : snapshot.trainModel.id === 'alstom'
+      ? 640 + speedRatio * 680
+      : 880 + speedRatio * 560;
   nodes.oscRegenWhine.frequency.setTargetAtTime(whineHz, now, 0.055);
   nodes.regenWhineGain.gain.setTargetAtTime(igbt.regenSingingGain * scale, now, 0.055);
 }

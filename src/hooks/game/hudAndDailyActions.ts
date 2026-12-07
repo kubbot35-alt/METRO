@@ -3,7 +3,7 @@ import { getLicenseExamSpec } from '../../domain/examCatalog';
 import { cycleHudVisibilityMode, getHudModeToastLabel } from '../../domain/hudVisibilityMode';
 import { getMetroLineSpec } from '../../domain/routeData';
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
-import type { ExamId, HudVisibilityMode, IGameSettings, MetroLineId, RouteDirection } from '../../domain/types';
+import type { ExamId, HudVisibilityMode, IGameSettings, MetroLineId, RouteDirection, StoryScenarioId, TrainModelId } from '../../domain/types';
 import type { IGameRuntimeRefs } from './types';
 
 export interface IHudAndDailyDeps {
@@ -13,7 +13,7 @@ export interface IHudAndDailyDeps {
   readonly setHudToastText: (msg: string | null) => void;
   readonly setDailyShiftActive: (active: boolean) => void;
   readonly applyRouteVariant: (line: ReturnType<typeof getMetroLineSpec>, dir: RouteDirection, idx: number) => void;
-  readonly selectTrainModel: (id: 'varsovia' | 'inspiro' | 'seria81') => void;
+  readonly selectTrainModel: (id: TrainModelId) => void;
   readonly startGame: () => void;
   readonly startAcademy: () => void;
   readonly startPassengerAto: () => void;
@@ -69,6 +69,15 @@ function launchLicenseExam(deps: IHudAndDailyDeps, examId: ExamId): void {
   deps.startGame();
 }
 
+function launchStoryScenario(deps: IHudAndDailyDeps, scenarioId: StoryScenarioId): void {
+  deps.refs.dailyShiftActiveRef.current = false;
+  deps.setDailyShiftActive(false);
+  deps.refs.audio.current?.unlock();
+  deps.refs.input.current?.clearHeld();
+  deps.refs.sim.current.startStoryScenario?.(scenarioId);
+  deps.syncNow();
+}
+
 export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
   const setHudMode = (mode: HudVisibilityMode): void => {
     deps.updateSettings({ hudMode: mode });
@@ -86,6 +95,7 @@ export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
     selectDailyShiftMode: (): void => { applyDailyShiftPreset(deps); deps.syncNow(); },
     startDailyShift: (): void => { applyDailyShiftPreset(deps); deps.startGame(); },
     startLicenseExam: (examId: ExamId): void => launchLicenseExam(deps, examId),
+    startStoryScenario: (scenarioId: StoryScenarioId): void => launchStoryScenario(deps, scenarioId),
     launchSpecialMode: (id: SpecialModeCardId): void => {
       if (id === 'stadium_match' || id === 'rescue_towing' || id === 'night_service') return launchChallengeMode(deps, id);
       if (id === 'academy') return deps.startAcademy();

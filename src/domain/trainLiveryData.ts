@@ -9,7 +9,7 @@ export const TRAIN_LIVERIES: readonly ITrainLiverySpec[] = [
     subtitleEn: 'Official Warsaw Metro service livery',
     swatchColors: ['#e2e8f0', '#dc2626', '#facc15'],
     requiredRankId: 'trainee',
-    supportedTrains: ['seria81', 'inspiro', 'varsovia'],
+    supportedTrains: ['seria81', 'alstom', 'inspiro', 'varsovia'],
     visualOverrides: {},
   },
   {
@@ -77,7 +77,7 @@ export const TRAIN_LIVERIES: readonly ITrainLiverySpec[] = [
     subtitleEn: 'Prestigious gold & platinum livery for Metro Legends',
     swatchColors: ['#f59e0b', '#fef08a', '#78350f'],
     requiredRankId: 'legend',
-    supportedTrains: ['seria81', 'inspiro', 'varsovia'],
+    supportedTrains: ['seria81', 'alstom', 'inspiro', 'varsovia'],
     visualOverrides: {
       seria81: {
         bodyHex: 0xd97706,
@@ -85,6 +85,13 @@ export const TRAIN_LIVERIES: readonly ITrainLiverySpec[] = [
         stripeHex: 0xfef08a,
         noseHex: 0xfde047,
         cabAccentHex: 0xfbbf24,
+      },
+      alstom: {
+        bodyHex: 0xeab308,
+        roofHex: 0x78350f,
+        stripeHex: 0xfffbeb,
+        noseHex: 0x1e293b,
+        cabAccentHex: 0xfde047,
       },
       inspiro: {
         bodyHex: 0xf59e0b,
@@ -142,6 +149,20 @@ export const TRAIN_LIVERIES: readonly ITrainLiverySpec[] = [
     supportedTrains: ['varsovia'],
     visualOverrides: {
       varsovia: { bodyHex: 0x111827, roofHex: 0x090d16, stripeHex: 0xf5c71a, noseHex: 0xd61f2c, cabAccentHex: 0xfacc15 },
+    },
+  },
+  {
+    id: 'depot_alstom_onix',
+    name: 'Zajezdnia STP: Alstom 98B ONIX Heritage',
+    nameEn: 'STP Depot: Alstom 98B ONIX Heritage',
+    subtitle: 'Ekskluzywne malowanie licencyjne za zdanie Egzaminu Alstom 98B (≥85 pkt)',
+    subtitleEn: 'Exclusive license livery unlocked by passing the Alstom 98B Exam (≥85 pts)',
+    swatchColors: ['#0284c7', '#e2e8f0', '#f5c71a'],
+    requiredRankId: 'trainee',
+    requiredLicenseTrain: 'alstom',
+    supportedTrains: ['alstom'],
+    visualOverrides: {
+      alstom: { bodyHex: 0xf1f5f9, roofHex: 0x0c4a6e, stripeHex: 0x0284c7, noseHex: 0x0f172a, cabAccentHex: 0x38bdf8 },
     },
   },
 ] as const;

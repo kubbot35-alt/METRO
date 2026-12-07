@@ -116,8 +116,50 @@ export const SKODA_VARSOVIA_SPEC: ITrainModelSpec = {
   },
 };
 
+export const ALSTOM_METROPOLIS_SPEC: ITrainModelSpec = {
+  id: 'alstom',
+  name: 'Alstom Metropolis 98B',
+  subtitle: 'Kultowy ONIX · 2000',
+  description:
+    'Ikona warszawskiej linii M1 z opływową maską czołową, wielostopniowym falownikiem ONIX o kosmicznym brzmieniu rozruchu oraz charakterystycznym, ergonomicznym pulpitem z analogowym manometrem.',
+  massLabel: '178 t',
+  accelLabel: 'Płynne ONIX',
+  brakeLabel: 'Elektrodynamiczne',
+  physics: {
+    massKg: 178000,
+    maxTractionForceN: 248000,
+    maxServiceBrakeForceN: 296000,
+    emergencyBrakeForceN: 468000,
+    rollingResistanceCoeff: 0.0021,
+    aeroDragCoeff: 17.8,
+    maxSpeedKmh: 94,
+    throttleRatePerSec: 0.96,
+    brakeRampPerSec: 1.85,
+  },
+  audio: {
+    baseFreqHz: 84,
+    maxFreqSpanHz: 390,
+    harmonicRatio: 2.25,
+    gainScale: 1.08,
+    waveMain: 'triangle',
+    waveHarm: 'sine',
+    regenerativeHum: true,
+    brakeSquealScale: 0.34,
+    onixMultistage: true,
+  },
+  visual: {
+    bodyHex: 0xe6eaf0,
+    stripeHex: 0xd61f2c,
+    roofHex: 0x475569,
+    noseHex: 0x1e293b,
+    cabAccentHex: 0x38bdf8,
+    theme: 'alstom',
+  },
+};
+
 export const TRAIN_CATALOG: readonly ITrainModelSpec[] = [
   SERIA_81_SPEC,
+  ALSTOM_METROPOLIS_SPEC,
   SIEMENS_INSPIRO_SPEC,
   SKODA_VARSOVIA_SPEC,
 ];
@@ -125,6 +167,9 @@ export const TRAIN_CATALOG: readonly ITrainModelSpec[] = [
 export function getTrainModelSpec(id: TrainModelId): ITrainModelSpec {
   if (id === 'seria81') {
     return SERIA_81_SPEC;
+  }
+  if (id === 'alstom') {
+    return ALSTOM_METROPOLIS_SPEC;
   }
   if (id === 'varsovia') {
     return SKODA_VARSOVIA_SPEC;

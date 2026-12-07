@@ -7,6 +7,17 @@ export const DISPATCHER_INCIDENT_BONUS_PTS = 120;
 export type DispatcherTrackDirection = 'forward' | 'reverse';
 export type DispatcherTimeScale = 1 | 3 | 10;
 export type DispatcherIncidentKind = 'sbl_block_lock' | 'platform_crowding' | 'relay_fault';
+export type OccTrackBranch = 'M1' | 'M2' | 'connector' | 'siding' | 'stp_kabaty';
+
+export interface IDispatcherSwitch {
+  readonly id: string;
+  readonly code: string;
+  readonly labelPl: string;
+  readonly labelEn: string;
+  readonly branch: OccTrackBranch;
+  readonly progress01: number;
+  readonly diverted: boolean;
+}
 
 export interface IDispatcherTrain {
   readonly id: string;
@@ -21,6 +32,12 @@ export interface IDispatcherTrain {
   readonly dwellingAtStationCode: string | null;
   readonly dwellRemainingSec: number;
   readonly passengersOnBoard: number;
+  readonly loadPercent: number;
+  readonly delaySec: number;
+  readonly branch: OccTrackBranch;
+  readonly szAuthorized: boolean;
+  readonly divertedToSiding: boolean;
+  readonly playerControlled: boolean;
 }
 
 export interface IDispatcherSignal {
@@ -31,6 +48,7 @@ export interface IDispatcherSignal {
   readonly progress01: number;
   readonly aspect: SignalAspect;
   readonly manualRedOverride: boolean;
+  readonly szAuthorized: boolean;
 }
 
 export interface IDispatcherIncident {
@@ -43,6 +61,18 @@ export interface IDispatcherIncident {
   readonly titleEn: string;
   readonly actionLabelPl: string;
   readonly actionLabelEn: string;
+}
+
+export interface IOccJumpInDescriptor {
+  readonly trainId: string;
+  readonly code: string;
+  readonly modelId: TrainModelId;
+  readonly lineId: string;
+  readonly direction: DispatcherTrackDirection;
+  readonly positionM: number;
+  readonly speedKmh: number;
+  readonly passengersOnBoard: number;
+  readonly branch: OccTrackBranch;
 }
 
 export interface ITrafficDispatcherState {
@@ -65,6 +95,10 @@ export interface ITrafficDispatcherState {
   readonly reverseDispatchCooldownSec: number;
   readonly trains: readonly IDispatcherTrain[];
   readonly signals: readonly IDispatcherSignal[];
+  readonly switches: readonly IDispatcherSwitch[];
+  readonly reserveStpCount: number;
+  readonly jumpedInTrainId: string | null;
+  readonly connectorBusy: boolean;
   readonly activeIncident: IDispatcherIncident | null;
   readonly shiftCompleted: boolean;
   readonly evaluatedGrade: DriverGrade;
@@ -76,8 +110,15 @@ export interface ITrafficDispatcherController {
   setActive(active: boolean, line: IMetroLineSpec): void;
   step(dtSec: number): { readonly incidentTriggeredNow: boolean; readonly shiftCompletedNow: boolean };
   dispatchTrain(direction: DispatcherTrackDirection, modelId?: TrainModelId): boolean;
+  dispatchReserveFromStp(modelId?: TrainModelId): boolean;
   toggleSignalAspect(signalId: number): boolean;
+  authorizeSignalSz(signalId: number): boolean;
+  toggleSwitch(switchId: string): boolean;
   toggleTrainHold(trainId: string): boolean;
+  divertTrainToSiding(trainId: string): boolean;
+  routeTrainViaConnector(trainId: string): boolean;
+  beginJumpIn(trainId: string): IOccJumpInDescriptor | null;
+  returnFromJumpIn(positionM: number, speedKmh: number): boolean;
   resolveActiveIncident(): boolean;
   setTimeScale(scale: 1 | 3 | 10): void;
   finishShiftNow(): void;

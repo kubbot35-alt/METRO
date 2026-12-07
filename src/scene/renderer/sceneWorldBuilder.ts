@@ -142,7 +142,7 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
 
   private buildInitialTrackAndStations(ctx: ISceneRendererContext, scene: THREE.Scene): void {
     ctx.adTexturePool = createAdTexturePool(ctx.maxAniso, ctx.settings.language);
-    ctx.tunnelRig = buildMetroTunnel(scene, ctx.alignment, LINE_M1_STATIONS, LINE_M1_SPEED_ZONES, ctx.maxAniso);
+    ctx.tunnelRig = buildMetroTunnel(scene, ctx.alignment, LINE_M1_STATIONS, LINE_M1_SPEED_ZONES, ctx.maxAniso, METRO_LINE_M1.id);
     ctx.stationsRig = buildMetroStations(scene, ctx.alignment, LINE_M1_STATIONS, ctx.maxAniso, METRO_LINE_M1, ctx.adTexturePool);
     ctx.tunnelRig.updateCulling(0, ACTIVE_SCENE_CULL_RANGE_M);
     ctx.stationsRig.updateCulling(0, ACTIVE_SCENE_CULL_RANGE_M);
@@ -185,7 +185,7 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
   private rebuildLineWorldRigs(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void {
     const { line, stations } = snapshot;
     const posM = snapshot.kinematics.positionM;
-    ctx.tunnelRig = buildMetroTunnel(ctx.scene!, ctx.alignment, stations, line.speedZones, ctx.maxAniso);
+    ctx.tunnelRig = buildMetroTunnel(ctx.scene!, ctx.alignment, stations, line.speedZones, ctx.maxAniso, line.id);
     ctx.stationsRig = buildMetroStations(ctx.scene!, ctx.alignment, stations, ctx.maxAniso, line, ctx.adTexturePool ?? undefined);
     ctx.tunnelRig.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
     ctx.stationsRig.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);

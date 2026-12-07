@@ -39,7 +39,7 @@ export function evaluateEcoGrade(ecoScorePercent: number): {
 }
 
 export function trainSupportsRegeneration(trainModelId: TrainModelId): boolean {
-  return trainModelId === 'inspiro' || trainModelId === 'varsovia';
+  return trainModelId === 'alstom' || trainModelId === 'inspiro' || trainModelId === 'varsovia';
 }
 
 export class EcoDrivingSystem implements IEcoDrivingController {
@@ -93,7 +93,7 @@ export class EcoDrivingSystem implements IEcoDrivingController {
     if (dtSec <= 0) return this.getState();
     const dM = Math.max(0, kinematics.speedMs) * dtSec;
     this.totalDrivenDistanceM += dM;
-    const auxKw = trainModelId === 'seria81' ? 32 : trainModelId === 'varsovia' ? 22 : 25;
+    const auxKw = trainModelId === 'seria81' ? 32 : trainModelId === 'alstom' ? 26 : trainModelId === 'varsovia' ? 22 : 25;
     this.coastingActive = kinematics.speedKmh > 10 && kinematics.throttle < 0.02 && kinematics.serviceBrake < 0.02 && !kinematics.emergencyBrake;
     if (this.coastingActive) this.coastingDistanceM += dM;
     this.integrateEnergyStep(this.computeInstantaneousKw(kinematics, physicsConfig, trainModelId, auxKw, dtSec), dtSec);
@@ -119,16 +119,16 @@ export class EcoDrivingSystem implements IEcoDrivingController {
   }
 
   private computeTractionKw(kin: ITrainKinematics, cfg: ITrainPhysicsConfig, modelId: TrainModelId, auxKw: number, dtSec: number): number {
-    const motorEff = modelId === 'varsovia' ? 0.92 : modelId === 'inspiro' ? 0.89 : 0.72;
+    const motorEff = modelId === 'varsovia' ? 0.92 : modelId === 'inspiro' ? 0.89 : modelId === 'alstom' ? 0.86 : 0.72;
     const mechKw = (kin.throttle * cfg.maxTractionForceN * Math.max(0, kin.speedMs, 2.2)) / 1000;
-    const excKw = kin.throttle * (modelId === 'seria81' ? 420 : 260) * Math.max(0, 1 - kin.speedKmh / 45);
+    const excKw = kin.throttle * (modelId === 'seria81' ? 420 : modelId === 'alstom' ? 290 : 260) * Math.max(0, 1 - kin.speedKmh / 45);
     if (kin.throttle > 0.85 && kin.speedKmh > 62) this.harshThrottlePenaltyAccum += dtSec * 0.45;
     return auxKw + Math.min(2850, mechKw / motorEff + excKw);
   }
 
   private computeRegenKw(kin: ITrainKinematics, cfg: ITrainPhysicsConfig, modelId: TrainModelId, auxKw: number): number {
     const smooth = kin.serviceBrake <= 0.8 ? 1.0 : Math.max(0.45, 1.0 - (kin.serviceBrake - 0.8) * 2.2);
-    const regenEff = (modelId === 'varsovia' ? 0.68 : 0.62) * smooth;
+    const regenEff = (modelId === 'varsovia' ? 0.68 : modelId === 'inspiro' ? 0.62 : 0.58) * smooth;
     const mechKw = (kin.serviceBrake * cfg.maxServiceBrakeForceN * Math.max(0, kin.speedMs)) / 1000;
     const recovered = Math.min(1650, mechKw * regenEff);
     if (recovered > auxKw + 8) {

@@ -3,11 +3,13 @@ import {
   type DispatcherTrackDirection,
   type IDispatcherIncident,
   type IDispatcherSignal,
+  type IDispatcherSwitch,
   type IDispatcherTrain,
+  type OccTrackBranch,
 } from './trafficDispatcherTypes';
 import type { DriverGrade, IStationSpec, TrainModelId } from './types';
 
-export const DISPATCH_TRAIN_MODELS: readonly TrainModelId[] = ['inspiro', 'varsovia', 'seria81'];
+export const DISPATCH_TRAIN_MODELS: readonly TrainModelId[] = ['alstom', 'inspiro', 'varsovia', 'seria81'];
 
 export interface IMutableDispatcherTrain {
   id: string;
@@ -22,6 +24,11 @@ export interface IMutableDispatcherTrain {
   dwellRemainingSec: number;
   lastServedStationIdx: number;
   passengersOnBoard: number;
+  delaySec: number;
+  branch: OccTrackBranch;
+  szAuthorized: boolean;
+  divertedToSiding: boolean;
+  playerControlled: boolean;
 }
 
 export interface IMutableDispatcherSignal {
@@ -30,6 +37,25 @@ export interface IMutableDispatcherSignal {
   direction: DispatcherTrackDirection;
   distanceM: number;
   manualRedOverride: boolean;
+  szAuthorized: boolean;
+}
+
+export interface IMutableDispatcherSwitch {
+  id: string;
+  code: string;
+  labelPl: string;
+  labelEn: string;
+  branch: OccTrackBranch;
+  progress01: number;
+  diverted: boolean;
+}
+
+export function buildInitialDispatcherSwitches(): IMutableDispatcherSwitch[] {
+  return [
+    { id: 'sw_stp', code: 'ZW-STP', labelPl: 'Wyjazd STP Kabaty', labelEn: 'STP Kabaty Exit', branch: 'stp_kabaty', progress01: 0.05, diverted: false },
+    { id: 'sw_siding', code: 'ZW-ODST', labelPl: 'Tor odstawczy (Śródmieście)', labelEn: 'Pocket Siding (Center)', branch: 'siding', progress01: 0.44, diverted: false },
+    { id: 'sw_conn', code: 'ZW-SWK', labelPl: 'Łącznica Świętokrzyska M1↔M2', labelEn: 'Świętokrzyska Connector M1↔M2', branch: 'connector', progress01: 0.56, diverted: false },
+  ];
 }
 
 export function buildInitialDispatcherSignals(stations: readonly IStationSpec[]): IMutableDispatcherSignal[] {
@@ -38,8 +64,8 @@ export function buildInitialDispatcherSignals(stations: readonly IStationSpec[])
   let id = 1;
   for (let i = 1; i < stations.length; i += step) {
     const dist = Math.round((stations[i - 1].distanceM + stations[i].distanceM) * 0.5);
-    list.push({ id, code: `S1-${id}`, direction: 'forward', distanceM: dist, manualRedOverride: false });
-    list.push({ id: id + 10, code: `S2-${id}`, direction: 'reverse', distanceM: dist, manualRedOverride: false });
+    list.push({ id, code: `S1-${id}`, direction: 'forward', distanceM: dist, manualRedOverride: false, szAuthorized: false });
+    list.push({ id: id + 10, code: `S2-${id}`, direction: 'reverse', distanceM: dist, manualRedOverride: false, szAuthorized: false });
     id += 1;
   }
   return list;
@@ -47,10 +73,12 @@ export function buildInitialDispatcherSignals(stations: readonly IStationSpec[])
 
 export function buildInitialDispatcherTrains(totalDistanceM: number): IMutableDispatcherTrain[] {
   return [
-    { id: 'dt_1', code: 'T1-01', modelId: 'inspiro', direction: 'forward', positionM: totalDistanceM * 0.24, speedKmh: 58, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 0, passengersOnBoard: 145 },
-    { id: 'dt_2', code: 'T1-02', modelId: 'varsovia', direction: 'forward', positionM: totalDistanceM * 0.68, speedKmh: 62, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 0, passengersOnBoard: 190 },
-    { id: 'dt_3', code: 'T2-03', modelId: 'varsovia', direction: 'reverse', positionM: totalDistanceM * 0.78, speedKmh: 60, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 99, passengersOnBoard: 160 },
-    { id: 'dt_4', code: 'T2-04', modelId: 'seria81', direction: 'reverse', positionM: totalDistanceM * 0.34, speedKmh: 54, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 99, passengersOnBoard: 130 },
+    { id: 'dt_1', code: 'M1-01', modelId: 'alstom', direction: 'forward', positionM: totalDistanceM * 0.22, speedKmh: 58, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 0, passengersOnBoard: 215, delaySec: 0, branch: 'M1', szAuthorized: false, divertedToSiding: false, playerControlled: false },
+    { id: 'dt_2', code: 'M1-02', modelId: 'varsovia', direction: 'forward', positionM: totalDistanceM * 0.66, speedKmh: 64, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 0, passengersOnBoard: 268, delaySec: 18, branch: 'M1', szAuthorized: false, divertedToSiding: false, playerControlled: false },
+    { id: 'dt_3', code: 'M1-03', modelId: 'inspiro', direction: 'reverse', positionM: totalDistanceM * 0.78, speedKmh: 61, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 99, passengersOnBoard: 192, delaySec: -8, branch: 'M1', szAuthorized: false, divertedToSiding: false, playerControlled: false },
+    { id: 'dt_4', code: 'M1-04', modelId: 'seria81', direction: 'reverse', positionM: totalDistanceM * 0.34, speedKmh: 54, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 99, passengersOnBoard: 164, delaySec: 42, branch: 'M1', szAuthorized: false, divertedToSiding: false, playerControlled: false },
+    { id: 'dt_5', code: 'M2-05', modelId: 'varsovia', direction: 'forward', positionM: totalDistanceM * 0.42, speedKmh: 62, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 0, passengersOnBoard: 240, delaySec: 6, branch: 'M2', szAuthorized: false, divertedToSiding: false, playerControlled: false },
+    { id: 'dt_6', code: 'M2-06', modelId: 'inspiro', direction: 'reverse', positionM: totalDistanceM * 0.71, speedKmh: 59, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 99, passengersOnBoard: 180, delaySec: 0, branch: 'M2', szAuthorized: false, divertedToSiding: false, playerControlled: false },
   ];
 }
 
@@ -59,16 +87,21 @@ export function isTrainBlockedOnTrack(
   trains: readonly IMutableDispatcherTrain[],
   signals: readonly IMutableDispatcherSignal[],
   totalDistanceM: number,
-): boolean {
-  const blockedByRed = signals.some(
-    (s) => s.direction === t.direction && s.manualRedOverride && Math.abs(s.distanceM - t.positionM) < totalDistanceM * 0.035,
+): { readonly blocked: boolean; readonly viaSz: boolean } {
+  if (t.branch === 'siding' && t.divertedToSiding) return { blocked: true, viaSz: false };
+  const nearRedSig = signals.find(
+    (s) => t.branch === 'M1' && s.direction === t.direction && s.manualRedOverride && Math.abs(s.distanceM - t.positionM) < totalDistanceM * 0.035,
   );
-  if (blockedByRed) return true;
-  return trains.some((other) => {
-    if (other.id === t.id || other.direction !== t.direction) return false;
+  if (nearRedSig) {
+    if (nearRedSig.szAuthorized) return { blocked: false, viaSz: true };
+    return { blocked: true, viaSz: false };
+  }
+  const blockedByTrain = trains.some((other) => {
+    if (other.id === t.id || other.direction !== t.direction || other.branch !== t.branch) return false;
     const gap = t.direction === 'forward' ? other.positionM - t.positionM : t.positionM - other.positionM;
-    return gap > 0 && gap < totalDistanceM * 0.12;
+    return gap > 0 && gap < totalDistanceM * 0.11;
   });
+  return { blocked: blockedByTrain, viaSz: false };
 }
 
 export function createDispatcherIncident(
@@ -80,13 +113,16 @@ export function createDispatcherIncident(
   const kinds: readonly DispatcherIncidentKind[] = ['sbl_block_lock', 'platform_crowding', 'relay_fault'];
   const kind = kinds[id % kinds.length];
   const sig = signals[id % Math.max(1, signals.length)] ?? null;
-  if (sig && kind !== 'platform_crowding') sig.manualRedOverride = true;
+  if (sig && kind !== 'platform_crowding') {
+    sig.manualRedOverride = true;
+    sig.szAuthorized = false;
+  }
   const stName = st?.name ?? 'Centrum';
   const sigCode = sig?.code ?? 'S1-1';
   return {
     id, kind, stationCode: st?.code ?? 'M1-12', stationName: stName, signalId: sig?.id ?? null,
-    titlePl: kind === 'sbl_block_lock' ? `Zablokowany odstęp SBL przy stacji ${stName}` : kind === 'relay_fault' ? `Awaria przekaźnika semafora ${sigCode}` : `Zator pasażerski na peronie ${stName}`,
-    titleEn: kind === 'sbl_block_lock' ? `Locked SBL block near ${stName}` : kind === 'relay_fault' ? `Semaphore relay fault ${sigCode}` : `Platform crowding at ${stName}`,
+    titlePl: kind === 'sbl_block_lock' ? `Zablokowany odstęp SBL przy stacji ${stName}` : kind === 'relay_fault' ? `Awaria przekaźnika semafora ${sigCode} (możesz nadać Sz!)` : `Zator pasażerski na peronie ${stName}`,
+    titleEn: kind === 'sbl_block_lock' ? `Locked SBL block near ${stName}` : kind === 'relay_fault' ? `Semaphore relay fault ${sigCode} (Sz available!)` : `Platform crowding at ${stName}`,
     actionLabelPl: 'ZRESETUJ ODSTĘP / USUŃ ALARM (+120 pkt)',
     actionLabelEn: 'RESET BLOCK / CLEAR ALARM (+120 pts)',
   };
@@ -107,6 +143,12 @@ export function mapTrainsToSnapshot(trains: readonly IMutableDispatcherTrain[], 
     heldByDispatcher: t.heldByDispatcher, stoppedAtSignal: t.stoppedAtSignal,
     dwellingAtStationCode: t.dwellingAtStationCode, dwellRemainingSec: Math.ceil(t.dwellRemainingSec),
     passengersOnBoard: t.passengersOnBoard,
+    loadPercent: Math.min(100, Math.round((t.passengersOnBoard / 340) * 100)),
+    delaySec: Math.round(t.delaySec),
+    branch: t.branch,
+    szAuthorized: t.szAuthorized,
+    divertedToSiding: t.divertedToSiding,
+    playerControlled: t.playerControlled,
   }));
 }
 
@@ -115,6 +157,10 @@ export function mapSignalsToSnapshot(signals: readonly IMutableDispatcherSignal[
   return signals.map((s): IDispatcherSignal => ({
     id: s.id, code: s.code, direction: s.direction, distanceM: Math.round(s.distanceM),
     progress01: toProg(s.distanceM), aspect: s.manualRedOverride ? 'red' : 'green',
-    manualRedOverride: s.manualRedOverride,
+    manualRedOverride: s.manualRedOverride, szAuthorized: s.szAuthorized,
   }));
+}
+
+export function mapSwitchesToSnapshot(switches: readonly IMutableDispatcherSwitch[]): readonly IDispatcherSwitch[] {
+  return switches.map((sw): IDispatcherSwitch => ({ ...sw }));
 }

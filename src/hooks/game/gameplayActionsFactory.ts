@@ -113,6 +113,24 @@ function createCabInputActions(refs: IGameRuntimeRefs) {
   };
 }
 
+function createOccDispatcherActions(refs: IGameRuntimeRefs, syncNow: () => void) {
+  return {
+    dispatchTrafficTrain: (direction: DispatcherTrackDirection): void => { refs.audio.current?.unlock(); refs.sim.current.dispatchTrafficTrain?.(direction); syncNow(); },
+    dispatchReserveFromStp: (modelId?: TrainModelId): void => { refs.audio.current?.unlock(); refs.sim.current.dispatchReserveFromStp?.(modelId); syncNow(); },
+    toggleDispatcherSignal: (signalId: number): void => { refs.audio.current?.unlock(); refs.sim.current.toggleDispatcherSignal?.(signalId); syncNow(); },
+    authorizeDispatcherSignalSz: (signalId: number): void => { refs.audio.current?.unlock(); refs.sim.current.authorizeDispatcherSignalSz?.(signalId); syncNow(); },
+    toggleDispatcherSwitch: (switchId: string): void => { refs.audio.current?.unlock(); refs.sim.current.toggleDispatcherSwitch?.(switchId); syncNow(); },
+    toggleDispatcherTrainHold: (trainId: string): void => { refs.audio.current?.unlock(); refs.sim.current.toggleDispatcherTrainHold?.(trainId); syncNow(); },
+    divertDispatcherTrainToSiding: (trainId: string): void => { refs.audio.current?.unlock(); refs.sim.current.divertDispatcherTrainToSiding?.(trainId); syncNow(); },
+    routeDispatcherTrainViaConnector: (trainId: string): void => { refs.audio.current?.unlock(); refs.sim.current.routeDispatcherTrainViaConnector?.(trainId); syncNow(); },
+    jumpInDispatcherTrain: (trainId: string): void => { refs.audio.current?.unlock(); refs.input.current?.clearHeld(); refs.sim.current.jumpInDispatcherTrain?.(trainId); syncNow(); },
+    returnToOccDispatcher: (): void => { refs.audio.current?.unlock(); refs.input.current?.clearHeld(); refs.sim.current.returnToOccDispatcher?.(); syncNow(); },
+    resolveDispatcherIncident: (): void => { refs.audio.current?.unlock(); refs.sim.current.resolveDispatcherIncident?.(); syncNow(); },
+    setDispatcherTimeScale: (scale: DispatcherTimeScale): void => { refs.sim.current.setDispatcherTimeScale?.(scale); syncNow(); },
+    finishDispatcherShift: (): void => { refs.audio.current?.unlock(); refs.sim.current.finishDispatcherShift?.(); syncNow(); },
+  };
+}
+
 function createCabSystemActions(refs: IGameRuntimeRefs, syncNow: () => void) {
   return {
     toggleHeadlights: (): void => { refs.audio.current?.unlock(); refs.sim.current.cycleHeadlightMode?.(); syncNow(); },
@@ -120,15 +138,12 @@ function createCabSystemActions(refs: IGameRuntimeRefs, syncNow: () => void) {
     toggleSunVisor: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleSunVisor?.(); syncNow(); },
     toggleAto: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleAto?.(); syncNow(); },
     coupleRescueTrain: (): void => { refs.audio.current?.unlock(); refs.sim.current.coupleRescueTrain?.(); syncNow(); },
-    dispatchTrafficTrain: (direction: DispatcherTrackDirection): void => { refs.audio.current?.unlock(); refs.sim.current.dispatchTrafficTrain?.(direction); syncNow(); },
-    toggleDispatcherSignal: (signalId: number): void => { refs.audio.current?.unlock(); refs.sim.current.toggleDispatcherSignal?.(signalId); syncNow(); },
-    toggleDispatcherTrainHold: (trainId: string): void => { refs.audio.current?.unlock(); refs.sim.current.toggleDispatcherTrainHold?.(trainId); syncNow(); },
-    resolveDispatcherIncident: (): void => { refs.audio.current?.unlock(); refs.sim.current.resolveDispatcherIncident?.(); syncNow(); },
-    setDispatcherTimeScale: (scale: DispatcherTimeScale): void => { refs.sim.current.setDispatcherTimeScale?.(scale); syncNow(); },
-    finishDispatcherShift: (): void => { refs.audio.current?.unlock(); refs.sim.current.finishDispatcherShift?.(); syncNow(); },
+    ...createOccDispatcherActions(refs, syncNow),
     confirmLiveDispatchOrder: (): void => { refs.audio.current?.unlock(); refs.sim.current.confirmLiveDispatchOrder?.(); syncNow(); },
     enterShortTurnSiding: (): void => { refs.audio.current?.unlock(); refs.input.current?.clearHeld(); refs.sim.current.enterShortTurnSiding?.(); syncNow(); },
     toggleNightGrinder: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleNightGrinder?.(); syncNow(); },
+    closeWsBreaker: (): void => { refs.audio.current?.unlock(); refs.sim.current.closeWsBreaker?.(); syncNow(); },
+    toggleLeanOutMirrorView: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleLeanOutMirrorView?.(); syncNow(); },
   };
 }
 
@@ -165,6 +180,7 @@ function createObserverAndDepotActions(deps: IGameplayActionDeps) {
       else if (controlId === 'intercom') deps.togglePaPanel?.();
       else if (controlId === 'cab_door') deps.toggleWalkAround?.();
       else if (controlId === 'sander') refs.input.current?.triggerSanderPulse?.();
+      else if (controlId === 'ws_breaker') { refs.sim.current.closeWsBreaker?.(); syncNow(); }
       else if (controlId === 'horn') {
         refs.input.current?.setVirtualHorn(true);
         window.setTimeout(() => refs.input.current?.setVirtualHorn(false), 420);

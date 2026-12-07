@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/LanguageContext';
 
 const TRAIN_LABELS: Record<TrainModelId, string> = {
   seria81: 'Seria 81',
+  alstom: 'Alstom Metropolis 98B',
   inspiro: 'Siemens Inspiro',
   varsovia: 'Škoda Varsovia',
 };
@@ -18,7 +19,7 @@ export function TrainLicenseBadgesRow({ profile }: { readonly profile: IDriverPr
         <span className="text-[#f5c71a] font-bold">{tr('Licencje na tabor (Egzaminy)', 'Train Driver Licenses (Exams)')}</span>
         <span className="text-emerald-300 font-bold">{licensed.length} / {LICENSE_EXAM_CATALOG.length}</span>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
         {LICENSE_EXAM_CATALOG.map((spec) => {
           const earned = licensed.includes(spec.trainModelId);
           const best = bestScores[spec.id];

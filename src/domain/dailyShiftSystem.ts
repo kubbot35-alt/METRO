@@ -19,7 +19,7 @@ export interface IDailyShiftService {
 }
 
 const DAILY_LINES: readonly MetroLineId[] = ['M1', 'M2', 'M1_M2'];
-const DAILY_TRAINS: readonly TrainModelId[] = ['varsovia', 'inspiro', 'seria81'];
+const DAILY_TRAINS: readonly TrainModelId[] = ['varsovia', 'alstom', 'inspiro', 'seria81'];
 const DAILY_TIMES: readonly TimeOfDayId[] = ['rush', 'midday', 'sunset', 'evening', 'night_service'];
 const DAILY_WEATHERS: readonly WeatherModeId[] = ['clear', 'rain', 'snow'];
 

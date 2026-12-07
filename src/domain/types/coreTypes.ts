@@ -10,15 +10,27 @@ export type WarsawSignalCode = 'S1' | 'S2' | 'S5' | 'S10' | 'S13' | 'Ms2' | 'Sz'
 
 export type SemaphoreKind = 'tunnel' | 'mast' | 'dwarf_shunt';
 
-export type ExamId = 'exam_seria81' | 'exam_inspiro' | 'exam_varsovia';
+export type ExamId = 'exam_seria81' | 'exam_inspiro' | 'exam_varsovia' | 'exam_alstom';
 
 export type FeedbackTone = 'neutral' | 'success' | 'warning' | 'danger';
 
-export type TrainModelId = 'seria81' | 'inspiro' | 'varsovia';
+export type TrainModelId = 'seria81' | 'alstom' | 'inspiro' | 'varsovia';
 
-export type TrainVisualTheme = 'retro' | 'modern' | 'varsovia';
+export type TrainVisualTheme = 'retro' | 'alstom' | 'modern' | 'varsovia';
 
-export type PhotoFilterId = 'normal' | 'cinematic' | 'vhs' | 'noir';
+export type PhotoFilterId =
+  | 'normal'
+  | 'cinematic'
+  | 'vhs'
+  | 'noir'
+  | 'night_cinema'
+  | 'analog_81'
+  | 'golden_hour'
+  | 'mono';
+
+export type StoryScenarioId = 'winter_morning_m1' | 'power_fault_node' | 'last_night_run';
+
+export type ScenarioMedal = 'none' | 'bronze' | 'silver' | 'gold';
 
 export type CameraMode = 'cab' | 'mirror' | 'exterior' | 'interior' | 'bogie' | 'station' | 'cinematic';
 

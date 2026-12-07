@@ -35,6 +35,8 @@ import type { ITcmsSystem } from '../tcmsSystem';
 import type { ITrafficDispatcherController } from '../trafficDispatcherTypes';
 import type { ITunnelTechnicalEventsController } from '../tunnelTechnicalEvents';
 import type { ITurnaroundController } from '../turnaroundSystem';
+import type { IThirdRailDeadZoneController } from '../thirdRailDeadZoneSystem';
+import type { IStoryScenarioController } from '../storyScenarioSystem';
 import type {
   AtoStatus,
   CameraMode,
@@ -56,6 +58,7 @@ import type {
   ITrainModelSpec,
   ITrainPhysicsModel,
   OperationalEventsMode,
+  StoryScenarioId,
   TrainLiveryId,
 } from '../types';
 import type { IWeatherController } from '../weatherSystem';
@@ -96,6 +99,8 @@ export interface ISimulationSystems {
   readonly trailingTraffic: ITrailingTrafficQueueController;
   readonly liveDispatcher: ILiveDispatchOrderController;
   readonly bogieDetector: IBogieTurnoutDetector;
+  readonly deadZones: IThirdRailDeadZoneController;
+  readonly storyScenario: IStoryScenarioController;
 }
 
 export interface ISimulationState {
@@ -188,4 +193,10 @@ export interface ISimulationState {
   dynamicTimeRate: DynamicTimeRate;
   operationalEventsMode: OperationalEventsMode;
   pendingLiveDispatchAckChime: boolean;
+  pendingWsBreakerCloseClunk: boolean;
+  occJumpInTrainId: string | null;
+  occJumpInTrainCode: string | null;
+  occJumpInReturnLine: IMetroLineSpec | null;
+  activeStoryScenarioId: StoryScenarioId | null;
+  storyScenarioSzTriggered: boolean;
 }

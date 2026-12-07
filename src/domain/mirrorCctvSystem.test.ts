@@ -27,9 +27,9 @@ test('mirror frame-skip intervals match Ultra (1), High (2), Medium (4), Low (0)
   assert.equal(getMirrorUpdateInterval('high', false), 0);
   assert.equal(getMirrorUpdateInterval('medium', false), 0);
 
-  assert.equal(getMirrorPerformancePolicy('ultra', true).approxFpsLabel, '~60 FPS');
-  assert.equal(getMirrorPerformancePolicy('high', true).approxFpsLabel, '~30 FPS');
-  assert.equal(getMirrorPerformancePolicy('medium', true).approxFpsLabel, '~15 FPS');
+  assert.equal(getMirrorPerformancePolicy('ultra', true).approxFpsLabel, '~12 FPS (<25 km/h)');
+  assert.equal(getMirrorPerformancePolicy('high', true).approxFpsLabel, '~12 FPS (<25 km/h)');
+  assert.equal(getMirrorPerformancePolicy('medium', true).approxFpsLabel, '~10 FPS (<25 km/h)');
   assert.equal(getMirrorPerformancePolicy('low', true).enabled, false);
   assert.equal(getMirrorPerformancePolicy('high', false).enabled, false);
 });

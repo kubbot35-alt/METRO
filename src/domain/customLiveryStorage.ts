@@ -15,10 +15,11 @@ import {
 } from './customLiveryTypes';
 import type { ITrainModelSpec, ITrainVisualProfile, TrainModelId } from './types';
 
-const TRAIN_IDS: readonly TrainModelId[] = ['seria81', 'inspiro', 'varsovia'];
+const TRAIN_IDS: readonly TrainModelId[] = ['seria81', 'alstom', 'inspiro', 'varsovia'];
 
 const DEFAULT_PALETTES: Readonly<Record<TrainModelId, { body: string; stripe: string; roof: string; num: string; text: string }>> = {
   seria81: { body: '#255e99', stripe: '#f2f5f8', roof: '#465464', num: '021', text: 'METRO WARSZAWA' },
+  alstom: { body: '#e6eaf0', stripe: '#d61f2c', roof: '#475569', num: '034', text: 'ALSTOM METROPOLIS' },
   inspiro: { body: '#eceff3', stripe: '#cf2027', roof: '#e2a900', num: '054', text: 'WARSZAWSKIE METRO' },
   varsovia: { body: '#f0f3f7', stripe: '#d12026', roof: '#f0b800', num: '077', text: 'VARSOVIA EXPRESS' },
 };
@@ -72,6 +73,7 @@ export function createDefaultCustomLiveryStore(): CustomLiveryStore {
   });
   return {
     seria81: buildTrainSlots('seria81'),
+    alstom: buildTrainSlots('alstom'),
     inspiro: buildTrainSlots('inspiro'),
     varsovia: buildTrainSlots('varsovia'),
   };

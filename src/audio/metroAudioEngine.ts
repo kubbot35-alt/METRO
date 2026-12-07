@@ -1,3 +1,4 @@
+import { computeWindowLowpassCutoffHz } from '../domain/spatialAcousticsMath';
 import type { CameraMode, IAudioEvents, ISimulationSnapshot } from '../domain/types';
 import { OneShotAudioPlayer, type IAudioMixerBuses, type IOneShotAudioPlayer } from './oneShotAudioPlayer';
 import { createContinuousSoundLayers, type IContinuousSoundLayers } from './soundLayers';
@@ -22,6 +23,7 @@ export class MetroAudioEngine implements IAudioEngine {
   private voiceVolume = 0.95;
   private alertsVolume = 0.9;
   private lastCameraMode: CameraMode | null = null;
+  private lastWalkAroundActive: boolean | null = null;
 
   public constructor(oneShots: IOneShotAudioPlayer = new OneShotAudioPlayer()) {
     this.oneShots = oneShots;
@@ -57,7 +59,7 @@ export class MetroAudioEngine implements IAudioEngine {
     if (!this.ctx || this.ctx.state !== 'running') return;
     if (snapshot.phase !== 'playing') { this.silence(); return; }
     const now = this.ctx.currentTime;
-    this.syncCameraPerspectiveFilter(snapshot.cameraMode, now);
+    this.syncCameraPerspectiveFilter(snapshot.cameraMode, Boolean(snapshot.walkAround?.active), now);
     this.layers?.update(snapshot, now);
     this.hornGain?.gain.setTargetAtTime(events.hornActive ? 0.28 : 0, now, 0.025);
     this.oneShots.triggerAll(snapshot, events, this.getMixerBuses());
@@ -141,11 +143,12 @@ export class MetroAudioEngine implements IAudioEngine {
     this.alertsRadioGain.connect(this.masterGain!);
   }
 
-  private syncCameraPerspectiveFilter(cameraMode: CameraMode, now: number): void {
-    if (!this.trainCameraFilter || this.lastCameraMode === cameraMode) return;
+  private syncCameraPerspectiveFilter(cameraMode: CameraMode, walkAroundActive: boolean, now: number): void {
+    if (!this.trainCameraFilter) return;
+    if (this.lastCameraMode === cameraMode && this.lastWalkAroundActive === walkAroundActive) return;
     this.lastCameraMode = cameraMode;
-    const cutoffHz =
-      cameraMode === 'cab' ? 1550 : cameraMode === 'interior' ? 2750 : cameraMode === 'mirror' ? 4200 : 15000;
+    this.lastWalkAroundActive = walkAroundActive;
+    const cutoffHz = computeWindowLowpassCutoffHz(cameraMode, walkAroundActive);
     this.trainCameraFilter.frequency.setTargetAtTime(cutoffHz, now, 0.08);
   }
 

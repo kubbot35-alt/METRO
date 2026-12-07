@@ -8,7 +8,7 @@ import type {
   TrailingTrainMode,
 } from './trailingTrafficQueueTypes';
 
-const TRAILING_MODELS: readonly TrainModelId[] = ['varsovia', 'inspiro', 'seria81'];
+const TRAILING_MODELS: readonly TrainModelId[] = ['varsovia', 'alstom', 'inspiro', 'seria81'];
 const CONSIST_LENGTH_M = 117;
 const SAFE_STOP_GAP_M = 58;
 const CAUTION_GAP_M = 210;

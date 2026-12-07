@@ -49,7 +49,10 @@ export interface IMetroSceneRenderer {
   ): void;
   getFreeCamAnchorPose?(snapshot: ISimulationSnapshot): IPhotoAnchorPose | null;
   setFreeCamPose?(pose: IFreeCamDroneState | null, snapshot?: ISimulationSnapshot): void;
-  captureScreenshotPng?(filterId: PhotoFilterId): string | null;
+  captureScreenshotPng?(
+    filterId: PhotoFilterId,
+    options?: { readonly exposureEv?: number; readonly showWatermark?: boolean },
+  ): string | null;
   getDrawCalls?(): number;
   render(): void;
   isSoftwareRenderer(): boolean;
