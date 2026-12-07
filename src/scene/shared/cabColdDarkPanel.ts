@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { computeCabLampStates, type CabControlId } from '../../domain/cabControlsCatalog';
 import type { ISimulationSnapshot } from '../../domain/types';
 
@@ -56,13 +57,16 @@ function createToggleSwitch(
   const group = new THREE.Group();
   group.position.set(localX, 0.012, -0.008);
   const togglePivot = new THREE.Group();
-  const stalkGeo = new THREE.CylinderGeometry(0.0042, 0.0052, 0.028, 10);
-  const tipGeo = new THREE.SphereGeometry(0.0072, 10, 8);
-  const ledGeo = new THREE.SphereGeometry(0.0058, 10, 8);
+  const nutGeo = new THREE.CylinderGeometry(0.0085, 0.0095, 0.006, 12);
+  const stalkGeo = new THREE.CylinderGeometry(0.0042, 0.0052, 0.028, 12);
+  const tipGeo = new THREE.SphereGeometry(0.0072, 12, 10);
+  const ledGeo = new THREE.SphereGeometry(0.0058, 12, 10);
   const hitGeo = new THREE.BoxGeometry(0.068, 0.068, 0.068);
   const ledMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, emissive: 0x1e293b, emissiveIntensity: 0.2, roughness: 0.25 });
-  disposables.push(stalkGeo, tipGeo, ledGeo, hitGeo, ledMat);
+  disposables.push(nutGeo, stalkGeo, tipGeo, ledGeo, hitGeo, ledMat);
 
+  const nut = new THREE.Mesh(nutGeo, metalMat);
+  nut.position.y = 0.002;
   const stalk = new THREE.Mesh(stalkGeo, metalMat);
   stalk.position.y = 0.014;
   const tip = new THREE.Mesh(tipGeo, metalMat);
@@ -75,7 +79,7 @@ function createToggleSwitch(
   const hitMesh = new THREE.Mesh(hitGeo, hitMat);
   hitMesh.position.y = 0.02;
   hitMesh.userData.cabControlId = id;
-  group.add(togglePivot, led, hitMesh);
+  group.add(nut, togglePivot, led, hitMesh);
   return { group, entry: { id, togglePivot, ledMat }, hitMesh };
 }
 
@@ -90,7 +94,7 @@ export function attachColdDarkSwitchPanel(
   panelGroup.position.set(0.49, anchorY + 0.016, anchorZ + 0.072);
   panelGroup.rotation.set(0.32, -0.22, 0);
 
-  const housingGeo = new THREE.BoxGeometry(0.30, 0.02, 0.082);
+  const housingGeo = new RoundedBoxGeometry(0.306, 0.022, 0.086, 3, 0.006);
   const plateGeo = new THREE.PlaneGeometry(0.285, 0.072);
   const housingMat = new THREE.MeshStandardMaterial({ color: 0x0f1520, roughness: 0.52, metalness: 0.56 });
   const labelTex = createPanelLabelTexture();
@@ -101,7 +105,7 @@ export function attachColdDarkSwitchPanel(
 
   const plate = new THREE.Mesh(plateGeo, plateMat);
   plate.rotation.x = -Math.PI / 2;
-  plate.position.y = 0.0115;
+  plate.position.y = 0.012;
   panelGroup.add(new THREE.Mesh(housingGeo, housingMat), plate);
 
   const entries: IColdDarkSwitchEntry[] = [];

@@ -2,12 +2,14 @@ import type { IPassengerLoadState } from '../domain/passengerLoadPhysics';
 import type { ITcmsCarDiagnostic, ITcmsState } from '../domain/tcmsSystem';
 import type { ISimulationSnapshot, TrainVisualTheme } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
+import { TcmsAdhesionAndNightStrip } from './TcmsAdhesionAndNightStrip';
 import { TcmsEmergencyBrakeSection } from './TcmsEmergencyBrakeSection';
 
 interface ITcmsOverlayPanelProps {
   readonly snapshot: ISimulationSnapshot;
   readonly onResolveFault: (action: 'reset' | 'isolate') => void;
   readonly onResetPassengerBrake?: () => void;
+  readonly onToggleNightGrinder?: () => void;
   readonly onSimulateFault: () => void;
   readonly onClose: () => void;
 }
@@ -156,7 +158,7 @@ function TcmsFaultActionSection({
   );
 }
 
-export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBrake, onSimulateFault, onClose }: ITcmsOverlayPanelProps) {
+export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBrake, onToggleNightGrinder, onSimulateFault, onClose }: ITcmsOverlayPanelProps) {
   const { tr } = useI18n();
   const theme = snapshot.trainModel.visual.theme;
   const styles = getPanelThemeClasses(theme);
@@ -167,7 +169,7 @@ export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBra
       : tr('KOMPUTER POKŁADOWY SIEMENS SIMIS / TCMS · 6 WAGONÓW', 'SIEMENS SIMIS / TCMS DIAGNOSTIC COMPUTER · 6 CARS');
   return (
     <div data-testid="tcms-overlay-panel" className="fixed inset-x-0 top-[74px] z-30 flex justify-center px-3 pointer-events-none">
-      <div className={`pointer-events-auto w-full max-w-4xl rounded-md shadow-2xl p-3.5 space-y-3 ${styles.shell}`}>
+      <div className={`pointer-events-auto w-full max-w-4xl rounded-md shadow-2xl p-3.5 space-y-2.5 ${styles.shell}`}>
         <div className="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-2">
           <div className="flex items-center gap-2">
             <span className={`px-2 py-0.5 rounded border text-[11px] font-mono-tabular font-bold ${styles.headerBadge}`}>TCMS [T]</span>
@@ -178,6 +180,7 @@ export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBra
           </button>
         </div>
         <TcmsTopTelemetryGauges tcms={snapshot.tcms} load={snapshot.passengerLoad} theme={theme} />
+        <TcmsAdhesionAndNightStrip tcms={snapshot.tcms} weather={snapshot.weather} nightInspection={snapshot.nightInspection} onToggleNightGrinder={onToggleNightGrinder} />
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
           {snapshot.tcms.cars.map((car) => (
             <TcmsCarCard key={car.carNumber} car={car} lineVoltageV={snapshot.tcms.lineVoltageV} cardBg={styles.cardBg} />

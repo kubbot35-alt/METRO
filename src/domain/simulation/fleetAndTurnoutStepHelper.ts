@@ -54,8 +54,9 @@ export function performFleetTechnicalService(
   const serviced = sys.fleetMaintenance.performTechnicalService(id);
   if (id === state.trainModel.id) {
     state.trainModel = resolveTrainSpecWithLiveryAndWear(id, state, sys);
+    sys.weather.refillSand?.();
   }
-  sys.feedback.push('Przegląd Techniczny STP Kabaty ukończony — stan taboru 100%!', 0, 'success');
+  sys.feedback.push('Przegląd Techniczny STP Kabaty ukończony — stan taboru i piasecznica 100%!', 0, 'success');
   return serviced;
 }
 
@@ -70,6 +71,9 @@ export function stepFleetAndTurnoutSubsystems(
   const depotEnabled = state.depotHallStart || (state.gameMode === 'full_shift' && state.line.hasSurfaceStart);
   const depotZone = computeDepotZoneState(posM, state.kinematics.speedKmh, state.alignment.hasSurfaceStart, depotEnabled);
   const weather = sys.weather.getState();
+  if (depotZone.inHall && state.kinematics.speedKmh < 0.5 && (weather.sandLevelPercent ?? 100) < 99.5) {
+    sys.weather.refillSand?.();
+  }
   const isSurfaceWet = state.alignment.sample(posM).outdoorBlend > 0.25 && (weather.mode === 'rain' || weather.mode === 'snow');
   const progress = buildStationProgress(state);
   const maintRes: IFleetMaintenanceStepResult = sys.fleetMaintenance.step({

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { createSculptedBogieFrameGeometry } from '../scene/shared/sculptedGeometryUtils';
 import {
   VARSOVIA_DIMENSIONS,
   type ISkodaDoorInstanceGroup,
@@ -16,24 +18,21 @@ export function buildSkodaCarInterior(
   intGroup.name = 'CarInteriorDetails';
   const { halfW, floorY, doorCentersZ } = VARSOVIA_DIMENSIONS;
   const dummy = new THREE.Object3D();
-  const seatBaseIM = new THREE.InstancedMesh(g.seatBase, m.seatRed, 6);
-  const seatBackIM = new THREE.InstancedMesh(g.seatBack, m.seatRed, 6);
+  // Ergonomic curved S-profile seat shells (one sculpted extrusion per bay)
+  const seatIM = new THREE.InstancedMesh(g.seatBase, m.seatRed, 6);
   let idx = 0;
   for (const s of [-1, 1] as const) {
     for (const pz of PIER_CENTERS_Z) {
-      dummy.position.set(s * (halfW - 0.34), floorY + 0.44, pz);
+      dummy.position.set(s * (halfW - 0.32), floorY + 0.44, pz);
+      dummy.rotation.set(0, s > 0 ? Math.PI : 0, 0);
+      dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      seatBaseIM.setMatrixAt(idx, dummy.matrix);
-      dummy.position.set(s * (halfW - 0.14), floorY + 0.76, pz);
-      dummy.updateMatrix();
-      seatBackIM.setMatrixAt(idx++, dummy.matrix);
+      seatIM.setMatrixAt(idx++, dummy.matrix);
     }
   }
-  seatBaseIM.frustumCulled = false;
-  seatBackIM.frustumCulled = false;
-  seatBaseIM.computeBoundingSphere();
-  seatBackIM.computeBoundingSphere();
-  intGroup.add(seatBaseIM, seatBackIM);
+  seatIM.frustumCulled = false;
+  seatIM.computeBoundingSphere();
+  intGroup.add(seatIM);
   addOverheadLcdPanels(intGroup, g, m);
   addInteriorHandrails(intGroup, g, m, doorCentersZ, dummy);
   car.add(intGroup);
@@ -69,6 +68,8 @@ function addInteriorHandrails(
   const polesIM = new THREE.InstancedMesh(g.verticalPole, m.handrailYellow, poles.length);
   poles.forEach(([x, y, z], i) => {
     dummy.position.set(x, y, z);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
     dummy.updateMatrix();
     polesIM.setMatrixAt(i, dummy.matrix);
   });
@@ -104,25 +105,6 @@ export function buildSkodaCarDoors(
   return { frameMesh, glassMesh, leaves };
 }
 
-function populateBogieWheels(
-  axleIM: THREE.InstancedMesh, wheelIM: THREE.InstancedMesh, dummy: THREE.Object3D,
-): void {
-  let aIdx = 0;
-  let wIdx = 0;
-  for (const dz of [-0.95, 0.95]) {
-    dummy.position.set(0, 0.42, dz);
-    dummy.updateMatrix();
-    axleIM.setMatrixAt(aIdx++, dummy.matrix);
-    for (const s of [-1, 1] as const) {
-      dummy.position.set(s * 0.72, 0.42, dz);
-      dummy.updateMatrix();
-      wheelIM.setMatrixAt(wIdx++, dummy.matrix);
-    }
-  }
-  wheelIM.frustumCulled = false;
-  axleIM.frustumCulled = false;
-}
-
 function createSingleSkodaBogie(
   bz: number, bogieFrameGeo: THREE.BufferGeometry,
   g: ISkodaVarsoviaGeometries, m: ISkodaVarsoviaMaterials, dummy: THREE.Object3D,
@@ -130,11 +112,19 @@ function createSingleSkodaBogie(
   const bogie = new THREE.Group();
   bogie.position.set(0, 0, bz);
   const frame = new THREE.Mesh(bogieFrameGeo, m.underframe);
-  frame.position.set(0, 0.56, 0);
-  const wheelIM = new THREE.InstancedMesh(g.wheel, m.steelWheel, 4);
-  const axleIM = new THREE.InstancedMesh(g.axle, m.underframe, 2);
-  populateBogieWheels(axleIM, wheelIM, dummy);
-  bogie.add(frame, wheelIM, axleIM);
+  frame.position.set(0, 0.44, 0);
+  // g.wheel is now a complete merged flanged wheelset (2 LatheGeometry wheels + axle + brake discs)
+  const wheelSetIM = new THREE.InstancedMesh(g.wheel, m.steelWheel, 2);
+  let idx = 0;
+  for (const dz of [-0.92, 0.92]) {
+    dummy.position.set(0, 0.425, dz);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    wheelSetIM.setMatrixAt(idx++, dummy.matrix);
+  }
+  wheelSetIM.frustumCulled = false;
+  bogie.add(frame, wheelSetIM);
   return bogie;
 }
 
@@ -142,8 +132,8 @@ export function buildSkodaCarUnderframe(
   car: THREE.Group, g: ISkodaVarsoviaGeometries, m: ISkodaVarsoviaMaterials, extraGeos: THREE.BufferGeometry[],
 ): [THREE.Group, THREE.Group] {
   const dummy = new THREE.Object3D();
-  const bogieFrameGeo = new THREE.BoxGeometry(1.96, 0.34, 2.55);
-  const eqBoxGeo = new THREE.BoxGeometry(2.1, 0.46, 2.8);
+  const bogieFrameGeo = createSculptedBogieFrameGeometry();
+  const eqBoxGeo = new RoundedBoxGeometry(2.08, 0.44, 2.74, 2, 0.055);
   extraGeos.push(bogieFrameGeo, eqBoxGeo);
   const frontBogie = createSingleSkodaBogie(6.2, bogieFrameGeo, g, m, dummy);
   const rearBogie = createSingleSkodaBogie(-6.2, bogieFrameGeo, g, m, dummy);

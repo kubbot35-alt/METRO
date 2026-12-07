@@ -22,8 +22,14 @@ export function addChunkedTrackBedAndRails(
 ): void {
   const endDist = routeLengthM + 30;
   const floorMat = new THREE.MeshStandardMaterial({
-    map: ballastPbr.map, bumpMap: ballastPbr.bumpMap, bumpScale: 0.045,
-    roughnessMap: ballastPbr.roughnessMap, roughness: 0.98, metalness: 0.06,
+    map: ballastPbr.map,
+    normalMap: ballastPbr.normalMap ?? null,
+    normalScale: new THREE.Vector2(1.2, 1.2),
+    bumpMap: ballastPbr.normalMap ? null : ballastPbr.bumpMap,
+    bumpScale: 0.045,
+    roughnessMap: ballastPbr.roughnessMap,
+    roughness: 0.96,
+    metalness: 0.06,
   });
   const railCrownMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.14, metalness: 0.94, envMapIntensity: 1.35 });
   const railRustSideMat = new THREE.MeshStandardMaterial({ color: 0x52311f, roughness: 0.86, metalness: 0.32 });
@@ -76,11 +82,17 @@ export function addChunkedInstancedSleepers(
   root: THREE.Group, alignment: TrackAlignment, routeLengthM: number, stations: readonly IStationSpec[],
   sleeperPbr: IPbrTextureSet, disposables: Array<{ dispose(): void }>, registerCullable: CullableRegistrar,
 ): void {
-  const geo = new RoundedBoxGeometry(2.15, 0.082, 0.24, 1, 0.014);
+  const geo = new RoundedBoxGeometry(2.15, 0.082, 0.24, 2, 0.016);
   const clipGeo = createRailClipTiePlateGeometry();
   const mat = new THREE.MeshStandardMaterial({
-    map: sleeperPbr.map, bumpMap: sleeperPbr.bumpMap, bumpScale: 0.025,
-    roughnessMap: sleeperPbr.roughnessMap, roughness: 0.94, metalness: 0.06,
+    map: sleeperPbr.map,
+    normalMap: sleeperPbr.normalMap ?? null,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    bumpMap: sleeperPbr.normalMap ? null : sleeperPbr.bumpMap,
+    bumpScale: 0.025,
+    roughnessMap: sleeperPbr.roughnessMap,
+    roughness: 0.94,
+    metalness: 0.06,
   });
   const clipMat = new THREE.MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.65, metalness: 0.62 });
   disposables.push(geo, clipGeo, mat, clipMat);
@@ -165,18 +177,40 @@ function appendBeamCrossSection(
   }
 }
 
+const BALLAST_CROSS_SECTION: ReadonlyArray<readonly [number, number, number]> = [
+  [-13.7, -0.08, 0.0],
+  [-8.4, -0.05, 0.62],
+  [-6.8, 0.02, 0.82],
+  [-3.8, 0.02, 1.18],
+  [-2.5, -0.04, 1.34],
+  [-1.35, 0.02, 1.48],
+  [1.35, 0.02, 1.82],
+  [2.5, -0.05, 1.96],
+  [7.5, -0.08, 2.55],
+];
+
 function createTrackFloorRibbon(startDistM: number, endDistM: number, alignment: TrackAlignment): THREE.BufferGeometry {
   const steps = Math.max(1, Math.ceil((endDistM - startDistM) / RAIL_SAMPLE_STEP_M));
+  const cols = BALLAST_CROSS_SECTION.length;
   const positions: number[] = [];
   const uvs: number[] = [];
   const indices: number[] = [];
   for (let i = 0; i <= steps; i += 1) {
     const distM = Math.min(endDistM, startDistM + i * RAIL_SAMPLE_STEP_M);
-    const pL = alignment.toWorldPoint(distM, -13.7, 0, false);
-    const pR = alignment.toWorldPoint(distM, 7.5, 0, false);
-    positions.push(pL.x, pL.y, pL.z, pR.x, pR.y, pR.z);
-    uvs.push(0, distM / 8, 2.5, distM / 8);
-    if (i < steps) { const a = i * 2; const b = (i + 1) * 2; indices.push(a, a + 1, b + 1, a, b + 1, b); }
+    const vCoord = distM / 8;
+    for (let j = 0; j < cols; j += 1) {
+      const [latX, upY, uCoord] = BALLAST_CROSS_SECTION[j];
+      const pt = alignment.toWorldPoint(distM, latX, upY, false);
+      positions.push(pt.x, pt.y, pt.z);
+      uvs.push(uCoord, vCoord);
+    }
+    if (i < steps) {
+      const a = i * cols;
+      const b = (i + 1) * cols;
+      for (let j = 0; j < cols - 1; j += 1) {
+        indices.push(a + j, a + j + 1, b + j + 1, a + j, b + j + 1, b + j);
+      }
+    }
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));

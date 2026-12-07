@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import { getOppositeTrackX, isWithinStationHall } from '../../domain/trackGeometry';
 import type { IStationSpec } from '../../domain/types';
@@ -7,9 +8,9 @@ import type { CullableRegistrar } from './tunnelTrackBedBuilder';
 const CHUNK_LEN_M = 600, RIGHT_WALL_X = 3.2, EXIT_SIGN_STEP_M = 135, RECESS_STEP_M = 64, FAN_STEP_M = 96, BRACKET_STEP_M = 16;
 
 interface IInfraInstancedAssets {
-  readonly recessFrameGeo: THREE.BoxGeometry; readonly cabinetGeo: THREE.BoxGeometry; readonly recessLampGeo: THREE.BoxGeometry;
-  readonly bracketGeo: THREE.BoxGeometry; readonly conduitGeo: THREE.BoxGeometry;
-  readonly fanBodyGeo: THREE.CylinderGeometry; readonly fanHubGeo: THREE.CylinderGeometry; readonly fanBladeGeo: THREE.BoxGeometry;
+  readonly recessFrameGeo: THREE.BufferGeometry; readonly cabinetGeo: THREE.BufferGeometry; readonly recessLampGeo: THREE.BufferGeometry;
+  readonly bracketGeo: THREE.BufferGeometry; readonly conduitGeo: THREE.BufferGeometry;
+  readonly fanBodyGeo: THREE.CylinderGeometry; readonly fanHubGeo: THREE.CylinderGeometry; readonly fanBladeGeo: THREE.BufferGeometry;
   readonly darkSteelMat: THREE.MeshStandardMaterial; readonly cabinetMat: THREE.MeshStandardMaterial;
   readonly orangeCableMat: THREE.MeshStandardMaterial; readonly recessLampMat: THREE.MeshStandardMaterial;
   readonly fanBodyMat: THREE.MeshStandardMaterial;
@@ -83,7 +84,7 @@ export function addEmergencyExitSigns(
   maxAnisotropy: number, disposables: Array<{ dispose(): void }>, registerCullable: CullableRegistrar,
 ): void {
   const startM = Math.max(40, alignment.tunnelPortalDistanceM !== null ? alignment.tunnelPortalDistanceM + 35 : 60);
-  const boxGeo = new THREE.BoxGeometry(0.08, 0.36, 0.88);
+  const boxGeo = new RoundedBoxGeometry(0.08, 0.36, 0.88, 2, 0.018);
   const faceGeo = new THREE.PlaneGeometry(0.84, 0.32);
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.45, metalness: 0.35 });
   disposables.push(boxGeo, faceGeo, frameMat);
@@ -95,14 +96,14 @@ export function addEmergencyExitSigns(
 }
 
 function createInfraInstancedAssets(disposables: Array<{ dispose(): void }>): IInfraInstancedAssets {
-  const recessFrameGeo = new THREE.BoxGeometry(0.24, 2.25, 1.45);
-  const cabinetGeo = new THREE.BoxGeometry(0.28, 1.35, 0.82);
-  const recessLampGeo = new THREE.BoxGeometry(0.12, 0.14, 0.32);
-  const bracketGeo = new THREE.BoxGeometry(0.18, 0.92, 0.08);
-  const conduitGeo = new THREE.BoxGeometry(0.09, 0.09, BRACKET_STEP_M + 0.12);
-  const fanBodyGeo = new THREE.CylinderGeometry(0.34, 0.34, 1.65, 12).rotateX(Math.PI / 2);
-  const fanHubGeo = new THREE.CylinderGeometry(0.16, 0.16, 1.74, 10).rotateX(Math.PI / 2);
-  const fanBladeGeo = new THREE.BoxGeometry(0.54, 0.045, 0.12);
+  const recessFrameGeo = new RoundedBoxGeometry(0.24, 2.25, 1.45, 2, 0.04);
+  const cabinetGeo = new RoundedBoxGeometry(0.28, 1.35, 0.82, 2, 0.036);
+  const recessLampGeo = new THREE.CapsuleGeometry(0.06, 0.22, 5, 10).rotateX(Math.PI / 2);
+  const bracketGeo = new RoundedBoxGeometry(0.18, 0.92, 0.08, 2, 0.02);
+  const conduitGeo = new THREE.CylinderGeometry(0.044, 0.044, BRACKET_STEP_M + 0.12, 10, 1).rotateX(Math.PI / 2);
+  const fanBodyGeo = new THREE.CylinderGeometry(0.34, 0.34, 1.65, 20).rotateX(Math.PI / 2);
+  const fanHubGeo = new THREE.CylinderGeometry(0.16, 0.16, 1.74, 16).rotateX(Math.PI / 2);
+  const fanBladeGeo = new RoundedBoxGeometry(0.54, 0.045, 0.12, 2, 0.015);
   const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.62, metalness: 0.58 });
   const cabinetMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.48 });
   const orangeCableMat = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.45, metalness: 0.35 });
@@ -244,7 +245,7 @@ function createEmergencyExitTexture(distM: number, stations: readonly IStationSp
 
 function placeEmergencyExitSignPair(
   root: THREE.Group, alignment: TrackAlignment, stations: readonly IStationSpec[], distM: number,
-  boxGeo: THREE.BoxGeometry, faceGeo: THREE.PlaneGeometry, frameMat: THREE.MeshStandardMaterial,
+  boxGeo: THREE.BufferGeometry, faceGeo: THREE.PlaneGeometry, frameMat: THREE.MeshStandardMaterial,
   maxAnisotropy: number, disposables: Array<{ dispose(): void }>, registerCullable: CullableRegistrar,
 ): void {
   const tex = createEmergencyExitTexture(distM, stations, maxAnisotropy);

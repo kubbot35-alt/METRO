@@ -128,6 +128,7 @@ function createCabSystemActions(refs: IGameRuntimeRefs, syncNow: () => void) {
     finishDispatcherShift: (): void => { refs.audio.current?.unlock(); refs.sim.current.finishDispatcherShift?.(); syncNow(); },
     confirmLiveDispatchOrder: (): void => { refs.audio.current?.unlock(); refs.sim.current.confirmLiveDispatchOrder?.(); syncNow(); },
     enterShortTurnSiding: (): void => { refs.audio.current?.unlock(); refs.input.current?.clearHeld(); refs.sim.current.enterShortTurnSiding?.(); syncNow(); },
+    toggleNightGrinder: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleNightGrinder?.(); syncNow(); },
   };
 }
 

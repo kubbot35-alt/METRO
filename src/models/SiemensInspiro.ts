@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import type { ISimulationSnapshot, ITrainVisualProfile, LanguageId } from '../domain/types';
 import { InTrainPassengersRig } from '../scene/interior/inTrainPassengersRig';
 import { InteriorLcdRouteDisplay } from '../scene/interior/interiorLcdRoutePainter';
+import { createFlangedWheelsetGeometry } from '../scene/shared/sculptedGeometryUtils';
+import { createErgonomicPassengerSeatGeometry } from '../scene/shared/sculptedInteriorAndHumanGeo';
 import { applyCarsAndGangwaysPose, setCarDoorInstanceMatrix, syncBoundInstancedMeshes, type IBoundInstancedMesh, type ICarMatrixEntry } from './articulatedModelHelper';
 import { applyInspiroLiveryProfile, createInspiroLedTexture, createSiemensInspiroMaterials, type IDisposableAsset } from './siemensInspiroAssets';
 import { buildInspiroCarUnit, buildOpenInspiroGangway, type IInspiroCarBuildContext } from './siemensInspiroCarBuilder';
@@ -164,16 +165,10 @@ export class SiemensInspiro {
     wheelEntries: ICarMatrixEntry[], seatEntries: ICarMatrixEntry[],
     treeStemEntries: ICarMatrixEntry[], treeBranchEntries: ICarMatrixEntry[],
   ): void {
-    const wheelL = new THREE.CylinderGeometry(0.43, 0.43, 0.14, 18);
-    wheelL.rotateZ(Math.PI / 2); wheelL.translate(-0.74, 0, 0);
-    const wheelR = new THREE.CylinderGeometry(0.43, 0.43, 0.14, 18);
-    wheelR.rotateZ(Math.PI / 2); wheelR.translate(0.74, 0, 0);
-    const axle = new THREE.CylinderGeometry(0.08, 0.08, 1.6, 10);
-    axle.rotateZ(Math.PI / 2);
-    const wheelSetGeo = mergeGeometries([wheelL, wheelR, axle]) ?? wheelL;
-    const seatGeo = new THREE.BoxGeometry(0.46, 0.48, 2.35);
-    const stemGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.65, 10);
-    const branchGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.92, 8);
+    const wheelSetGeo = createFlangedWheelsetGeometry(0.43);
+    const seatGeo = createErgonomicPassengerSeatGeometry(2.35);
+    const stemGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.65, 14);
+    const branchGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.92, 12);
     this.disposables.push(wheelSetGeo, seatGeo, stemGeo, branchGeo);
     this.addStaticInstances(wheelSetGeo, this.materials.bogieDark, wheelEntries, false);
     this.addStaticInstances(seatGeo, this.materials.seatRed, seatEntries, true);

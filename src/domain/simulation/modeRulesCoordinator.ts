@@ -37,7 +37,7 @@ export interface IModeRulesCoordinator {
     alignmentOverride?: { readonly hasSurfaceStart: boolean; readonly tunnelPortalDistanceM: number | null },
   ): void;
   applyActiveModeOverrides(state: ISimulationState, sys: ISimulationSystems): void;
-  evaluateNightInspection(state: ISimulationState, sys: ISimulationSystems): INightEvalOutcome;
+  evaluateNightInspection(state: ISimulationState, sys: ISimulationSystems, dtSec?: number): INightEvalOutcome;
   evaluateAcademyStep(state: ISimulationState, sys: ISimulationSystems, ctx: IAcademyStepContext): IAcademyStepOutcome;
   advanceToNextStation(state: ISimulationState, sys: ISimulationSystems): void;
 }
@@ -125,8 +125,8 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     sys.exam.configure(isExam, state.examId);
   }
 
-  public evaluateNightInspection(state: ISimulationState, sys: ISimulationSystems): INightEvalOutcome {
-    return evaluateNightInspectionStep(state, sys);
+  public evaluateNightInspection(state: ISimulationState, sys: ISimulationSystems, dtSec = 0.05): INightEvalOutcome {
+    return evaluateNightInspectionStep(state, sys, dtSec);
   }
 
   public evaluateAcademyStep(state: ISimulationState, sys: ISimulationSystems, ctx: IAcademyStepContext): IAcademyStepOutcome {

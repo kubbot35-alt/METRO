@@ -1,8 +1,9 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import type { ITrainVisualProfile } from '../domain/types';
 import { InTrainPassengersRig } from '../scene/interior/inTrainPassengersRig';
+import { createFlangedWheelsetGeometry } from '../scene/shared/sculptedGeometryUtils';
 import {
   applyCarsAndGangwaysPose, setCarDoorInstanceMatrix, syncBoundInstancedMeshes,
   type IBoundInstancedMesh, type ICarMatrixEntry,
@@ -163,16 +164,10 @@ export class Seria81Trainset {
     wheelEntries: ICarMatrixEntry[], sofaCushionEntries: ICarMatrixEntry[],
     sofaBackEntries: ICarMatrixEntry[], chromePoleEntries: ICarMatrixEntry[],
   ): void {
-    const wheelL = new THREE.CylinderGeometry(0.43, 0.43, 0.14, 18);
-    wheelL.rotateZ(Math.PI / 2); wheelL.translate(-0.74, 0, 0);
-    const wheelR = new THREE.CylinderGeometry(0.43, 0.43, 0.14, 18);
-    wheelR.rotateZ(Math.PI / 2); wheelR.translate(0.74, 0, 0);
-    const axle = new THREE.CylinderGeometry(0.08, 0.08, 1.6, 10);
-    axle.rotateZ(Math.PI / 2);
-    const wheelSetGeo = mergeGeometries([wheelL, wheelR, axle]) ?? wheelL;
-    const cushionGeo = new THREE.BoxGeometry(0.5, 0.44, 2.55);
-    const backGeo = new THREE.BoxGeometry(0.14, 0.48, 2.55);
-    const poleGeo = new THREE.CylinderGeometry(0.02, 0.02, 2.35, 10);
+    const wheelSetGeo = createFlangedWheelsetGeometry(0.43);
+    const cushionGeo = new RoundedBoxGeometry(0.5, 0.44, 2.55, 3, 0.085);
+    const backGeo = new RoundedBoxGeometry(0.16, 0.48, 2.55, 3, 0.055);
+    const poleGeo = new THREE.CylinderGeometry(0.02, 0.02, 2.35, 14);
     this.disposables.push(wheelSetGeo, cushionGeo, backGeo, poleGeo);
     this.addStaticInstances(wheelSetGeo, this.materials.bogieDark, wheelEntries, false);
     this.addStaticInstances(cushionGeo, this.materials.sofaBlueBrown, sofaCushionEntries, true);

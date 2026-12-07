@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { computeCabLampStates, getCabControlSpec, type CabControlId } from '../../domain/cabControlsCatalog';
 import type { ISimulationSnapshot } from '../../domain/types';
 import { attachColdDarkSwitchPanel } from './cabColdDarkPanel';
@@ -73,21 +74,25 @@ function createButtonVisuals(
   group.rotation.x = placement.rx;
 
   const isMush = Boolean(placement.isMushroom);
-  const bezelGeo = isMush ? new THREE.CylinderGeometry(0.032, 0.036, 0.016, 16) : new THREE.BoxGeometry(0.062, 0.016, 0.044);
-  const capGeo = isMush ? new THREE.CylinderGeometry(0.025, 0.021, 0.024, 16) : new THREE.BoxGeometry(0.048, 0.018, 0.032);
+  const bezelGeo = isMush
+    ? new THREE.CylinderGeometry(0.032, 0.036, 0.016, 20)
+    : new THREE.CylinderGeometry(0.025, 0.029, 0.014, 20);
+  const capGeo = isMush
+    ? new THREE.CylinderGeometry(0.025, 0.021, 0.024, 20)
+    : new THREE.CylinderGeometry(0.0195, 0.0215, 0.016, 20);
   const hitGeo = new THREE.BoxGeometry(isMush ? 0.086 : 0.076, 0.065, 0.076);
   const capMat = new THREE.MeshStandardMaterial({
     color: spec.baseHex,
     emissive: spec.baseHex,
     emissiveIntensity: 0.42,
-    roughness: 0.22,
-    metalness: 0.12,
+    roughness: 0.2,
+    metalness: 0.14,
   });
   disposables.push(bezelGeo, capGeo, hitGeo, capMat);
 
   const bezel = new THREE.Mesh(bezelGeo, isMush ? collarMat : bezelMat);
   const capMesh = new THREE.Mesh(capGeo, capMat);
-  const baseY = isMush ? 0.018 : 0.014;
+  const baseY = isMush ? 0.018 : 0.013;
   capMesh.position.y = baseY;
   const hitMesh = new THREE.Mesh(hitGeo, hitMat);
   hitMesh.position.y = 0.02;
@@ -101,10 +106,10 @@ export function attachInteractiveCabButtons(
   layout: readonly ICabButtonPlacement[],
   disposables: Array<{ dispose(): void }>,
 ): IInteractiveCabButtonsRig {
-  const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0b1018, roughness: 0.48, metalness: 0.58 });
+  const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0b1018, roughness: 0.45, metalness: 0.62 });
   const collarMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.36, metalness: 0.25 });
   const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  const railGeo = new THREE.BoxGeometry(layout.length > 0 ? 1.02 : 0.8, 0.016, 0.068);
+  const railGeo = new RoundedBoxGeometry(layout.length > 0 ? 1.02 : 0.8, 0.018, 0.072, 3, 0.006);
   const rail = new THREE.Mesh(railGeo, bezelMat);
   if (layout.length > 0) {
     rail.position.set(-0.02, layout[0].y - 0.008, layout[0].z);

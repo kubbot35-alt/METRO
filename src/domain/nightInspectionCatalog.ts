@@ -2,6 +2,7 @@ import { getStationPlatformSide } from './trackGeometry';
 import type {
   DoorSide,
   INightCrewCheckpoint,
+  INightGrindingZone,
   INightInspectionState,
   IStationSpec,
   NightCrewStatus,
@@ -13,6 +14,7 @@ export interface INightInspectionStepResult {
   readonly clearedCheckpoint: INightCrewCheckpoint | null;
   readonly violatedCheckpoint: INightCrewCheckpoint | null;
   readonly violationReason: NightCrewViolationReason;
+  readonly completedGrindingZone?: INightGrindingZone | null;
   readonly pointsDelta: number;
   readonly radioConfirmText: string | null;
 }
@@ -21,13 +23,18 @@ export interface INightInspectionController {
   setStations(stations: readonly IStationSpec[]): void;
   setActive(active: boolean): void;
   reset(): void;
-  step(positionM: number, speedKmh: number, hornActive: boolean): INightInspectionStepResult;
+  toggleGrinder?(): boolean;
+  setGrinderEnabled?(enabled: boolean): void;
+  step(positionM: number, speedKmh: number, hornActive: boolean, dtSec?: number): INightInspectionStepResult;
   getState(): INightInspectionState;
 }
 
 export const NIGHT_CREW_MAX_SPEED_KMH = 20;
+export const NIGHT_WORK_TRAIN_MAX_SPEED_KMH = 40;
+export const NIGHT_GRINDING_MAX_SPEED_KMH = 30;
 export const NIGHT_CREW_SAFE_BONUS_PTS = 120;
 export const NIGHT_CREW_VIOLATION_PENALTY_PTS = -90;
+export const NIGHT_GRINDING_ZONE_BONUS_PTS = 150;
 
 export interface IMutableCrewCheckpoint {
   readonly id: number;
@@ -38,6 +45,15 @@ export interface IMutableCrewCheckpoint {
   status: NightCrewStatus;
   hornSounded: boolean;
   maxPassSpeedKmh: number;
+}
+
+export interface IMutableGrindingZone {
+  readonly id: number;
+  readonly startM: number;
+  readonly endM: number;
+  readonly locationLabel: string;
+  progress01: number;
+  completed: boolean;
 }
 
 export function buildNightCrewCheckpoints(
@@ -63,6 +79,33 @@ export function buildNightCrewCheckpoints(
     }
   }
   return result;
+}
+
+export function buildNightGrindingZones(
+  stations: readonly IStationSpec[],
+): IMutableGrindingZone[] {
+  const zones: IMutableGrindingZone[] = [];
+  let nextId = 1;
+  for (let i = 0; i < stations.length && zones.length < 4; i += 1) {
+    const prevDist = i === 0 ? 0 : stations[i - 1].distanceM;
+    const segLen = stations[i].distanceM - prevDist;
+    if (segLen < 380) continue;
+    if (i > 0 && i % 2 === 1 && zones.length >= 2) continue;
+    const startM = Math.round(prevDist + segLen * 0.22);
+    const endM = Math.round(Math.min(stations[i].distanceM - 95, startM + 135));
+    if (endM - startM < 85 || startM < 110) continue;
+    const prevName = i === 0 ? 'STP Kabaty' : stations[i - 1].name;
+    zones.push({
+      id: nextId,
+      startM,
+      endM,
+      locationLabel: `${prevName} → ${stations[i].name}`,
+      progress01: 0,
+      completed: false,
+    });
+    nextId += 1;
+  }
+  return zones;
 }
 
 function tryBuildTunnelCheckpoint(

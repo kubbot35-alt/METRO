@@ -176,6 +176,17 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public interactWalkAround(explicitTarget?: WalkInteractableId) { return executeWalkAroundInteract(this.ctx.state, this.ctx.sys, this.ctx.commands, explicitTarget); }
   public setCabRadioChannel(channel: CabRadioChannelId): boolean { return executeSetCabRadioChannel(this.ctx.state, this.ctx.sys, channel); }
   public transmitCabRadio(actionId: CabRadioActionId): boolean { return executeTransmitCabRadio(this.ctx.state, this.ctx.sys, this.ctx.commands, actionId); }
+  public toggleNightGrinder(): boolean {
+    const enabled = this.ctx.sys.nightInspection.toggleGrinder?.() ?? false;
+    if (this.ctx.sys.nightInspection.getState().active) {
+      this.ctx.sys.feedback.push(
+        enabled ? 'Szlifierka torowa WŁĄCZONA [G] — utrzymuj 5–30 km/h w strefie szlifowania' : 'Szlifierka torowa WYŁĄCZONA [G]',
+        0,
+        enabled ? 'success' : 'neutral',
+      );
+    }
+    return enabled;
+  }
 
   public start(): void {
     const s = this.ctx.state;

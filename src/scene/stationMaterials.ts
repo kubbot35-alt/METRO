@@ -57,7 +57,9 @@ function createFurnitureAndClockMaterials(
     benchMetal: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.28, metalness: 0.82 }),
     safetyYellow: new THREE.MeshStandardMaterial({
       map: tactilePbr.map,
-      bumpMap: tactilePbr.bumpMap,
+      normalMap: tactilePbr.normalMap ?? null,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      bumpMap: tactilePbr.normalMap ? null : tactilePbr.bumpMap,
       bumpScale: 0.032,
       roughnessMap: tactilePbr.roughnessMap,
       emissive: 0xca8a04,

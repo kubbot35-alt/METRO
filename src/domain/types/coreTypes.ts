@@ -81,6 +81,11 @@ export interface IWeatherState {
   readonly wheelSlipKind: WheelSlipKind;
   readonly sanderActive: boolean;
   readonly adhesionCoeff: number;
+  readonly frictionMu?: number;
+  readonly sandLevelPercent?: number;
+  readonly sandEmpty?: boolean;
+  readonly wspActive?: boolean;
+  readonly wheelSlipIntensity?: number;
 }
 
 export interface ILightingAndSparksState {
@@ -105,6 +110,15 @@ export interface INightCrewCheckpoint {
   readonly maxPassSpeedKmh: number;
 }
 
+export interface INightGrindingZone {
+  readonly id: number;
+  readonly startM: number;
+  readonly endM: number;
+  readonly locationLabel: string;
+  readonly progress01: number;
+  readonly completed: boolean;
+}
+
 export interface INightInspectionState {
   readonly active: boolean;
   readonly checkpoints: readonly INightCrewCheckpoint[];
@@ -114,6 +128,14 @@ export interface INightInspectionState {
   readonly totalCount: number;
   readonly passedCount: number;
   readonly violatedCount: number;
+  readonly maxWorkSpeedKmh?: number;
+  readonly adjacentThirdRailDeenergized?: boolean;
+  readonly grinderEnabled?: boolean;
+  readonly grinderSparkingNow?: boolean;
+  readonly grindingZones?: readonly INightGrindingZone[];
+  readonly activeGrindingZone?: INightGrindingZone | null;
+  readonly overallGrindingPercent?: number;
+  readonly grindingZonesCompletedCount?: number;
 }
 
 export type HudVisibilityMode = 'full' | 'minimal' | 'clean';

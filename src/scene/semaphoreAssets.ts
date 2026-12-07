@@ -33,7 +33,7 @@ export interface ISemaphoreSharedAssets {
     dwarfBodyGeo: THREE.BufferGeometry;
     dwarfLensGeo: THREE.CircleGeometry;
     dwarfVisorGeo: THREE.CylinderGeometry;
-    tunnelBracketGeo: THREE.BoxGeometry;
+    tunnelBracketGeo: THREE.BufferGeometry;
   };
   readonly mats: {
     postMat: THREE.MeshStandardMaterial;
@@ -52,20 +52,20 @@ export function createSemaphoreAssets(): ISemaphoreSharedAssets {
   const strip20Tex = createSpeedStripTexture(20, true);
   const strip40Tex = createSpeedStripTexture(40, true);
   const geos = {
-    postGeo: new THREE.CylinderGeometry(0.062, 0.082, 3.05, 12),
-    mastStripeGeo: new THREE.CylinderGeometry(0.068, 0.072, 1.25, 12),
-    baseGeo: new RoundedBoxGeometry(0.38, 0.14, 0.38, 2, 0.025),
-    headGeo: new RoundedBoxGeometry(0.56, 1.52, 0.34, 2, 0.06),
-    topHoodGeo: new RoundedBoxGeometry(0.62, 0.06, 0.48, 2, 0.02),
-    visorGeo: new THREE.CylinderGeometry(0.185, 0.185, 0.28, 14, 1, true, -Math.PI * 0.56, Math.PI * 1.12),
-    lensGeo: new THREE.CircleGeometry(0.155, 18),
+    postGeo: new THREE.CylinderGeometry(0.062, 0.082, 3.05, 18),
+    mastStripeGeo: new THREE.CylinderGeometry(0.068, 0.072, 1.25, 18),
+    baseGeo: new RoundedBoxGeometry(0.38, 0.14, 0.38, 2, 0.03),
+    headGeo: new RoundedBoxGeometry(0.56, 1.52, 0.34, 3, 0.07),
+    topHoodGeo: new RoundedBoxGeometry(0.62, 0.06, 0.48, 2, 0.022),
+    visorGeo: new THREE.CylinderGeometry(0.185, 0.185, 0.28, 20, 1, true, -Math.PI * 0.56, Math.PI * 1.12),
+    lensGeo: new THREE.CircleGeometry(0.155, 24),
     plateGeo: new THREE.PlaneGeometry(0.46, 0.22),
-    stripBoxGeo: new RoundedBoxGeometry(0.48, 0.28, 0.22, 2, 0.03),
+    stripBoxGeo: new RoundedBoxGeometry(0.48, 0.28, 0.22, 2, 0.035),
     stripFaceGeo: new THREE.PlaneGeometry(0.44, 0.22),
-    dwarfBodyGeo: new RoundedBoxGeometry(0.42, 0.72, 0.32, 2, 0.045),
-    dwarfLensGeo: new THREE.CircleGeometry(0.105, 16),
-    dwarfVisorGeo: new THREE.CylinderGeometry(0.125, 0.125, 0.18, 12, 1, true, -Math.PI * 0.56, Math.PI * 1.12),
-    tunnelBracketGeo: new THREE.BoxGeometry(0.62, 0.09, 0.12),
+    dwarfBodyGeo: new RoundedBoxGeometry(0.42, 0.72, 0.32, 3, 0.055),
+    dwarfLensGeo: new THREE.CircleGeometry(0.105, 20),
+    dwarfVisorGeo: new THREE.CylinderGeometry(0.125, 0.125, 0.18, 18, 1, true, -Math.PI * 0.56, Math.PI * 1.12),
+    tunnelBracketGeo: new THREE.CylinderGeometry(0.042, 0.042, 0.62, 12).rotateZ(Math.PI / 2),
   };
   const mats = {
     postMat: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.74 }),

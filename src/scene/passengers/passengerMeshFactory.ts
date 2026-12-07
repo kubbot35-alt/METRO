@@ -4,6 +4,7 @@ import { computeEffectivePassengers } from '../../domain/timeOfDayCatalog';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import { getStationPlatformLayout } from '../../domain/trackGeometry';
 import type { IStationSpec } from '../../domain/types';
+import { safeMergeGeometries } from '../shared/sculptedGeometryUtils';
 
 export const PLATFORM_TOP_Y = 1.08;
 const COAT_COLORS = [0x1e3a5f, 0x334155, 0x7c2d12, 0x3f3f46, 0x1e40af, 0x4c1d95, 0x0f766e, 0x9a3412, 0x374151, 0x831843];
@@ -45,8 +46,8 @@ export interface IStationCrowd {
 }
 
 export interface IPassengerAssets {
-  readonly legGeo: THREE.CapsuleGeometry; readonly armGeo: THREE.CapsuleGeometry;
-  readonly torsoGeo: THREE.CapsuleGeometry; readonly headGeo: THREE.SphereGeometry;
+  readonly legGeo: THREE.BufferGeometry; readonly armGeo: THREE.CapsuleGeometry;
+  readonly torsoGeo: THREE.CapsuleGeometry; readonly headGeo: THREE.BufferGeometry;
   readonly hairGeo: THREE.SphereGeometry; readonly bagGeo: THREE.BufferGeometry;
   readonly trousersMat: THREE.MeshStandardMaterial; readonly bagMat: THREE.MeshStandardMaterial;
   readonly skinMats: readonly THREE.MeshStandardMaterial[];
@@ -56,12 +57,19 @@ export interface IPassengerAssets {
 }
 
 export function createPassengerAssets(disposables: Array<{ dispose(): void }>): IPassengerAssets {
-  const legGeo = new THREE.CapsuleGeometry(0.068, 0.56, 5, 10);
-  const armGeo = new THREE.CapsuleGeometry(0.052, 0.44, 5, 8);
-  const torsoGeo = new THREE.CapsuleGeometry(0.185, 0.42, 6, 12);
-  const headGeo = new THREE.SphereGeometry(0.128, 12, 10);
-  const hairGeo = new THREE.SphereGeometry(0.133, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.58);
-  const bagGeo = new RoundedBoxGeometry(0.24, 0.34, 0.12, 2, 0.035);
+  const legShaft = new THREE.CapsuleGeometry(0.068, 0.56, 6, 12);
+  const shoe = new THREE.CapsuleGeometry(0.048, 0.11, 5, 10);
+  shoe.rotateX(Math.PI / 2);
+  shoe.translate(0, -0.32, 0.045);
+  const legGeo = safeMergeGeometries([legShaft, shoe]);
+  const armGeo = new THREE.CapsuleGeometry(0.052, 0.44, 6, 12);
+  const torsoGeo = new THREE.CapsuleGeometry(0.185, 0.42, 8, 16);
+  const cranium = new THREE.SphereGeometry(0.128, 16, 14);
+  const neck = new THREE.CylinderGeometry(0.052, 0.062, 0.11, 12);
+  neck.translate(0, -0.14, 0);
+  const headGeo = safeMergeGeometries([cranium, neck]);
+  const hairGeo = new THREE.SphereGeometry(0.133, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.58);
+  const bagGeo = new RoundedBoxGeometry(0.24, 0.34, 0.12, 3, 0.042);
   const trousersMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88, metalness: 0.04 });
   const bagMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.72, metalness: 0.12 });
   const skinMats = SKIN_COLORS.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.72, metalness: 0.02 }));

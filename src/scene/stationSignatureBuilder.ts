@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { computeWilsonaDomePalette, type IStationSignatureSpec } from '../domain/stationSignatureCatalog';
 import type { IStationSpec, PlatformLayout } from '../domain/types';
 import {
@@ -40,10 +41,10 @@ function buildPlacWilsonaUfoDome(
   domeGroup.name = 'PlacWilsonaUfoDome';
   domeGroup.position.set(layout === 'island' ? ISLAND_PLATFORM_CENTER_X : -2.2, 5.45 + heightBonusM, centerZ);
   domeGroup.scale.set(1.0, 0.34, 2.35);
-  const shellGeo = new THREE.SphereGeometry(4.4, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  const coreGeo = new THREE.SphereGeometry(2.85, 24, 12, 0, Math.PI * 2, 0, Math.PI * 0.5);
-  const outerRingGeo = new THREE.TorusGeometry(4.25, 0.14, 12, 36);
-  const innerRingGeo = new THREE.TorusGeometry(2.9, 0.11, 10, 32);
+  const shellGeo = new THREE.SphereGeometry(4.4, 36, 20, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const coreGeo = new THREE.SphereGeometry(2.85, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5);
+  const outerRingGeo = new THREE.TorusGeometry(4.25, 0.14, 14, 48);
+  const innerRingGeo = new THREE.TorusGeometry(2.9, 0.11, 12, 40);
   const shellMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0xd97706, emissiveIntensity: 0.35, roughness: 0.42, metalness: 0.28, side: THREE.DoubleSide });
   const coreMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xf59e0b, emissiveIntensity: 0.58, roughness: 0.28, side: THREE.DoubleSide });
   const ringMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfbbf24, emissiveIntensity: 0.52, roughness: 0.3, metalness: 0.45 });
@@ -88,10 +89,10 @@ function buildCentrumMezzanineGalleries(
 ): void {
   const leftWallX = layout === 'island' ? ISLAND_HALL_LEFT_WALL_X : SIDE_HALL_LEFT_WALL_X;
   const rightWallX = layout === 'island' ? ISLAND_HALL_RIGHT_WALL_X : SIDE_HALL_RIGHT_WALL_X;
-  const deckGeo = new THREE.BoxGeometry(2.35, 0.28, hallLength - 8);
-  const railGeo = new THREE.BoxGeometry(0.1, 1.05, hallLength - 8);
-  const topBarGeo = new THREE.BoxGeometry(0.18, 0.08, hallLength - 8);
-  const colGeo = new THREE.BoxGeometry(0.38, 3.2, 0.55);
+  const deckGeo = new RoundedBoxGeometry(2.35, 0.28, hallLength - 8, 2, 0.05);
+  const railGeo = new RoundedBoxGeometry(0.1, 1.05, hallLength - 8, 2, 0.02);
+  const topBarGeo = new THREE.CylinderGeometry(0.055, 0.055, hallLength - 8, 12).rotateX(Math.PI / 2);
+  const colGeo = new THREE.CylinderGeometry(0.21, 0.24, 3.2, 18);
   const deckMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.22 });
   const steelMat = new THREE.MeshStandardMaterial({ color: spec.primaryHex, roughness: 0.32, metalness: 0.58 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x93c5fd, emissive: spec.secondaryHex, emissiveIntensity: 0.35, roughness: 0.18, transparent: true, opacity: 0.52 });
@@ -117,9 +118,9 @@ function buildStadionSpatialCeilingTruss(
   const leftWallX = layout === 'island' ? ISLAND_HALL_LEFT_WALL_X : SIDE_HALL_LEFT_WALL_X;
   const rightWallX = layout === 'island' ? ISLAND_HALL_RIGHT_WALL_X : SIDE_HALL_RIGHT_WALL_X;
   const midX = (leftWallX + rightWallX) * 0.5;
-  const chordGeo = new THREE.BoxGeometry(0.28, 0.28, hallLength - 6);
-  const crossGeo = new THREE.BoxGeometry(rightWallX - leftWallX - 1.2, 0.24, 0.26);
-  const diagGeo = new THREE.BoxGeometry(2.6, 0.16, 0.18);
+  const chordGeo = new THREE.CylinderGeometry(0.14, 0.14, hallLength - 6, 14).rotateX(Math.PI / 2);
+  const crossGeo = new THREE.CylinderGeometry(0.12, 0.12, rightWallX - leftWallX - 1.2, 14).rotateZ(Math.PI / 2);
+  const diagGeo = new THREE.CylinderGeometry(0.085, 0.085, 2.6, 12).rotateZ(Math.PI / 2);
   const crimsonMat = new THREE.MeshStandardMaterial({ color: spec.primaryHex, emissive: spec.primaryHex, emissiveIntensity: 0.28, roughness: 0.32, metalness: 0.48 });
   const whiteMat = new THREE.MeshStandardMaterial({ color: spec.secondaryHex, roughness: 0.28, metalness: 0.38 });
   disposables.push(chordGeo, crossGeo, diagGeo, crimsonMat, whiteMat);
@@ -144,7 +145,7 @@ function buildM2CentralSupergraphicsAndPanels(
   const muralTex = createM2WallSupergraphicTexture(station.name, spec.primaryHex, spec.secondaryHex, 0xffffff, maxAnisotropy);
   const muralGeo = new THREE.PlaneGeometry(hallLength - 8, 3.25);
   const muralMat = new THREE.MeshStandardMaterial({ map: muralTex, emissiveMap: muralTex, emissive: 0xffffff, emissiveIntensity: 0.42, roughness: 0.34, metalness: 0.12 });
-  const baffleGeo = new THREE.BoxGeometry(1.35, 0.14, 7.5);
+  const baffleGeo = new RoundedBoxGeometry(1.35, 0.14, 7.5, 2, 0.04);
   const baffleMat = new THREE.MeshStandardMaterial({ color: spec.ceilingPanelHex, emissive: spec.secondaryHex, emissiveIntensity: 0.25, roughness: 0.36, metalness: 0.3 });
   disposables.push(muralTex, muralGeo, muralMat, baffleGeo, baffleMat);
   const leftMural = new THREE.Mesh(muralGeo, muralMat); leftMural.position.set(leftWallX + 0.24, 2.85, centerZ); leftMural.rotation.y = Math.PI / 2;

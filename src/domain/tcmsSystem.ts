@@ -27,6 +27,10 @@ export interface ITcmsState {
   readonly faultHintPl: string; readonly faultHintEn: string;
   readonly recommendedAction: TcmsResolutionAction;
   readonly resolvedFaultsCount: number; readonly tractionLimitMultiplier: number;
+  readonly motorCurrentA?: number;
+  readonly motorRpmSpikePct?: number;
+  readonly axleSlipActive?: boolean;
+  readonly wspActive?: boolean;
 }
 
 export interface ITcmsStepContext {
@@ -36,6 +40,8 @@ export interface ITcmsStepContext {
   readonly doorState: DoorState; readonly doorFaultActive: boolean;
   readonly powerOutageActive: boolean; readonly dtSec: number;
   readonly faultChanceMultiplier?: number;
+  readonly wheelSlipKind?: 'none' | 'slip' | 'slide';
+  readonly wheelSlipIntensity?: number;
 }
 
 export interface ITcmsStepOutcome { readonly state: ITcmsState; readonly faultTriggeredNow: boolean; }
@@ -185,6 +191,12 @@ export class TcmsSystem implements ITcmsSystem {
       : this.activeFault === 'inverter_overheat' || this.activeFault === 'pressure_drop'
         ? 0.68
         : this.activeFault === 'aux_converter' ? 0.85 : 1.0;
+    const axleSlipActive = ctx.wheelSlipKind === 'slip';
+    const wspActive = ctx.wheelSlipKind === 'slide';
+    const slipInt = ctx.wheelSlipIntensity ?? 0;
+    const baseMotorCurrentA = ctx.powerOutageActive ? 0 : Math.round(ctx.throttle * 680 + (ctx.speedKmh > 2 ? 35 : 10));
+    const motorCurrentA = axleSlipActive ? Math.round(baseMotorCurrentA + 260 + slipInt * 240) : baseMotorCurrentA;
+    const motorRpmSpikePct = axleSlipActive ? Math.round(28 + slipInt * 34) : 0;
     return {
       cars, lineVoltageV, mainPipePressureBar: Number(Math.max(2.8, basePipeBar).toFixed(1)), meanInverterTempC,
       activeFault: this.activeFault, faultCarNumber: spec?.carNumber ?? null,
@@ -193,7 +205,7 @@ export class TcmsSystem implements ITcmsSystem {
       faultHintPl: spec?.hintPl ?? 'Wszystkie obwody trakcyjne, hamulcowe i drzwiowe sprawne',
       faultHintEn: spec?.hintEn ?? 'All traction, braking and door circuits operational',
       recommendedAction: spec?.recommended ?? 'reset', resolvedFaultsCount: this.resolvedFaultsCount,
-      tractionLimitMultiplier,
+      tractionLimitMultiplier, motorCurrentA, motorRpmSpikePct, axleSlipActive, wspActive,
     };
   }
 

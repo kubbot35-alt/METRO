@@ -108,6 +108,7 @@ export interface IMetroGameActions {
   triggerCabSwitch: () => void;
   confirmLiveDispatchOrder: () => void;
   enterShortTurnSiding: () => void;
+  toggleNightGrinder: () => void;
   toggleCctvPreview: () => void;
   closeCctvPreview: () => void;
   selectCctvChannel: (channel: CctvPreviewChannel) => void;

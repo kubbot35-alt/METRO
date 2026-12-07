@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { safeMergeGeometries } from './shared/sculptedGeometryUtils';
 
 export interface ICrewVisualUnit {
   readonly root: THREE.Group;
@@ -9,21 +11,25 @@ export interface ICrewVisualUnit {
 }
 
 export interface ISharedCrewAssets {
-  readonly legsGeo: THREE.BoxGeometry;
-  readonly torsoGeo: THREE.BoxGeometry;
-  readonly vestBandGeo: THREE.BoxGeometry;
-  readonly headGeo: THREE.SphereGeometry;
-  readonly helmetGeo: THREE.SphereGeometry;
+  readonly legsGeo: THREE.BufferGeometry;
+  readonly torsoGeo: THREE.BufferGeometry;
+  readonly vestBandGeo: THREE.BufferGeometry;
+  readonly headGeo: THREE.BufferGeometry;
+  readonly helmetGeo: THREE.BufferGeometry;
   readonly wandGeo: THREE.CylinderGeometry;
   readonly tripodGeo: THREE.CylinderGeometry;
-  readonly barrierGeo: THREE.BoxGeometry;
+  readonly barrierGeo: THREE.BufferGeometry;
   readonly beaconGeo: THREE.CylinderGeometry;
   readonly haloGeo: THREE.SphereGeometry;
+  readonly headlampGeo: THREE.BufferGeometry;
+  readonly headlampHaloGeo: THREE.ConeGeometry;
   readonly pantsMat: THREE.MeshStandardMaterial;
   readonly vestMat: THREE.MeshStandardMaterial;
   readonly reflectiveMat: THREE.MeshStandardMaterial;
   readonly skinMat: THREE.MeshStandardMaterial;
   readonly helmetMat: THREE.MeshStandardMaterial;
+  readonly headlampMat: THREE.MeshBasicMaterial;
+  readonly headlampHaloMat: THREE.MeshBasicMaterial;
   readonly wandMat: THREE.MeshStandardMaterial;
   readonly metalMat: THREE.MeshStandardMaterial;
   readonly barrierMat: THREE.MeshStandardMaterial;
@@ -54,23 +60,68 @@ export function createHazardStripeTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+function buildOrganicWorkerLegsGeo(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  for (const s of [-1, 1] as const) {
+    const leg = new THREE.CapsuleGeometry(0.068, 0.56, 5, 12);
+    leg.translate(s * 0.1, 0, 0);
+    const boot = new THREE.CapsuleGeometry(0.052, 0.11, 4, 10);
+    boot.rotateX(Math.PI / 2);
+    boot.translate(s * 0.1, -0.34, 0.045);
+    parts.push(leg, boot);
+  }
+  return safeMergeGeometries(parts);
+}
+
+function buildOrganicWorkerTorsoGeo(): THREE.BufferGeometry {
+  const chest = new THREE.CapsuleGeometry(0.185, 0.42, 6, 14);
+  chest.scale(1.08, 1.0, 0.78);
+  const leftArm = new THREE.CapsuleGeometry(0.054, 0.42, 5, 10);
+  leftArm.rotateZ(0.14);
+  leftArm.translate(-0.24, -0.02, 0.02);
+  const rightArm = new THREE.CapsuleGeometry(0.054, 0.36, 5, 10);
+  rightArm.rotateZ(-0.18);
+  rightArm.rotateX(-0.35);
+  rightArm.translate(0.24, 0.02, 0.08);
+  return safeMergeGeometries([chest, leftArm, rightArm]);
+}
+
+function buildWorkerHelmetGeo(): THREE.BufferGeometry {
+  const dome = new THREE.SphereGeometry(0.165, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.56);
+  const brim = new THREE.TorusGeometry(0.166, 0.014, 8, 20);
+  brim.rotateX(Math.PI / 2);
+  const peak = new THREE.CylinderGeometry(0.11, 0.12, 0.016, 14, 1, false, -Math.PI * 0.35, Math.PI * 0.7);
+  peak.translate(0, 0.005, 0.09);
+  return safeMergeGeometries([dome, brim, peak]);
+}
+
 export function createSharedCrewAssets(stripeTex: THREE.CanvasTexture, disposables: Array<{ dispose(): void }>): ISharedCrewAssets {
+  const vestBandGeo = new THREE.TorusGeometry(0.195, 0.024, 8, 22);
+  vestBandGeo.rotateX(Math.PI / 2);
+  vestBandGeo.scale(1.06, 1.0, 0.8);
+  const headSphere = new THREE.SphereGeometry(0.135, 16, 12);
+  const neck = new THREE.CylinderGeometry(0.055, 0.065, 0.1, 12);
+  neck.translate(0, -0.14, 0);
   const assets: ISharedCrewAssets = {
-    legsGeo: new THREE.BoxGeometry(0.32, 0.78, 0.24),
-    torsoGeo: new THREE.BoxGeometry(0.42, 0.66, 0.26),
-    vestBandGeo: new THREE.BoxGeometry(0.445, 0.08, 0.285),
-    headGeo: new THREE.SphereGeometry(0.145, 8, 8),
-    helmetGeo: new THREE.SphereGeometry(0.175, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.58),
-    wandGeo: new THREE.CylinderGeometry(0.025, 0.025, 0.52, 6),
-    tripodGeo: new THREE.CylinderGeometry(0.04, 0.14, 1.15, 6),
-    barrierGeo: new THREE.BoxGeometry(0.92, 0.24, 0.08),
-    beaconGeo: new THREE.CylinderGeometry(0.12, 0.14, 0.24, 10),
-    haloGeo: new THREE.SphereGeometry(0.42, 10, 10),
+    legsGeo: buildOrganicWorkerLegsGeo(),
+    torsoGeo: buildOrganicWorkerTorsoGeo(),
+    vestBandGeo,
+    headGeo: safeMergeGeometries([headSphere, neck]),
+    helmetGeo: buildWorkerHelmetGeo(),
+    wandGeo: new THREE.CylinderGeometry(0.025, 0.025, 0.52, 12),
+    tripodGeo: new THREE.CylinderGeometry(0.036, 0.14, 1.15, 12),
+    barrierGeo: new RoundedBoxGeometry(0.92, 0.24, 0.08, 2, 0.018),
+    beaconGeo: new THREE.CylinderGeometry(0.12, 0.14, 0.24, 18),
+    haloGeo: new THREE.SphereGeometry(0.42, 14, 12),
+    headlampGeo: new RoundedBoxGeometry(0.08, 0.045, 0.045, 2, 0.012),
+    headlampHaloGeo: new THREE.ConeGeometry(0.28, 1.35, 12, 1, true),
     pantsMat: new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85, metalness: 0.08 }),
     vestMat: new THREE.MeshStandardMaterial({ color: 0xd9f99d, emissive: 0xa3e635, emissiveIntensity: 0.42, roughness: 0.45 }),
     reflectiveMat: new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xe2e8f0, emissiveIntensity: 0.55, roughness: 0.2, metalness: 0.4 }),
     skinMat: new THREE.MeshStandardMaterial({ color: 0xd6b89c, roughness: 0.8 }),
     helmetMat: new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0xea580c, emissiveIntensity: 0.35, roughness: 0.35 }),
+    headlampMat: new THREE.MeshBasicMaterial({ color: 0xf8fafc, fog: false }),
+    headlampHaloMat: new THREE.MeshBasicMaterial({ color: 0xfffbeb, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false }),
     wandMat: new THREE.MeshStandardMaterial({ color: 0xfb923c, emissive: 0xf97316, emissiveIntensity: 0.95, roughness: 0.25 }),
     metalMat: new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.4, metalness: 0.7 }),
     barrierMat: new THREE.MeshStandardMaterial({ map: stripeTex, emissiveMap: stripeTex, emissive: 0xffedd5, emissiveIntensity: 0.42, roughness: 0.45 }),
@@ -117,7 +168,12 @@ export function buildWorkerMesh(assets: ISharedCrewAssets, withWand: boolean): {
   head.position.y = 1.58;
   const helmet = new THREE.Mesh(assets.helmetGeo, assets.helmetMat);
   helmet.position.y = 1.62;
-  group.add(legs, torso, bandA, bandB, head, helmet);
+  const headlamp = new THREE.Mesh(assets.headlampGeo, assets.headlampMat);
+  headlamp.position.set(0, 1.67, 0.165);
+  const lampBeam = new THREE.Mesh(assets.headlampHaloGeo, assets.headlampHaloMat);
+  lampBeam.rotation.x = -Math.PI * 0.44;
+  lampBeam.position.set(0, 1.56, 0.82);
+  group.add(legs, torso, bandA, bandB, head, helmet, headlamp, lampBeam);
   const wandPivot = new THREE.Group();
   wandPivot.position.set(0.24, 1.32, 0.08);
   if (withWand) {

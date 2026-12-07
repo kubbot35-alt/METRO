@@ -64,6 +64,10 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
       if (s81) { playNoiseBurst(ctx, 0.52, 1650, 0.18, 0.18, trainBus); playTone(ctx, 68, 0.11, 0.16, 'sine', 0.52, trainBus); }
     }
     if (events.brakeStopHiss || events.airReleaseHiss) playNoiseBurst(ctx, s81 ? 0.68 : 0.48, s81 ? 1950 : 1550, s81 ? 0.16 : 0.1, 0, trainBus);
+    if (events.wspValveHiss) {
+      playNoiseBurst(ctx, 0.13, 2550, 0.13, 0, trainBus);
+      playTone(ctx, 290, 0.055, 0.04, 'triangle', 0.01, trainBus);
+    }
     if (events.contactorClick) playContactorClick(ctx, trainBus);
     if (events.railJointPulse) playRailJointTaDam(ctx, snapshot.kinematics.speedKmh, trainBus);
     if (events.turnoutThud) playTurnoutThud(ctx, snapshot.kinematics.speedKmh, trainBus);

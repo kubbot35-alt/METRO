@@ -115,6 +115,8 @@ export interface IAudioEvents {
   readonly switchMotorThrow?: boolean;
   readonly brakeSquealIntensity?: number;
   readonly turnoutBogiePulse?: 'front' | 'rear' | null;
+  readonly wspValveHiss?: boolean;
+  readonly railGrinderActive?: boolean;
 }
 
 export interface ISimulationSnapshot {

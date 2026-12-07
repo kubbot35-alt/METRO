@@ -8,6 +8,7 @@ import {
 } from './cabMirrorAttachments';
 import type { IDisposableResource } from './shared/baseTrainConsist';
 import { createAngledDisplayUnit, createLcdScreenMaterial } from './shared/cabDeskHelpers';
+import { createErgonomicCabDeskGeometry } from './shared/sculptedInteriorAndHumanGeo';
 export { addInspiroMasterLever } from './inspiroLeverAssembly';
 
 export interface IInspiroButtonLamps {
@@ -25,10 +26,10 @@ export function addInspiroWindshieldFrame(
   disposables: IDisposableResource[],
   deskCctvBinding: IDeskCctvMonitorBinding,
 ): ICabMirrorHardware {
-  const pillarGeo = new RoundedBoxGeometry(0.11, 1.48, 0.16, 2, 0.018);
-  const headerGeo = new RoundedBoxGeometry(2.2, 0.14, 0.3, 2, 0.022);
-  const visorGeo = new RoundedBoxGeometry(1.18, 0.028, 0.1, 1, 0.006);
-  const grabGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.34, 10);
+  const pillarGeo = new RoundedBoxGeometry(0.11, 1.48, 0.16, 3, 0.02);
+  const headerGeo = new RoundedBoxGeometry(2.2, 0.14, 0.3, 3, 0.024);
+  const visorGeo = new RoundedBoxGeometry(1.18, 0.028, 0.1, 2, 0.008);
+  const grabGeo = new THREE.CylinderGeometry(0.011, 0.011, 0.34, 14);
   addWindshieldMeshes(group, panelMat, trimMat, bezelMat, pillarGeo, headerGeo, visorGeo, grabGeo);
   disposables.push(pillarGeo, headerGeo, visorGeo, grabGeo);
   return addModernCabCctvMonitors(
@@ -93,19 +94,19 @@ function addInspiroDeskShell(
   bezelMat: THREE.MeshStandardMaterial,
   disposables: IDisposableResource[],
 ): void {
-  const mainDeckGeo = new RoundedBoxGeometry(2.14, 0.24, 0.56, 2, 0.028);
+  const mainDeckGeo = createErgonomicCabDeskGeometry(2.14);
   const mainDeck = new THREE.Mesh(mainDeckGeo, deskMat);
   mainDeck.position.set(0, -0.5, -0.94);
   mainDeck.rotation.x = 0.14;
-  const instrumentHoodGeo = new RoundedBoxGeometry(1.32, 0.24, 0.14, 2, 0.022);
+  const instrumentHoodGeo = new RoundedBoxGeometry(1.32, 0.24, 0.14, 3, 0.024);
   const instrumentHood = new THREE.Mesh(instrumentHoodGeo, panelMat);
   instrumentHood.position.set(0, -0.34, -1.03);
   instrumentHood.rotation.x = -0.32;
-  const hoodLipGeo = new RoundedBoxGeometry(1.36, 0.026, 0.16, 2, 0.008);
+  const hoodLipGeo = new RoundedBoxGeometry(1.36, 0.026, 0.16, 2, 0.009);
   const hoodLip = new THREE.Mesh(hoodLipGeo, bezelMat);
   hoodLip.position.set(0, -0.205, -0.99);
   hoodLip.rotation.x = 0.04;
-  const cheekGeo = new RoundedBoxGeometry(0.16, 0.2, 0.36, 2, 0.032);
+  const cheekGeo = new RoundedBoxGeometry(0.16, 0.2, 0.36, 3, 0.036);
   ([-1, 1] as const).forEach((s) => {
     const cheek = new THREE.Mesh(cheekGeo, panelMat);
     cheek.position.set(s * 0.72, -0.39, -0.88);
@@ -121,7 +122,7 @@ function addInspiroLcdUnits(
   rightLcdTex: THREE.CanvasTexture, cctvOverlayTex: THREE.CanvasTexture, disposables: IDisposableResource[],
 ): IDeskCctvMonitorBinding {
   const screenGeo = new THREE.PlaneGeometry(0.37, 0.21);
-  const bezelGeo = new RoundedBoxGeometry(0.398, 0.236, 0.024, 2, 0.006);
+  const bezelGeo = new RoundedBoxGeometry(0.398, 0.236, 0.024, 3, 0.007);
   const [leftMat, centerMat] = [createLcdScreenMaterial(leftLcdTex, 0.56, 0.88), createLcdScreenMaterial(rightLcdTex, 0.56, 0.88)];
   const leftLcd = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: leftMat, bezelMat, x: -0.415, y: -0.34, z: -0.91, pitchRad: -0.3, yawRad: 0.09, screenOffsetZ: 0.022 });
   const centerLcd = createAngledDisplayUnit({ screenGeo, bezelGeo, screenMat: centerMat, bezelMat, x: 0, y: -0.34, z: -0.928, pitchRad: -0.3, yawRad: 0, screenOffsetZ: 0.022 });
@@ -134,18 +135,29 @@ function addInspiroLcdUnits(
 function addDeskFunctionButtons(
   group: THREE.Group, bezelMat: THREE.MeshStandardMaterial, lamps: IInspiroButtonLamps, disposables: IDisposableResource[],
 ): void {
-  const podGeo = new RoundedBoxGeometry(0.24, 0.06, 0.22, 2, 0.012);
+  const podGeo = new RoundedBoxGeometry(0.24, 0.06, 0.22, 3, 0.014);
   const rightPod = new THREE.Mesh(podGeo, bezelMat);
   rightPod.position.set(0.74, -0.365, -0.86); rightPod.rotation.set(0.28, -0.22, 0);
-  const btnGeo = new THREE.BoxGeometry(0.038, 0.022, 0.038);
-  const btnDoor = new THREE.Mesh(btnGeo, lamps.doorMat); btnDoor.position.set(0.68, -0.33, -0.87);
-  const btnHead = new THREE.Mesh(btnGeo, lamps.headlightMat); btnHead.position.set(0.74, -0.33, -0.86);
-  const btnCzuwak = new THREE.Mesh(btnGeo, lamps.czuwakMat); btnCzuwak.position.set(0.8, -0.33, -0.85);
-  const estopCollarGeo = new THREE.CylinderGeometry(0.032, 0.036, 0.018, 12);
+  const btnGeo = new THREE.CylinderGeometry(0.018, 0.02, 0.02, 18);
+  const collarGeo = new THREE.TorusGeometry(0.021, 0.0035, 8, 18);
+  collarGeo.rotateX(Math.PI / 2);
+  const btnSpecs: ReadonlyArray<readonly [number, number, THREE.MeshStandardMaterial]> = [
+    [0.68, -0.87, lamps.doorMat],
+    [0.74, -0.86, lamps.headlightMat],
+    [0.8, -0.85, lamps.czuwakMat],
+  ];
+  for (const [bx, bz, mat] of btnSpecs) {
+    const btn = new THREE.Mesh(btnGeo, mat);
+    btn.position.set(bx, -0.33, bz);
+    const col = new THREE.Mesh(collarGeo, bezelMat);
+    col.position.set(bx, -0.337, bz);
+    group.add(btn, col);
+  }
+  const estopCollarGeo = new THREE.CylinderGeometry(0.032, 0.036, 0.018, 20);
   const estopCollarMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.4 });
   const estopCollar = new THREE.Mesh(estopCollarGeo, estopCollarMat); estopCollar.position.set(0.74, -0.34, -0.79);
-  const estopCapGeo = new THREE.CylinderGeometry(0.026, 0.02, 0.026, 12);
+  const estopCapGeo = new THREE.CylinderGeometry(0.026, 0.02, 0.026, 20);
   const estopCap = new THREE.Mesh(estopCapGeo, lamps.warnMat); estopCap.position.set(0.74, -0.317, -0.79);
-  group.add(rightPod, btnDoor, btnHead, btnCzuwak, estopCollar, estopCap);
-  disposables.push(podGeo, btnGeo, estopCollarGeo, estopCollarMat, estopCapGeo);
+  group.add(rightPod, estopCollar, estopCap);
+  disposables.push(podGeo, btnGeo, collarGeo, estopCollarGeo, estopCollarMat, estopCapGeo);
 }

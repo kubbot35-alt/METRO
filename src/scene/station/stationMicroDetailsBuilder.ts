@@ -75,11 +75,11 @@ function addSosAndAedStations(
 ): void {
   const zOffsets = [-21, 21];
   const total = xAnchors.length * zOffsets.length;
-  const colGeo = new RoundedBoxGeometry(0.42, 2.25, 0.34, 2, 0.03);
+  const colGeo = new RoundedBoxGeometry(0.42, 2.25, 0.34, 3, 0.055);
   const sosFaceGeo = new THREE.PlaneGeometry(0.36, 0.2);
-  const btnGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.04, 12);
+  const btnGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.04, 18);
   btnGeo.rotateX(Math.PI / 2);
-  const aedBoxGeo = new RoundedBoxGeometry(0.42, 0.48, 0.18, 2, 0.02);
+  const aedBoxGeo = new RoundedBoxGeometry(0.42, 0.48, 0.18, 2, 0.028);
   const aedFaceGeo = new THREE.PlaneGeometry(0.36, 0.42);
   const cols = new THREE.InstancedMesh(colGeo, mats.sosYellow, total);
   const sosFaces = new THREE.InstancedMesh(sosFaceGeo, mats.sosSign, total * 2);
@@ -115,8 +115,8 @@ function addBacklitRouteMapTotems(
 ): void {
   const zOffsets = [-11.5, 11.5];
   const total = xAnchors.length * zOffsets.length;
-  const frameGeo = new RoundedBoxGeometry(2.1, 1.32, 0.16, 2, 0.025);
-  const legGeo = new THREE.BoxGeometry(0.12, 2.15, 0.14);
+  const frameGeo = new RoundedBoxGeometry(2.1, 1.32, 0.16, 3, 0.035);
+  const legGeo = new THREE.CylinderGeometry(0.062, 0.068, 2.15, 14);
   const faceGeo = new THREE.PlaneGeometry(1.94, 1.02);
   const frames = new THREE.InstancedMesh(frameGeo, mats.darkFrame, total);
   const legs = new THREE.InstancedMesh(legGeo, mats.darkFrame, total * 2);
@@ -150,14 +150,14 @@ function addMezzanineWithGatesAndZtm(
   const deckW = layout === 'island' ? 11.4 : 15.6;
   const deckX = layout === 'island' ? ISLAND_PLATFORM_CENTER_X : -2.2;
   const endDirs: readonly (-1 | 1)[] = [-1, 1];
-  const deckGeo = new THREE.BoxGeometry(deckW, 0.28, 7.6);
-  const railGeo = new THREE.BoxGeometry(deckW - 0.4, 1.05, 0.08);
+  const deckGeo = new RoundedBoxGeometry(deckW, 0.28, 7.6, 2, 0.045);
+  const railGeo = new RoundedBoxGeometry(deckW - 0.4, 1.05, 0.08, 2, 0.02);
   const gateCount = 6 * endDirs.length;
-  const gateGeo = new RoundedBoxGeometry(0.22, 1.02, 1.18, 1, 0.02);
-  const ledGeo = new THREE.BoxGeometry(0.14, 0.14, 0.05);
-  const padGeo = new THREE.BoxGeometry(0.42, 0.62, 0.04);
-  const ztmBodyGeo = new RoundedBoxGeometry(0.86, 1.92, 0.62, 2, 0.03);
-  const ztmTopGeo = new THREE.BoxGeometry(0.88, 0.34, 0.64);
+  const gateGeo = new RoundedBoxGeometry(0.22, 1.02, 1.18, 2, 0.035);
+  const ledGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.05, 16).rotateX(Math.PI / 2);
+  const padGeo = new RoundedBoxGeometry(0.42, 0.62, 0.04, 2, 0.016);
+  const ztmBodyGeo = new RoundedBoxGeometry(0.86, 1.92, 0.62, 3, 0.045);
+  const ztmTopGeo = new RoundedBoxGeometry(0.88, 0.34, 0.64, 2, 0.04);
   const ztmScrGeo = new THREE.PlaneGeometry(0.56, 0.56);
   const gates = new THREE.InstancedMesh(gateGeo, mats.gateSteel, gateCount);
   const leds = new THREE.InstancedMesh(ledGeo, mats.gateGreenLed, gateCount);

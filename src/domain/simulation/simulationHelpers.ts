@@ -130,6 +130,11 @@ export function computeEffectiveSpeedLimit(
     if (st && posM >= st.distanceM - 108 && posM <= st.distanceM + 26) limit = Math.min(limit, em.closedStationLimitKmh);
   }
   if (state.activeCautionLimitKmh !== null) limit = Math.min(limit, state.activeCautionLimitKmh);
+  if (isNightServiceActive(state)) {
+    const ni = sys.nightInspection.getState();
+    const nightCap = ni.grinderEnabled && ni.activeGrindingZone ? 30 : 40;
+    limit = Math.min(limit, nightCap);
+  }
   const rescueLimit = sys.rescueTowing.getState(posM).activeSpeedLimitKmh;
   if (rescueLimit !== null) limit = Math.min(limit, rescueLimit);
   const trackwork = sys.incidents.getActiveTrackworkZone(posM);

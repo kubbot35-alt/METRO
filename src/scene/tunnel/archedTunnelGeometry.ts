@@ -1,34 +1,13 @@
 import * as THREE from 'three';
+import { buildTunnelVaultProfile, type ITunnelVaultPoint } from '../../domain/sculptedProfiles';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import { getOppositeTrackX } from '../../domain/trackGeometry';
 import type { IStationSpec } from '../../domain/types';
 
-export interface ITunnelArchProfilePoint {
-  readonly nx: number;
-  readonly y: number;
-  readonly v: number;
-}
+export type ITunnelArchProfilePoint = ITunnelVaultPoint;
 
-// 17-point smooth vaulted TBM shield-tunnel cross-section (nx in [-1, 1], y in meters)
-export const ARCHED_TUNNEL_PROFILE: readonly ITunnelArchProfilePoint[] = [
-  { nx: -1.0, y: -0.35, v: -0.14 },
-  { nx: -1.0, y: 1.3, v: 0.48 },
-  { nx: -0.99, y: 2.35, v: 0.88 },
-  { nx: -0.945, y: 3.18, v: 1.24 },
-  { nx: -0.86, y: 3.92, v: 1.62 },
-  { nx: -0.735, y: 4.52, v: 2.0 },
-  { nx: -0.57, y: 4.98, v: 2.38 },
-  { nx: -0.37, y: 5.29, v: 2.74 },
-  { nx: 0.0, y: 5.44, v: 3.1 },
-  { nx: 0.37, y: 5.29, v: 3.46 },
-  { nx: 0.57, y: 4.98, v: 3.82 },
-  { nx: 0.735, y: 4.52, v: 4.2 },
-  { nx: 0.86, y: 3.92, v: 4.58 },
-  { nx: 0.945, y: 3.18, v: 4.96 },
-  { nx: 0.99, y: 2.35, v: 5.32 },
-  { nx: 1.0, y: 1.3, v: 5.72 },
-  { nx: 1.0, y: -0.35, v: 6.34 },
-];
+// High-resolution smooth circular TBM shield-tunnel cross-section (33 vertices, nx in [-1, 1], y in meters)
+export const ARCHED_TUNNEL_PROFILE: readonly ITunnelArchProfilePoint[] = buildTunnelVaultProfile(28);
 
 export function buildArchedTunnelSpanGeometry(
   startM: number,
@@ -109,7 +88,7 @@ export function createTubingArchRingGeometry(baseWidth: number): THREE.BufferGeo
 }
 
 export function createFireSuppressionPipeGeometry(lengthM: number): THREE.CylinderGeometry {
-  const geo = new THREE.CylinderGeometry(0.068, 0.068, lengthM, 10, 1);
+  const geo = new THREE.CylinderGeometry(0.068, 0.068, lengthM, 14, 1);
   geo.rotateX(Math.PI / 2);
   return geo;
 }

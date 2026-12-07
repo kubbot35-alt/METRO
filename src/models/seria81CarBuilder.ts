@@ -1,4 +1,9 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import {
+  createArchedRoofGeometry,
+  createSculptedBogieFrameGeometry,
+} from '../scene/shared/sculptedGeometryUtils';
 import type { ICarMatrixEntry } from './articulatedModelHelper';
 import type { IDisposableAsset } from './siemensInspiroAssets';
 import { buildSeria81FrontFace } from './seria81CabBuilder';
@@ -49,32 +54,53 @@ export function buildSeria81CarUnit(ctx: ISeria81CarBuildContext, carIndex: numb
   return { carGroup, bogies: [frontBogie, rearBogie] };
 }
 
+function createMushroomVentilatorGeometry(): THREE.BufferGeometry {
+  const pts = [
+    new THREE.Vector2(0.0, 0.0),
+    new THREE.Vector2(0.14, 0.0),
+    new THREE.Vector2(0.14, 0.06),
+    new THREE.Vector2(0.24, 0.07),
+    new THREE.Vector2(0.25, 0.11),
+    new THREE.Vector2(0.18, 0.155),
+    new THREE.Vector2(0.06, 0.175),
+    new THREE.Vector2(0.0, 0.18),
+  ];
+  return new THREE.LatheGeometry(pts, 18);
+}
+
 function addSeria81RoofWithAirScoops(
   carGroup: THREE.Group, cfg: ISeria81Config, mats: ISeria81Materials, disposables: IDisposableAsset[],
 ): void {
-  const roofGeo = new THREE.BoxGeometry(cfg.carWidth - 0.1, 0.24, cfg.carLength - 0.08);
+  const roofGeo = createArchedRoofGeometry(cfg.carWidth - 0.06, cfg.carLength - 0.04, 0.24, 0.14);
   const roof = new THREE.Mesh(roofGeo, mats.roofSteel);
-  roof.position.set(0, cfg.carHeight - 0.12, 0);
+  roof.position.set(0, cfg.carHeight - 0.2, 0);
   carGroup.add(roof);
 
-  const scoopGeo = new THREE.BoxGeometry(0.42, 0.11, 0.68);
+  const ventGeo = createMushroomVentilatorGeometry();
+  const vents = new THREE.InstancedMesh(ventGeo, mats.roofSteel, 12);
+  const dummy = new THREE.Object3D();
+  let vIdx = 0;
   for (let z = -7.0; z <= 7.0; z += 2.8) {
     for (const s of [-1, 1] as const) {
-      const scoop = new THREE.Mesh(scoopGeo, mats.roofSteel);
-      scoop.position.set(s * 0.68, cfg.carHeight + 0.03, z);
-      carGroup.add(scoop);
+      dummy.position.set(s * 0.66, cfg.carHeight - 0.02, z);
+      dummy.updateMatrix();
+      vents.setMatrixAt(vIdx++, dummy.matrix);
     }
   }
-  disposables.push(roofGeo, scoopGeo);
+  vents.instanceMatrix.needsUpdate = true;
+  vents.frustumCulled = false;
+  carGroup.add(vents);
+  disposables.push(roofGeo, ventGeo);
 }
 
 function addCorrugatedSideWalls(carGroup: THREE.Group, ctx: ISeria81CarBuildContext, carIndex: number): void {
   const { cfg, mats, disposables } = ctx;
-  const skirtGeo = new THREE.BoxGeometry(0.1, 0.42, cfg.carLength - 0.08);
-  const whiteBeltGeo = new THREE.BoxGeometry(0.128, 0.14, cfg.carLength - 0.08);
-  const redBeltGeo = new THREE.BoxGeometry(0.132, 0.18, cfg.carLength - 0.08);
-  const headerGeo = new THREE.BoxGeometry(0.1, 0.44, cfg.carLength - 0.08);
-  const ribGeo = new THREE.BoxGeometry(0.136, 0.028, cfg.carLength - 0.12);
+  const skirtGeo = new RoundedBoxGeometry(0.11, 0.42, cfg.carLength - 0.08, 2, 0.02);
+  const whiteBeltGeo = new RoundedBoxGeometry(0.132, 0.14, cfg.carLength - 0.08, 1, 0.015);
+  const redBeltGeo = new RoundedBoxGeometry(0.136, 0.18, cfg.carLength - 0.08, 1, 0.015);
+  const headerGeo = new RoundedBoxGeometry(0.11, 0.44, cfg.carLength - 0.08, 2, 0.02);
+  const ribGeo = new THREE.CylinderGeometry(0.016, 0.016, cfg.carLength - 0.12, 8);
+  ribGeo.rotateX(Math.PI / 2);
   const pierSpans: ReadonlyArray<readonly [number, number]> = [[-8.25, 1.8], [-4.4, 3.0], [0, 3.0], [4.4, 3.0], [8.25, 1.8]];
 
   for (const side of [-1, 1] as const) {
@@ -86,7 +112,7 @@ function addCorrugatedSideWalls(carGroup: THREE.Group, ctx: ISeria81CarBuildCont
     carGroup.add(skirt, whiteBelt, redBelt, header);
     for (const ribY of [1.02, 1.18, 1.36, 1.54, 3.16, 3.30]) {
       const rib = new THREE.Mesh(ribGeo, mats.bodyNavy);
-      rib.position.set(x, ribY, 0);
+      rib.position.set(x + side * 0.055, ribY, 0);
       carGroup.add(rib);
     }
     addSideWindowPiers(carGroup, ctx, side, x, pierSpans);
@@ -100,7 +126,7 @@ function addSideWindowPiers(
   pierSpans: ReadonlyArray<readonly [number, number]>,
 ): void {
   for (const [zCenter, len] of pierSpans) {
-    const lowerGeo = new THREE.BoxGeometry(0.1, 0.66, len);
+    const lowerGeo = new RoundedBoxGeometry(0.1, 0.66, len, 1, 0.015);
     const creamGeo = new THREE.BoxGeometry(0.03, 0.62, len - 0.04);
     const lower = new THREE.Mesh(lowerGeo, ctx.mats.bodyNavy);
     lower.position.set(x, 1.54, zCenter);
@@ -136,13 +162,13 @@ function buildClosedEndWall(
 ): THREE.Group {
   const endGroup = new THREE.Group();
   const zEnd = endSign * (cfg.carLength / 2 - 0.05);
-  const bulkheadGeo = new THREE.BoxGeometry(cfg.carWidth - 0.08, cfg.carHeight - 0.92, 0.1);
+  const bulkheadGeo = new RoundedBoxGeometry(cfg.carWidth - 0.08, cfg.carHeight - 0.92, 0.12, 2, 0.025);
   const bulkhead = new THREE.Mesh(bulkheadGeo, mats.bodyNavy);
   bulkhead.position.set(0, 2.18, zEnd);
   const innerWallGeo = new THREE.BoxGeometry(cfg.carWidth - 0.16, cfg.carHeight - 0.96, 0.04);
   const innerWall = new THREE.Mesh(innerWallGeo, mats.interiorWallCream);
   innerWall.position.set(0, 2.18, zEnd - endSign * 0.055);
-  const endWinGeo = new THREE.BoxGeometry(0.52, 0.64, 0.14);
+  const endWinGeo = new RoundedBoxGeometry(0.52, 0.64, 0.14, 2, 0.02);
   const endWin = new THREE.Mesh(endWinGeo, mats.windowGlass);
   endWin.position.set(0, 2.38, zEnd);
   endGroup.add(bulkhead, innerWall, endWin);
@@ -155,10 +181,12 @@ export function buildSeria81CouplerLink(
 ): THREE.Group {
   const couplerGroup = new THREE.Group();
   couplerGroup.position.set(0, 0.62, 0);
-  const couplerGeo = new THREE.CylinderGeometry(0.095, 0.095, cfg.carGap + 0.34, 10);
+  const couplerGeo = new THREE.CylinderGeometry(0.095, 0.095, cfg.carGap + 0.34, 14);
   couplerGeo.rotateX(Math.PI / 2);
-  couplerGroup.add(new THREE.Mesh(couplerGeo, mats.bogieDark));
-  disposables.push(couplerGeo);
+  const collarGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.24, 16);
+  collarGeo.rotateX(Math.PI / 2);
+  couplerGroup.add(new THREE.Mesh(couplerGeo, mats.bogieDark), new THREE.Mesh(collarGeo, mats.bogieDark));
+  disposables.push(couplerGeo, collarGeo);
   return couplerGroup;
 }
 
@@ -167,7 +195,7 @@ function buildSeria81Bogie(
 ): THREE.Group {
   const bogie = new THREE.Group();
   bogie.position.set(0, 0.44, localBogieZ);
-  const frameGeo = new THREE.BoxGeometry(2.14, 0.3, 2.5);
+  const frameGeo = createSculptedBogieFrameGeometry();
   bogie.add(new THREE.Mesh(frameGeo, ctx.mats.bogieDark));
   ctx.disposables.push(frameGeo);
   const dummy = new THREE.Object3D();

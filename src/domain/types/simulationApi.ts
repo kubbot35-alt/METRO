@@ -86,6 +86,7 @@ export interface IMetroSimulation {
   interactWalkAround?(explicitTarget?: WalkInteractableId): IWalkInteractOutcome;
   setCabRadioChannel?(channel: CabRadioChannelId): boolean;
   transmitCabRadio?(actionId: CabRadioActionId): boolean;
+  toggleNightGrinder?(): boolean;
   start(): void;
   pause(): void;
   resume(): void;

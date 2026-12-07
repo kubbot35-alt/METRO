@@ -12,7 +12,10 @@ function formatDuration(seconds: number): string {
 export function SummaryMetricsGrid({ snapshot }: { readonly snapshot: ISimulationSnapshot }) {
   const { tr } = useI18n();
   const totalViolations = snapshot.overspeedViolations + snapshot.redSignalViolations + snapshot.czuwakViolations;
-  const crewSub = snapshot.nightInspection.violatedCount > 0 ? tr(`Naruszenia BHP: ${snapshot.nightInspection.violatedCount}`, `Safety violations: ${snapshot.nightInspection.violatedCount}`) : tr('Bezpieczna inspekcja', 'Safe inspection');
+  const grindPct = snapshot.nightInspection.overallGrindingPercent ?? 0;
+  const crewSub = snapshot.nightInspection.violatedCount > 0
+    ? tr(`Naruszenia BHP: ${snapshot.nightInspection.violatedCount} · Szlif. ${grindPct}%`, `Violations: ${snapshot.nightInspection.violatedCount} · Grind ${grindPct}%`)
+    : tr(`Bezpieczna inspekcja · Szlif. ${grindPct}%`, `Safe inspection · Grind ${grindPct}%`);
   const comfortSub = snapshot.comfort.endBonusPoints > 0 ? tr(`Bonus +${snapshot.comfort.endBonusPoints} pkt`, `Bonus +${snapshot.comfort.endBonusPoints} pts`) : tr(`Szarpnięcia: ${snapshot.comfort.harshEventsCount}`, `Harsh events: ${snapshot.comfort.harshEventsCount}`);
   const ecoSub = snapshot.ecoDriving.xpBonus > 0
     ? tr(`Bonus +${snapshot.ecoDriving.xpBonus} XP · Rekup. -${snapshot.ecoDriving.regeneratedKwh.toFixed(1)} kWh`, `Bonus +${snapshot.ecoDriving.xpBonus} XP · Regen -${snapshot.ecoDriving.regeneratedKwh.toFixed(1)} kWh`)

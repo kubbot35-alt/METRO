@@ -12,6 +12,14 @@ export type AchievementId =
 
 export type TachographViolationKind = 'overspeed' | 'red_signal' | 'czuwak';
 
+export type TachographEventKind =
+  | TachographViolationKind
+  | 'emergency_brake'
+  | 'wheel_slip'
+  | 'horn_rp1'
+  | 'perfect_stop'
+  | 'regen_brake';
+
 export interface ITachographSample {
   readonly timeSec: number;
   readonly distanceM: number;
@@ -33,10 +41,20 @@ export interface ITachographViolationMark {
   readonly kind: TachographViolationKind;
 }
 
+export interface ITachographEventMark {
+  readonly timeSec: number;
+  readonly distanceM: number;
+  readonly speedKmh: number;
+  readonly kind: TachographEventKind;
+  readonly labelPl?: string;
+  readonly labelEn?: string;
+}
+
 export interface ITachographSnapshot {
   readonly samples: readonly ITachographSample[];
   readonly stationMarks: readonly ITachographStationMark[];
   readonly violationMarks: readonly ITachographViolationMark[];
+  readonly eventMarks?: readonly ITachographEventMark[];
   readonly maxSpeedKmh: number;
   readonly totalDurationSec: number;
   readonly totalDistanceM: number;

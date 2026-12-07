@@ -2,6 +2,12 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { BaseLedDisplay, type ILedDestinationDisplay } from '../scene/shared/ledMatrixPainter';
 import {
+  createArchedRoofGeometry,
+  createFlangedWheelsetGeometry,
+  createMultiRibGangwayGeometry,
+} from '../scene/shared/sculptedGeometryUtils';
+import { createErgonomicPassengerSeatGeometry } from '../scene/shared/sculptedInteriorAndHumanGeo';
+import {
   VARSOVIA_DIMENSIONS,
   type ISkodaVarsoviaGeometries,
   type ISkodaVarsoviaMaterials,
@@ -126,20 +132,35 @@ function createExteriorPierGeometries(d: typeof VARSOVIA_DIMENSIONS) {
   };
 }
 
+function createStreamlinedHvacFairing(): THREE.BufferGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(-0.84, 0);
+  shape.lineTo(0.84, 0);
+  shape.quadraticCurveTo(0.82, 0.16, 0.62, 0.21);
+  shape.lineTo(-0.62, 0.21);
+  shape.quadraticCurveTo(-0.82, 0.16, -0.84, 0);
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: 3.1, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.08, bevelSegments: 3, curveSegments: 8,
+  });
+  geo.translate(0, -0.09, -1.55);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 function createStructuralAndGangwayGeometries(d: typeof VARSOVIA_DIMENSIONS) {
   return {
-    seatBase: new THREE.BoxGeometry(0.46, 0.12, 3.1),
-    seatBack: new THREE.BoxGeometry(0.1, 0.52, 3.1),
+    seatBase: createErgonomicPassengerSeatGeometry(3.06),
+    seatBack: new RoundedBoxGeometry(0.08, 0.44, 3.06, 2, 0.025),
     floorSlab: new THREE.BoxGeometry(d.carWidth - 0.08, 0.14, d.carLength),
-    underSkirt: new THREE.BoxGeometry(d.carWidth - 0.16, 0.2, d.carLength - 0.2),
-    roofCenter: new THREE.BoxGeometry(2.14, 0.14, d.carLength),
-    hvacUnit: new RoundedBoxGeometry(1.65, 0.19, 3.2, 2, 0.055),
+    underSkirt: new RoundedBoxGeometry(d.carWidth - 0.16, 0.2, d.carLength - 0.2, 2, 0.04),
+    roofCenter: createArchedRoofGeometry(2.38, d.carLength, 0.16, 0.12),
+    hvacUnit: createStreamlinedHvacFairing(),
     ceilingSlab: new THREE.BoxGeometry(2.2, 0.05, d.carLength),
-    ceilingLedStrip: new THREE.BoxGeometry(0.12, 0.03, d.carLength - 0.6),
-    endFrameSide: new THREE.BoxGeometry(0.46, 2.4, 0.12),
-    endFrameTop: new THREE.BoxGeometry(d.carWidth - 0.1, 0.42, 0.12),
-    gangwaySide: new THREE.BoxGeometry(0.1, 2.38, d.gangwayGap + 0.16),
-    gangwayTop: new THREE.BoxGeometry(2.1, 0.14, d.gangwayGap + 0.16),
+    ceilingLedStrip: new RoundedBoxGeometry(0.12, 0.03, d.carLength - 0.6, 1, 0.01),
+    endFrameSide: new RoundedBoxGeometry(0.46, 2.4, 0.14, 2, 0.03),
+    endFrameTop: new RoundedBoxGeometry(d.carWidth - 0.1, 0.42, 0.14, 2, 0.03),
+    gangwaySide: createMultiRibGangwayGeometry(2.22, 2.44, d.gangwayGap + 0.14),
+    gangwayTop: new RoundedBoxGeometry(2.1, 0.12, d.gangwayGap + 0.14, 2, 0.03),
     gangwayFloor: new THREE.BoxGeometry(2.1, 0.12, d.gangwayGap + 0.16),
   };
 }
@@ -148,19 +169,18 @@ export function createSkodaGeometries(): ISkodaVarsoviaGeometries {
   const d = VARSOVIA_DIMENSIONS;
   const doorGlass = new THREE.BoxGeometry(0.015, 1.26, 0.46);
   doorGlass.translate(0, 0.2, 0);
-  const wheel = new THREE.CylinderGeometry(0.42, 0.42, 0.14, 18);
-  wheel.rotateZ(Math.PI / 2);
-  const axle = new THREE.CylinderGeometry(0.075, 0.075, 1.56, 8);
+  const wheel = createFlangedWheelsetGeometry(0.425);
+  const axle = new THREE.CylinderGeometry(0.075, 0.075, 1.56, 12);
   axle.rotateZ(Math.PI / 2);
-  const horizRail = new THREE.CylinderGeometry(0.018, 0.018, 17.8, 8);
+  const horizRail = new THREE.CylinderGeometry(0.018, 0.018, 17.8, 12);
   horizRail.rotateX(Math.PI / 2);
   return {
     ...createExteriorPierGeometries(d),
     ...createStructuralAndGangwayGeometries(d),
     doorFrame: createDoorFrameGeometry(),
     doorGlass, wheel, axle, horizRail,
-    verticalPole: new THREE.CylinderGeometry(0.02, 0.02, 2.28, 8),
-    lcdCasing: new THREE.BoxGeometry(0.68, 0.24, 0.06),
+    verticalPole: new THREE.CylinderGeometry(0.02, 0.02, 2.28, 12),
+    lcdCasing: new RoundedBoxGeometry(0.68, 0.24, 0.06, 2, 0.014),
     lcdScreenPlane: new THREE.PlaneGeometry(0.62, 0.2),
   };
 }

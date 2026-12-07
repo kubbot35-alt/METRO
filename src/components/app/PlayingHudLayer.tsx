@@ -11,6 +11,7 @@ import { ColdDarkChecklistHud } from '../ColdDarkChecklistHud';
 import { CabControlTooltip } from '../hud/CabControlTooltip';
 import { ExamHudTracker } from '../hud/ExamHudTracker';
 import { MinimalHudOverlay } from '../hud/MinimalHudOverlay';
+import { NightServiceWorkBanner } from '../hud/NightServiceWorkBanner';
 import { PassengerHudOverlay } from '../hud/PassengerHudOverlay';
 import { RescueTowingHudBanner } from '../hud/RescueTowingHudBanner';
 import { TrainspottingHudOverlay } from '../hud/TrainspottingHudOverlay';
@@ -74,7 +75,7 @@ function ActiveOverlaysAndControls({ game }: { readonly game: IMetroGameControll
       {snapshot.gameMode === 'academy' && snapshot.academy && snapshot.phase === 'playing' && <AcademyGuidePanel academy={snapshot.academy} gamepadConnected={game.gamepadStatus.connected} />}
       {game.touchControlsActive && snapshot.phase === 'playing' && snapshot.gameMode !== 'passenger' && <MobileTouchControls snapshot={snapshot} onLeverChange={game.setManualLeverAxis} onToggleDoorsLeft={game.toggleDoorsLeft} onToggleDoorsRight={game.toggleDoorsRight} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onAcknowledgeRadio={game.acknowledgeRadio} onEmergencyBrake={game.triggerEmergencyBrake} onCycleCamera={game.cycleCamera} onToggleHeadlights={game.toggleHeadlights} onToggleCabLight={game.toggleCabLight} onToggleAto={game.toggleAto} onHornChange={game.setHornActive} onSanderChange={game.setSanderActive} />}
       {game.dispatchMapOpen && snapshot.phase === 'playing' && <LiveDispatchMapOverlay snapshot={snapshot} onClose={game.closeDispatchMap} />}
-      {game.tcmsPanelOpen && snapshot.phase === 'playing' && <TcmsOverlayPanel snapshot={snapshot} onResolveFault={game.resolveTcmsFault} onResetPassengerBrake={game.resetPassengerEmergencyBrake} onSimulateFault={game.simulateTcmsFault} onClose={game.closeTcmsPanel} />}
+      {game.tcmsPanelOpen && snapshot.phase === 'playing' && <TcmsOverlayPanel snapshot={snapshot} onResolveFault={game.resolveTcmsFault} onResetPassengerBrake={game.resetPassengerEmergencyBrake} onToggleNightGrinder={game.toggleNightGrinder} onSimulateFault={game.simulateTcmsFault} onClose={game.closeTcmsPanel} />}
       {game.paPanelOpen && snapshot.phase === 'playing' && <PaIntercomPanel snapshot={snapshot} onTriggerAnnouncement={game.triggerPaAnnouncement} onClose={game.closePaPanel} />}
       {game.cabRadioOpen && snapshot.phase === 'playing' && <CabRadioPanel snapshot={snapshot} onSelectChannel={game.selectCabRadioChannel} onTransmit={game.transmitCabRadio} onClose={game.closeCabRadio} />}
     </>
@@ -94,6 +95,7 @@ function FullDriveHud({ game }: { readonly game: IMetroGameController }) {
       <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
       <ExamHudTracker snapshot={snapshot} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onOpenTcms={game.toggleTcmsPanel} />
       <RescueTowingHudBanner rescue={snapshot.rescueTowing} speedKmh={snapshot.kinematics.speedKmh} onCoupleConsist={game.coupleRescueTrain} />
+      <NightServiceWorkBanner nightInspection={snapshot.nightInspection} speedKmh={snapshot.kinematics.speedKmh} onToggleGrinder={game.toggleNightGrinder} />
       {showColdHints && <ColdDarkChecklistHud coldDark={snapshot.coldDark} onTriggerStep={game.triggerColdDarkStep} onToggleHeadlights={game.toggleHeadlights} />}
       <ActiveOverlaysAndControls game={game} />
       <TurnaroundOverlay turnaround={snapshot.turnaround} speedKmh={snapshot.kinematics.speedKmh} onSwitchCab={game.triggerCabSwitch} onPerformStepAction={game.performTurnaroundStepAction} onToggleWalkAround={game.toggleWalkAround} />

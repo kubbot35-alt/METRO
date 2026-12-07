@@ -117,6 +117,14 @@ export function buildBrakeSquealLayer(ctx: AudioContext, destination: AudioNode)
 
 export function updateBrakeSqueal(nodes: IBrakeSquealNodes, snapshot: ISimulationSnapshot, now: number): void {
   const { speedKmh, serviceBrake, emergencyBrake } = snapshot.kinematics;
+  if (snapshot.nightInspection.grinderSparkingNow && speedKmh > 2.5) {
+    const grit = 0.78 + 0.22 * Math.sin(now * 54);
+    const grindFreq = 1680 + speedKmh * 18 + Math.sin(now * 41) * 140;
+    nodes.osc.frequency.setTargetAtTime(grindFreq, now, 0.03);
+    nodes.filter.frequency.setTargetAtTime(grindFreq + 320, now, 0.04);
+    nodes.gain.gain.setTargetAtTime(0.068 * grit, now, 0.04);
+    return;
+  }
   if (snapshot.weather.wheelSlipActive && speedKmh > 1.0) {
     const chatter = 0.72 + 0.28 * Math.sin(now * 36);
     const slipFreq = snapshot.weather.wheelSlipKind === 'slip' ? 1420 + speedKmh * 14 : 1960 + Math.sin(now * 28) * 220;

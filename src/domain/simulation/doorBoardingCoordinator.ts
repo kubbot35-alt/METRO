@@ -219,6 +219,16 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
     state.stopAwarded = true;
     const evaluation = sys.scoring.evaluateStop(progress.distanceToTargetM);
     const absOffset = Math.abs(evaluation.offsetM);
+    if (absOffset <= 1.2) {
+      sys.tachograph.recordEvent?.(
+        state.elapsedTimeSec,
+        state.kinematics.positionM,
+        state.kinematics.speedKmh,
+        'perfect_stop',
+        `Idealny W4 (${progress.station.name}, ±${absOffset.toFixed(1)}m)`,
+        `Perfect W4 (${progress.station.name}, ±${absOffset.toFixed(1)}m)`,
+      );
+    }
     state.bestStopErrorM = state.bestStopErrorM === null ? absOffset : Math.min(state.bestStopErrorM, absOffset);
     state.totalStopErrorM += absOffset;
     if (isFreeRideMode(state)) {

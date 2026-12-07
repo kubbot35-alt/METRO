@@ -39,7 +39,15 @@ function stdMat(color: number, roughness: number, metalness: number): THREE.Mesh
 function createDepotGroundAndTrainMaterials(ballastPbr: IPbrTextureSet, concretePbr: IPbrTextureSet) {
   return {
     gravel: new THREE.MeshStandardMaterial({
-      color: 0xb8c0ca, map: ballastPbr.map, bumpMap: ballastPbr.bumpMap, bumpScale: 0.045, roughnessMap: ballastPbr.roughnessMap, roughness: 0.92, metalness: 0.06,
+      color: 0xb8c0ca,
+      map: ballastPbr.map,
+      normalMap: ballastPbr.normalMap ?? null,
+      normalScale: new THREE.Vector2(1.1, 1.1),
+      bumpMap: ballastPbr.normalMap ? null : ballastPbr.bumpMap,
+      bumpScale: 0.045,
+      roughnessMap: ballastPbr.roughnessMap,
+      roughness: 0.92,
+      metalness: 0.06,
     }),
     grass: stdMat(0x3b6036, 0.95, 0.02),
     concrete: new THREE.MeshStandardMaterial({
@@ -60,7 +68,7 @@ function createDepotGroundAndTrainMaterials(ballastPbr: IPbrTextureSet, concrete
     trainRed: stdMat(0xc81e1e, 0.28, 0.28),
     trainYellow: stdMat(0xfacc15, 0.28, 0.22),
     trunk: stdMat(0x4b3621, 0.92, 0.02),
-    foliage: stdMat(0x2f5a32, 0.88, 0.02),
+    foliage: stdMat(0x8fbc8b, 0.86, 0.02),
     cityBlock: stdMat(0x5c6b7e, 0.82, 0.12),
   };
 }

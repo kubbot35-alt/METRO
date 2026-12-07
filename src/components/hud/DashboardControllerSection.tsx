@@ -58,11 +58,23 @@ function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaP
   const paCls = paPanelOpen || snapshot.paIntercom.activeMessage ? 'bg-cyan-500/30 border-cyan-300 text-cyan-100 hover:bg-cyan-500/40' : 'bg-slate-900 border-slate-700 text-cyan-300 hover:bg-slate-800 hover:border-cyan-500/60';
   const sanderOn = snapshot.weather.sanderActive;
   const slipOn = snapshot.weather.wheelSlipActive;
+  const wspOn = Boolean(snapshot.weather.wspActive);
+  const sandPct = Math.round(snapshot.weather.sandLevelPercent ?? 100);
+  const sandEmpty = Boolean(snapshot.weather.sandEmpty);
   const sandCls = sanderOn
     ? 'bg-amber-400 border-amber-200 text-slate-950 font-bold'
     : slipOn
-      ? 'bg-orange-600 border-orange-300 text-white font-bold animate-pulse'
-      : 'bg-slate-900 border-slate-700 text-amber-200 hover:bg-slate-800';
+      ? 'bg-amber-500 border-amber-200 text-slate-950 font-bold animate-pulse'
+      : sandEmpty
+        ? 'bg-rose-950/90 border-rose-500 text-rose-200'
+        : 'bg-slate-900 border-slate-700 text-amber-200 hover:bg-slate-800';
+  const sandLabel = wspOn
+    ? `WSP [P] ${sandPct}%`
+    : slipOn
+      ? tr(`ŚLIZG [P] ${sandPct}%`, `SLIP [P] ${sandPct}%`)
+      : sandEmpty
+        ? tr('P: 0%', 'S: 0%')
+        : `[P] ${sandPct}%`;
   return (
     <div className="flex items-center justify-between text-[11px] font-mono-tabular gap-1.5">
       <div className="flex items-center gap-1">
@@ -77,14 +89,14 @@ function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaP
         )}
         <button
           type="button" data-testid="sander-btn" aria-pressed={sanderOn}
-          title={tr('Piasecznica — przytrzymaj aby sypać piasek pod koła i odzyskać przyczepność [P]', 'Sander — hold to spray sand under wheels and restore rail adhesion [P]')}
+          title={tr(`Piasecznica [P] — zapas piasku: ${sandPct}% (uzupełnianie w STP Kabaty) · Przyczepność μ=${(snapshot.weather.frictionMu ?? 0.32).toFixed(2)}`, `Sander [P] — sand reserve: ${sandPct}% (refill at STP Kabaty) · Adhesion μ=${(snapshot.weather.frictionMu ?? 0.32).toFixed(2)}`)}
           onPointerDown={() => onSanderChange?.(true)} onPointerUp={() => onSanderChange?.(false)}
           onPointerLeave={() => onSanderChange?.(false)} onPointerCancel={() => onSanderChange?.(false)}
           onClick={(e) => e.currentTarget.blur()}
           className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono-tabular whitespace-nowrap cursor-pointer flex items-center gap-1 border ${sandCls}`}
         >
-          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${sanderOn ? 'bg-slate-950' : slipOn ? 'bg-white' : 'bg-amber-400'}`} aria-hidden="true" />
-          <span>{slipOn ? tr('POŚLIZG [P]', 'SLIP [P]') : tr('Piasek [P]', 'Sand [P]')}</span>
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${sanderOn || slipOn ? 'bg-slate-950' : sandEmpty ? 'bg-rose-400' : 'bg-amber-400'}`} aria-hidden="true" />
+          <span>{sandLabel}</span>
         </button>
         {snapshot.challenge && snapshot.challenge.tractionMultiplier < 1 && <span className="px-1 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-300 text-[9px] font-bold">{tr('MOC', 'PWR')} {Math.round(snapshot.challenge.tractionMultiplier * 100)}%</span>}
       </div>

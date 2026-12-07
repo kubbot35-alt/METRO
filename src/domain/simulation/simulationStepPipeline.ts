@@ -53,7 +53,14 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     dt: number, paAudioNow: boolean, cabSwitchChimeNow: boolean, tcmsResolvedNow: boolean, liveDispatchAckNow: boolean,
   ): IAudioEvents {
     if (input.toggleAtoPressed) this.commands.toggleAto(state, sys);
-    if (input.coupleConsistPressed) executeCoupleRescueTrain(state, sys);
+    if (input.coupleConsistPressed) {
+      if (sys.nightInspection.getState().active && state.challengeId !== 'rescue_towing') {
+        const on = sys.nightInspection.toggleGrinder?.() ?? false;
+        sys.feedback.push(on ? 'Szlifierka torowa WŁĄCZONA [G] — utrzymuj 5–30 km/h w strefie szlifowania' : 'Szlifierka torowa WYŁĄCZONA [G]', 0, on ? 'success' : 'neutral');
+      } else {
+        executeCoupleRescueTrain(state, sys);
+      }
+    }
     const eff = this.controls.resolveEffectiveInput(state, sys, input);
     state.hornActive = eff.hornActive; updateCameraState(state, Boolean(eff.cycleCameraPressed), dt); sys.feedback.tick(dt);
     const prevPosM = state.kinematics.positionM; const prevSpeedKmh = state.kinematics.speedKmh;
@@ -66,7 +73,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     state.leverTarget = computeLeverTarget(state, eff);
     sys.turnaround.syncProcedureKinematics?.(state.leverTarget, state.kinematics.speedKmh);
     const turnaroundStep = this.handleTurnaroundStep(state, sys, dt);
-    return this.evaluatePostPhysics(state, sys, input, eff, dt, prevPosM, prevSpeedKmh, emergencyTriggered, turnaroundStep.bufferCollision, weatherRes.wiperSweepTick, paAudioNow, cabSwitchChimeNow, tcmsResolvedNow, liveDispatchAckNow);
+    return this.evaluatePostPhysics(state, sys, input, eff, dt, prevPosM, prevSpeedKmh, emergencyTriggered, turnaroundStep.bufferCollision, weatherRes.wiperSweepTick, weatherRes.wspValveHiss, paAudioNow, cabSwitchChimeNow, tcmsResolvedNow, liveDispatchAckNow);
   }
 
   private handleTurnaroundStep(state: ISimulationState, sys: ISimulationSystems, dt: number) {
@@ -86,7 +93,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
   private evaluatePostPhysics(
     state: ISimulationState, sys: ISimulationSystems, rawInput: IControlInput, eff: IControlInput,
     dt: number, prevPosM: number, prevSpeedKmh: number, emergencyTriggered: boolean,
-    bufferCollision: boolean, wiperSweepTick: boolean, paAudioNow: boolean, cabSwitchChimeNow: boolean, tcmsResolvedNow: boolean, liveDispatchAckNow: boolean,
+    bufferCollision: boolean, wiperSweepTick: boolean, wspValveHiss: boolean, paAudioNow: boolean, cabSwitchChimeNow: boolean, tcmsResolvedNow: boolean, liveDispatchAckNow: boolean,
   ): IAudioEvents {
     const step = this.stepPostPhysicsSubsystems(state, sys, eff, dt, prevPosM, emergencyTriggered);
     const brakeStopHiss = (state.kinematics.serviceBrake > 0.08 || state.kinematics.emergencyBrake) && prevSpeedKmh > 0.5 && state.kinematics.speedKmh <= 0.01;
@@ -118,6 +125,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       switchMotorThrow: step.fleetTurnout.switchMotorThrow,
       brakeSquealIntensity: step.fleetTurnout.brakeSquealIntensity,
       turnoutBogiePulse: step.fleetTurnout.turnoutBogiePulse,
+      wspValveHiss,
+      railGrinderActive: Boolean(sys.nightInspection.getState().grinderSparkingNow),
     };
   }
 
@@ -139,11 +148,12 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const postSample = state.alignment.sample(state.kinematics.positionM);
     const light = this.controls.evaluateComfortAndLighting(state, sys, eff, dt, postSample, emergencyTriggered);
     const mech = this.controls.evaluateMechanicalAudio(state, dt, postSample);
-    const night = this.modeRules.evaluateNightInspection(state, sys);
+    const night = this.modeRules.evaluateNightInspection(state, sys, dt);
     const { doorRes, boardingDone, acad } = this.stepDoorsAndAcademy(state, sys, eff, dt, inSiding, atp.cleared, inc.czuwakAckChime, radio.acknowledgedNow, inc.doorFaultResolvedClose);
     const sop2 = this.controls.evaluateSop2(state, sys, dt);
     const wearImpact = sys.fleetMaintenance.getWearImpact(state.trainModel.id);
     const opScales = resolveOperationalEventScales(state.operationalEventsMode);
+    const weatherNow = sys.weather.getState();
     const tcms = sys.tcms.step({
       enabled: state.gameMode === 'duty' || state.gameMode === 'full_shift' || state.gameMode === 'challenge',
       trainModelId: state.trainModel.id, speedKmh: state.kinematics.speedKmh, throttle: state.kinematics.throttle,
@@ -151,6 +161,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       doorState: state.doorState, doorFaultActive: sys.incidents.getDoorFaultState().phase !== 'none',
       powerOutageActive: sys.technicalEvents.getPowerOutageState().active, dtSec: dt,
       faultChanceMultiplier: wearImpact.tcmsFaultChanceMultiplier * opScales.tcmsFaultChanceScale,
+      wheelSlipKind: weatherNow.wheelSlipKind, wheelSlipIntensity: weatherNow.wheelSlipIntensity,
     });
     if (tcms.faultTriggeredNow) sys.feedback.push(sys.tcms.getState().faultTitlePl, 0, 'warning');
     const em = stepEmergencyProcedures(state, sys, () => this.modeRules.advanceToNextStation(state, sys), dt);
@@ -182,6 +193,18 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       sys.feedback.push(liveDispatch.feedbackPl, liveDispatch.scoreDelta, liveDispatch.violatedNow ? 'danger' : liveDispatch.completedNow ? 'success' : 'neutral');
     }
     sys.tachograph.recordStep(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, computeEffectiveSpeedLimit(state, sys));
+    if (emergencyTriggered || sop2.interventionTriggeredNow) {
+      sys.tachograph.recordEvent?.(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'emergency_brake', sop2.interventionTriggeredNow ? 'Interwencja SOP-2' : 'Hamulec awaryjny', sop2.interventionTriggeredNow ? 'SOP-2 Intervention' : 'Emergency Brake');
+    }
+    if (weatherNow.wheelSlipActive) {
+      sys.tachograph.recordEvent?.(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'wheel_slip', weatherNow.wspActive ? 'Poślizg hamowania (WSP)' : 'Poślizg osi napędowych', weatherNow.wspActive ? 'Brake Slide (WSP)' : 'Drive Axle Slip');
+    }
+    if (eff.hornActive && state.kinematics.speedKmh > 1) {
+      sys.tachograph.recordEvent?.(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'horn_rp1', 'Sygnał Rp1 Baczność', 'Rp1 Warning Horn');
+    }
+    if (sys.ecoDriving.getState().regeneratingActive && state.kinematics.speedKmh > 20) {
+      sys.tachograph.recordEvent?.(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'regen_brake', 'Rekuperacja energii', 'Regenerative Braking');
+    }
     return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic, liveDispatch };
   }
 

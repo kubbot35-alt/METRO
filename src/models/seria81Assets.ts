@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ITrainVisualProfile } from '../domain/types';
 import { enforceCrispTextureFiltering } from '../scene/shared/textureSharpness';
+import { getCorrugatedMetalPbrSet } from '../scene/textures/pbrProceduralLibrary';
 import type { IDisposableAsset } from './siemensInspiroAssets';
 import type { ISeria81Materials } from './seria81Types';
 
@@ -49,18 +50,21 @@ export function createSeria81HeadsignTexture(text: string): THREE.CanvasTexture 
   return tex;
 }
 
-function createExteriorMaterials(bumpTex: THREE.CanvasTexture): Pick<
+function createExteriorMaterials(_bumpTex: THREE.CanvasTexture): Pick<
   ISeria81Materials,
   'bodyNavy' | 'bodyRedBelt' | 'bodyWhiteChevron' | 'roofSteel' | 'rubberGasket' | 'chromeMetal' | 'windowGlass' | 'bogieDark'
 > {
+  const corrPbr = getCorrugatedMetalPbrSet(8);
   return {
     bodyNavy: new THREE.MeshPhysicalMaterial({
-      color: 0x16325c, roughness: 0.3, metalness: 0.2, clearcoat: 0.7, clearcoatRoughness: 0.18,
-      envMapIntensity: 0.65, bumpMap: bumpTex, bumpScale: 0.028,
+      color: 0x16325c, roughness: 0.34, metalness: 0.24, clearcoat: 0.7, clearcoatRoughness: 0.18,
+      envMapIntensity: 0.65, normalMap: corrPbr.normalMap, normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: corrPbr.roughnessMap,
     }),
     bodyRedBelt: new THREE.MeshPhysicalMaterial({
-      color: 0xc81e24, roughness: 0.26, metalness: 0.16, clearcoat: 0.7, clearcoatRoughness: 0.16,
-      envMapIntensity: 0.65, bumpMap: bumpTex, bumpScale: 0.018,
+      color: 0xc81e24, roughness: 0.3, metalness: 0.18, clearcoat: 0.7, clearcoatRoughness: 0.16,
+      envMapIntensity: 0.65, normalMap: corrPbr.normalMap, normalScale: new THREE.Vector2(0.55, 0.55),
+      roughnessMap: corrPbr.roughnessMap,
     }),
     bodyWhiteChevron: new THREE.MeshPhysicalMaterial({ color: 0xf1f5f9, roughness: 0.28, metalness: 0.1, clearcoat: 0.65, clearcoatRoughness: 0.18 }),
     roofSteel: new THREE.MeshStandardMaterial({ color: 0x64707d, roughness: 0.58, metalness: 0.38 }),

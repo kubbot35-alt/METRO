@@ -110,6 +110,9 @@ export const FEEDBACK_EXACT_EN: ReadonlyArray<readonly [string, string]> = [
   ['Pasażerowie wysiedli — wybierz wjazd na tor odstawczy (≤20 km/h)', 'Passengers unloaded — enter pocket siding (≤20 km/h)'],
   ['Dyspozytor wstrzymał odjazd — poczekaj na koniec odliczania przed ruszeniem!', 'Dispatcher hold active — wait for countdown before departing!'],
   ['Przekroczono 20 km/h lub brak potwierdzenia sygnału zastępczego Sz!', 'Exceeded 20 km/h or unconfirmed Substitute Signal Sz!'],
+  ['Przegląd Techniczny STP Kabaty ukończony — stan taboru i piasecznica 100%!', 'STP Kabaty technical inspection complete — fleet & sand tank 100%!'],
+  ['Szlifierka torowa WŁĄCZONA [G] — utrzymuj 5–30 km/h w strefie szlifowania', 'Rail grinder ENABLED [G] — maintain 5–30 km/h inside grinding zone'],
+  ['Szlifierka torowa WYŁĄCZONA [G]', 'Rail grinder DISABLED [G]'],
 ];
 
 export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, string]> = [
@@ -135,6 +138,7 @@ export const FEEDBACK_PREFIX_REPLACEMENTS: ReadonlyArray<readonly [string, strin
   ['Dyspozytor: Wstrzymaj odjazd ze stacji ', 'Dispatcher: Hold departure at '],
   ['Dyspozytor: Skrócenie biegu! ', 'Dispatcher: Short-turn order! '],
   ['Dyspozytor: Awaria semafora ', 'Dispatcher: Semaphore failure '],
+  ['Szlifowanie szyn #', 'Rail grinding #'],
 ];
 
 export const FEEDBACK_MULTI_RULES: ReadonlyArray<{

@@ -1,4 +1,10 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import {
+  createArchedRoofGeometry,
+  createMultiRibGangwayGeometry,
+  createSculptedBogieFrameGeometry,
+} from '../scene/shared/sculptedGeometryUtils';
 import type { ICarMatrixEntry } from './articulatedModelHelper';
 import type { IDisposableAsset } from './siemensInspiroAssets';
 import { buildInspiroAerodynamicNose } from './siemensInspiroCabBuilder';
@@ -54,15 +60,15 @@ export function buildInspiroCarUnit(ctx: IInspiroCarBuildContext, carIndex: numb
 function addInspiroRoofAndHvac(
   carGroup: THREE.Group, cfg: ISiemensInspiroConfig, mats: ISiemensInspiroMaterials, disposables: IDisposableAsset[],
 ): void {
-  const roofGeo = new THREE.BoxGeometry(cfg.carWidth - 0.16, 0.24, cfg.carLength - 0.2);
+  const roofGeo = createArchedRoofGeometry(cfg.carWidth - 0.12, cfg.carLength - 0.16, 0.22, 0.14);
   const roof = new THREE.Mesh(roofGeo, mats.roofSilver);
-  roof.position.set(0, cfg.carHeight - 0.12, 0);
+  roof.position.set(0, cfg.carHeight - 0.18, 0);
 
-  const hvacGeo = new THREE.BoxGeometry(1.52, 0.18, 2.7);
+  const hvacGeo = new RoundedBoxGeometry(1.56, 0.2, 2.76, 3, 0.065);
   const hvac1 = new THREE.Mesh(hvacGeo, mats.roofSilver);
-  hvac1.position.set(0, cfg.carHeight + 0.05, -4.4);
+  hvac1.position.set(0, cfg.carHeight + 0.04, -4.4);
   const hvac2 = new THREE.Mesh(hvacGeo, mats.roofSilver);
-  hvac2.position.set(0, cfg.carHeight + 0.05, 4.4);
+  hvac2.position.set(0, cfg.carHeight + 0.04, 4.4);
 
   carGroup.add(roof, hvac1, hvac2);
   disposables.push(roofGeo, hvacGeo);
@@ -72,9 +78,9 @@ function addInspiroSideWallsAndWindows(
   carGroup: THREE.Group, ctx: IInspiroCarBuildContext, carIndex: number,
 ): void {
   const { cfg, mats, disposables } = ctx;
-  const skirtGeo = new THREE.BoxGeometry(0.1, 0.48, cfg.carLength - 0.24);
-  const stripeGeo = new THREE.BoxGeometry(0.132, 0.16, cfg.carLength - 0.24);
-  const headerGeo = new THREE.BoxGeometry(0.1, 0.42, cfg.carLength - 0.24);
+  const skirtGeo = new RoundedBoxGeometry(0.11, 0.48, cfg.carLength - 0.24, 2, 0.024);
+  const stripeGeo = new RoundedBoxGeometry(0.132, 0.16, cfg.carLength - 0.24, 1, 0.015);
+  const headerGeo = new RoundedBoxGeometry(0.11, 0.42, cfg.carLength - 0.24, 2, 0.024);
   const pierSpans: ReadonlyArray<readonly [number, number]> = [[-8.25, 1.7], [-4.4, 2.8], [0, 2.8], [4.4, 2.8], [8.25, 1.7]];
 
   for (const side of [-1, 1] as const) {
@@ -97,7 +103,7 @@ function addSideWindowBays(
   pierSpans: ReadonlyArray<readonly [number, number]>,
 ): void {
   for (const [zCenter, len] of pierSpans) {
-    const lowerGeo = new THREE.BoxGeometry(0.1, 0.68, len);
+    const lowerGeo = new RoundedBoxGeometry(0.1, 0.68, len, 1, 0.016);
     const intWallGeo = new THREE.BoxGeometry(0.03, 0.64, len - 0.04);
     const lower = new THREE.Mesh(lowerGeo, ctx.mats.bodyPrimary);
     lower.position.set(x, 1.74, zCenter);
@@ -133,14 +139,14 @@ function buildInspiroBogie(
 ): THREE.Group {
   const bogie = new THREE.Group();
   bogie.position.set(0, 0.44, localBogieZ);
-  const frameGeo = new THREE.BoxGeometry(2.15, 0.28, 2.55);
+  const frameGeo = createSculptedBogieFrameGeometry();
   bogie.add(new THREE.Mesh(frameGeo, ctx.mats.bogieDark));
   ctx.disposables.push(frameGeo);
-  const springGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.3, 10);
+  const springGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.28, 16);
   for (const sx of [-0.88, 0.88]) {
     for (const sz of [-0.62, 0.62]) {
       const sp = new THREE.Mesh(springGeo, ctx.mats.springYellow);
-      sp.position.set(sx, 0.14, sz);
+      sp.position.set(sx, 0.16, sz);
       bogie.add(sp);
     }
   }
@@ -159,12 +165,8 @@ export function buildOpenInspiroGangway(
 ): THREE.Group {
   const gangway = new THREE.Group();
   gangway.position.set(0, 2.1, 0);
-  const ringGeo = new THREE.BoxGeometry(cfg.carWidth * 0.88, cfg.carHeight - 0.95, 0.14);
-  for (const rz of [-0.14, 0, 0.14]) {
-    const ring = new THREE.Mesh(ringGeo, mats.rubberBellows);
-    ring.position.z = rz;
-    gangway.add(ring);
-  }
-  disposables.push(ringGeo);
+  const bellowsGeo = createMultiRibGangwayGeometry(cfg.carWidth * 0.88, cfg.carHeight - 0.96, cfg.gangwayGap + 0.12);
+  gangway.add(new THREE.Mesh(bellowsGeo, mats.rubberBellows));
+  disposables.push(bellowsGeo);
   return gangway;
 }

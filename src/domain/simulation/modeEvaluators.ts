@@ -37,23 +37,32 @@ function formatNightViolationReason(reason: string | null): string {
 export function evaluateNightInspectionStep(
   state: ISimulationState,
   sys: ISimulationSystems,
+  dtSec = 0.05,
 ): INightEvalOutcome {
-  const res = sys.nightInspection.step(state.kinematics.positionM, state.kinematics.speedKmh, state.hornActive);
+  const res = sys.nightInspection.step(state.kinematics.positionM, state.kinematics.speedKmh, state.hornActive, dtSec);
+  let clearedNow = false;
+  let violatedNow = false;
+  let radioTriggered = false;
+  if (res.completedGrindingZone) {
+    const gPts = isFreeRideMode(state) ? 0 : 150;
+    state.score += gPts;
+    sys.feedback.push(`Szlifowanie szyn #${res.completedGrindingZone.id} ukończone (100%) — tor w normie`, gPts, 'success');
+    clearedNow = true;
+    if (res.radioConfirmText) radioTriggered = Boolean(sys.radio.forceTriggerDispatch?.(res.radioConfirmText, 7.0, 'inspection'));
+  }
   if (res.clearedCheckpoint) {
-    const pts = isFreeRideMode(state) ? 0 : res.pointsDelta;
+    const pts = isFreeRideMode(state) ? 0 : (res.completedGrindingZone ? res.pointsDelta - 150 : res.pointsDelta);
     state.score += pts;
     sys.feedback.push(`Punkt kontrolny #${res.clearedCheckpoint.id} zaliczony — ekipa torowa bezpieczna`, pts, 'success');
-    const radioTriggered = res.radioConfirmText
-      ? Boolean(sys.radio.forceTriggerDispatch?.(res.radioConfirmText, 6.5, 'inspection'))
-      : false;
-    return { clearedNow: true, violatedNow: false, radioTriggered };
+    if (res.radioConfirmText) radioTriggered = Boolean(sys.radio.forceTriggerDispatch?.(res.radioConfirmText, 6.5, 'inspection')) || radioTriggered;
+    clearedNow = true;
   }
   if (res.violatedCheckpoint) {
     const msg = formatNightViolationReason(res.violationReason);
     applyPenalty(state, sys, res.pointsDelta, `BHP Ekipa #${res.violatedCheckpoint.id}: ${msg}`, 'danger');
-    return { clearedNow: false, violatedNow: true, radioTriggered: false };
+    violatedNow = true;
   }
-  return { clearedNow: false, violatedNow: false, radioTriggered: false };
+  return { clearedNow, violatedNow, radioTriggered };
 }
 
 function applyAcademyOutcome(

@@ -138,15 +138,10 @@ export function buildSkodaGangway(
   m: ISkodaVarsoviaMaterials,
 ): THREE.Group {
   const group = new THREE.Group();
-  for (const s of [-1, 1] as const) {
-    const wall = new THREE.Mesh(g.gangwaySide, m.gangwayRubber);
-    wall.position.set(s * 1.02, 2.28, 0);
-    group.add(wall);
-  }
-  const top = new THREE.Mesh(g.gangwayTop, m.gangwayRubber);
-  top.position.y = 3.44;
+  const bellows = new THREE.Mesh(g.gangwaySide, m.gangwayRubber);
+  bellows.position.set(0, 2.26, 0);
   const bottom = new THREE.Mesh(g.gangwayFloor, m.interiorFloor);
   bottom.position.y = VARSOVIA_DIMENSIONS.floorY - 0.04;
-  group.add(top, bottom);
+  group.add(bellows, bottom);
   return group;
 }

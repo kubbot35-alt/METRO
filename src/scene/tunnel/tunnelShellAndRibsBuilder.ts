@@ -25,7 +25,9 @@ export function addCurvedTunnelShells(
   const spans = computeUndergroundTunnelSpans(alignment, routeLengthM, stations);
   const wallMat = new THREE.MeshStandardMaterial({
     map: tubingPbr.map,
-    bumpMap: tubingPbr.bumpMap,
+    normalMap: tubingPbr.normalMap ?? null,
+    normalScale: new THREE.Vector2(0.95, 0.95),
+    bumpMap: tubingPbr.normalMap ? null : tubingPbr.bumpMap,
     bumpScale: 0.042,
     roughnessMap: tubingPbr.roughnessMap,
     roughness: 1.0,
@@ -77,11 +79,13 @@ export function addChunkedTunnelRibsAndLamps(
 
 function createRibAssets(disposables: Array<{ dispose(): void }>) {
   const baseWidth = 10.8;
-  const colGeo = new RoundedBoxGeometry(0.42, 5.15, 0.56, 2, 0.06);
+  const colGeo = new RoundedBoxGeometry(0.42, 5.15, 0.56, 3, 0.075);
   const archRingGeo = createTubingArchRingGeometry(baseWidth);
-  const cableGeo = new THREE.BoxGeometry(0.11, 0.12, BAY_LENGTH_M + 0.16);
+  const cableGeo = new THREE.CylinderGeometry(0.052, 0.052, BAY_LENGTH_M + 0.16, 10, 1);
+  cableGeo.rotateX(Math.PI / 2);
   const firePipeGeo = createFireSuppressionPipeGeometry(BAY_LENGTH_M + 0.16);
-  const lampGeo = new RoundedBoxGeometry(0.16, 0.22, 1.55, 2, 0.03);
+  const lampGeo = new THREE.CapsuleGeometry(0.085, 1.38, 6, 12);
+  lampGeo.rotateX(Math.PI / 2);
   const colMat = new THREE.MeshStandardMaterial({ color: 0x38414e, roughness: 0.72, metalness: 0.22 });
   const ringMat = new THREE.MeshStandardMaterial({ color: 0x2f3744, roughness: 0.78, metalness: 0.18 });
   const cableMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.6 });
