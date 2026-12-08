@@ -206,7 +206,8 @@ export interface IPaIntercomState {
   readonly doorFaultProtectionActive: boolean;
 }
 
-export type TurnaroundPhase = 'inactive' | 'entering_siding' | 'ready_to_switch' | 'switching_cab';
+import type { TurnaroundPhase } from '../../engine/types/stationTypes';
+export type { TurnaroundPhase };
 
 export type TurnaroundProcedureStepId =
   | 'secure_active_cab'
