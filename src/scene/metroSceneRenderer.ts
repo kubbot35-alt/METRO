@@ -91,6 +91,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public setOnCctvMonitorClick(callback: ((side: DoorSide) => void) | null): void { this.ctx.onCctvMonitorClick = callback; }
   public setOnCabControlHover(callback: ((tooltip: ICabHoverTooltip | null) => void) | null): void { this.ctx.onCabControlHover = callback; }
   public setOnCabControlClick(callback: ((controlId: CabControlId) => void) | null): void { this.ctx.onCabControlClick = callback; }
+  public setOnMcbBreakerClick(callback: ((id: import('../domain/equipmentCabinetSystem').McbCircuitId) => void) | null): void { this.ctx.onMcbBreakerClick = callback; }
   public setOnWalkAroundInteract(callback: ((id: WalkInteractableId) => void) | null): void { this.ctx.onWalkAroundInteract = callback; }
   public getFreeLookAngles(): { readonly yawRad: number; readonly pitchRad: number } { return { yawRad: this.ctx.freeLookYawRad, pitchRad: this.ctx.freeLookPitchRad }; }
   public addExternalFreeLookDelta(yawDeltaRad: number, pitchDeltaRad: number): void { this.freeLook.addExternalDelta?.(yawDeltaRad, pitchDeltaRad); }
@@ -114,7 +115,15 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.atmosphere.applyAtmosphere(this.ctx, outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity, dtSec, snapshot.headlightMode === 'high' || snapshot.phase === 'title', snapshot.sunVisorDown && snapshot.cameraMode === 'cab', dynamicClock);
     const activeDepotId = snapshot.line.depotId ?? (snapshot.line.id === 'M2' ? 'stp_karolin' : 'stp_kabaty');
     this.ctx.surfaceDepotRig?.setDepotId?.(activeDepotId);
-    this.ctx.surfaceDepotRig?.sync(outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, this.ctx.camera.position, dynamicClock);
+    this.ctx.surfaceDepotRig?.sync(
+      outBlend,
+      snapshot.timeOfDay.id,
+      snapshot.weather.mode,
+      this.ctx.camera.position,
+      dynamicClock,
+      snapshot.weather.wetness,
+      snapshot.weather.lightningFlashIntensity,
+    );
     this.ctx.rainRig?.update(snapshot, this.ctx.camera.position, dtSec);
     if (snapshot.phase !== 'title') this.atmosphere.updateHeadlightPose(this.ctx, snapshot, state);
     this.ctx.postProcessing?.setViewOpticalGrade(snapshot.phase === 'title' ? 'exterior' : snapshot.cameraMode, outBlend);

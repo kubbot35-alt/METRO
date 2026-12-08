@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import type { ISimulationSnapshot, LanguageId } from '../../domain/types';
 import type { IDisposableResource } from '../shared/baseTrainConsist';
 import { buildCabDoorHandleUnit } from './cabDoorHandleBuilder';
+import { buildCabEquipmentCabinet3d, type ICabEquipmentCabinetRig } from './cabEquipmentCabinet3d';
 import { paintETimetableTablet } from './eTimetablePainter';
 
 export interface ICabAccessoriesRig {
@@ -53,11 +54,11 @@ function buildSunVisorUnit(disposables: IDisposableResource[]): {
   const curtain = new THREE.Mesh(curtainGeo, visorMat);
   curtain.position.set(0, -0.02, 0.01);
   curtain.scale.y = 0.08;
-  const barGeo = new THREE.BoxGeometry(1.36, 0.018, 0.024);
+  const barGeo = new RoundedBoxGeometry(1.36, 0.018, 0.024, 2, 0.004);
   const bar = new THREE.Mesh(barGeo, frameMat);
   bar.position.set(0, -0.17, 0);
   curtain.add(bar);
-  const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.14, 0.1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  const hitMesh = new THREE.Mesh(new RoundedBoxGeometry(1.38, 0.14, 0.1, 1, 0.01), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   hitMesh.position.set(0, -0.05, 0.02);
   hitMesh.userData.cabControlId = 'sun_visor';
   group.add(new THREE.Mesh(cassetteGeo, frameMat), curtain, hitMesh);
@@ -94,7 +95,7 @@ function buildTabletUnit(maxAnisotropy: number, disposables: IDisposableResource
   const screenMat = new THREE.MeshStandardMaterial({ map: tex, color: 0xffffff, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: 0.45, roughness: 0.9, metalness: 0.02 });
   const screen = new THREE.Mesh(screenGeo, screenMat);
   screen.position.z = 0.011;
-  const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.06), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  const hitMesh = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.32, 0.06, 1, 0.01), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   hitMesh.userData.cabControlId = 'e_timetable';
   group.add(arm, new THREE.Mesh(bodyGeo, armMat), screen, hitMesh);
   disposables.push(tex, armGeo, armMat, bodyGeo, screenGeo, screenMat, hitMesh.geometry, hitMesh.material as THREE.Material);
@@ -111,13 +112,13 @@ function buildDomeLightPod(disposables: IDisposableResource[]): {
   group.position.set(-0.26, 0.56, -0.78);
   const housingGeo = new RoundedBoxGeometry(0.16, 0.036, 0.1, 1, 0.008);
   const housingMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.4 });
-  const lensGeo = new THREE.BoxGeometry(0.12, 0.012, 0.068);
+  const lensGeo = new RoundedBoxGeometry(0.12, 0.012, 0.068, 2, 0.003);
   const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.08, roughness: 0.2 });
   const lens = new THREE.Mesh(lensGeo, bulbMat);
   lens.position.y = -0.018;
   const domeLight = new THREE.PointLight(0xfff1d6, 0, 2.2, 1.8);
   domeLight.position.set(0, -0.08, 0.08);
-  const hitMesh = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.09, 0.14), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
+  const hitMesh = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.09, 0.14, 1, 0.01), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
   hitMesh.userData.cabControlId = 'cab_light';
   group.add(new THREE.Mesh(housingGeo, housingMat), lens, domeLight, hitMesh);
   disposables.push(housingGeo, housingMat, lensGeo, bulbMat, hitMesh.geometry, hitMesh.material as THREE.Material);
@@ -133,6 +134,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
   private readonly tabletTex: THREE.CanvasTexture;
   private readonly domeBulbMat: THREE.MeshStandardMaterial;
   private readonly domeLight: THREE.PointLight;
+  private readonly equipmentCabinet: ICabEquipmentCabinetRig;
   private compactMode = false;
   private visorDeploy = 0;
   private accumSec = 1;
@@ -144,13 +146,20 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
     const tablet = buildTabletUnit(maxAnisotropy, this.disposables);
     const dome = buildDomeLightPod(this.disposables);
     const doorHandle = buildCabDoorHandleUnit(this.disposables);
+    this.equipmentCabinet = buildCabEquipmentCabinet3d(maxAnisotropy, this.disposables);
     this.visorCurtain = visor.curtain;
     this.tabletCtx = tablet.ctx;
     this.tabletTex = tablet.tex;
     this.domeBulbMat = dome.bulbMat;
     this.domeLight = dome.domeLight;
-    this.interactiveMeshes = [visor.hitMesh, tablet.hitMesh, dome.hitMesh, doorHandle.hitMesh];
-    this.group.add(visor.group, tablet.group, dome.group, doorHandle.group);
+    this.interactiveMeshes = [
+      visor.hitMesh,
+      tablet.hitMesh,
+      dome.hitMesh,
+      doorHandle.hitMesh,
+      ...this.equipmentCabinet.interactiveMeshes,
+    ];
+    this.group.add(visor.group, tablet.group, dome.group, doorHandle.group, this.equipmentCabinet.group);
   }
 
   public cycleTimetablePage(): void {
@@ -163,6 +172,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
     const isCab = snapshot.cameraMode === 'cab';
     this.group.visible = isCab;
     if (!isCab) return;
+    this.equipmentCabinet.update(snapshot, dtSec);
     this.visorDeploy = THREE.MathUtils.damp(this.visorDeploy, snapshot.sunVisorDown ? 1 : 0, 10, Math.max(0.008, dtSec));
     const scaleY = 0.08 + this.visorDeploy * 0.92;
     this.visorCurtain.scale.y = scaleY;

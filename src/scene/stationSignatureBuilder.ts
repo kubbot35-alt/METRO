@@ -12,6 +12,7 @@ import {
 import { createM2WallSupergraphicTexture } from './textures/m2WallSupergraphicTexture';
 
 import { buildM2WestKarolinArchitecture } from './station/m2WestKarolinArchitecture';
+import { buildM3FuturisticArchitecture } from './station/m3FuturisticArchitecture';
 import {
   buildM1NorthSkylightArchitecture,
   buildM2EastModernArchitecture,
@@ -29,6 +30,7 @@ export function addSignatureStationArchitecture(
   if (spec.kind === 'plac_wilsona') return buildPlacWilsonaUfoDome(group, layout, centerZ, spec.hallHeightBoostM, disposables);
   if (spec.kind === 'm1_north_skylight') return buildM1NorthSkylightArchitecture(group, layout, centerZ, hallLength, spec, disposables);
   if (spec.kind === 'm2_west_karolin') return buildM2WestKarolinArchitecture(group, station, layout, centerZ, hallLength, spec, maxAnisotropy, disposables);
+  if (spec.kind === 'm3_goclaw_futuristic') return buildM3FuturisticArchitecture(group, station, layout, centerZ, hallLength, spec, maxAnisotropy, disposables);
   if (spec.kind === 'centrum') buildCentrumMezzanineGalleries(group, layout, centerZ, hallLength, spec, disposables);
   else if (spec.kind === 'stadion_narodowy') buildStadionSpatialCeilingTruss(group, layout, centerZ, hallLength, spec, disposables);
   else if (spec.kind === 'm2_central') buildM2CentralSupergraphicsAndPanels(group, station, layout, centerZ, hallLength, spec, maxAnisotropy, disposables);

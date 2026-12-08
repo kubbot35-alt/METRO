@@ -81,6 +81,7 @@ function buildMountCallbacks(
     resumeGame: session.resumeGame, exitPhotoMode: photo.exitPhotoMode, closePaPanel: cctvPa.closePaPanel,
     closeSettings: modals.closeSettings, closeHelp: session.closeHelp, handle3dMonitorClick: cctvPa.handle3dMonitorClick,
     setCabHoverTooltip: state.setCabHoverTooltip, handle3dCabControlClick: gameplay.handle3dCabControlClick,
+    toggleMcbBreaker: gameplay.toggleMcbBreaker,
     triggerColdDarkStep: gameplay.triggerColdDarkStep,
   };
 }

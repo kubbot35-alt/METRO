@@ -28,7 +28,14 @@ import {
   playWsArcTripSound,
   playWsBreakerCloseClunk,
 } from './reverbAndDopplerAudio';
-import { playFootstepSound, playInspectionCheckChime, playRadioChannelClick } from './walkAndRadioAudio';
+import {
+  playFootstepSound,
+  playInspectionCheckChime,
+  playMcbBreakerSnap,
+  playPsdAlarmBeep,
+  playRadioChannelClick,
+  playThunderRumble,
+} from './walkAndRadioAudio';
 
 export interface IAudioMixerBuses {
   readonly ctx: AudioContext | null;
@@ -90,6 +97,7 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     }
     if (events.wsBreakerTripArc) playWsArcTripSound(ctx, trainBus, buses.alertsBus);
     if (events.wsBreakerCloseClunk) playWsBreakerCloseClunk(ctx, trainBus);
+    if (events.mcbBreakerSnap) playMcbBreakerSnap(ctx, trainBus);
   }
 
   private triggerSafetyAndRadio(events: IAudioEvents, buses: IAudioMixerBuses): void {
@@ -110,6 +118,7 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     }
     if (events.czuwakAckChime) playTone(ctx, 760, 0.07, 0.13, 'sine', 0, alertsBus);
     if (events.doorFaultBeep) { playTone(ctx, 340, 0.14, 0.17, 'sawtooth', 0, alertsBus); playTone(ctx, 300, 0.18, 0.17, 'sawtooth', 0.18, alertsBus); }
+    if (events.psdAlarmBeep) playPsdAlarmBeep(ctx, alertsBus);
     if (events.radioDispatchTriggered) playRadioSquelch(ctx, alertsBus);
     if (events.radioAckChime) playRadioRogerBeep(ctx, alertsBus);
   }
@@ -122,6 +131,7 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
       playNoiseBurst(ctx, 0.06, 2600, 0.09, 0.032, trainBus);
       playTone(ctx, 185, 0.05, 0.065, 'sawtooth', 0, trainBus);
     }
+    if (events.thunderRumbleTriggered) playThunderRumble(ctx, trainGain ?? trainBus);
     if (events.highBeamDimBonusChime) { playTone(ctx, 740, 0.09, 0.11, 'sine', 0, alertsBus); playTone(ctx, 987.77, 0.16, 0.12, 'sine', 0.085, alertsBus); }
   }
 

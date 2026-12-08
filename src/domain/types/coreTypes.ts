@@ -70,7 +70,14 @@ export type ChallengeId =
   | 'stadium_match'
   | 'homologation_test';
 
-export type WeatherModeId = 'clear' | 'rain' | 'snow';
+export type WeatherModeId = 'clear' | 'rain' | 'snow' | 'dynamic';
+
+export type DynamicWeatherStageId =
+  | 'clear_sky'
+  | 'gathering_clouds'
+  | 'thunderstorm'
+  | 'clearing'
+  | 'snow_squall';
 
 export type GraphicsQualityId = 'low' | 'medium' | 'high' | 'ultra';
 
@@ -107,6 +114,10 @@ export interface IWeatherState {
   readonly sandEmpty?: boolean;
   readonly wspActive?: boolean;
   readonly wheelSlipIntensity?: number;
+  readonly wetness?: number;
+  readonly dynamicStage?: DynamicWeatherStageId;
+  readonly lightningFlashIntensity?: number;
+  readonly thunderCountdownSec?: number | null;
 }
 
 export interface ILightingAndSparksState {

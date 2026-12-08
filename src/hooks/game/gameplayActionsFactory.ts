@@ -146,6 +146,16 @@ function createCabSystemActions(refs: IGameRuntimeRefs, syncNow: () => void) {
     toggleNightGrinder: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleNightGrinder?.(); syncNow(); },
     closeWsBreaker: (): void => { refs.audio.current?.unlock(); refs.sim.current.closeWsBreaker?.(); syncNow(); },
     toggleLeanOutMirrorView: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleLeanOutMirrorView?.(); syncNow(); },
+    toggleMcbBreaker: (id: import('../../domain/equipmentCabinetSystem').McbCircuitId): void => {
+      refs.audio.current?.unlock();
+      refs.sim.current.toggleMcbBreaker?.(id);
+      syncNow();
+    },
+    toggleCabinetView: (): void => {
+      refs.audio.current?.unlock();
+      refs.sim.current.toggleCabinetView?.();
+      syncNow();
+    },
   };
 }
 
@@ -197,7 +207,7 @@ export function createGameplayQuickActions(deps: IGameplayActionDeps) {
   return {
     applyRouteVariant,
     selectMetroLine: (lineId: MetroLineId): void => {
-      const isBuiltIn = lineId === 'M1' || lineId === 'M2' || lineId === 'M1_M2';
+      const isBuiltIn = lineId === 'M1' || lineId === 'M2' || lineId === 'M3' || lineId === 'M1_M2' || lineId === 'M2_M3';
       const custom = isBuiltIn ? null : refs.customLinesRef.current.find((i) => i.id === lineId);
       const defaultStartIdx = lineId === 'M1_M2' ? 11 : 0;
       applyRouteVariant(isBuiltIn ? getMetroLineSpec(lineId) : custom ? compileCustomLineSpec(custom) : METRO_LINE_M1, 'normal', defaultStartIdx);

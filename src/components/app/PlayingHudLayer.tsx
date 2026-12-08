@@ -14,6 +14,7 @@ import { ExamHudTracker } from '../hud/ExamHudTracker';
 import { MinimalHudOverlay } from '../hud/MinimalHudOverlay';
 import { NightServiceWorkBanner } from '../hud/NightServiceWorkBanner';
 import { PassengerHudOverlay } from '../hud/PassengerHudOverlay';
+import { PsdAndEquipmentCabinetHudBar } from '../hud/PsdAndEquipmentCabinetHudBar';
 import { RescueTowingHudBanner } from '../hud/RescueTowingHudBanner';
 import { StoryScenarioHudTracker } from '../hud/StoryScenarioHudTracker';
 import { TrainspottingHudOverlay } from '../hud/TrainspottingHudOverlay';
@@ -113,6 +114,7 @@ function FullDriveHud({ game }: { readonly game: IMetroGameController }) {
       <DepotZoneBanner depotZone={snapshot.depotZone} depotId={snapshot.line.depotId} />
       <PowerOutageBanner powerOutage={snapshot.powerOutage} />
       <DeadZoneAndPhotocellBanner snapshot={snapshot} onCloseWsBreaker={game.closeWsBreaker} onOpenCabRadio={game.toggleCabRadio} />
+      <PsdAndEquipmentCabinetHudBar snapshot={snapshot} onToggleCabinetView={game.toggleCabinetView} onToggleMcbBreaker={game.toggleMcbBreaker} />
       <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
       <ExamHudTracker snapshot={snapshot} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onOpenTcms={game.toggleTcmsPanel} />
       <RescueTowingHudBanner rescue={snapshot.rescueTowing} speedKmh={snapshot.kinematics.speedKmh} onCoupleConsist={game.coupleRescueTrain} />

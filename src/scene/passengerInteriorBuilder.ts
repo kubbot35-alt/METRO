@@ -113,14 +113,19 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
 
   private syncThemeAndDoors(snapshot: ISimulationSnapshot, theme: TrainVisualTheme, dtSec: number): void {
     const emergencyDim = snapshot.powerOutage?.emergencyLightingActive === true;
+    const saloonBreakerOff = snapshot.equipmentCabinet
+      ? snapshot.equipmentCabinet.breakers.find((b) => b.id === 'mcb_lighting')?.on === false
+      : false;
     if (this.appliedTheme !== theme) {
       this.appliedTheme = theme;
       applyInteriorThemePalette(this.mats, this.interiorLights, theme);
       this.treeHandrails.visible = theme === 'modern';
       this.led.setWidescreenMode(theme === 'varsovia' || theme === 'modern');
     }
-    this.mats.ceilingLamp.emissiveIntensity = emergencyDim ? 0.22 : 0.58;
-    this.interiorLights.forEach((light) => { light.intensity = emergencyDim ? 0.4 : 1.2; });
+    this.mats.ceilingLamp.emissiveIntensity = saloonBreakerOff ? 0.03 : emergencyDim ? 0.22 : 0.58;
+    this.interiorLights.forEach((light) => {
+      light.intensity = saloonBreakerOff ? 0.06 : emergencyDim ? 0.4 : 1.2;
+    });
     const step = Math.min(1, dtSec * 3.8);
     this.leftDoorOpen += ((snapshot.openDoorSide === 'left' ? 1 : 0) - this.leftDoorOpen) * step;
     this.rightDoorOpen += ((snapshot.openDoorSide === 'right' ? 1 : 0) - this.rightDoorOpen) * step;

@@ -63,9 +63,12 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const massMult = sys.rescueTowing.getState(state.kinematics.positionM).massMultiplier * paxLoad.massMultiplier;
     const dz = sys.deadZones.getState();
     const deadZoneGapCut = dz.activeZone !== null && state.kinematics.speedKmh > 6;
-    const powerCut = sys.technicalEvents.getPowerOutageState().active || coldDarkLocked || dz.breakerTripped || deadZoneGapCut;
+    const mcbTractionCut = !sys.equipmentCabinet.isTractionAllowed();
+    const mcbCompressorCut = !sys.equipmentCabinet.isCompressorAllowed();
+    const powerCut = sys.technicalEvents.getPowerOutageState().active || coldDarkLocked || dz.breakerTripped || deadZoneGapCut || mcbTractionCut;
+    const compressorPenalty = mcbCompressorCut ? 0.65 : 1.0;
     const traction = powerCut ? 0
-      : (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip;
+      : (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip * compressorPenalty;
     const prevBrakeThermal = sys.brakeThermal.getState();
     const brakeWearMult = sys.fleetMaintenance.getWearImpact(state.trainModel.id).brakeDecelMultiplier;
     const grip = Math.min(sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0, weatherGripMultiplier)

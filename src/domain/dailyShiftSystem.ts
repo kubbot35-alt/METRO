@@ -18,10 +18,10 @@ export interface IDailyShiftService {
   recordCompletion(date?: Date): IDailyShiftStreakState;
 }
 
-const DAILY_LINES: readonly MetroLineId[] = ['M1', 'M2', 'M1_M2'];
+const DAILY_LINES: readonly MetroLineId[] = ['M1', 'M2', 'M3', 'M1_M2'];
 const DAILY_TRAINS: readonly TrainModelId[] = ['varsovia', 'alstom', 'inspiro', 'seria81'];
 const DAILY_TIMES: readonly TimeOfDayId[] = ['rush', 'midday', 'sunset', 'evening', 'night_service'];
-const DAILY_WEATHERS: readonly WeatherModeId[] = ['clear', 'rain', 'snow'];
+const DAILY_WEATHERS: readonly WeatherModeId[] = ['clear', 'rain', 'snow', 'dynamic'];
 
 export function formatUtcDateIso(date: Date = new Date()): string {
   return date.toISOString().slice(0, 10);

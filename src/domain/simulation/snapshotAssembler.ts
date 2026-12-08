@@ -177,7 +177,12 @@ export class SnapshotAssembler implements ISnapshotAssembler {
     const trafficDispatcher = sys.trafficDispatcher.getState();
     const emergencyProcedure = sys.emergencyProcedures.getState();
     const rawTcms = sys.tcms.getState();
-    const tcms = emergencyProcedure.passengerBrakeActive ? { ...rawTcms, mainPipePressureBar: emergencyProcedure.brakePipeBar } : rawTcms;
+    const compressorOff = !sys.equipmentCabinet.isCompressorAllowed();
+    const tcms = emergencyProcedure.passengerBrakeActive
+      ? { ...rawTcms, mainPipePressureBar: emergencyProcedure.brakePipeBar }
+      : compressorOff
+        ? { ...rawTcms, mainPipePressureBar: Math.min(rawTcms.mainPipePressureBar, 3.3) }
+        : rawTcms;
     const trackProfile = buildTrackProfileSnapshot(state, sys, posM);
     const passengerLoad = computePassengerLoadState({
       passengersCarried: state.passengersCarried, stationIndex: state.stationIndex,
@@ -211,6 +216,16 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       occJumpInActive: state.occJumpInTrainId !== null,
       occJumpInTrainCode: state.occJumpInTrainCode,
       ...buildCruiseEcoHomologationSnapshot(state, sys, currentStation, speedLimitKmh),
+      psd: sys.psd.step({
+        lineId: state.line.id,
+        stationName: currentStation.station.name,
+        inStopZone: currentStation.inStopZone,
+        distanceToTargetM: currentStation.distanceToTargetM,
+        speedKmh: state.kinematics.speedKmh,
+        trainDoorState: state.doorState,
+        dtSec: 0,
+      }),
+      equipmentCabinet: sys.equipmentCabinet.getState(),
     };
     return {
       ...partialSnap,

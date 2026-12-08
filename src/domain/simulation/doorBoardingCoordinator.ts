@@ -1,5 +1,6 @@
 import { getStationPlatformSide } from '../trackGeometry';
 import type { DoorSide, DoorState, IControlInput, IStationProgress } from '../types';
+import { validateMcbDoorClose, validatePsdAndMcbDoorOpen } from './psdAndMcbHelper';
 import type { ISimulationState, ISimulationSystems } from './simulationContracts';
 import {
   applyPenalty, buildStationProgress, canToggleDoorsNow, getActiveBoardingDurationSec,
@@ -9,6 +10,7 @@ import {
 export interface IDoorToggleOutcome {
   readonly toggledTo: DoorState | null;
   readonly faultBeep: boolean;
+  readonly psdAlarmBeep?: boolean;
 }
 
 export interface IDoorBoardingCoordinator {
@@ -108,6 +110,10 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
     requestedSide: DoorSide,
     expectedSide: DoorSide,
   ): IDoorToggleOutcome {
+    const psdMcbCheck = validatePsdAndMcbDoorOpen(state, sys, progress);
+    if (!psdMcbCheck.allowed) {
+      return { toggledTo: null, faultBeep: true, psdAlarmBeep: psdMcbCheck.psdAlarmBeep };
+    }
     if (requestedSide !== expectedSide) {
       const sideLabel = expectedSide === 'left' ? 'LEWEJ [Q]' : 'PRAWEJ [E]';
       if (state.gameMode === 'sandbox') {
@@ -126,6 +132,9 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
   private tryCloseDoors(
     state: ISimulationState, sys: ISimulationSystems, requestedSide: DoorSide, onAdvanceStation: () => void,
   ): IDoorToggleOutcome {
+    if (!validateMcbDoorClose(state, sys)) {
+      return { toggledTo: null, faultBeep: true };
+    }
     if (state.openDoorSide && requestedSide !== state.openDoorSide) {
       const openKey = state.openDoorSide === 'left' ? 'Q' : 'E';
       sys.feedback.push(`Drzwi otwarte po ${state.openDoorSide === 'left' ? 'LEWEJ' : 'PRAWEJ'} — zamknij [${openKey}]`, 0, 'warning');

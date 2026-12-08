@@ -116,6 +116,7 @@ export interface IControlInput {
   readonly cruiseUpPressed?: boolean;
   readonly cruiseDownPressed?: boolean;
   readonly coupleConsistPressed?: boolean;
+  readonly toggleCabinetViewPressed?: boolean;
   readonly sanderActive?: boolean;
   readonly manualLeverAxis?: number | null;
   readonly hornActive: boolean;

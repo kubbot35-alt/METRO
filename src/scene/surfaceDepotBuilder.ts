@@ -11,7 +11,15 @@ import { addAutomaticTrainWash } from './depot/depotWashBuilder';
 import { addOutdoorTerrainAndEmbankment, addStablingSidingsAndTrains } from './depot/depotYardBuilder';
 
 export interface ISurfaceDepotRig {
-  sync(outdoorBlend: number, timeOfDayId: TimeOfDayId, weatherMode: WeatherModeId, cameraPos: THREE.Vector3, dynamicClockSec?: number): void;
+  sync(
+    outdoorBlend: number,
+    timeOfDayId: TimeOfDayId,
+    weatherMode: WeatherModeId,
+    cameraPos: THREE.Vector3,
+    dynamicClockSec?: number,
+    wetness?: number,
+    lightningFlashIntensity?: number,
+  ): void;
   updateWash?(dtSec: number, washSprayActive: boolean, depotVisible: boolean): void;
   setDepotId?(depotId: DepotId): void;
   getDepotId?(): DepotId;
@@ -43,10 +51,10 @@ export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment,
   let elapsedSec = 0;
 
   return {
-    sync: (outdoorBlend, timeOfDayId, weatherMode, cameraPos, dynamicClockSec) => {
+    sync: (outdoorBlend, timeOfDayId, weatherMode, cameraPos, dynamicClockSec, wetness, lightningFlashIntensity) => {
       root.visible = outdoorBlend > 0.015;
-      sky.sync(outdoorBlend, timeOfDayId, weatherMode, cameraPos, sharedMats, dynamicClockSec);
-      if (outdoorBlend > 0.015) effects?.sync(timeOfDayId, weatherMode, elapsedSec);
+      sky.sync(outdoorBlend, timeOfDayId, weatherMode, cameraPos, sharedMats, dynamicClockSec, wetness, lightningFlashIntensity);
+      if (outdoorBlend > 0.015) effects?.sync(timeOfDayId, weatherMode, elapsedSec, wetness);
     },
     updateWash: (dtSec, washSprayActive, depotVisible) => {
       elapsedSec += dtSec;

@@ -37,6 +37,7 @@ export function configureRendererAndAudio(
   renderer.setOnCctvMonitorClick?.((side) => cbRef.current.handle3dMonitorClick(side));
   renderer.setOnCabControlHover?.((tooltip) => cbRef.current.setCabHoverTooltip(tooltip));
   renderer.setOnCabControlClick?.((controlId) => cbRef.current.handle3dCabControlClick(controlId));
+  renderer.setOnMcbBreakerClick?.((id) => cbRef.current.toggleMcbBreaker(id));
   renderer.setOnWalkAroundInteract?.((id) => cbRef.current.interactWalkAround(id));
   renderer.setCctvPreviewState?.(refs.cctvPreviewOpenRef.current, refs.cctvChannelRef.current, refs.cctvCanvasRef.current);
   audio.setAudioSettings?.(s.masterVolume, s.trainVolume, s.voiceVolume, s.alertsVolume);

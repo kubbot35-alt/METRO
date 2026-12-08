@@ -127,5 +127,5 @@ export function resolveSkyAtmospherePreset(
   const base = BASE_SKY_PRESETS[timeOfDayId] ?? BASE_SKY_PRESETS.rush;
   if (weatherMode === 'clear') return base;
   const dark = isNightOrEveningTime(timeOfDayId);
-  return weatherMode === 'rain' ? applyRainAtmosphere(base, dark) : applySnowAtmosphere(base, dark);
+  return weatherMode === 'snow' ? applySnowAtmosphere(base, dark) : applyRainAtmosphere(base, dark);
 }

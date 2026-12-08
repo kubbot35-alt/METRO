@@ -144,7 +144,8 @@ export function ScenarioStudioModal({ onClose, onLaunchScenario }: IScenarioStud
                   className="w-full rounded border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
                 >
                   <option value="M1">M1 (Kabaty — Młociny)</option>
-                  <option value="M2">M2 (Bródno — Wisła — Bemowo)</option>
+                  <option value="M2">M2 (Bródno — Wisła — Karolin)</option>
+                  <option value="M3">M3 (Stadion Narodowy — Gocław · PSD)</option>
                   <option value="M1_M2">M1 ↔ M2 ({tr('Łącznica techniczna', 'Connector')})</option>
                 </select>
               </label>
@@ -229,6 +230,7 @@ export function ScenarioStudioModal({ onClose, onLaunchScenario }: IScenarioStud
                   <option value="clear">{tr('Pogodnie', 'Clear')}</option>
                   <option value="rain">{tr('Deszcz', 'Rain')}</option>
                   <option value="snow">{tr('Śnieg / Mróz', 'Snow / Frost')}</option>
+                  <option value="dynamic">{tr('Dynamiczna (Burza / Wysychanie)', 'Dynamic (Storm / Drying)')}</option>
                 </select>
               </label>
               <label className="block space-y-1">

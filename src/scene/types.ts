@@ -36,6 +36,7 @@ export interface IMetroSceneRenderer {
   setOnCctvMonitorClick?(callback: ((side: DoorSide) => void) | null): void;
   setOnCabControlHover?(callback: ((tooltip: ICabHoverTooltip | null) => void) | null): void;
   setOnCabControlClick?(callback: ((controlId: CabControlId) => void) | null): void;
+  setOnMcbBreakerClick?(callback: ((id: import('../domain/equipmentCabinetSystem').McbCircuitId) => void) | null): void;
   setOnWalkAroundInteract?(callback: ((id: WalkInteractableId) => void) | null): void;
   getFreeLookAngles?(): { readonly yawRad: number; readonly pitchRad: number };
   addExternalFreeLookDelta?(yawDeltaRad: number, pitchDeltaRad: number): void;

@@ -7,7 +7,7 @@ export const DISPATCHER_INCIDENT_BONUS_PTS = 120;
 export type DispatcherTrackDirection = 'forward' | 'reverse';
 export type DispatcherTimeScale = 1 | 3 | 10;
 export type DispatcherIncidentKind = 'sbl_block_lock' | 'platform_crowding' | 'relay_fault';
-export type OccTrackBranch = 'M1' | 'M2' | 'connector' | 'siding' | 'stp_kabaty';
+export type OccTrackBranch = 'M1' | 'M2' | 'M3' | 'connector' | 'siding' | 'stp_kabaty';
 
 export interface IDispatcherSwitch {
   readonly id: string;

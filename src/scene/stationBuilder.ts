@@ -12,8 +12,10 @@ import { buildStationHallShell } from './stationHallBuilder';
 import { applyStationNightLighting, createSharedStationMaterials, type ISharedStationMats } from './stationMaterials';
 import { addSignatureStationArchitecture, type IWilsonaDomeController } from './stationSignatureBuilder';
 import { buildStationClosedAlertGroup, createClosedAlertMaterials, updateClosedStationAlertVisuals, type IClosedAlertMaterials } from './stationClosedAlertBuilder';
+import { isStationEquippedWithPsd } from '../domain/platformScreenDoorsSystem';
 import { addStationMicroDetails, createStationMicroDetailMaterials, type IStationMicroDetailMaterials } from './station/stationMicroDetailsBuilder';
 import { createStationSipPair, LiveSipBoardUpdater, type ILiveSipBoardUpdater, type IStationSipPair } from './station/liveSipBoardUpdater';
+import { buildPlatformScreenDoors3d, type IPsd3dController } from './station/platformScreenDoorsBuilder';
 import { updateEscalatorAnimators, type IEscalatorAnimator } from './stationEscalatorBuilder';
 import { createExitSignTexture } from './textures/exitSignTexture';
 import { LivePlatformClockDisplay, type ILivePlatformClock } from './textures/platformClockDisplay';
@@ -28,7 +30,13 @@ export interface IMetroStationsRig extends ISceneResources {
   updateCulling(playerPosM: number, cullRangeM?: number): number;
 }
 
-interface IStationEntry { readonly distanceM: number; readonly group: THREE.Group; readonly escalators: readonly IEscalatorAnimator[]; visible: boolean; }
+interface IStationEntry {
+  readonly distanceM: number;
+  readonly group: THREE.Group;
+  readonly escalators: readonly IEscalatorAnimator[];
+  readonly psdCtrl: IPsd3dController | null;
+  visible: boolean;
+}
 type LineHeaderSpec = Pick<IMetroLineSpec, 'id' | 'badgeCode' | 'destinationLed' | 'oppositeDestinationLed' | 'cssColor'>;
 
 export function buildMetroStations(
@@ -41,7 +49,7 @@ export function buildMetroStations(
   scene.add(root);
   const lineBadge = lineSpec?.badgeCode ?? lineSpec?.id ?? 'M1';
   const destLed = lineSpec?.destinationLed ?? 'MŁOCINY';
-  const oppDestLed = lineSpec?.oppositeDestinationLed ?? (lineBadge === 'M2' ? 'BEMOWO' : 'KABATY');
+  const oppDestLed = lineSpec?.oppositeDestinationLed ?? (lineBadge === 'M2' ? 'BEMOWO' : lineBadge === 'M3' ? 'STADION NARODOWY' : 'KABATY');
   const lineCss = lineSpec?.cssColor ?? '#2563eb';
   const liveClock = new LivePlatformClockDisplay(maxAnisotropy);
   const sharedMats = initSharedAssets(lineBadge, destLed, oppDestLed, lineCss, maxAnisotropy, liveClock, disposables);
@@ -49,13 +57,13 @@ export function buildMetroStations(
   const adsCtx = createStationAdsContext();
   disposables.push(...adsCtx.resources.geometries, ...adsCtx.resources.materials);
   const alertMats = createClosedAlertMaterials(disposables);
-  const built = buildStationEntries(root, stations, alignment, lineBadge, destLed, oppDestLed, lineCss, sharedMats, microMats, alertMats, maxAnisotropy, disposables, adPool, adsCtx.ctx);
+  const built = buildStationEntries(root, stations, alignment, lineSpec?.id ?? lineBadge, lineBadge, destLed, oppDestLed, lineCss, sharedMats, microMats, alertMats, maxAnisotropy, disposables, adPool, adsCtx.ctx);
   const sipUpdater = new LiveSipBoardUpdater(built.sipPairs, lineBadge, destLed, oppDestLed);
   return new MetroStationsRig(scene, root, disposables, sharedMats, alertMats, liveClock, sipUpdater, built.stationEntries, built.nightGroups, built.closedGroups, built.accentGlowMats, built.signMats, built.domeControllers);
 }
 
 function buildStationEntries(
-  root: THREE.Group, stations: readonly IStationSpec[], alignment: TrackAlignment, lineBadge: string, destLed: string, oppDestLed: string, lineCss: string,
+  root: THREE.Group, stations: readonly IStationSpec[], alignment: TrackAlignment, lineId: string, lineBadge: string, destLed: string, oppDestLed: string, lineCss: string,
   sharedMats: ISharedStationMats, microMats: IStationMicroDetailMaterials, alertMats: IClosedAlertMaterials, maxAnisotropy: number,
   disposables: Array<{ dispose(): void }>, adPool: IAdTexturePool | undefined, adsCtx: ReturnType<typeof createStationAdsContext>['ctx'],
 ) {
@@ -69,11 +77,11 @@ function buildStationEntries(
   stations.forEach((station, idx) => {
     const sipPair = createStationSipPair(station, idx, lineBadge, destLed, oppDestLed, lineCss, maxAnisotropy, disposables);
     sipPairs.push(sipPair);
-    const built = createSingleStation(station, alignment, lineBadge, sharedMats, microMats, sipPair, maxAnisotropy, disposables);
+    const built = createSingleStation(station, alignment, lineId, lineBadge, sharedMats, microMats, sipPair, maxAnisotropy, disposables);
     if (adPool) addStationAdvertisements(built.group, station, idx, adPool, adsCtx);
     closedGroups.push(buildStationClosedAlertGroup(built.group, station, alertMats, disposables));
     root.add(built.group);
-    stationEntries.push({ distanceM: station.distanceM, group: built.group, escalators: built.escalators, visible: true });
+    stationEntries.push({ distanceM: station.distanceM, group: built.group, escalators: built.escalators, psdCtrl: built.psdCtrl, visible: true });
     nightGroups.push(built.nightGroup);
     accentGlowMats.push(built.accentGlowMat);
     signMats.push(built.signMat);
@@ -146,6 +154,14 @@ class MetroStationsRig implements IMetroStationsRig {
 
   public updateSipBoards(snapshot: ISimulationSnapshot, lang: LanguageId): void {
     this.sipUpdater.update(snapshot, lang, this.visibleIndices);
+    for (let i = 0; i < this.visibleIndices.length; i += 1) {
+      const idx = this.visibleIndices[i];
+      const entry = this.stationEntries[idx];
+      if (entry.psdCtrl) {
+        const isCurrent = idx === snapshot.currentStation.stationIndex;
+        entry.psdCtrl.update(isCurrent ? snapshot.psd : undefined, snapshot.elapsedTimeSec);
+      }
+    }
   }
 
   public updateEscalators(dtSec: number): void {
@@ -175,7 +191,7 @@ function updateStationCulling(
 }
 
 function createSingleStation(
-  station: IStationSpec, alignment: TrackAlignment, lineId: string,
+  station: IStationSpec, alignment: TrackAlignment, lineId: string, lineBadge: string,
   mats: ISharedStationMats, microMats: IStationMicroDetailMaterials, sipPair: IStationSipMaterialPair, maxAnisotropy: number, disposables: Array<{ dispose(): void }>,
 ) {
   const group = new THREE.Group();
@@ -184,23 +200,26 @@ function createSingleStation(
   group.rotation.set(0, frame.yaw, 0);
   const localStation: IStationSpec = { ...station, distanceM: 0 };
   const layout = getStationPlatformLayout(station);
-  const sigSpec = resolveStationSignatureSpec(station.name, lineId, station.accentHex);
-  const finish = resolveStationWallFinish(station.name, lineId);
+  const sigSpec = resolveStationSignatureSpec(station.name, lineBadge, station.accentHex);
+  const finish = resolveStationWallFinish(station.name, lineBadge);
   const wallPbr = createStationWallPbrSet(station.accentHex, maxAnisotropy, station.wallBaseHex, finish);
   const wallMat = new THREE.MeshStandardMaterial({
     map: wallPbr.map, bumpMap: wallPbr.bumpMap, bumpScale: 0.022, roughnessMap: wallPbr.roughnessMap,
     roughness: finish === 'brushed_steel' ? 0.34 : finish === 'ceramic_tile' ? 0.28 : 0.52,
     metalness: finish === 'brushed_steel' ? 0.78 : finish === 'ceramic_tile' ? 0.14 : 0.24,
   });
-  const signTex = createStationSignTexture(station.name, station.code, station.accentHex, maxAnisotropy, lineId);
+  const signTex = createStationSignTexture(station.name, station.code, station.accentHex, maxAnisotropy, lineBadge);
   const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.36 });
   const accentGlowMat = new THREE.MeshStandardMaterial({ color: station.accentHex, emissive: station.accentHex, emissiveIntensity: 0.52, roughness: 0.32 });
   disposables.push(wallPbr, wallMat, signTex, signMat, accentGlowMat);
   const [platformCenterZ, hallLength] = [58.5, station.platformLengthM + 10];
   const nightGroup = buildStationHallShell(group, localStation, layout, platformCenterZ, hallLength, wallMat, accentGlowMat, signMat, mats, disposables, sigSpec.hallHeightBoostM);
   const domeCtrl = addSignatureStationArchitecture(group, localStation, layout, platformCenterZ, hallLength, sigSpec, maxAnisotropy, disposables);
+  const psdCtrl = isStationEquippedWithPsd(lineId, station.name)
+    ? buildPlatformScreenDoors3d(group, layout, platformCenterZ, station.platformLengthM, disposables)
+    : null;
   const escalators: IEscalatorAnimator[] = [];
   addPlatformFurniture(group, localStation, layout, platformCenterZ, mats, disposables, sipPair, escalators);
   addStationMicroDetails(group, layout, platformCenterZ, microMats, disposables);
-  return { group, nightGroup, accentGlowMat, signMat, domeCtrl, escalators };
+  return { group, nightGroup, accentGlowMat, signMat, domeCtrl, psdCtrl, escalators };
 }

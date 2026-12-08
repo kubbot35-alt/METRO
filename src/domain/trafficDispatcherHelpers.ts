@@ -55,6 +55,7 @@ export function buildInitialDispatcherSwitches(): IMutableDispatcherSwitch[] {
     { id: 'sw_stp', code: 'ZW-STP', labelPl: 'Wyjazd STP Kabaty', labelEn: 'STP Kabaty Exit', branch: 'stp_kabaty', progress01: 0.05, diverted: false },
     { id: 'sw_siding', code: 'ZW-ODST', labelPl: 'Tor odstawczy (Śródmieście)', labelEn: 'Pocket Siding (Center)', branch: 'siding', progress01: 0.44, diverted: false },
     { id: 'sw_conn', code: 'ZW-SWK', labelPl: 'Łącznica Świętokrzyska M1↔M2', labelEn: 'Świętokrzyska Connector M1↔M2', branch: 'connector', progress01: 0.56, diverted: false },
+    { id: 'sw_m3', code: 'ZW-STN', labelPl: 'Węzeł Stadion Narodowy M2↔M3', labelEn: 'Stadion Narodowy Junction M2↔M3', branch: 'M3', progress01: 0.68, diverted: false },
   ];
 }
 
@@ -79,6 +80,8 @@ export function buildInitialDispatcherTrains(totalDistanceM: number): IMutableDi
     { id: 'dt_4', code: 'M1-04', modelId: 'seria81', direction: 'reverse', positionM: totalDistanceM * 0.34, speedKmh: 54, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 99, passengersOnBoard: 164, delaySec: 42, branch: 'M1', szAuthorized: false, divertedToSiding: false, playerControlled: false },
     { id: 'dt_5', code: 'M2-05', modelId: 'varsovia', direction: 'forward', positionM: totalDistanceM * 0.42, speedKmh: 62, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 0, passengersOnBoard: 240, delaySec: 6, branch: 'M2', szAuthorized: false, divertedToSiding: false, playerControlled: false },
     { id: 'dt_6', code: 'M2-06', modelId: 'inspiro', direction: 'reverse', positionM: totalDistanceM * 0.71, speedKmh: 59, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 99, passengersOnBoard: 180, delaySec: 0, branch: 'M2', szAuthorized: false, divertedToSiding: false, playerControlled: false },
+    { id: 'dt_7', code: 'M3-07', modelId: 'varsovia', direction: 'forward', positionM: totalDistanceM * 0.28, speedKmh: 63, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 0, passengersOnBoard: 205, delaySec: 0, branch: 'M3', szAuthorized: false, divertedToSiding: false, playerControlled: false },
+    { id: 'dt_8', code: 'M3-08', modelId: 'inspiro', direction: 'reverse', positionM: totalDistanceM * 0.82, speedKmh: 60, heldByDispatcher: false, stoppedAtSignal: false, dwellingAtStationCode: null, dwellRemainingSec: 0, lastServedStationIdx: 99, passengersOnBoard: 175, delaySec: -4, branch: 'M3', szAuthorized: false, divertedToSiding: false, playerControlled: false },
   ];
 }
 

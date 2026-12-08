@@ -124,6 +124,9 @@ export interface IAudioEvents {
   readonly passingTrainCombinedSpeedKmh?: number;
   readonly passingTrainUnderground?: boolean;
   readonly sipGongTriggered?: boolean;
+  readonly mcbBreakerSnap?: boolean;
+  readonly thunderRumbleTriggered?: boolean;
+  readonly psdAlarmBeep?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -224,4 +227,6 @@ export interface ISimulationSnapshot {
   readonly cruiseControl?: import('../cruiseAndEcoCoastSystem').ICruiseControlState;
   readonly ecoCoast?: import('../cruiseAndEcoCoastSystem').IEcoCoastAdvisorState;
   readonly homologationTest?: import('../homologationTestSystem').IHomologationTestState;
+  readonly psd?: import('../platformScreenDoorsSystem').IPsdState;
+  readonly equipmentCabinet?: import('../equipmentCabinetSystem').IEquipmentCabinetState;
 }

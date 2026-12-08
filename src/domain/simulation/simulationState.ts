@@ -45,6 +45,8 @@ import { BrakeThermalSystem } from '../brakeThermalSystem';
 import { ScenarioEventRuntime } from '../scenarioStudioRuntime';
 import { CruiseControlSystem } from '../cruiseAndEcoCoastSystem';
 import { HomologationTestSystem } from '../homologationTestSystem';
+import { PlatformScreenDoorsSystem } from '../platformScreenDoorsSystem';
+import { EquipmentCabinetSystem } from '../equipmentCabinetSystem';
 import type {
   AtoStatus, CameraMode, ChallengeId, DoorSide, DoorState, ExamId, GameModeId, GamePhase,
   IScoringEvaluator, ISpeedLimitZone, IStationSpec, ITrainPhysicsModel, TrainLiveryId,
@@ -99,6 +101,8 @@ export function buildDefaultSystems(
     customScenario: overrides.customScenario ?? new ScenarioEventRuntime(),
     cruiseControl: overrides.cruiseControl ?? new CruiseControlSystem(),
     homologationTest: overrides.homologationTest ?? new HomologationTestSystem(),
+    psd: overrides.psd ?? new PlatformScreenDoorsSystem(),
+    equipmentCabinet: overrides.equipmentCabinet ?? new EquipmentCabinetSystem(),
   };
 }
 
@@ -153,7 +157,7 @@ export function createInitialSimulationState(
     s1AbortPending: false, s1Aborted: false, examScriptedFaultTriggered: false, examScriptedCzuwakTriggered: false,
     walkAroundMoveInput: { forward: false, backward: false, left: false, right: false, sprint: false },
     pendingRadioSquelch: false, pendingInspectionChime: false, dynamicTimeRate: 0, operationalEventsMode: 'realistic',
-    pendingLiveDispatchAckChime: false, pendingWsBreakerCloseClunk: false,
+    pendingLiveDispatchAckChime: false, pendingWsBreakerCloseClunk: false, pendingMcbBreakerSnap: false,
     occJumpInTrainId: null, occJumpInTrainCode: null, occJumpInReturnLine: null,
     activeStoryScenarioId: null, storyScenarioSzTriggered: false,
   };
@@ -183,7 +187,7 @@ export function resetRunMetrics(state: ISimulationState): void {
   state.fullShiftStage = 1; state.fullShiftDepotDone = false; state.fullShiftOutboundDone = false;
   state.fullShiftTurnaroundDone = false; state.fullShiftReturnDone = false; state.priorLegsTotalStations = 0;
   state.pendingRadioSquelch = false; state.pendingInspectionChime = false;
-  state.pendingLiveDispatchAckChime = false; state.pendingWsBreakerCloseClunk = false;
+  state.pendingLiveDispatchAckChime = false; state.pendingWsBreakerCloseClunk = false; state.pendingMcbBreakerSnap = false;
   state.walkAroundMoveInput = { forward: false, backward: false, left: false, right: false, sprint: false };
 }
 
@@ -208,4 +212,6 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.customScenario.reset();
   sys.cruiseControl.reset();
   sys.homologationTest.reset(state.gameMode === 'challenge' && state.challengeId === 'homologation_test', state.trainModel.id);
+  sys.psd.reset();
+  sys.equipmentCabinet.reset(false);
 }

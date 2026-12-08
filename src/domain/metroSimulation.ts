@@ -24,6 +24,7 @@ import { applyCustomScenarioPresetToState } from './simulation/customScenarioSte
 import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHelper';
 import { applyCustomLiveryToState, performFleetTechnicalService, resolveTrainSpecWithLiveryAndWear } from './simulation/fleetAndTurnoutStepHelper';
 import { adjustCruiseTargetKmh, setCruiseTargetKmh } from './simulation/cruiseEcoHomologationHelper';
+import { executeToggleCabinetView, executeToggleMcbBreaker } from './simulation/psdAndMcbHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
 import { buildNextSignalProgress, buildStationProgress } from './simulation/simulationHelpers';
@@ -152,6 +153,12 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public resolveTcmsFault(action: 'reset' | 'isolate'): boolean {
     const res = this.ctx.sys.tcms.resolveActiveFault(action);
     if (!res.resolved) return false;
+    for (const b of this.ctx.sys.equipmentCabinet.getState().breakers) {
+      if (b.trippedByFault && !b.on) {
+        this.ctx.sys.equipmentCabinet.setBreaker(b.id, true, false);
+        this.ctx.state.pendingMcbBreakerSnap = true;
+      }
+    }
     if (res.clearedDoorFault) { this.ctx.sys.incidents.clearDoorFault?.(); this.ctx.state.doorFaultsResolvedCount += 1; }
     if (res.clearedCaShpLockout) { this.ctx.sys.incidents.clearCzuwakLockout?.(); this.ctx.state.kinematics = { ...this.ctx.state.kinematics, emergencyBrake: false }; }
     this.ctx.state.score += res.bonusPoints; this.ctx.state.pendingTcmsResolvedChime = true;
@@ -160,8 +167,26 @@ export class MetroSimulationEngine implements IMetroSimulation {
   }
   public forceTriggerTcmsFault(kind?: TcmsFaultKind): boolean {
     const ok = this.ctx.sys.tcms.forceTriggerFault(kind);
-    if (ok && this.ctx.sys.tcms.getState().faultTitlePl) this.ctx.sys.feedback.push(this.ctx.sys.tcms.getState().faultTitlePl, 0, 'warning');
+    if (ok) {
+      const activeFault = this.ctx.sys.tcms.getState().activeFault;
+      const tripped = this.ctx.sys.equipmentCabinet.tripBreakerForTcmsFault(activeFault);
+      if (tripped) this.ctx.state.pendingMcbBreakerSnap = true;
+      if (this.ctx.sys.tcms.getState().faultTitlePl) {
+        this.ctx.sys.feedback.push(this.ctx.sys.tcms.getState().faultTitlePl, 0, 'warning');
+      }
+    }
     return ok;
+  }
+  public toggleMcbBreaker(id: import('./equipmentCabinetSystem').McbCircuitId): boolean {
+    const wasTrippedByFault = this.ctx.sys.equipmentCabinet.getState().breakers.find((b) => b.id === id)?.trippedByFault ?? false;
+    const nowOn = executeToggleMcbBreaker(this.ctx.state, this.ctx.sys, id);
+    if (nowOn && wasTrippedByFault && this.ctx.sys.tcms.getState().activeFault !== 'none') {
+      this.resolveTcmsFault(this.ctx.sys.tcms.getState().recommendedAction);
+    }
+    return nowOn;
+  }
+  public toggleCabinetView(): boolean {
+    return executeToggleCabinetView(this.ctx.state, this.ctx.sys);
   }
   public coupleRescueTrain(): boolean { return executeCoupleRescueTrain(this.ctx.state, this.ctx.sys); }
   public dispatchTrafficTrain(direction: DispatcherTrackDirection, modelId?: TrainModelId): boolean { return this.ctx.sys.trafficDispatcher.dispatchTrain(direction, modelId); }

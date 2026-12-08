@@ -1,8 +1,11 @@
 import {
   CONNECTOR_SPEED_LIMIT_KMH,
   M1_M2_CONNECTOR_LINE_ID,
+  M2_M3_CONNECTOR_LINE_ID,
   resolveConnectorZoneSpan,
 } from './connectorRouteSpec';
+
+export { M2_M3_CONNECTOR_LINE_ID };
 import type {
   IMetroLineSpec,
   ISpeedLimitZone,
@@ -77,6 +80,21 @@ const WARSAW_M1_M2_CONNECTOR_SEEDS: readonly IStationSeed[] = [
   ...WARSAW_M2_SEEDS.slice(11),
 ];
 
+const WARSAW_M3_SEEDS: readonly IStationSeed[] = [
+  { name: 'Stadion Narodowy', platformLayout: 'island', accentHex: 0x10b981, wallBaseHex: 0x064e3b, waitingPassengers: 22 },
+  { name: 'Dworzec Wschodni', platformLayout: 'island', accentHex: 0x14b8a6, wallBaseHex: 0x0f172a, waitingPassengers: 26 },
+  { name: 'Mińska', platformLayout: 'island', accentHex: 0x06b6d4, wallBaseHex: 0x1e293b, waitingPassengers: 15 },
+  { name: 'Rondo Wiatraczna', platformLayout: 'island', accentHex: 0x10b981, wallBaseHex: 0x065f46, waitingPassengers: 24 },
+  { name: 'Ostrobramska', platformLayout: 'island', accentHex: 0x2dd4bf, wallBaseHex: 0x134e4a, waitingPassengers: 18 },
+  { name: 'Jana Nowaka-Jeziorańskiego', platformLayout: 'island', accentHex: 0x34d399, wallBaseHex: 0x1e293b, waitingPassengers: 16 },
+  { name: 'Gocław', platformLayout: 'island', accentHex: 0x10b981, wallBaseHex: 0x022c22, waitingPassengers: 21 },
+];
+
+const WARSAW_M2_M3_CONNECTOR_SEEDS: readonly IStationSeed[] = [
+  ...WARSAW_M2_SEEDS.slice(0, 8),
+  ...WARSAW_M3_SEEDS.slice(1),
+];
+
 function buildStations(prefix: MetroLineId, seeds: readonly IStationSeed[]): readonly IStationSpec[] {
   return seeds.map((seed, index) => ({
     id: index + 1, name: seed.name, code: `${prefix}-${String(index + 1).padStart(2, '0')}`,
@@ -111,8 +129,12 @@ export const LINE_M1_STATIONS: readonly IStationSpec[] = buildStations('M1', WAR
 export const LINE_M1_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M1_STATIONS, 'M1');
 export const LINE_M2_STATIONS: readonly IStationSpec[] = buildStations('M2', WARSAW_M2_SEEDS);
 export const LINE_M2_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M2_STATIONS, 'M2');
+export const LINE_M3_STATIONS: readonly IStationSpec[] = buildStations('M3', WARSAW_M3_SEEDS);
+export const LINE_M3_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M3_STATIONS, 'M3');
 export const LINE_M1_M2_CONNECTOR_STATIONS: readonly IStationSpec[] = buildStations('M1M2', WARSAW_M1_M2_CONNECTOR_SEEDS);
 export const LINE_M1_M2_CONNECTOR_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M1_M2_CONNECTOR_STATIONS, M1_M2_CONNECTOR_LINE_ID);
+export const LINE_M2_M3_CONNECTOR_STATIONS: readonly IStationSpec[] = buildStations(M2_M3_CONNECTOR_LINE_ID, WARSAW_M2_M3_CONNECTOR_SEEDS);
+export const LINE_M2_M3_CONNECTOR_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(LINE_M2_M3_CONNECTOR_STATIONS, M2_M3_CONNECTOR_LINE_ID);
 
 export const METRO_LINE_M1: IMetroLineSpec = {
   id: 'M1', badgeCode: 'M1', name: 'Linia M1', routeLabel: 'STP Kabaty — Młociny',
@@ -130,6 +152,15 @@ export const METRO_LINE_M2: IMetroLineSpec = {
   stations: LINE_M2_STATIONS, speedZones: LINE_M2_SPEED_ZONES,
 };
 
+export const METRO_LINE_M3: IMetroLineSpec = {
+  id: 'M3', badgeCode: 'M3', name: 'Linia M3 (Przyszła · Drzwi PSD)',
+  routeLabel: 'Stadion Narodowy (Peron M3) — Gocław',
+  destinationLed: 'GOCŁAW', oppositeDestinationLed: 'STADION NARODOWY', colorHex: 0x10b981, cssColor: '#10b981',
+  hasSurfaceStart: false, tunnelPortalDistanceM: null, alignmentIntensity: 'curvy',
+  direction: 'normal', startStationIndex: 0, fullStationCount: LINE_M3_STATIONS.length,
+  stations: LINE_M3_STATIONS, speedZones: LINE_M3_SPEED_ZONES,
+};
+
 export const METRO_LINE_M1_M2_CONNECTOR: IMetroLineSpec = {
   id: M1_M2_CONNECTOR_LINE_ID, badgeCode: 'M1→M2',
   name: 'Przejazd Techniczny M1 → M2 (Łącznica Świętokrzyska)',
@@ -140,10 +171,28 @@ export const METRO_LINE_M1_M2_CONNECTOR: IMetroLineSpec = {
   stations: LINE_M1_M2_CONNECTOR_STATIONS, speedZones: LINE_M1_M2_CONNECTOR_SPEED_ZONES,
 };
 
-export const METRO_LINE_CATALOG: readonly IMetroLineSpec[] = [METRO_LINE_M1, METRO_LINE_M2, METRO_LINE_M1_M2_CONNECTOR];
+export const METRO_LINE_M2_M3_CONNECTOR: IMetroLineSpec = {
+  id: M2_M3_CONNECTOR_LINE_ID, badgeCode: 'M2→M3',
+  name: 'Przejazd Techniczny M2 → M3 (Łącznica Stadion Narodowy)',
+  routeLabel: 'Bródno — Stadion Narodowy (Łącznica M2↔M3) — Gocław',
+  destinationLed: 'M3 GOCŁAW', oppositeDestinationLed: 'M2 BRÓDNO', colorHex: 0x14b8a6, cssColor: '#14b8a6',
+  hasSurfaceStart: false, tunnelPortalDistanceM: null, alignmentIntensity: 'curvy',
+  direction: 'normal', startStationIndex: 0, fullStationCount: LINE_M2_M3_CONNECTOR_STATIONS.length,
+  stations: LINE_M2_M3_CONNECTOR_STATIONS, speedZones: LINE_M2_M3_CONNECTOR_SPEED_ZONES,
+};
+
+export const METRO_LINE_CATALOG: readonly IMetroLineSpec[] = [
+  METRO_LINE_M1,
+  METRO_LINE_M2,
+  METRO_LINE_M3,
+  METRO_LINE_M1_M2_CONNECTOR,
+  METRO_LINE_M2_M3_CONNECTOR,
+];
 
 export function getMetroLineSpec(lineId: MetroLineId): IMetroLineSpec {
   if (lineId === M1_M2_CONNECTOR_LINE_ID) return METRO_LINE_M1_M2_CONNECTOR;
+  if (lineId === M2_M3_CONNECTOR_LINE_ID) return METRO_LINE_M2_M3_CONNECTOR;
+  if (lineId === 'M3') return METRO_LINE_M3;
   return lineId === 'M2' ? METRO_LINE_M2 : METRO_LINE_M1;
 }
 

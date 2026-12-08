@@ -34,3 +34,26 @@ export function playInspectionCheckChime(ctx: AudioContext | null, destination: 
   playTone(ctx, 587.33, 0.085, 0.11, 'triangle', 0, destination);
   playTone(ctx, 880, 0.14, 0.13, 'sine', 0.075, destination);
 }
+
+export function playMcbBreakerSnap(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playNoiseBurst(ctx, 0.028, 3100, 0.16, 0, destination);
+  playTone(ctx, 410, 0.032, 0.15, 'square', 0, destination);
+  playTone(ctx, 185, 0.045, 0.14, 'triangle', 0.016, destination);
+  playNoiseBurst(ctx, 0.022, 1650, 0.11, 0.024, destination);
+}
+
+export function playThunderRumble(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playNoiseBurst(ctx, 0.35, 220, 0.22, 0.0, destination);
+  playTone(ctx, 64, 0.55, 0.18, 'sawtooth', 0.02, destination);
+  playNoiseBurst(ctx, 1.35, 135, 0.19, 0.16, destination);
+  playTone(ctx, 46, 1.45, 0.16, 'sine', 0.22, destination);
+  playNoiseBurst(ctx, 1.1, 95, 0.13, 0.85, destination);
+}
+
+export function playPsdAlarmBeep(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playTone(ctx, 880, 0.13, 0.16, 'sawtooth', 0, destination);
+  playTone(ctx, 620, 0.16, 0.16, 'sawtooth', 0.15, destination);
+}

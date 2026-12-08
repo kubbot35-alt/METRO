@@ -82,6 +82,7 @@ export class KeyboardInputController implements IInputController {
       cruiseUpPressed: !isolated && this.queuedActions.has('cruiseUp'),
       cruiseDownPressed: !isolated && this.queuedActions.has('cruiseDown'),
       coupleConsistPressed: !isolated && this.queuedActions.has('coupleConsist'),
+      toggleCabinetViewPressed: !isolated && this.queuedActions.has('cabinetView'),
       sanderActive: !isolated && (this.heldKeys.has(b.sander) || this.virtualSanderActive || pulseActive),
       manualLeverAxis: isolated ? null : this.virtualLeverAxis,
       hornActive: !isolated && (this.heldKeys.has(b.horn) || this.virtualHornActive),

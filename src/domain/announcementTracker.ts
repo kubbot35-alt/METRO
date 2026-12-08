@@ -31,12 +31,23 @@ const MAJOR_TRANSFER_HUBS = new Set<string>([
   'Karolin',
   'Bródno',
   'Kabaty',
+  'Stadion Narodowy',
+  'Dworzec Wschodni',
+  'Rondo Wiatraczna',
+  'Gocław',
 ]);
 
 function buildNextSpokenText(stationName: string, lineId?: string): string {
   if (stationName === 'Świętokrzyska') {
     const targetLine = lineId === 'M2' ? 'M1' : 'M2';
     return `Następna stacja: ${stationName}. Stacja przesiadkowa do drugiej linii metra. Przesiadka na linię ${targetLine}. Transfer to line ${targetLine}.`;
+  }
+  if (stationName === 'Stadion Narodowy') {
+    const targetLine = lineId === 'M3' ? 'M2' : 'M3';
+    return `Następna stacja: ${stationName}. Stacja przesiadkowa. Przesiadka na linię ${targetLine} oraz kolej podmiejską. Transfer to line ${targetLine}.`;
+  }
+  if (stationName === 'Dworzec Wschodni') {
+    return `Następna stacja: ${stationName}. Możliwość przesiadki do pociągów dalekobieżnych i podmiejskich PKP. Next station: ${stationName}. Transfer to long-distance and suburban trains.`;
   }
   if (MAJOR_TRANSFER_HUBS.has(stationName)) {
     return `Następna stacja: ${stationName}. Next station: ${stationName}.`;
@@ -72,11 +83,16 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
     }
     if (stationIndex !== this.announcedNextIndex && speedKmh >= DEPARTURE_SPEED_KMH && distanceToTargetM > ARRIVAL_TRIGGER_DIST_M) {
       this.announcedNextIndex = stationIndex;
-      const isTransfer = stationName === 'Świętokrzyska';
-      const targetLine = lineId === 'M2' ? 'M1' : 'M2';
-      const text = isTransfer
-        ? `Następna stacja: ${stationName} · Przesiadka na linię ${targetLine}`
-        : `Następna stacja: ${stationName}`;
+      let text = `Następna stacja: ${stationName}`;
+      if (stationName === 'Świętokrzyska') {
+        const targetLine = lineId === 'M2' ? 'M1' : 'M2';
+        text = `Następna stacja: ${stationName} · Przesiadka na linię ${targetLine}`;
+      } else if (stationName === 'Stadion Narodowy') {
+        const targetLine = lineId === 'M3' ? 'M2' : 'M3';
+        text = `Następna stacja: ${stationName} · Przesiadka na linię ${targetLine}`;
+      } else if (stationName === 'Dworzec Wschodni') {
+        text = `Następna stacja: ${stationName} · Przesiadka na pociągi PKP`;
+      }
       const spoken = buildNextSpokenText(stationName, lineId);
       this.push(text, 'next', spoken, stationName, platformSide, ANNOUNCEMENT_DURATION_SEC);
     }

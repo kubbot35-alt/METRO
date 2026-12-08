@@ -42,7 +42,7 @@ export function TrafficDispatcherOverlay(props: ITrafficDispatcherOverlayProps) 
         <div className="rounded-lg border border-slate-700/90 bg-[#0b101b] p-3 mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-[10px] font-mono-tabular uppercase tracking-[0.2em] text-amber-400">
-              {tr('Centralna Dyspozytornia Ruchu OCC 2.0 · M1 + M2 + Łącznica + STP Kabaty', 'Central Traffic Control OCC 2.0 · M1 + M2 + Connector + STP Kabaty')}
+              {tr('Centralna Dyspozytornia Ruchu OCC 2.0 · M1 + M2 + M3 Gocław + Łącznica + STP', 'Central Traffic Control OCC 2.0 · M1 + M2 + M3 Gocław + Connector + STP')}
             </p>
             <h1 className="font-display text-lg sm:text-xl font-bold text-slate-50">
               {tr('Centrala Ruchu Metra Warszawskiego — Live Jump-In 3D', 'Warsaw Metro OCC Console — Live 3D Jump-In')}

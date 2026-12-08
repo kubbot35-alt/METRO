@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CabControlId, ICabHoverTooltip } from '../../domain/cabControlsCatalog';
+import type { McbCircuitId } from '../../domain/equipmentCabinetSystem';
 import type { ISceneRendererContext } from './rendererContext';
 
 const HOVER_THROTTLE_MS = 45;
@@ -8,6 +9,11 @@ export interface ICabDeskRaycaster {
   handlePointerMove(ctx: ISceneRendererContext, event: PointerEvent): void;
   handlePointerDown(ctx: ISceneRendererContext, event: PointerEvent): boolean;
   clearHover(ctx: ISceneRendererContext): void;
+}
+
+interface IPickedCabHit {
+  readonly cabControlId: CabControlId | null;
+  readonly mcbCircuitId: McbCircuitId | null;
 }
 
 export class CabDeskRaycaster implements ICabDeskRaycaster {
@@ -20,28 +26,34 @@ export class CabDeskRaycaster implements ICabDeskRaycaster {
     const now = performance.now();
     if (now - this.lastMoveMs < HOVER_THROTTLE_MS) return;
     this.lastMoveMs = now;
-    const hitId = this.pickControlAtPointer(ctx, event);
+    const hit = this.pickAtPointer(ctx, event);
     if (ctx.renderer) {
-      ctx.renderer.domElement.style.cursor = hitId ? 'pointer' : '';
+      ctx.renderer.domElement.style.cursor = hit.cabControlId || hit.mcbCircuitId ? 'pointer' : '';
     }
-    if (!hitId) {
+    if (!hit.cabControlId) {
       if (this.lastHoveredId !== null) {
         this.lastHoveredId = null;
         ctx.onCabControlHover?.(null);
       }
       return;
     }
-    this.lastHoveredId = hitId;
-    const tooltip: ICabHoverTooltip = { controlId: hitId, screenX: event.clientX, screenY: event.clientY };
+    this.lastHoveredId = hit.cabControlId;
+    const tooltip: ICabHoverTooltip = { controlId: hit.cabControlId, screenX: event.clientX, screenY: event.clientY };
     ctx.onCabControlHover?.(tooltip);
   }
 
   public handlePointerDown(ctx: ISceneRendererContext, event: PointerEvent): boolean {
     if (event.button !== 0) return false;
-    const hitId = this.pickControlAtPointer(ctx, event);
-    if (!hitId) return false;
-    ctx.onCabControlClick?.(hitId);
-    return true;
+    const hit = this.pickAtPointer(ctx, event);
+    if (hit.mcbCircuitId) {
+      ctx.onMcbBreakerClick?.(hit.mcbCircuitId);
+      return true;
+    }
+    if (hit.cabControlId) {
+      ctx.onCabControlClick?.(hit.cabControlId);
+      return true;
+    }
+    return false;
   }
 
   public clearHover(ctx: ISceneRendererContext): void {
@@ -52,21 +64,27 @@ export class CabDeskRaycaster implements ICabDeskRaycaster {
     if (ctx.renderer) ctx.renderer.domElement.style.cursor = '';
   }
 
-  private pickControlAtPointer(ctx: ISceneRendererContext, event: PointerEvent): CabControlId | null {
+  private pickAtPointer(ctx: ISceneRendererContext, event: PointerEvent): IPickedCabHit {
     const snap = ctx.lastSnapshot;
-    if (!snap || snap.phase !== 'playing' || snap.cameraMode !== 'cab') return null;
-    if (!ctx.renderer || !ctx.camera || !ctx.cabRig) return null;
+    if (!snap || snap.phase !== 'playing' || snap.cameraMode !== 'cab') {
+      return { cabControlId: null, mcbCircuitId: null };
+    }
+    if (!ctx.renderer || !ctx.camera || !ctx.cabRig) {
+      return { cabControlId: null, mcbCircuitId: null };
+    }
     const targets = ctx.cabRig.getActiveInteractiveControls?.() ?? [];
-    if (targets.length === 0) return null;
+    if (targets.length === 0) return { cabControlId: null, mcbCircuitId: null };
     const rect = ctx.renderer.domElement.getBoundingClientRect();
-    if (rect.width <= 0 || rect.height <= 0) return null;
+    if (rect.width <= 0 || rect.height <= 0) return { cabControlId: null, mcbCircuitId: null };
     this.pointerNdc.set(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
       -(((event.clientY - rect.top) / rect.height) * 2 - 1),
     );
     this.raycaster.setFromCamera(this.pointerNdc, ctx.camera);
     const hits = this.raycaster.intersectObjects([...targets], false);
-    const id = hits[0]?.object.userData.cabControlId;
-    return typeof id === 'string' ? (id as CabControlId) : null;
+    const first = hits[0]?.object.userData;
+    const cabId = typeof first?.cabControlId === 'string' ? (first.cabControlId as CabControlId) : null;
+    const mcbId = typeof first?.mcbCircuitId === 'string' ? (first.mcbCircuitId as McbCircuitId) : null;
+    return { cabControlId: cabId, mcbCircuitId: mcbId };
   }
 }

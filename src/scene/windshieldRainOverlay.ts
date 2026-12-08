@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { ISimulationSnapshot } from '../domain/types';
+import type { ISimulationSnapshot, WeatherModeId } from '../domain/types';
 import { computeAirflowDropStreak, stepWindshieldEvaporation } from '../domain/windshieldPhysicsMath';
 import {
   clearDropsAlongSweep,
@@ -46,7 +46,7 @@ interface IOverlayState {
   redrawAccumSec: number;
   mistAlpha: number;
   wetness01: number;
-  initializedForMode: 'clear' | 'rain' | 'snow';
+  initializedForMode: WeatherModeId;
 }
 
 function createOverlayState(): IOverlayState {
@@ -65,7 +65,7 @@ function updateWindshieldState(
   const safeDt = Math.max(0.004, Math.min(dtSec, 0.05));
   const sheltered = snapshot.depotZone.inHall;
   const outdoor = sheltered ? 0 : snapshot.trackProfile.outdoorBlend;
-  const isRain = !sheltered && snapshot.weather.mode === 'rain';
+  const isRain = !sheltered && (snapshot.weather.mode === 'rain' || (snapshot.weather.mode === 'dynamic' && snapshot.weather.rainIntensity > 0.04));
   const isSnow = !sheltered && snapshot.weather.mode === 'snow';
   const moisture = stepWindshieldEvaporation(state.wetness01, state.mistAlpha / 0.32, isRain, isSnow, outdoor, snapshot.kinematics.speedKmh, safeDt);
   state.wetness01 = moisture.wetness01;
@@ -95,7 +95,7 @@ function seedAndSpawnDrops(state: IOverlayState, snapshot: ISimulationSnapshot, 
     state.wetness01 = 0.72;
     state.mistAlpha = isSnowMode ? 0.16 : 0.22;
     state.redrawAccumSec = 0.05;
-  } else if (precip <= 0.01 && snapshot.weather.mode === 'clear') {
+  } else if (precip <= 0.01 && (snapshot.weather.mode === 'clear' || snapshot.weather.mode === 'dynamic')) {
     state.initializedForMode = 'clear';
   }
   if (precip <= 0.04) return;

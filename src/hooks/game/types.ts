@@ -103,6 +103,8 @@ export interface IMetroGameActions {
   advanceTurnaroundProcedure: () => void; triggerCabSwitch: () => void;
   confirmLiveDispatchOrder: () => void; enterShortTurnSiding: () => void;
   toggleNightGrinder: () => void; closeWsBreaker: () => void; toggleLeanOutMirrorView: () => void;
+  toggleMcbBreaker: (id: import('../../domain/equipmentCabinetSystem').McbCircuitId) => void;
+  toggleCabinetView: () => void;
   toggleCctvPreview: () => void; closeCctvPreview: () => void;
   selectCctvChannel: (channel: CctvPreviewChannel) => void; registerCctvCanvas: (canvas: HTMLCanvasElement | null) => void;
   dismissPortraitHint: () => void;

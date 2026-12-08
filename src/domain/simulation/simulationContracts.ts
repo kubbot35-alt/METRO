@@ -91,6 +91,8 @@ export interface ISimulationSystems {
   readonly customScenario: IScenarioEventRunner;
   readonly cruiseControl: CruiseControlSystem;
   readonly homologationTest: HomologationTestSystem;
+  readonly psd: import('../platformScreenDoorsSystem').IPlatformScreenDoorsSystem;
+  readonly equipmentCabinet: import('../equipmentCabinetSystem').IEquipmentCabinetSystem;
 }
 
 export interface ISimulationState {
@@ -184,6 +186,7 @@ export interface ISimulationState {
   operationalEventsMode: OperationalEventsMode;
   pendingLiveDispatchAckChime: boolean;
   pendingWsBreakerCloseClunk: boolean;
+  pendingMcbBreakerSnap: boolean;
   occJumpInTrainId: string | null;
   occJumpInTrainCode: string | null;
   occJumpInReturnLine: IMetroLineSpec | null;

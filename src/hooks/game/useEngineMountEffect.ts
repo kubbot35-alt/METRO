@@ -49,6 +49,7 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
   readonly handle3dMonitorClick: (side: DoorSide) => void;
   readonly setCabHoverTooltip: (tooltip: ICabHoverTooltip | null) => void;
   readonly handle3dCabControlClick: (controlId: CabControlId) => void;
+  readonly toggleMcbBreaker: (id: import('../../domain/equipmentCabinetSystem').McbCircuitId) => void;
   readonly triggerColdDarkStep: (step: ColdDarkStepId) => void;
 }
 

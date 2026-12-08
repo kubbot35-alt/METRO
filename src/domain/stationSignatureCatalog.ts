@@ -2,6 +2,7 @@ import {
   M1_NORTH_SKYLIGHT_PALETTES,
   M2_EAST_MODERN_PALETTES,
   M2_WEST_KAROLIN_PALETTES,
+  M3_GOCLAW_FUTURISTIC_PALETTES,
   computeSkylightDaylightState,
 } from './stationWave2Catalog';
 
@@ -15,7 +16,8 @@ export type StationSignatureKind =
   | 'm2_central'
   | 'm1_north_skylight'
   | 'm2_east_modern'
-  | 'm2_west_karolin';
+  | 'm2_west_karolin'
+  | 'm3_goclaw_futuristic';
 
 export interface IStationSignatureSpec {
   readonly kind: StationSignatureKind;
@@ -51,9 +53,20 @@ function resolveSecondarySignatureSpec(
   key: string,
   stationName: string,
   isM2: boolean,
+  isM3: boolean,
   isInterchange: boolean,
   fallbackAccentHex: number,
 ): IStationSignatureSpec {
+  const m3Entry = M3_GOCLAW_FUTURISTIC_PALETTES[key];
+  if (m3Entry && (isM3 || key !== 'stadion narodowy')) {
+    return {
+      kind: 'm3_goclaw_futuristic',
+      stationName,
+      hallHeightBoostM: 1.35,
+      ...m3Entry,
+      hasInterchangeM1M2Signs: key === 'stadion narodowy',
+    };
+  }
   const northM1 = M1_NORTH_SKYLIGHT_PALETTES[key];
   if (northM1) {
     return { kind: 'm1_north_skylight', stationName, hallHeightBoostM: 2.1, ...northM1, supergraphicTextCss: '#f8fafc', hasInterchangeM1M2Signs: false };
@@ -75,18 +88,20 @@ function resolveSecondarySignatureSpec(
 
 export function resolveStationSignatureSpec(stationName: string, lineId: string, fallbackAccentHex = 0x2563eb): IStationSignatureSpec {
   const key = normalizeStationKey(stationName);
-  const isM2 = lineId.toUpperCase().includes('M2');
-  const isInterchange = key === 'świętokrzyska';
+  const upperLine = lineId.toUpperCase();
+  const isM2 = upperLine.includes('M2');
+  const isM3 = upperLine === 'M3' || upperLine.includes('M3');
+  const isInterchange = key === 'świętokrzyska' || key === 'stadion narodowy';
   if (key === 'plac wilsona') {
     return { kind: 'plac_wilsona', stationName, hallHeightBoostM: 1.4, primaryHex: 0xf59e0b, secondaryHex: 0x4f46e5, supergraphicBgCss: '#1e293b', supergraphicTextCss: '#f8fafc', supergraphicAccentCss: '#38bdf8', ceilingPanelHex: 0x475569, hasInterchangeM1M2Signs: false };
   }
   if (key === 'centrum') {
     return { kind: 'centrum', stationName, hallHeightBoostM: 2.3, primaryHex: 0x3b82f6, secondaryHex: 0x94a3b8, supergraphicBgCss: '#1e3a8a', supergraphicTextCss: '#f8fafc', supergraphicAccentCss: '#60a5fa', ceilingPanelHex: 0x3b82f6, hasInterchangeM1M2Signs: false };
   }
-  if (key === 'stadion narodowy') {
-    return { kind: 'stadion_narodowy', stationName, hallHeightBoostM: 1.6, primaryHex: 0xdc2626, secondaryHex: 0xf8fafc, supergraphicBgCss: '#dc2626', supergraphicTextCss: '#ffffff', supergraphicAccentCss: '#f8fafc', ceilingPanelHex: 0xef4444, hasInterchangeM1M2Signs: false };
+  if (key === 'stadion narodowy' && !isM3) {
+    return { kind: 'stadion_narodowy', stationName, hallHeightBoostM: 1.6, primaryHex: 0xdc2626, secondaryHex: 0xf8fafc, supergraphicBgCss: '#dc2626', supergraphicTextCss: '#ffffff', supergraphicAccentCss: '#f8fafc', ceilingPanelHex: 0xef4444, hasInterchangeM1M2Signs: true };
   }
-  return resolveSecondarySignatureSpec(key, stationName, isM2, isInterchange, fallbackAccentHex);
+  return resolveSecondarySignatureSpec(key, stationName, isM2, isM3, isInterchange, fallbackAccentHex);
 }
 
 function blendHexColor(a: number, b: number, t: number): number {

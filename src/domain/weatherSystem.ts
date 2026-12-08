@@ -1,11 +1,13 @@
 import { M1_TUNNEL_PORTAL_M } from './trackAlignment';
-import type { IWeatherState, WeatherModeId, WheelSlipKind } from './types';
+import { DynamicWeatherEngine } from './dynamicWeatherEngine';
+import type { DynamicWeatherStageId, IWeatherState, WeatherModeId, WheelSlipKind } from './types';
 
 export interface IWeatherStepResult {
   readonly wiperSweepTick: boolean;
   readonly brakeGripMultiplier: number;
   readonly tractionGripMultiplier: number;
   readonly wspValveHiss: boolean;
+  readonly thunderRumbleTriggered?: boolean;
   readonly state: IWeatherState;
 }
 
@@ -52,21 +54,24 @@ function resolveWheelSlipKind(
 }
 
 function computeAdhesionCoeff(
-  wetRails: boolean, slipperyAlert: boolean, isSnow: boolean, gradePercent: number, sanderEffective: boolean,
+  wetRails: boolean, wetness: number, slipperyAlert: boolean, isSnow: boolean, gradePercent: number, sanderEffective: boolean,
 ): number {
-  const base = wetRails ? (isSnow ? 0.62 : 0.72) : slipperyAlert ? 0.74 : 1.0;
+  const wetTarget = isSnow ? 0.62 : 0.72;
+  const base = wetRails ? 1.0 - (1.0 - wetTarget) * Math.max(0.35, wetness) : slipperyAlert ? 0.74 : 1.0;
   const gradePenalty = Math.abs(gradePercent) >= 1.8 ? Math.min(0.16, (Math.abs(gradePercent) - 1.5) * 0.07) : 0;
   const raw = Math.max(0.48, base - gradePenalty);
   return Number((sanderEffective ? Math.min(0.98, raw + 0.26) : raw).toFixed(2));
 }
 
 function computePhysicalFrictionMu(
-  outdoorBlend: number, wetRails: boolean, slipperyAlert: boolean, isSnow: boolean,
+  outdoorBlend: number, wetRails: boolean, wetness: number, slipperyAlert: boolean, isSnow: boolean,
   gradePercent: number, sanderEffective: boolean,
 ): number {
-  let mu = outdoorBlend < 0.25 ? 0.32 : 0.29;
+  const dryMu = outdoorBlend < 0.25 ? 0.32 : 0.29;
+  let mu = dryMu;
   if (wetRails) {
-    mu = isSnow ? 0.14 : 0.17;
+    const wetMu = isSnow ? 0.14 : 0.17;
+    mu = dryMu - (dryMu - wetMu) * Math.max(0.25, wetness);
   } else if (slipperyAlert) {
     mu = 0.18;
   }
@@ -78,6 +83,7 @@ function computePhysicalFrictionMu(
 
 export class MetroWeatherSystem implements IWeatherController {
   private mode: WeatherModeId = 'clear';
+  private readonly dynEngine = new DynamicWeatherEngine();
   private wipersOn = false;
   private wiperCycleRad = 0;
   private wiperPhaseRad = 0;
@@ -94,10 +100,16 @@ export class MetroWeatherSystem implements IWeatherController {
   private sandLevelPercent = 100;
   private wheelSlipIntensity = 0;
   private wspValveCooldownSec = 0;
+  private dynamicStage: DynamicWeatherStageId = 'clear_sky';
+  private wetness = 0;
+  private lightningFlashIntensity = 0;
+  private thunderCountdownSec = 0;
 
   public setMode(mode: WeatherModeId): void {
     this.mode = mode;
-    if (mode === 'clear') {
+    this.dynEngine.reset(mode);
+    this.wetness = this.dynEngine.getWetness();
+    if (mode === 'clear' || mode === 'dynamic') {
       this.rainIntensity = 0; this.snowIntensity = 0; this.frostIntensity = 0;
       this.wetRailsActive = false; this.wheelSlipActive = false;
       this.wheelSlipKind = 'none'; this.adhesionCoeff = 1.0; this.frictionMu = 0.32;
@@ -117,6 +129,11 @@ export class MetroWeatherSystem implements IWeatherController {
   }
 
   public reset(): void {
+    this.dynEngine.reset(this.mode);
+    this.wetness = this.dynEngine.getWetness();
+    this.dynamicStage = this.mode === 'rain' ? 'thunderstorm' : this.mode === 'snow' ? 'snow_squall' : 'clear_sky';
+    this.lightningFlashIntensity = 0;
+    this.thunderCountdownSec = 0;
     this.wipersOn = false; this.wiperCycleRad = 0; this.wiperPhaseRad = 0; this.lastCycleHalf = 0;
     this.rainIntensity = 0; this.snowIntensity = 0;
     this.frostIntensity = this.mode === 'snow' ? 0.42 : 0;
@@ -134,12 +151,17 @@ export class MetroWeatherSystem implements IWeatherController {
     if (toggleWipersPressed) this.wipersOn = !this.wipersOn;
     const dt = Math.max(0, Math.min(dtSec, 0.05));
     const clampedOutdoor = Math.max(0, Math.min(1, outdoorBlend));
-    const isSnow = this.mode === 'snow';
-    this.rainIntensity = this.mode === 'rain' ? clampedOutdoor : 0;
-    this.snowIntensity = isSnow ? clampedOutdoor : 0;
+    const dynOut = this.dynEngine.step(this.mode, dt);
+    this.dynamicStage = dynOut.dynamicStage;
+    this.wetness = dynOut.wetness;
+    this.lightningFlashIntensity = dynOut.lightningFlashIntensity * clampedOutdoor;
+    this.thunderCountdownSec = dynOut.thunderCountdownSec;
+    const isSnow = this.mode === 'snow' || this.dynamicStage === 'snow_squall';
+    this.rainIntensity = Number((dynOut.rainFactor * clampedOutdoor).toFixed(3));
+    this.snowIntensity = Number((dynOut.snowFactor * clampedOutdoor).toFixed(3));
     this.updateFrostIntensity(isSnow, clampedOutdoor, dt);
     const carryoverM = isSnow ? SNOW_TUNNEL_CARRYOVER_M : WET_TUNNEL_CARRYOVER_M;
-    this.wetRailsActive = (this.mode === 'rain' || isSnow) && hasSurfaceStart && positionM <= M1_TUNNEL_PORTAL_M + carryoverM;
+    this.wetRailsActive = this.wetness >= 0.15 && hasSurfaceStart && positionM <= M1_TUNNEL_PORTAL_M + carryoverM;
     this.sanderActive = Boolean(sanderActive) && this.sandLevelPercent > 0.05;
     if (this.sanderActive) {
       this.sandLevelPercent = Math.max(0, this.sandLevelPercent - dt * SAND_DEPLETION_PER_SEC);
@@ -148,12 +170,13 @@ export class MetroWeatherSystem implements IWeatherController {
     this.wheelSlipKind = resolveWheelSlipKind(wetOrSlip, isSnow, speedKmh, throttle, serviceBrake, emergencyBrake, gradePercent, this.sanderActive);
     this.wheelSlipActive = this.wheelSlipKind !== 'none';
     this.wheelSlipIntensity = this.computeSlipIntensity(throttle, serviceBrake, emergencyBrake);
-    this.adhesionCoeff = computeAdhesionCoeff(this.wetRailsActive, slipperyRailsAlert, isSnow, gradePercent, this.sanderActive);
-    this.frictionMu = computePhysicalFrictionMu(clampedOutdoor, this.wetRailsActive, slipperyRailsAlert, isSnow, gradePercent, this.sanderActive);
+    this.adhesionCoeff = computeAdhesionCoeff(this.wetRailsActive, this.wetness, slipperyRailsAlert, isSnow, gradePercent, this.sanderActive);
+    this.frictionMu = computePhysicalFrictionMu(clampedOutdoor, this.wetRailsActive, this.wetness, slipperyRailsAlert, isSnow, gradePercent, this.sanderActive);
     const wspValveHiss = this.updateWspValvePulse(speedKmh, dt);
     const wiperSweepTick = this.updateWipers(dt);
     return {
       wiperSweepTick, wspValveHiss,
+      thunderRumbleTriggered: dynOut.thunderRumbleTriggered,
       brakeGripMultiplier: this.resolveBrakeGrip(isSnow, slipperyRailsAlert),
       tractionGripMultiplier: this.resolveTractionGrip(isSnow),
       state: this.getState(),
@@ -170,6 +193,9 @@ export class MetroWeatherSystem implements IWeatherController {
       wheelSlipKind: this.wheelSlipKind, sanderActive: this.sanderActive, adhesionCoeff: this.adhesionCoeff,
       frictionMu: this.frictionMu, sandLevelPercent: roundedSand, sandEmpty: roundedSand <= 0.1,
       wspActive: this.wheelSlipKind === 'slide', wheelSlipIntensity: this.wheelSlipIntensity,
+      wetness: this.wetness, dynamicStage: this.dynamicStage,
+      lightningFlashIntensity: Number(this.lightningFlashIntensity.toFixed(3)),
+      thunderCountdownSec: this.thunderCountdownSec,
     };
   }
 
@@ -181,13 +207,11 @@ export class MetroWeatherSystem implements IWeatherController {
 
   private updateWspValvePulse(speedKmh: number, dt: number): boolean {
     if (this.wheelSlipKind !== 'slide' || speedKmh <= 6) {
-      this.wspValveCooldownSec = 0;
-      return false;
+      this.wspValveCooldownSec = 0; return false;
     }
     this.wspValveCooldownSec -= dt;
     if (this.wspValveCooldownSec <= 0) {
-      this.wspValveCooldownSec = WSP_VALVE_PULSE_INTERVAL_SEC;
-      return true;
+      this.wspValveCooldownSec = WSP_VALVE_PULSE_INTERVAL_SEC; return true;
     }
     return false;
   }
@@ -196,7 +220,8 @@ export class MetroWeatherSystem implements IWeatherController {
     if (!this.wetRailsActive && !slipperyAlert) return this.wheelSlipKind === 'slide' ? 0.85 : 1.0;
     if (this.sanderActive) return isSnow ? SANDED_SNOW_GRIP_MULTIPLIER : SANDED_WET_GRIP_MULTIPLIER;
     if (!this.wetRailsActive && slipperyAlert) return 0.82;
-    return isSnow ? SNOW_RAIL_GRIP_MULTIPLIER : WET_RAIL_GRIP_MULTIPLIER;
+    const wetMult = isSnow ? SNOW_RAIL_GRIP_MULTIPLIER : WET_RAIL_GRIP_MULTIPLIER;
+    return Number((1.0 - (1.0 - wetMult) * Math.max(0.35, this.wetness)).toFixed(2));
   }
 
   private resolveTractionGrip(isSnow: boolean): number {

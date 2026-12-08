@@ -88,6 +88,51 @@ export const M2_WEST_KAROLIN_PALETTES: Readonly<Record<string, {
   },
 };
 
+export const M3_GOCLAW_FUTURISTIC_PALETTES: Readonly<Record<string, {
+  readonly primaryHex: number;
+  readonly secondaryHex: number;
+  readonly supergraphicBgCss: string;
+  readonly supergraphicTextCss: string;
+  readonly supergraphicAccentCss: string;
+  readonly ceilingPanelHex: number;
+}>> = {
+  'stadion narodowy': {
+    primaryHex: 0x10b981, secondaryHex: 0x059669,
+    supergraphicBgCss: '#064e3b', supergraphicTextCss: '#ecfdf5',
+    supergraphicAccentCss: '#34d399', ceilingPanelHex: 0x0f172a,
+  },
+  'dworzec wschodni': {
+    primaryHex: 0x14b8a6, secondaryHex: 0x0d9488,
+    supergraphicBgCss: '#134e4a', supergraphicTextCss: '#f0fdfa',
+    supergraphicAccentCss: '#2dd4bf', ceilingPanelHex: 0x1e293b,
+  },
+  mińska: {
+    primaryHex: 0x06b6d4, secondaryHex: 0x0284c7,
+    supergraphicBgCss: '#0f172a', supergraphicTextCss: '#ecfeff',
+    supergraphicAccentCss: '#22d3ee', ceilingPanelHex: 0x1e293b,
+  },
+  'rondo wiatraczna': {
+    primaryHex: 0x10b981, secondaryHex: 0x047857,
+    supergraphicBgCss: '#065f46', supergraphicTextCss: '#ecfdf5',
+    supergraphicAccentCss: '#6ee7b7', ceilingPanelHex: 0x0f172a,
+  },
+  ostrobramska: {
+    primaryHex: 0x2dd4bf, secondaryHex: 0x0f766e,
+    supergraphicBgCss: '#115e59', supergraphicTextCss: '#f0fdfa',
+    supergraphicAccentCss: '#5eead4', ceilingPanelHex: 0x1e293b,
+  },
+  'jana nowaka-jeziorańskiego': {
+    primaryHex: 0x34d399, secondaryHex: 0x059669,
+    supergraphicBgCss: '#064e3b', supergraphicTextCss: '#ecfdf5',
+    supergraphicAccentCss: '#a7f3d0', ceilingPanelHex: 0x1e293b,
+  },
+  gocław: {
+    primaryHex: 0x10b981, secondaryHex: 0x065f46,
+    supergraphicBgCss: '#022c22', supergraphicTextCss: '#ecfdf5',
+    supergraphicAccentCss: '#34d399', ceilingPanelHex: 0x0f172a,
+  },
+};
+
 export function computeSkylightDaylightState(
   clockSec: number,
   nightServiceActive: boolean,

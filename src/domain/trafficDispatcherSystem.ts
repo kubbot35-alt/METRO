@@ -172,7 +172,14 @@ export class TrafficDispatcherSystem implements ITrafficDispatcherController {
     this.trains.forEach((t) => { t.playerControlled = false; });
     train.playerControlled = true;
     this.jumpedInTrainId = train.id;
-    const targetLineId = train.branch === 'M2' ? 'M2' : train.branch === 'connector' ? 'M1_M2' : (this.line?.id ?? 'M1');
+    const targetLineId =
+      train.branch === 'M3'
+        ? 'M3'
+        : train.branch === 'M2'
+          ? 'M2'
+          : train.branch === 'connector'
+            ? 'M1_M2'
+            : (this.line?.id ?? 'M1');
     return {
       trainId: train.id, code: train.code, modelId: train.modelId, lineId: targetLineId,
       direction: train.direction, positionM: train.positionM, speedKmh: train.speedKmh,

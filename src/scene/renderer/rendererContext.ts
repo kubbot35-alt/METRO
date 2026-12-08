@@ -78,7 +78,9 @@ export interface ISceneRendererContext {
   onCctvMonitorClick: ((side: DoorSide) => void) | null;
   onCabControlHover: ((tooltip: ICabHoverTooltip | null) => void) | null;
   onCabControlClick: ((controlId: CabControlId) => void) | null;
+  onMcbBreakerClick: ((id: import('../../domain/equipmentCabinetSystem').McbCircuitId) => void) | null;
   onWalkAroundInteract: ((id: WalkInteractableId) => void) | null;
+  cabinetViewBlend: number;
   pipOpen: boolean;
   pipChannel: CctvPreviewChannel;
   pipCanvas: HTMLCanvasElement | null;
@@ -117,7 +119,7 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     tunnelRig: null, stationsRig: null, rainRig: null, tunnelEffectsRig: null,
     nightCrewRig: null, turnaroundSidingRig: null, walkAroundRig: null, adTexturePool: null, liveMirrorSystem: null,
     interiorSideBlend: 1, freeLookYawRad: 0, freeLookPitchRad: 0, titleOrbitSec: 0, lastSeatSpotSig: null,
-    onCctvMonitorClick: null, onCabControlHover: null, onCabControlClick: null, onWalkAroundInteract: null, pipOpen: false, pipChannel: 'auto',
+    onCctvMonitorClick: null, onCabControlHover: null, onCabControlClick: null, onMcbBreakerClick: null, onWalkAroundInteract: null, cabinetViewBlend: 0, pipOpen: false, pipChannel: 'auto',
     pipCanvas: null, freeCamPose: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
     settings: DEFAULT_GAME_SETTINGS, passengerDensity: 1.0, fogDensityScale: 1.0,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS),

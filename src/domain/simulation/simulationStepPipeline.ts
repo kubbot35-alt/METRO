@@ -23,6 +23,7 @@ import { stepTrailingTrafficQueue } from './dynamicCycleAndTrafficStepHelper';
 import { resolveOperationalEventScales } from '../operationalEventsConfig';
 import { stepStoryScenarioSubstep } from './storyScenarioStepHelper';
 import { stepCustomScenarioSubstep } from './customScenarioStepHelper';
+import { executeToggleCabinetView, stepPsdAndEquipmentCabinet } from './psdAndMcbHelper';
 
 export interface ISimulationStepPipeline {
   step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents;
@@ -40,13 +41,17 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const dt = Math.max(0, Math.min(dtSec, 0.05));
     if (state.phase !== 'playing') return createIdleAudioEvents();
     state.elapsedTimeSec += dt; state.legElapsedTimeSec += dt; sys.paIntercom.step(dt);
+    if (input.toggleCabinetViewPressed) {
+      executeToggleCabinetView(state, sys);
+    }
     const paAudioNow = state.pendingPaAudio; const cabSwitchChimeNow = state.pendingCabSwitchChime; const tcmsResolvedNow = state.pendingTcmsResolvedChime; const liveDispatchAckNow = state.pendingLiveDispatchAckChime; const wsCloseClunkNow = state.pendingWsBreakerCloseClunk;
     state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.pendingTcmsResolvedChime = false; state.pendingLiveDispatchAckChime = false; state.pendingWsBreakerCloseClunk = false;
     if (state.gameMode === 'dispatcher') return stepDispatcherMode(state, sys, dt);
     if (state.gameMode === 'trainspotting') return stepTrainspottingSimulation(state, sys, input, dt);
     if (sys.turnaround.getState(state.kinematics.positionM).phase === 'switching_cab') {
       sys.turnaround.step(state.kinematics.positionM, 0, dt); sys.feedback.tick(dt);
-      return { ...createIdleAudioEvents(), paAnnouncementTriggered: paAudioNow, cabSwitchChime: cabSwitchChimeNow, tcmsResolvedChime: tcmsResolvedNow, radioAckChime: liveDispatchAckNow, wsBreakerCloseClunk: wsCloseClunkNow };
+      const mcbSnapIdle = state.pendingMcbBreakerSnap; state.pendingMcbBreakerSnap = false;
+      return { ...createIdleAudioEvents(), paAnnouncementTriggered: paAudioNow, cabSwitchChime: cabSwitchChimeNow, tcmsResolvedChime: tcmsResolvedNow, radioAckChime: liveDispatchAckNow, wsBreakerCloseClunk: wsCloseClunkNow, mcbBreakerSnap: mcbSnapIdle };
     }
     return this.executeActiveStep(state, sys, input, dt, paAudioNow, cabSwitchChimeNow, tcmsResolvedNow, liveDispatchAckNow, wsCloseClunkNow);
   }
@@ -65,6 +70,9 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       }
     }
     const eff = this.controls.resolveEffectiveInput(state, sys, input);
+    if (eff.cycleCameraPressed) {
+      sys.equipmentCabinet.setCabinetView(false);
+    }
     state.hornActive = eff.hornActive; updateCameraState(state, Boolean(eff.cycleCameraPressed), dt); sys.feedback.tick(dt);
     const prevPosM = state.kinematics.positionM; const prevSpeedKmh = state.kinematics.speedKmh;
     const sample = state.alignment.sample(prevPosM);
@@ -76,7 +84,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     state.leverTarget = computeLeverTarget(state, eff);
     sys.turnaround.syncProcedureKinematics?.(state.leverTarget, state.kinematics.speedKmh);
     const turnaroundStep = this.handleTurnaroundStep(state, sys, dt);
-    return this.evaluatePostPhysics(state, sys, input, eff, dt, prevPosM, prevSpeedKmh, emergencyTriggered, turnaroundStep.bufferCollision, weatherRes.wiperSweepTick, weatherRes.wspValveHiss, paAudioNow, cabSwitchChimeNow, tcmsResolvedNow, liveDispatchAckNow, wsCloseClunkNow);
+    return this.evaluatePostPhysics(state, sys, input, eff, dt, prevPosM, prevSpeedKmh, emergencyTriggered, turnaroundStep.bufferCollision, weatherRes.wiperSweepTick, weatherRes.wspValveHiss, Boolean(weatherRes.thunderRumbleTriggered), paAudioNow, cabSwitchChimeNow, tcmsResolvedNow, liveDispatchAckNow, wsCloseClunkNow);
   }
 
   private handleTurnaroundStep(state: ISimulationState, sys: ISimulationSystems, dt: number) {
@@ -96,9 +104,11 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
   private evaluatePostPhysics(
     state: ISimulationState, sys: ISimulationSystems, rawInput: IControlInput, eff: IControlInput,
     dt: number, prevPosM: number, prevSpeedKmh: number, emergencyTriggered: boolean,
-    bufferCollision: boolean, wiperSweepTick: boolean, wspValveHiss: boolean, paAudioNow: boolean, cabSwitchChimeNow: boolean, tcmsResolvedNow: boolean, liveDispatchAckNow: boolean, wsCloseClunkNow: boolean,
+    bufferCollision: boolean, wiperSweepTick: boolean, wspValveHiss: boolean, thunderRumbleTriggered: boolean, paAudioNow: boolean, cabSwitchChimeNow: boolean, tcmsResolvedNow: boolean, liveDispatchAckNow: boolean, wsCloseClunkNow: boolean,
   ): IAudioEvents {
     const step = this.stepPostPhysicsSubsystems(state, sys, eff, dt, prevPosM, emergencyTriggered);
+    const mcbSnapNow = state.pendingMcbBreakerSnap;
+    state.pendingMcbBreakerSnap = false;
     const brakeStopHiss = (state.kinematics.serviceBrake > 0.08 || state.kinematics.emergencyBrake) && prevSpeedKmh > 0.5 && state.kinematics.speedKmh <= 0.01;
     const trackworkRadio = Boolean(step.inc.enteredTrackworkWarning) && (state.gameMode === 'duty' || state.gameMode === 'full_shift');
     const oncomingNow = sys.traffic.getState();
@@ -138,6 +148,9 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       wsBreakerTripArc: step.deadZoneStep.wsTrippedNow,
       wsBreakerCloseClunk: wsCloseClunkNow,
       sipGongTriggered: step.sipGongNow || paAudioNow,
+      mcbBreakerSnap: mcbSnapNow,
+      thunderRumbleTriggered,
+      psdAlarmBeep: Boolean(step.doorRes.psdAlarmBeep),
     };
   }
 
@@ -206,6 +219,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       wheelSlipKind: weatherNow.wheelSlipKind, wheelSlipIntensity: weatherNow.wheelSlipIntensity,
     });
     if (tcms.faultTriggeredNow) sys.feedback.push(sys.tcms.getState().faultTitlePl, 0, 'warning');
+    stepPsdAndEquipmentCabinet(state, sys, dt, tcms.faultTriggeredNow);
     const em = stepEmergencyProcedures(state, sys, () => this.modeRules.advanceToNextStation(state, sys), dt);
     const cd = stepColdDarkSubsystem(state, sys, dt);
     const exam = stepExamSubstep(state, sys);

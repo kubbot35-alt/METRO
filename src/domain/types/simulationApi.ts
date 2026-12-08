@@ -102,6 +102,8 @@ export interface IMetroSimulation {
   toggleNightGrinder?(): boolean;
   closeWsBreaker?(): boolean;
   toggleLeanOutMirrorView?(): boolean;
+  toggleMcbBreaker?(id: import('../equipmentCabinetSystem').McbCircuitId): boolean;
+  toggleCabinetView?(): boolean;
   forceTriggerPhotocellBlockage?(carNumber?: number): number;
   start(): void;
   pause(): void;

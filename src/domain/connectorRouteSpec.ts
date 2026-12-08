@@ -1,6 +1,7 @@
 import type { IStationSpec, MetroLineId } from './types';
 
 export const M1_M2_CONNECTOR_LINE_ID = 'M1_M2';
+export const M2_M3_CONNECTOR_LINE_ID = 'M2_M3';
 export const CONNECTOR_SPEED_LIMIT_KMH = 20;
 export const CONNECTOR_CURVATURE_RAD_PER_M = 0.0064;
 export const CONNECTOR_PEAK_GRADE = 0.036;
@@ -19,13 +20,19 @@ export function resolveConnectorZoneSpan(
   lineId: MetroLineId,
   stations: readonly IStationSpec[],
 ): IConnectorZoneSpan | null {
-  if (lineId !== M1_M2_CONNECTOR_LINE_ID || stations.length < 2) {
+  if ((lineId !== M1_M2_CONNECTOR_LINE_ID && lineId !== M2_M3_CONNECTOR_LINE_ID && lineId !== 'M3') || stations.length < 2) {
     return null;
   }
   for (let i = 0; i < stations.length - 1; i += 1) {
     const a = stations[i].name;
     const b = stations[i + 1].name;
-    if ((a === 'Świętokrzyska' && b === 'Rondo ONZ') || (a === 'Rondo ONZ' && b === 'Świętokrzyska')) {
+    const isM1M2 =
+      lineId === M1_M2_CONNECTOR_LINE_ID &&
+      ((a === 'Świętokrzyska' && b === 'Rondo ONZ') || (a === 'Rondo ONZ' && b === 'Świętokrzyska'));
+    const isM2M3 =
+      (lineId === M2_M3_CONNECTOR_LINE_ID || lineId === 'M3') &&
+      ((a === 'Stadion Narodowy' && b === 'Dworzec Wschodni') || (a === 'Dworzec Wschodni' && b === 'Stadion Narodowy'));
+    if (isM1M2 || (lineId === M2_M3_CONNECTOR_LINE_ID && isM2M3)) {
       const startM = stations[i].distanceM + 55;
       const endM = Math.max(startM + 180, stations[i + 1].distanceM - 85);
       return {

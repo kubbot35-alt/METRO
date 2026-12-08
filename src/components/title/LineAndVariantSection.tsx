@@ -53,10 +53,11 @@ function LineSelectionCard({ spec, selected, onSelect, onEdit, onDelete }: ILine
     : spec.name;
   const displayRoute = isEn && spec.id === 'M1_M2'
     ? 'STP Kabaty / Centrum (M1) → Świętokrzyska Connector (20 km/h) → Rondo ONZ → Karolin (M2)'
-    : spec.routeLabel;
-  const spanClass = spec.id === 'M1_M2' ? 'md:col-span-2' : '';
+    : isEn && spec.id === 'M3'
+      ? 'Stadion Narodowy (M3 Platform) — Dworzec Wschodni — Rondo Wiatraczna — Gocław (PSD Doors)'
+      : spec.routeLabel;
   return (
-    <div className={`rounded-lg border-2 p-2 transition-colors flex flex-col gap-0.5 ${spanClass} ${activeStyles}`} style={selected ? { borderColor: spec.cssColor } : undefined}>
+    <div className={`rounded-lg border-2 p-2 transition-colors flex flex-col gap-0.5 ${activeStyles}`} style={selected ? { borderColor: spec.cssColor } : undefined}>
       <div className="flex items-center justify-between gap-2">
         <button type="button" data-testid={`select-line-${spec.id}`} aria-pressed={selected} onClick={(e) => { e.currentTarget.blur(); onSelect(); }} className="flex-1 text-left flex items-center justify-between gap-2 cursor-pointer min-w-0">
           <div className="flex items-center gap-2 min-w-0">

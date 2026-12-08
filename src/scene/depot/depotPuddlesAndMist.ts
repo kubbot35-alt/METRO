@@ -4,7 +4,7 @@ import { M1_SURFACE_ELEVATION_M, type TrackAlignment } from '../../domain/trackA
 import type { TimeOfDayId, WeatherModeId } from '../../domain/types';
 
 export interface IDepotAtmosphereEffectsRig {
-  sync(timeOfDayId: TimeOfDayId, weatherMode: WeatherModeId, elapsedSec: number): void;
+  sync(timeOfDayId: TimeOfDayId, weatherMode: WeatherModeId, elapsedSec: number, wetness?: number): void;
 }
 
 const MAST_COORDS: ReadonlyArray<readonly [number, number]> = [
@@ -174,9 +174,12 @@ export function createDepotPuddlesAndMist(
   const halogens = buildHalogenVolumetricCones(root, disposables);
   const mist = buildPortalMorningMist(root, alignment, disposables);
   return {
-    sync(timeOfDayId: TimeOfDayId, weatherMode: WeatherModeId, elapsedSec: number): void {
+    sync(timeOfDayId: TimeOfDayId, weatherMode: WeatherModeId, elapsedSec: number, wetness?: number): void {
       const preset = resolveSkyAtmospherePreset(timeOfDayId, weatherMode);
-      const puddleOpacity = weatherMode === 'rain' ? 0.88 : weatherMode === 'snow' ? 0.24 : 0;
+      const basePuddle = weatherMode === 'rain' ? 0.88 : weatherMode === 'snow' ? 0.24 : 0;
+      const puddleOpacity = wetness !== undefined
+        ? Math.max(weatherMode === 'snow' ? 0.24 : 0, Math.min(0.88, wetness * 0.88))
+        : basePuddle;
       puddles.group.visible = puddleOpacity > 0.02;
       puddles.material.opacity = puddleOpacity;
       halogens.group.visible = preset.halogenGlowIntensity > 0.05;

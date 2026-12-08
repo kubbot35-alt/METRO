@@ -28,6 +28,7 @@ const WEATHER_OPTIONS: ReadonlyArray<{ readonly id: WeatherModeId; readonly pl: 
   { id: 'clear', pl: 'Bez opadów', en: 'Clear', subPl: 'SUCHO', subEn: 'DRY' },
   { id: 'rain', pl: 'Deszcz', en: 'Rain', subPl: 'MOKRO', subEn: 'WET' },
   { id: 'snow', pl: 'Śnieg', en: 'Snow', subPl: 'ZIMA', subEn: 'ICE' },
+  { id: 'dynamic', pl: 'Dynamiczna (Zmienna w locie)', en: 'Dynamic (Live Evolving)', subPl: 'BURZA', subEn: 'LIVE' },
 ];
 
 function TodPillButton({ spec, selected, onSelect }: { readonly spec: ITimeOfDaySpec; readonly selected: boolean; readonly onSelect: () => void }) {
@@ -66,14 +67,14 @@ export function TitlePlayConditionsRow(props: IPlayConditionsProps) {
   return (
     <div className="space-y-2">
       <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-slate-400">
-        {tr('3. Warunki na STP Kabaty i rozruch', '3. STP Kabaty Weather, Sky & Startup')}
+        {tr('3. Warunki na STP Kabaty / Karolin i rozruch', '3. STP Kabaty / Karolin Weather, Sky & Startup')}
       </p>
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
         {TIME_OF_DAY_CATALOG.map((tod) => (
           <TodPillButton key={tod.id} spec={tod} selected={tod.id === props.selectedTimeOfDayId} onSelect={() => props.onSelectTimeOfDay(tod.id)} />
         ))}
       </div>
-      <div className="grid grid-cols-3 gap-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
         {WEATHER_OPTIONS.map((opt) => (
           <WeatherPillButton key={opt.id} opt={opt} selected={opt.id === props.selectedWeatherMode} onSelect={() => props.onSelectWeatherMode(opt.id)} />
         ))}
