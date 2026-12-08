@@ -5,6 +5,7 @@ import { buildRootTelemetryAttributes } from './components/app/rootTelemetryAttr
 import { FpsCounterBadge } from './components/FpsCounterBadge';
 import { PortraitHintBanner } from './components/PortraitHintBanner';
 import { TitleOverlay } from './components/TitleOverlay';
+import { AaaPreloaderOverlay } from './components/AaaPreloaderOverlay';
 import { buildPhotoCssFilter } from './domain/photoMode';
 import { useMetroGame, type IMetroGameController } from './hooks/useMetroGame';
 import { LanguageProvider } from './i18n/LanguageContext';
@@ -33,7 +34,7 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       onOpenLiveryStudio={game.openLiveryStudio} onPerformFleetService={game.performFleetTechnicalService}
       onSelectTimeOfDay={game.selectTimeOfDay}
       onSelectWeatherMode={game.selectWeatherMode} onSelectGameMode={game.selectGameMode} onSelectChallenge={game.selectChallenge}
-      onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onStartLicenseExam={game.startLicenseExam} onStartStoryScenario={game.startStoryScenario} onLaunchSpecialMode={game.launchSpecialMode}
+      onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onStartLicenseExam={game.startLicenseExam} onStartStoryScenario={game.startStoryScenario} onStartCustomScenario={game.startCustomScenario} onLaunchSpecialMode={game.launchSpecialMode}
       onToggleColdDarkStart={game.setColdDarkStart} onResetCareer={game.resetDriverProfile}
       onExportCareerSave={game.exportCareerSave} onImportCareerSave={game.importCareerSave}
       onUpdateSettings={game.updateSettings} onResetSettings={game.resetSettings} onSetLanguage={game.setLanguage}
@@ -59,6 +60,7 @@ export default function App() {
         {game.showPortraitHint && game.snapshot.phase !== 'title' && !game.photoModeActive && <PortraitHintBanner onDismiss={game.dismissPortraitHint} />}
         <PlayingHudLayer game={game} />
         <ModalsAndToastsLayer game={game} />
+        <AaaPreloaderOverlay visible={game.preloaderVisible} stageIndex={game.preloaderStage} language={game.settings.language} />
       </main>
     </LanguageProvider>
   );

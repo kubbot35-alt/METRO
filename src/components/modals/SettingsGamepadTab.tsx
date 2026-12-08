@@ -51,9 +51,29 @@ function GamepadStatusSection({ settings, gamepadStatus, onUpdate }: IGamepadSet
       <div className="flex items-center justify-between pt-2.5 border-t border-slate-800/90">
         <div>
           <p className="text-xs font-medium text-slate-200">{tr('Wibracje kontrolera (Force Feedback)', 'Controller Vibration (Force Feedback)')}</p>
-          <p className="text-[11px] text-slate-400">{tr('Wibracje podczas ostrego hamowania, poślizgu kół i przejazdu przez rozjazdy (martwa strefa 0.1)', 'Rumble feedback during hard braking, wheel slip, and turnout crossings (0.1 deadzone)')}</p>
+          <p className="text-[11px] text-slate-400">{tr('Podwójny stuk na rozjazdach, fala ciśnienia przy mijance, poślizg kół i hamowanie SOP-2 (martwa strefa 0.1)', 'Turnout double-thud, passing AI pressure wave, wheel slip, and SOP-2 emergency rumble (0.1 deadzone)')}</p>
         </div>
         <ToggleSwitchButton checked={settings.gamepadVibration} ariaLabel={tr('Wibracje kontrolera', 'Controller vibration')} testId="toggle-gamepad-vibration" onLabel={tr('WŁĄCZONE', 'ON')} offLabel={tr('WYŁĄCZONE', 'OFF')} onToggle={() => onUpdate({ gamepadVibration: !settings.gamepadVibration })} />
+      </div>
+      <div className="pt-2 border-t border-slate-800/80 space-y-1.5">
+        <div className="flex items-center justify-between text-[11px]">
+          <span className="text-slate-300 font-medium">{tr('Siła wibracji haptycznych', 'Haptic Vibration Intensity')}</span>
+          <span className="font-mono-tabular font-bold text-[#f5c71a]" data-testid="gamepad-vibration-intensity-value">
+            {settings.gamepadVibrationIntensity ?? 80}%
+          </span>
+        </div>
+        <input
+          type="range"
+          min={0}
+          max={100}
+          step={5}
+          disabled={!settings.gamepadVibration}
+          data-testid="slider-gamepad-vibration"
+          aria-label={tr('Siła wibracji haptycznych', 'Haptic Vibration Intensity')}
+          value={settings.gamepadVibrationIntensity ?? 80}
+          onChange={(e) => onUpdate({ gamepadVibrationIntensity: Number(e.target.value) })}
+          className="w-full accent-[#f5c71a] cursor-pointer disabled:opacity-40"
+        />
       </div>
     </section>
   );

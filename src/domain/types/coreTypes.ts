@@ -59,7 +59,16 @@ export type AtoStatus =
   | 'boarding'
   | 'departing';
 
-export type ChallengeId = 'inverter_fault' | 'technical_run' | 'black_series' | 'night_service' | 'rescue_towing' | 'stadium_match';
+export type DepotId = 'stp_kabaty' | 'stp_karolin';
+
+export type ChallengeId =
+  | 'inverter_fault'
+  | 'technical_run'
+  | 'black_series'
+  | 'night_service'
+  | 'rescue_towing'
+  | 'stadium_match'
+  | 'homologation_test';
 
 export type WeatherModeId = 'clear' | 'rain' | 'snow';
 
@@ -165,6 +174,8 @@ export interface IGameSettings {
   readonly cabFovDeg: number;
   readonly showFps: boolean;
   readonly gamepadVibration: boolean;
+  readonly gamepadVibrationIntensity?: number;
+  readonly keyBindings?: Partial<import('../keyBindings').IKeyBindingsMap>;
   readonly touchControlsMode: TouchControlsMode;
   readonly liveMirrorsEnabled: boolean;
   readonly sop2InterventionEnabled: boolean;

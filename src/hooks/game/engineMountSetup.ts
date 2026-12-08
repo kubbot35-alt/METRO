@@ -2,6 +2,7 @@ import type { RefObject } from 'react';
 import type { MetroAudioEngine } from '../../audio/metroAudioEngine';
 import type { BrowserGamepadController } from '../../input/gamepadController';
 import type { KeyboardInputController } from '../../input/keyboardInputController';
+import { sanitizeKeyBindings } from '../../domain/keyBindings';
 import type { MetroSceneRenderer } from '../../scene/metroSceneRenderer';
 import type { IEngineMountCallbacks } from './useEngineMountEffect';
 import type { IGameRuntimeRefs } from './types';
@@ -68,6 +69,7 @@ export function attachKeyboard(
   cbRef: RefObject<IEngineMountCallbacks>,
   input: KeyboardInputController,
 ): void {
+  input.setKeyBindings(sanitizeKeyBindings(refs.settingsRef.current.keyBindings));
   input.attach({
     onStartRequested: () => cbRef.current.startGame(),
     onHudModeCycle: () => cbRef.current.cycleHudMode(),

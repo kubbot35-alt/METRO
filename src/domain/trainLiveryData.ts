@@ -165,4 +165,19 @@ export const TRAIN_LIVERIES: readonly ITrainLiverySpec[] = [
       alstom: { bodyHex: 0xf1f5f9, roofHex: 0x0c4a6e, stripeHex: 0x0284c7, noseHex: 0x0f172a, cabAccentHex: 0x38bdf8 },
     },
   },
+  {
+    id: 'holiday_festive',
+    name: 'Pociąg Świąteczny (Edycja Zimowa)',
+    nameEn: 'Warsaw Metro Holiday Festive Train',
+    subtitle: 'Szkarłatno-granatowe barwy świąteczne ze złotymi motywami Warszawy i listwami LED',
+    subtitleEn: 'Festive crimson & navy livery with gold Warsaw winter motifs and warm LED contour strips',
+    swatchColors: ['#991b1b', '#facc15', '#0f172a'],
+    requiredRankId: 'trainee',
+    supportedTrains: ['varsovia', 'inspiro', 'alstom'],
+    visualOverrides: {
+      varsovia: { bodyHex: 0x991b1b, roofHex: 0x0f172a, stripeHex: 0xfacc15, noseHex: 0x7f1d1d, cabAccentHex: 0xfde047 },
+      inspiro: { bodyHex: 0x881337, roofHex: 0x0f172a, stripeHex: 0xfacc15, noseHex: 0xfbbf24, cabAccentHex: 0xfde047 },
+      alstom: { bodyHex: 0x991b1b, roofHex: 0x172554, stripeHex: 0xfacc15, noseHex: 0x0f172a, cabAccentHex: 0xfde047 },
+    },
+  },
 ] as const;

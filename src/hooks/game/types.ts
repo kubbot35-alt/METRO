@@ -73,6 +73,8 @@ export interface IMetroGameState {
   readonly lastTachographRecord: ISavedTachographRecord | null;
   readonly replayState: IReplayPlaybackState;
   readonly freeCamState: IFreeCamDroneState;
+  readonly preloaderStage: number;
+  readonly preloaderVisible: boolean;
 }
 
 export interface IMetroGameActions {
@@ -124,11 +126,13 @@ export interface IMetroGameActions {
   setHudMode: (mode: HudVisibilityMode) => void; cycleHudMode: () => void;
   selectDailyShiftMode: () => void; startDailyShift: () => void;
   startLicenseExam: (examId: ExamId) => void; startStoryScenario: (scenarioId: StoryScenarioId) => void;
+  startCustomScenario: (spec: import('../../domain/scenarioStudioTypes').ICustomScenarioSpec) => void;
   launchSpecialMode: (id: SpecialModeCardId) => void;
   pauseGame: () => void; resumeGame: () => void; restartGame: () => void; returnToTitle: () => void;
   toggleMute: () => void; toggleHelp: () => void; closeHelp: () => void;
   toggleDoors: () => void; toggleDoorsLeft: () => void; toggleDoorsRight: () => void;
   toggleHeadlights: () => void; toggleCabLight: () => void; toggleWipers: () => void; toggleAto: () => void;
+  adjustCruiseTargetKmh: (deltaKmh: number) => void; setCruiseTargetKmh: (targetKmh: number) => void;
   acknowledgeCzuwak: () => void; acknowledgeRadio: () => void; cycleCamera: () => void;
   triggerEmergencyBrake: () => void; setHornActive: (active: boolean) => void;
   setSanderActive: (active: boolean) => void; setManualLeverAxis: (axis: number | null) => void;

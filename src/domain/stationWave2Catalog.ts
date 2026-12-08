@@ -63,6 +63,31 @@ export const M2_EAST_MODERN_PALETTES: Readonly<Record<string, {
   },
 };
 
+export const M2_WEST_KAROLIN_PALETTES: Readonly<Record<string, {
+  readonly primaryHex: number;
+  readonly secondaryHex: number;
+  readonly supergraphicBgCss: string;
+  readonly supergraphicTextCss: string;
+  readonly supergraphicAccentCss: string;
+  readonly ceilingPanelHex: number;
+}>> = {
+  lazurowa: {
+    primaryHex: 0x38bdf8, secondaryHex: 0x0284c7,
+    supergraphicBgCss: '#0f172a', supergraphicTextCss: '#f0f9ff',
+    supergraphicAccentCss: '#38bdf8', ceilingPanelHex: 0x1e293b,
+  },
+  chrzanów: {
+    primaryHex: 0xf59e0b, secondaryHex: 0xb45309,
+    supergraphicBgCss: '#1e293b', supergraphicTextCss: '#fffbeb',
+    supergraphicAccentCss: '#fbbf24', ceilingPanelHex: 0x334155,
+  },
+  karolin: {
+    primaryHex: 0x10b981, secondaryHex: 0x047857,
+    supergraphicBgCss: '#064e3b', supergraphicTextCss: '#ecfdf5',
+    supergraphicAccentCss: '#34d399', ceilingPanelHex: 0x0f172a,
+  },
+};
+
 export function computeSkylightDaylightState(
   clockSec: number,
   nightServiceActive: boolean,

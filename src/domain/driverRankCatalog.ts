@@ -95,7 +95,7 @@ export function getPunctualityPercent(profile: IDriverProfileStats): number | nu
 }
 
 function resolveModeXpMultiplier(snapshot: ISimulationSnapshot, isAcademyCompleted: boolean): number {
-  if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.atoEnabled) return 0;
+  if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting') return 0;
   if (isAcademyCompleted) return 1.0;
   const coldDarkBonus = snapshot.coldDark?.completedWithBonus ? snapshot.coldDark.xpBonusMultiplier : 1.0;
   const inspBonus = 1 + (snapshot.walkAround?.inspectionXpBonusPct ?? 0) / 100;
@@ -140,7 +140,8 @@ export function calculateCourseXp(
   const isAcademy = snapshot.gameMode === 'academy' && snapshot.academy?.completed === true;
   const connSpan = snapshot.line.id === M1_M2_CONNECTOR_LINE_ID ? resolveConnectorZoneSpan(snapshot.line.id, snapshot.stations) : null;
   const connBonus = connSpan && snapshot.kinematics.positionM >= connSpan.endM ? CONNECTOR_CLEAR_XP_BONUS : 0;
-  const baseXp = isAcademy ? 250 : 80 + connBonus;
+  const homologationBonus = snapshot.homologationTest?.active ? (snapshot.homologationTest.bonusXp || 350) : 0;
+  const baseXp = isAcademy ? 250 : 80 + connBonus + homologationBonus;
   const distanceXp = isAcademy ? 0 : Math.round(Math.max(0.4, totalDistM / 1000) * 45);
   const scoreXp = isAcademy ? 0 : Math.max(0, Math.round(snapshot.score / 12));
   const ecoXp = isAcademy ? 0 : Math.max(0, snapshot.ecoDriving?.xpBonus ?? 0);

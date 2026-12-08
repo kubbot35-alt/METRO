@@ -47,13 +47,14 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
     gradeFraction = 0,
     tractionMultiplier = 1,
     brakeGripMultiplier = 1,
+    massMultiplier = 1,
   ): ITrainKinematics {
     const dt = clamp(dtSec, 0, 0.05);
     const emergencyBrake = this.resolveEmergencyBrake(current, input);
     const serviceBrake = this.resolveServiceBrake(current.serviceBrake, input, dt);
     const throttle = this.resolveThrottle(current.throttle, input, doorsOpen, emergencyBrake, serviceBrake, dt);
     const netAccel = this.computeAcceleration(
-      current.speedMs, throttle, serviceBrake, emergencyBrake, doorsOpen, gradeFraction, tractionMultiplier, brakeGripMultiplier,
+      current.speedMs, throttle, serviceBrake, emergencyBrake, doorsOpen, gradeFraction, tractionMultiplier, brakeGripMultiplier, massMultiplier,
     );
     return this.integrateMotion(current, throttle, serviceBrake, emergencyBrake, netAccel, dt);
   }
@@ -110,23 +111,26 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
     gradeFraction: number,
     tractionMultiplier: number,
     brakeGripMultiplier: number,
+    massMultiplier: number,
   ): number {
+    const effectiveMassKg = this.config.massKg * clamp(massMultiplier, 0.75, 2.6);
     const speedRatio = clamp(speedMs / (this.config.maxSpeedKmh / MS_TO_KMH), 0, 1);
     const tractionCurve = 1 - 0.35 * speedRatio;
     const tractionN = throttle * this.config.maxTractionForceN * tractionCurve * clamp(tractionMultiplier, 0, 1.5);
-    const brakeScale = clamp(brakeGripMultiplier, 0.5, 1.2);
+    const brakeScale = clamp(brakeGripMultiplier, 0.45, 1.2);
     const brakeN = emergencyBrake
       ? this.config.emergencyBrakeForceN * brakeScale
       : serviceBrake * this.config.maxServiceBrakeForceN * brakeScale;
-    const resistanceN = this.computePassiveResistance(speedMs);
+    const resistanceN = this.computePassiveResistance(speedMs, effectiveMassKg);
     const holdingStopped = speedMs <= 0.02 && (doorsOpen || emergencyBrake || serviceBrake > 0.05);
-    const gravityN = holdingStopped ? 0 : -this.config.massKg * GRAVITY_MS2 * gradeFraction;
-    return (tractionN + gravityN - brakeN - resistanceN) / this.config.massKg;
+    const sinAlpha = Math.sin(Math.atan(gradeFraction));
+    const gravityN = holdingStopped ? 0 : -effectiveMassKg * GRAVITY_MS2 * sinAlpha;
+    return (tractionN + gravityN - brakeN - resistanceN) / effectiveMassKg;
   }
 
-  private computePassiveResistance(speedMs: number): number {
+  private computePassiveResistance(speedMs: number, effectiveMassKg: number): number {
     if (speedMs <= 0.001) return 0;
-    const rollingN = this.config.massKg * GRAVITY_MS2 * this.config.rollingResistanceCoeff;
+    const rollingN = effectiveMassKg * GRAVITY_MS2 * this.config.rollingResistanceCoeff;
     return rollingN + this.config.aeroDragCoeff * speedMs * speedMs;
   }
 

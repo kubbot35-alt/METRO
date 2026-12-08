@@ -158,6 +158,15 @@ export function playPaChime(ctx: AudioContext | null, target: AudioNode | null):
   playTone(ctx, 880.0, 0.24, 0.16, 'sine', 0.28, band);
 }
 
+export function playWarsawSipGong(ctx: AudioContext | null, target: AudioNode | null): void {
+  if (!ctx || !target) return;
+  // Characteristic Warsaw Metro SIP two-tone chime: warm G5 (783.99 Hz) -> E5 (659.25 Hz)
+  playTone(ctx, 783.99, 0.22, 0.15, 'sine', 0.0, target);
+  playTone(ctx, 1567.98, 0.11, 0.045, 'triangle', 0.0, target);
+  playTone(ctx, 659.25, 0.34, 0.16, 'sine', 0.18, target);
+  playTone(ctx, 1318.5, 0.16, 0.04, 'triangle', 0.18, target);
+}
+
 export function playPassengerBrakeHiss(ctx: AudioContext | null, trainBus: AudioNode | null, alertsBus: AudioNode | null): void {
   playNoiseBurst(ctx, 1.25, 2250, 0.24, 0, trainBus);
   playNoiseBurst(ctx, 0.85, 1180, 0.16, 0.14, trainBus);

@@ -9,6 +9,7 @@ export interface IAnnouncementTracker {
     speedKmh: number,
     dtSec: number,
     platformSide?: DoorSide,
+    lineId?: string,
   ): void;
   triggerDoorClosingWarning?(stationName?: string): void;
   getCurrent(): IAnnouncementState | null;
@@ -18,6 +19,30 @@ const ANNOUNCEMENT_DURATION_SEC = 6.5;
 const DOOR_CLOSING_DURATION_SEC = 4.2;
 const DEPARTURE_SPEED_KMH = 2.5;
 const ARRIVAL_TRIGGER_DIST_M = 125;
+
+const MAJOR_TRANSFER_HUBS = new Set<string>([
+  'Centrum',
+  'Dworzec Wileński',
+  'Dworzec Gdański',
+  'Rondo Daszyńskiego',
+  'Rondo ONZ',
+  'Młociny',
+  'Bemowo',
+  'Karolin',
+  'Bródno',
+  'Kabaty',
+]);
+
+function buildNextSpokenText(stationName: string, lineId?: string): string {
+  if (stationName === 'Świętokrzyska') {
+    const targetLine = lineId === 'M2' ? 'M1' : 'M2';
+    return `Następna stacja: ${stationName}. Stacja przesiadkowa do drugiej linii metra. Przesiadka na linię ${targetLine}. Transfer to line ${targetLine}.`;
+  }
+  if (MAJOR_TRANSFER_HUBS.has(stationName)) {
+    return `Następna stacja: ${stationName}. Next station: ${stationName}.`;
+  }
+  return `Następna stacja: ${stationName}`;
+}
 
 export class StationAnnouncementTracker implements IAnnouncementTracker {
   private current: IAnnouncementState | null = null;
@@ -38,6 +63,7 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
     speedKmh: number,
     dtSec: number,
     platformSide?: DoorSide,
+    lineId?: string,
   ): void {
     this.tickActive(dtSec);
     if (stationIndex !== this.announcedArrivalIndex && distanceToTargetM <= ARRIVAL_TRIGGER_DIST_M && distanceToTargetM > -15) {
@@ -46,11 +72,12 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
     }
     if (stationIndex !== this.announcedNextIndex && speedKmh >= DEPARTURE_SPEED_KMH && distanceToTargetM > ARRIVAL_TRIGGER_DIST_M) {
       this.announcedNextIndex = stationIndex;
-      const text = `Następna stacja: ${stationName}`;
       const isTransfer = stationName === 'Świętokrzyska';
-      const spoken = isTransfer
-        ? `Następna stacja: ${stationName}. Stacja przesiadkowa do drugiej linii metra.`
-        : text;
+      const targetLine = lineId === 'M2' ? 'M1' : 'M2';
+      const text = isTransfer
+        ? `Następna stacja: ${stationName} · Przesiadka na linię ${targetLine}`
+        : `Następna stacja: ${stationName}`;
+      const spoken = buildNextSpokenText(stationName, lineId);
       this.push(text, 'next', spoken, stationName, platformSide, ANNOUNCEMENT_DURATION_SEC);
     }
   }

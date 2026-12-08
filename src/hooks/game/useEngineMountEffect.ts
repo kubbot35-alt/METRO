@@ -12,6 +12,7 @@ import { SimulationFrameRunner, type IFrameRunnerCallbacks } from './simulationF
 import type { IGamepadToastState, IGameRuntimeRefs } from './types';
 
 export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'handlePauseToggle'> {
+  readonly onPreloaderStage?: (stageIndex: number, done: boolean) => void;
   readonly setGamepadStatus: (status: IGamepadStatus) => void;
   readonly setGamepadToast: (toast: IGamepadToastState | null) => void;
   readonly startGame: () => void;
@@ -106,13 +107,31 @@ function attachEngineSubsystems(
   cbRef: RefObject<IEngineMountCallbacks>,
   toastTimerRef: RefObject<number | null>,
 ): () => void {
+  let disposed = false;
+  let stopLoop: (() => void) | null = null;
+  let rafId = 0;
+  let timerId = 0;
   const { renderer, audio, speech, input, gamepad } = createAndStoreSubsystems(refs);
-  configureRendererAndAudio(container, refs, cbRef, renderer, audio);
-  attachGamepad(cbRef, gamepad, toastTimerRef);
-  attachKeyboard(refs, cbRef, input);
-  const stopLoop = startEngineLoop(renderer, new SimulationFrameRunner(refs, createDynamicRunnerCallbacks(refs, cbRef)));
+  cbRef.current.onPreloaderStage?.(0, false);
+  rafId = window.requestAnimationFrame(() => {
+    if (disposed) return;
+    cbRef.current.onPreloaderStage?.(1, false);
+    configureRendererAndAudio(container, refs, cbRef, renderer, audio);
+    cbRef.current.onPreloaderStage?.(2, false);
+    timerId = window.setTimeout(() => {
+      if (disposed) return;
+      cbRef.current.onPreloaderStage?.(3, false);
+      attachGamepad(cbRef, gamepad, toastTimerRef);
+      attachKeyboard(refs, cbRef, input);
+      stopLoop = startEngineLoop(renderer, new SimulationFrameRunner(refs, createDynamicRunnerCallbacks(refs, cbRef)));
+      cbRef.current.onPreloaderStage?.(4, true);
+    }, 24);
+  });
   return () => {
-    stopLoop();
+    disposed = true;
+    window.cancelAnimationFrame(rafId);
+    window.clearTimeout(timerId);
+    stopLoop?.();
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     if (refs.hudToastTimerRef.current !== null) window.clearTimeout(refs.hudToastTimerRef.current);
     gamepad.detach(); input.detach(); speech.dispose(); audio.dispose(); renderer.dispose();

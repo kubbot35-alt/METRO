@@ -1,4 +1,4 @@
-import { canEnableAtoForMode } from '../../domain/atoSystem';
+import { canEnableAtoForTrainAndMode } from '../../domain/atoSystem';
 import { trainSupportsRegeneration } from '../../domain/ecoDrivingSystem';
 import type { ISimulationSnapshot } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
@@ -35,6 +35,7 @@ interface IDashboardControllerSectionProps {
   readonly onToggleWipers: () => void;
   readonly onToggleHeadlights: () => void;
   readonly onToggleAto: () => void;
+  readonly onAdjustCruiseTarget?: (deltaKmh: number) => void;
   readonly onAcknowledgeCzuwak: () => void;
   readonly onAcknowledgeRadio: () => void;
   readonly onCycleCamera: () => void;
@@ -89,7 +90,7 @@ function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaP
         )}
         <button
           type="button" data-testid="sander-btn" aria-pressed={sanderOn}
-          title={tr(`Piasecznica [P] — zapas piasku: ${sandPct}% (uzupełnianie w STP Kabaty) · Przyczepność μ=${(snapshot.weather.frictionMu ?? 0.32).toFixed(2)}`, `Sander [P] — sand reserve: ${sandPct}% (refill at STP Kabaty) · Adhesion μ=${(snapshot.weather.frictionMu ?? 0.32).toFixed(2)}`)}
+          title={tr(`Piasecznica [P] — zapas piasku: ${sandPct}% · Przyczepność μ=${(snapshot.weather.frictionMu ?? 0.32).toFixed(2)}`, `Sander [P] — sand reserve: ${sandPct}% · Adhesion μ=${(snapshot.weather.frictionMu ?? 0.32).toFixed(2)}`)}
           onPointerDown={() => onSanderChange?.(true)} onPointerUp={() => onSanderChange?.(false)}
           onPointerLeave={() => onSanderChange?.(false)} onPointerCancel={() => onSanderChange?.(false)}
           onClick={(e) => e.currentTarget.blur()}
@@ -98,7 +99,11 @@ function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaP
           <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${sanderOn || slipOn ? 'bg-slate-950' : sandEmpty ? 'bg-rose-400' : 'bg-amber-400'}`} aria-hidden="true" />
           <span>{sandLabel}</span>
         </button>
-        {snapshot.challenge && snapshot.challenge.tractionMultiplier < 1 && <span className="px-1 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-300 text-[9px] font-bold">{tr('MOC', 'PWR')} {Math.round(snapshot.challenge.tractionMultiplier * 100)}%</span>}
+        {snapshot.ecoCoast?.coastRecommended && (
+          <span data-testid="eco-coast-advisor-badge" className="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-emerald-200 text-[9px] font-bold animate-pulse whitespace-nowrap">
+            {tr('● WYBIEG', '● COAST')}
+          </span>
+        )}
       </div>
       <span className={power.cls}>{power.label}</span>
     </div>
@@ -115,7 +120,7 @@ function getControlButtonStyles(snapshot: ISimulationSnapshot, atoAllowed: boole
 
 function WipersHeadlightsAtoButtons({ snapshot, academyHighlight, onToggleWipers, onToggleHeadlights, onToggleAto }: IWipersHeadlightsAtoProps) {
   const { tr } = useI18n();
-  const atoAllowed = canEnableAtoForMode(snapshot.gameMode);
+  const atoAllowed = canEnableAtoForTrainAndMode(snapshot.gameMode, snapshot.trainModel.id) && snapshot.doorState === 'closed';
   const cls = getControlButtonStyles(snapshot, atoAllowed);
   const hlLabel = snapshot.headlightMode === 'high' ? tr('Dług. [L]', 'High [L]') : snapshot.headlightMode === 'low' ? tr('Krót. [L]', 'Low [L]') : tr('Św. [L]', 'Lgt [L]');
   const hlDot = snapshot.headlightMode === 'high' ? 'bg-sky-300' : snapshot.headlightMode === 'low' ? 'bg-amber-300' : 'bg-slate-600';
@@ -127,10 +132,32 @@ function WipersHeadlightsAtoButtons({ snapshot, academyHighlight, onToggleWipers
       <button type="button" data-testid="headlights-toggle" data-academy-highlight={academyHighlight === 'headlights' ? '1' : '0'} aria-pressed={snapshot.headlightsOn} title={tr('Przełącz reflektory: Wył. / Krótkie / Długie [L]', 'Cycle headlights: Off / Low / High [L]')} onClick={(e) => { e.currentTarget.blur(); onToggleHeadlights(); }} className={`px-1 py-1 rounded text-[9px] font-mono-tabular font-semibold whitespace-nowrap cursor-pointer flex items-center justify-center gap-1 border ${cls.hl} ${academyHighlight === 'headlights' ? HIGHLIGHT_RING : ''}`}>
         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${hlDot}`} aria-hidden="true" /><span>{hlLabel}</span>
       </button>
-      <button type="button" data-testid="ato-toggle-btn" aria-pressed={snapshot.atoEnabled} title={atoAllowed ? tr('Autopilot ATO [A]', 'ATO Autopilot [A]') : tr('ATO dostępne tylko w Sandbox / trybie Pasażera', 'ATO is only available in Sandbox / Passenger mode')} onClick={(e) => { e.currentTarget.blur(); onToggleAto(); }} className={`px-1 py-1 rounded text-[9px] font-mono-tabular font-bold whitespace-nowrap cursor-pointer flex items-center justify-center gap-1 border ${cls.ato}`}>
+      <button type="button" data-testid="ato-toggle-btn" aria-pressed={snapshot.atoEnabled} title={atoAllowed ? tr('Nadzorowany Autopilot ATO [A] (Varsovia / Inspiro po zamknięciu drzwi)', 'Supervised ATO Autopilot [A] (Varsovia / Inspiro after doors closed)') : tr('Zamknij drzwi i wybierz Varsovię/Inspiro (lub Sandbox), aby włączyć ATO [A]', 'Close doors and select Varsovia/Inspiro (or Sandbox) to enable ATO [A]')} onClick={(e) => { e.currentTarget.blur(); onToggleAto(); }} className={`px-1 py-1 rounded text-[9px] font-mono-tabular font-bold whitespace-nowrap cursor-pointer flex items-center justify-center gap-1 border ${cls.ato}`}>
         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${snapshot.atoEnabled ? 'bg-emerald-300 animate-pulse' : 'bg-slate-600'}`} aria-hidden="true" /><span>ATO [A]</span>
       </button>
     </>
+  );
+}
+
+function CruiseSelectorRow({ snapshot, onAdjustCruiseTarget }: { readonly snapshot: ISimulationSnapshot; readonly onAdjustCruiseTarget?: (deltaKmh: number) => void }) {
+  const { tr } = useI18n();
+  const cc = snapshot.cruiseControl;
+  if (!cc || !cc.supported || !onAdjustCruiseTarget) return null;
+  const active = cc.targetKmh > 0;
+  return (
+    <div data-testid="cruise-vset-bar" className="flex items-center justify-between gap-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-[9.5px] font-mono-tabular">
+      <span className={active ? 'text-sky-300 font-bold' : 'text-slate-400'}>
+        V-SET: {active ? `${cc.targetKmh} km/h` : tr('WYŁ.', 'OFF')}
+      </span>
+      <div className="flex items-center gap-1">
+        <button type="button" data-testid="cruise-down-btn" title={tr('Zmniejsz V-SET o 5 km/h [[]', 'Decrease V-SET by 5 km/h [[]')} onClick={(e) => { e.currentTarget.blur(); onAdjustCruiseTarget(-5); }} className="px-1.5 py-0.2 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold cursor-pointer">
+          [-5]
+        </button>
+        <button type="button" data-testid="cruise-up-btn" title={tr('Zwiększ V-SET o 5 km/h []]', 'Increase V-SET by 5 km/h []]')} onClick={(e) => { e.currentTarget.blur(); onAdjustCruiseTarget(5); }} className="px-1.5 py-0.2 rounded bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/60 text-sky-200 font-bold cursor-pointer">
+          [+5]
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -162,6 +189,7 @@ export function DashboardControllerSection(props: IDashboardControllerSectionPro
           <div className="w-full h-full bg-slate-800 rounded-l overflow-hidden flex justify-end"><div className={`h-full origin-right ${snapshot.kinematics.emergencyBrake ? 'bg-red-500' : 'bg-amber-500'}`} style={{ width: `${brakePct}%` }} /></div>
           <div className="w-full h-full bg-slate-800 rounded-r overflow-hidden"><div className="h-full bg-emerald-400" style={{ width: `${throttlePct}%` }} /></div>
         </div>
+        <CruiseSelectorRow snapshot={snapshot} onAdjustCruiseTarget={props.onAdjustCruiseTarget} />
         <EcoDrivingWidget eco={snapshot.ecoDriving} supportsRegen={trainSupportsRegeneration(snapshot.trainModel.id)} />
         <ControllerActionGrid {...props} />
       </div>

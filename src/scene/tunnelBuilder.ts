@@ -3,11 +3,7 @@ import { ACTIVE_SCENE_CULL_RANGE_M, isSpanWithinCullingRange } from '../domain/r
 import type { TrackAlignment } from '../domain/trackAlignment';
 import { buildThirdRailDeadZones } from '../domain/thirdRailDeadZoneSystem';
 import type { ISpeedLimitZone, IStationSpec, MetroLineId } from '../domain/types';
-import {
-  createSleeperConcretePbrSet,
-  createTrackBallastPbrSet,
-  createTunnelTubingPbrSet,
-} from './proceduralTextures';
+import { sharedAssetRegistry } from './shared/assetRegistry';
 import { addConnectorTunnelDetails } from './tunnel/connectorTunnelBuilder';
 import { addThirdRailDeadZoneProps } from './tunnel/thirdRailDeadZoneBuilder';
 import { addChunkedTunnelInfraDetails, addEmergencyExitSigns, type ITunnelInfraFansController } from './tunnel/tunnelInfraDetailsBuilder';
@@ -17,6 +13,7 @@ import { addChunkedInstancedSleepers, addChunkedTrackBedAndRails } from './tunne
 import type { ITurnoutSwitchState } from '../domain/turnoutSwitchSystem';
 import { addTurnoutChambers } from './tunnel/turnoutChamberBuilder';
 import type { IAnimatedTurnoutRig } from './tunnel/turnoutBladesHelper';
+import { addGradientIndicatorBoards, addVistulaPumpRoomDetails } from './tunnel/vistulaAndGradeSignsBuilder';
 import type { ISceneResources } from './types';
 
 export interface IMetroTunnelRig extends ISceneResources {
@@ -69,10 +66,9 @@ class MetroTunnelRig implements IMetroTunnelRig {
     };
     const routeLengthM = (stations[stations.length - 1]?.distanceM ?? 3000) + 270;
     const deadZones = buildThirdRailDeadZones(lineId, stations, alignment.hasSurfaceStart);
-    const tubingPbr = createTunnelTubingPbrSet(maxAnisotropy);
-    const ballastPbr = createTrackBallastPbrSet(maxAnisotropy, 1);
-    const sleeperPbr = createSleeperConcretePbrSet(maxAnisotropy);
-    this.disposables.push(tubingPbr, ballastPbr, sleeperPbr);
+    const tubingPbr = sharedAssetRegistry.getTunnelTubingPbr(maxAnisotropy);
+    const ballastPbr = sharedAssetRegistry.getTrackBallastPbr(maxAnisotropy);
+    const sleeperPbr = sharedAssetRegistry.getSleeperConcretePbr(maxAnisotropy);
     addChunkedTrackBedAndRails(this.root, alignment, routeLengthM, stations, ballastPbr, this.disposables, register, deadZones);
     addChunkedInstancedSleepers(this.root, alignment, routeLengthM, stations, sleeperPbr, this.disposables, register);
     addCurvedTunnelShells(this.root, alignment, routeLengthM, stations, tubingPbr, this.disposables, register);
@@ -84,6 +80,8 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addMeterMarkerPlaques(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);
     addConnectorTunnelDetails(this.root, alignment, stations, maxAnisotropy, this.disposables, register);
     addThirdRailDeadZoneProps(this.root, alignment, deadZones, maxAnisotropy, this.disposables, register);
+    addGradientIndicatorBoards(this.root, alignment, maxAnisotropy, this.disposables, register);
+    addVistulaPumpRoomDetails(this.root, alignment, maxAnisotropy, this.disposables, register);
     this.turnoutRig = addTurnoutChambers(this.root, alignment, stations, tubingPbr, maxAnisotropy, this.disposables, register);
   }
 }

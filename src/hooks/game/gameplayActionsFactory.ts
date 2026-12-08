@@ -137,6 +137,8 @@ function createCabSystemActions(refs: IGameRuntimeRefs, syncNow: () => void) {
     toggleCabLight: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleCabLight?.(); syncNow(); },
     toggleSunVisor: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleSunVisor?.(); syncNow(); },
     toggleAto: (): void => { refs.audio.current?.unlock(); refs.sim.current.toggleAto?.(); syncNow(); },
+    adjustCruiseTargetKmh: (deltaKmh: number): void => { refs.audio.current?.unlock(); refs.sim.current.adjustCruiseTargetKmh?.(deltaKmh); syncNow(); },
+    setCruiseTargetKmh: (targetKmh: number): void => { refs.audio.current?.unlock(); refs.sim.current.setCruiseTargetKmh?.(targetKmh); syncNow(); },
     coupleRescueTrain: (): void => { refs.audio.current?.unlock(); refs.sim.current.coupleRescueTrain?.(); syncNow(); },
     ...createOccDispatcherActions(refs, syncNow),
     confirmLiveDispatchOrder: (): void => { refs.audio.current?.unlock(); refs.sim.current.confirmLiveDispatchOrder?.(); syncNow(); },

@@ -48,5 +48,6 @@ export interface IInputController {
   setVirtualSander?(active: boolean): void;
   triggerSanderPulse?(): void;
   setVirtualLeverAxis(axis: number | null): void;
+  setKeyBindings?(bindings: import('../domain/keyBindings').IKeyBindingsMap): void;
   clearHeld(): void;
 }

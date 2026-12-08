@@ -106,6 +106,14 @@ export const CHALLENGE_EN: Record<ChallengeId, ILocalizedChallengeSpec> = {
       'Post-match evening crowd dispersal on Line M2. A huge fan surge boards at Stadion Narodowy (train mass climbs to 280 t!), extending braking distances behind a tight leading train.',
     objectiveSummary: 'Line M2 · Full Crush Load (280 t) · Delay ≤ 25 s & Comfort ≥ 70%',
   },
+  homologation_test: {
+    title: 'Homologation & Braking Test Run',
+    shortLabel: '0→80 km/h · 80→0 Brake Test · 750V Zone',
+    badge: 'HOMOLOGATION +350 XP',
+    description:
+      'Depart from STP Karolin or STP Kabaty in an instrumented empty consist loaded with water ballast tanks. Complete 3 dynamic acceptance stages: 0→80 km/h traction sprint, 80→0 km/h braking distance test, and 750V dead-zone thermal check.',
+    objectiveSummary: 'Stage 1: 0→80 km/h · Stage 2: 80→0 km/h Brake Test · Stage 3: 750V Zone & Discs ≤ 295°C',
+  },
 };
 
 export const RANK_EN: Record<DriverRankId, ILocalizedTitleDesc> = {

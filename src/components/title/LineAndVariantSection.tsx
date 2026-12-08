@@ -52,7 +52,7 @@ function LineSelectionCard({ spec, selected, onSelect, onEdit, onDelete }: ILine
       : spec.name.replace(/^Linia /, 'Line ')
     : spec.name;
   const displayRoute = isEn && spec.id === 'M1_M2'
-    ? 'STP Kabaty / Centrum (M1) → Świętokrzyska Connector (20 km/h) → Rondo ONZ → Bemowo (M2)'
+    ? 'STP Kabaty / Centrum (M1) → Świętokrzyska Connector (20 km/h) → Rondo ONZ → Karolin (M2)'
     : spec.routeLabel;
   const spanClass = spec.id === 'M1_M2' ? 'md:col-span-2' : '';
   return (
@@ -114,6 +114,7 @@ function RouteVariantBar({ baseLineSpec, routeDirection, startStationIndex, onSe
 export function LineAndVariantSection(props: ILineAndVariantSectionProps) {
   const { tr } = useI18n();
   const compiled = props.customLines.map((draft) => ({ draft, spec: compileCustomLineSpec(draft) }));
+  const isKarolinDepot = props.activeLine.depotId === 'stp_karolin' || props.activeLine.id === 'M2';
   return (
     <div className="mb-2.5">
       <div className="flex items-center justify-between gap-2 mb-1">
@@ -136,7 +137,9 @@ export function LineAndVariantSection(props: ILineAndVariantSectionProps) {
           className={`mt-1.5 w-full rounded-md border px-2.5 py-1.5 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${props.depotHallStart ? 'border-amber-400 bg-amber-950/50 text-amber-100' : 'border-slate-700/80 bg-[#0b1019]/90 text-slate-300 hover:border-slate-500'}`}
         >
           <span className="text-[11px] font-mono-tabular font-bold">
-            {tr('Start z hali STP Kabaty (wyjazd przez myjnię 10 km/h i rozjazd 20 km/h)', 'Start from STP Kabaty Hall (exit via 10 km/h wash & 20 km/h turnout)')}
+            {isKarolinDepot
+              ? tr('Start z hali STP Karolin (wyjazd przez myjnię 10 km/h i rozjazd 20 km/h · Fotowoltaika PV)', 'Start from STP Karolin Hall (exit via 10 km/h wash & 20 km/h turnout · Rooftop PV)')
+              : tr('Start z hali STP Kabaty (wyjazd przez myjnię 10 km/h i rozjazd 20 km/h)', 'Start from STP Kabaty Hall (exit via 10 km/h wash & 20 km/h turnout)')}
           </span>
           <span className={`px-2 py-0.5 rounded text-[10px] font-mono-tabular font-bold shrink-0 ${props.depotHallStart ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-400'}`}>
             {props.depotHallStart ? tr('WŁ.', 'ON') : tr('WYŁ.', 'OFF')}

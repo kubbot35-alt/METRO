@@ -1,4 +1,5 @@
 export type SpecialModeCardId =
+  | 'homologation_test'
   | 'stadium_match'
   | 'rescue_towing'
   | 'dispatcher'
@@ -21,6 +22,16 @@ export interface ISpecialModeCardSpec {
 }
 
 const RAW_CARDS: ReadonlyArray<Omit<ISpecialModeCardSpec, 'ctaPl' | 'ctaEn'>> = [
+  {
+    id: 'homologation_test',
+    accentHex: '#eab308',
+    badgePl: 'CERTYFIKAT +350 XP',
+    badgeEn: 'CERTIFICATE +350 XP',
+    titlePl: 'Jazda Homologacyjna (Test Składu)',
+    titleEn: 'Homologation Test Run',
+    descPl: 'Pusty skład z balastem wodnym z STP Karolin / Kabaty: test 0→80 km/h, próba hamowania 80→0 km/h i strefa 750V.',
+    descEn: 'Empty test consist with water ballast from STP Karolin / Kabaty: 0→80 km/h sprint, 80→0 km/h brake test & 750V zone.',
+  },
   {
     id: 'stadium_match',
     accentHex: '#dc2626',

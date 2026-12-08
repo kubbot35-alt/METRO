@@ -46,8 +46,8 @@ function drawTelemetryBanner(
     : s.schedule.status === 'slight-delay' ? '#f59e0b' : '#10b981';
   ctx.fillStyle = '#0d1726';
   ctx.fillRect(18, 98, 476, 118);
-  ctx.strokeStyle = '#1e3a5f';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = s.ecoCoast?.coastRecommended ? '#10b981' : '#1e3a5f';
+  ctx.lineWidth = s.ecoCoast?.coastRecommended ? 3 : 2;
   ctx.strokeRect(18, 98, 476, 118);
   ctx.textAlign = 'left';
   ctx.fillStyle = '#94a3b8';
@@ -56,16 +56,26 @@ function drawTelemetryBanner(
   ctx.fillStyle = devColor;
   ctx.font = 'bold 34px "JetBrains Mono", monospace';
   ctx.fillText(formatDeviationTime(s.schedule.deviationSec), 32, 168);
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 22px "JetBrains Mono", monospace';
-  ctx.fillText(`W4: ${Math.max(0, Math.round(s.currentStation.distanceToTargetM))} m`, 32, 200);
+  if (s.ecoCoast?.coastRecommended) {
+    ctx.fillStyle = '#065f46';
+    ctx.fillRect(32, 178, 224, 28);
+    ctx.fillStyle = '#6ee7b7';
+    ctx.font = 'bold 17px "JetBrains Mono", monospace';
+    ctx.fillText(lang === 'en' ? '● COASTING ADVISOR' : '● WYBIEG / COAST', 42, 198);
+  } else {
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = 'bold 22px "JetBrains Mono", monospace';
+    ctx.fillText(`W4: ${Math.max(0, Math.round(s.currentStation.distanceToTargetM))} m`, 32, 200);
+  }
   ctx.textAlign = 'right';
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 34px "JetBrains Mono", monospace';
   ctx.fillText(`${Math.round(s.speedLimitKmh)} km/h`, 478, 168);
-  ctx.fillStyle = '#94a3b8';
-  ctx.font = '600 17px "JetBrains Mono", monospace';
-  ctx.fillText(`${Math.round(s.passengerLoad.massTonnes)}t · ${s.passengerLoad.occupancyPercent}%`, 478, 200);
+  const vSet = s.cruiseControl?.targetKmh ?? 0;
+  ctx.fillStyle = s.atoEnabled ? '#34d399' : vSet > 0 ? '#38bdf8' : '#94a3b8';
+  ctx.font = 'bold 17px "JetBrains Mono", monospace';
+  const modeBadge = s.atoEnabled ? `ATO (${s.atoStatus.toUpperCase()})` : vSet > 0 ? `V-SET ${vSet} km/h` : `${Math.round(s.passengerLoad.massTonnes)}t · ${s.passengerLoad.occupancyPercent}%`;
+  ctx.fillText(modeBadge, 478, 200);
 }
 
 function drawStationRow(

@@ -19,6 +19,7 @@ export const DEFAULT_GAME_SETTINGS: IGameSettings = {
   cabFovDeg: 64,
   showFps: false,
   gamepadVibration: true,
+  gamepadVibrationIntensity: 80,
   touchControlsMode: 'auto',
   liveMirrorsEnabled: true,
   sop2InterventionEnabled: true,

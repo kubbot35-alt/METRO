@@ -17,6 +17,7 @@ export interface IGamepadController {
   getStatus(): IGamepadStatus;
   poll(): IGamepadSampleResult | null;
   triggerRumble(strongMagnitude: number, weakMagnitude: number, durationMs: number): void;
+  triggerDoublePulse?(strongMagnitude: number, weakMagnitude: number): void;
 }
 
 interface IVibrationActuatorLike {
@@ -134,6 +135,14 @@ export class BrowserGamepadController implements IGamepadController {
     } catch {
       // Ignore unsupported vibration errors
     }
+  }
+
+  public triggerDoublePulse(strongMagnitude: number, weakMagnitude: number): void {
+    this.triggerRumble(strongMagnitude, weakMagnitude, 75);
+    window.setTimeout(() => {
+      this.lastRumbleMs = 0;
+      this.triggerRumble(strongMagnitude * 0.85, weakMagnitude * 0.9, 68);
+    }, 115);
   }
 
   private syncConnectionStatus(allowConnectToast: boolean): void {

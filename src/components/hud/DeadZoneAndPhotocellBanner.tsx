@@ -60,8 +60,9 @@ export function DeadZoneAndPhotocellBanner({ snapshot, onCloseWsBreaker, onOpenC
   const showPhoto = Boolean(snapshot.doorFault.photocellBlocked && snapshot.doorState === 'open');
   if (!dzNode && !showPhoto) return null;
   const carNum = snapshot.doorFault.blockedCarNumber ?? 3;
+  const topClass = snapshot.feedback ? 'top-[138px]' : 'top-[100px]';
   return (
-    <div className="fixed top-[100px] left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 pointer-events-none">
+    <div className={`fixed ${topClass} left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 pointer-events-none transition-all`}>
       {dzNode}
       {showPhoto && (
         <div data-testid="photocell-door-banner" className="pointer-events-auto flex items-center gap-2.5 px-3.5 py-1.5 rounded border-2 border-amber-400 bg-[#241606] text-amber-100 text-[11px] font-mono-tabular font-bold shadow-lg">

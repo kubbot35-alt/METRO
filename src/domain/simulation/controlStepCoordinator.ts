@@ -65,10 +65,23 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const deadZoneGapCut = dz.activeZone !== null && state.kinematics.speedKmh > 6;
     const powerCut = sys.technicalEvents.getPowerOutageState().active || coldDarkLocked || dz.breakerTripped || deadZoneGapCut;
     const traction = powerCut ? 0
-      : ((getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip) / massMult;
+      : (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip;
+    const prevBrakeThermal = sys.brakeThermal.getState();
     const brakeWearMult = sys.fleetMaintenance.getWearImpact(state.trainModel.id).brakeDecelMultiplier;
-    const grip = (Math.min(sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0, weatherGripMultiplier) * brakeWearMult) / massMult;
-    state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open' || coldDarkLocked, dt, sample.gradeFraction, traction, grip);
+    const grip = Math.min(sys.radio.getState().slipperyRailsActive ? (input.sanderActive ? 0.96 : 0.82) : 1.0, weatherGripMultiplier)
+      * brakeWearMult * prevBrakeThermal.thermalFadeMultiplier;
+    state.kinematics = sys.physics.step(state.kinematics, effectiveInput, state.doorState === 'open' || coldDarkLocked, dt, sample.gradeFraction, traction, grip, massMult);
+    sys.brakeThermal.step({
+      trainModelId: state.trainModel.id,
+      speedMs: state.kinematics.speedMs,
+      serviceBrake: state.kinematics.serviceBrake,
+      emergencyBrake: state.kinematics.emergencyBrake,
+      effectiveMassKg: state.trainModel.physics.massKg * massMult,
+      maxServiceBrakeForceN: state.trainModel.physics.maxServiceBrakeForceN,
+      emergencyBrakeForceN: state.trainModel.physics.emergencyBrakeForceN,
+      inVistulaDip: state.alignment.isWithinVistulaDip(state.kinematics.positionM),
+      dtSec: dt,
+    });
     if (state.atpActive && state.kinematics.speedKmh <= STOPPED_SPEED_KMH) {
       state.atpActive = false;
       if (state.s1AbortPending) {

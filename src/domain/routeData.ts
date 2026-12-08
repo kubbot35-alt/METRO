@@ -66,7 +66,10 @@ const WARSAW_M2_SEEDS: readonly IStationSeed[] = [
   { name: 'Młynów', platformLayout: 'island', accentHex: 0x38bdf8, wallBaseHex: 0x0284c7, waitingPassengers: 13 },
   { name: 'Księcia Janusza', platformLayout: 'island', accentHex: 0xd97706, wallBaseHex: 0x78350f, waitingPassengers: 13 },
   { name: 'Ulrychów', platformLayout: 'island', accentHex: 0x22c55e, wallBaseHex: 0x92400e, waitingPassengers: 11 },
-  { name: 'Bemowo', platformLayout: 'island', accentHex: 0xef4444, wallBaseHex: 0x64748b, waitingPassengers: 10 },
+  { name: 'Bemowo', platformLayout: 'island', accentHex: 0xef4444, wallBaseHex: 0x64748b, waitingPassengers: 13 },
+  { name: 'Lazurowa', platformLayout: 'island', accentHex: 0x38bdf8, wallBaseHex: 0x1e293b, waitingPassengers: 12 },
+  { name: 'Chrzanów', platformLayout: 'island', accentHex: 0xf59e0b, wallBaseHex: 0x334155, waitingPassengers: 14 },
+  { name: 'Karolin', platformLayout: 'island', accentHex: 0x10b981, wallBaseHex: 0x0f172a, waitingPassengers: 11 },
 ];
 
 const WARSAW_M1_M2_CONNECTOR_SEEDS: readonly IStationSeed[] = [
@@ -114,15 +117,15 @@ export const LINE_M1_M2_CONNECTOR_SPEED_ZONES: readonly ISpeedLimitZone[] = buil
 export const METRO_LINE_M1: IMetroLineSpec = {
   id: 'M1', badgeCode: 'M1', name: 'Linia M1', routeLabel: 'STP Kabaty — Młociny',
   destinationLed: 'MŁOCINY', oppositeDestinationLed: 'KABATY', colorHex: 0x2563eb, cssColor: '#2563eb',
-  hasSurfaceStart: true, tunnelPortalDistanceM: 300, alignmentIntensity: 'moderate',
+  hasSurfaceStart: true, tunnelPortalDistanceM: 300, depotId: 'stp_kabaty', alignmentIntensity: 'moderate',
   direction: 'normal', startStationIndex: 0, fullStationCount: LINE_M1_STATIONS.length,
   stations: LINE_M1_STATIONS, speedZones: LINE_M1_SPEED_ZONES,
 };
 
 export const METRO_LINE_M2: IMetroLineSpec = {
-  id: 'M2', badgeCode: 'M2', name: 'Linia M2', routeLabel: 'Bródno — Bemowo',
-  destinationLed: 'BEMOWO', oppositeDestinationLed: 'BRÓDNO', colorHex: 0xdc2626, cssColor: '#dc2626',
-  hasSurfaceStart: false, tunnelPortalDistanceM: null, alignmentIntensity: 'moderate',
+  id: 'M2', badgeCode: 'M2', name: 'Linia M2', routeLabel: 'Bródno — Karolin / STP Karolin',
+  destinationLed: 'KAROLIN', oppositeDestinationLed: 'BRÓDNO', colorHex: 0xdc2626, cssColor: '#dc2626',
+  hasSurfaceStart: true, tunnelPortalDistanceM: 300, depotId: 'stp_karolin', alignmentIntensity: 'moderate',
   direction: 'normal', startStationIndex: 0, fullStationCount: LINE_M2_STATIONS.length,
   stations: LINE_M2_STATIONS, speedZones: LINE_M2_SPEED_ZONES,
 };
@@ -130,9 +133,9 @@ export const METRO_LINE_M2: IMetroLineSpec = {
 export const METRO_LINE_M1_M2_CONNECTOR: IMetroLineSpec = {
   id: M1_M2_CONNECTOR_LINE_ID, badgeCode: 'M1→M2',
   name: 'Przejazd Techniczny M1 → M2 (Łącznica Świętokrzyska)',
-  routeLabel: 'STP Kabaty / Centrum — Łącznica Świętokrzyska — Bemowo',
-  destinationLed: 'M2 BEMOWO', oppositeDestinationLed: 'M1 KABATY', colorHex: 0xd97706, cssColor: '#d97706',
-  hasSurfaceStart: true, tunnelPortalDistanceM: 300, alignmentIntensity: 'curvy',
+  routeLabel: 'STP Kabaty / Centrum — Łącznica Świętokrzyska — Karolin',
+  destinationLed: 'M2 KAROLIN', oppositeDestinationLed: 'M1 KABATY', colorHex: 0xd97706, cssColor: '#d97706',
+  hasSurfaceStart: true, tunnelPortalDistanceM: 300, depotId: 'stp_kabaty', alignmentIntensity: 'curvy',
   direction: 'normal', startStationIndex: 0, fullStationCount: LINE_M1_M2_CONNECTOR_STATIONS.length,
   stations: LINE_M1_M2_CONNECTOR_STATIONS, speedZones: LINE_M1_M2_CONNECTOR_SPEED_ZONES,
 };

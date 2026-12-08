@@ -1,4 +1,4 @@
-import { canEnableAtoForMode, type IAtoContext } from '../atoSystem';
+import { canEnableAtoForMode, canEnableAtoForTrainAndMode, type IAtoContext } from '../atoSystem';
 import { getStationPlatformSide } from '../trackGeometry';
 import type { IControlInput } from '../types';
 import type { ISimulationState, ISimulationSystems } from './simulationContracts';
@@ -12,6 +12,16 @@ import {
 
 export interface IAtoInputResolver {
   resolveEffectiveInput(state: ISimulationState, sys: ISimulationSystems, input: IControlInput): IControlInput;
+}
+
+function hasManualLeverTakeover(input: IControlInput): boolean {
+  return Boolean(
+    input.throttleUp ||
+      input.throttleDown ||
+      input.serviceBrake ||
+      input.emergencyBrakePressed ||
+      (input.manualLeverAxis !== undefined && input.manualLeverAxis !== null),
+  );
 }
 
 function buildAtoStationDoorContext(state: ISimulationState, sys: ISimulationSystems) {
@@ -34,6 +44,7 @@ function buildAtoContext(state: ISimulationState, sys: ISimulationSystems): IAto
   const trackSample = state.alignment.sample(posM);
   const upcomingCurve = state.alignment.getUpcomingCurveLimit(posM, 180);
   const weatherState = sys.weather.getState();
+  const dz = sys.deadZones.getState();
   return {
     speedKmh: state.kinematics.speedKmh,
     speedLimitKmh: computeEffectiveSpeedLimit(state, sys),
@@ -48,6 +59,9 @@ function buildAtoContext(state: ISimulationState, sys: ISimulationSystems): IAto
     wipersOn: weatherState.wipersOn,
     skipStations: shouldSkipPassengerStations(state),
     isEveningOrTunnel: state.timeOfDay.id !== 'rush' || trackSample.outdoorBlend < 0.35,
+    inDeadZone: dz.activeZone !== null,
+    upcomingDeadZoneDistanceM: dz.upcomingDistanceM,
+    supervisedMode: !canEnableAtoForMode(state.gameMode),
     ...buildAtoStationDoorContext(state, sys),
   };
 }
@@ -76,14 +90,64 @@ function buildAtoControlInput(
   };
 }
 
+function checkSupervisedAtoDisengage(
+  state: ISimulationState,
+  sys: ISimulationSystems,
+  input: IControlInput,
+): boolean {
+  if (hasManualLeverTakeover(input)) {
+    state.atoEnabled = false;
+    state.atoStatus = 'off';
+    sys.feedback.push('ATO rozłączone — przejęto ręczne sterowanie nastawnikiem', 0, 'warning', 3.4);
+    return true;
+  }
+  if (canEnableAtoForMode(state.gameMode)) return false;
+  const nextSig = buildNextSignalProgress(state, sys);
+  const szActive = Boolean(nextSig?.signal.substituteAuthorized && nextSig.distanceAheadM <= 90);
+  if (sys.tcms.getState().activeFault !== 'none' || state.kinematics.emergencyBrake || szActive) {
+    state.atoEnabled = false;
+    state.atoStatus = 'off';
+    sys.feedback.push('ATO rozłączone (Usterka / Sz / Hamowanie nagłe) — przejmij nastawnik!', 0, 'danger', 4.0);
+    return true;
+  }
+  return false;
+}
+
+function applyCruiseControlIfActive(
+  state: ISimulationState,
+  sys: ISimulationSystems,
+  input: IControlInput,
+): IControlInput {
+  if (input.serviceBrake || input.emergencyBrakePressed) {
+    sys.cruiseControl.reset();
+    return input;
+  }
+  if (hasManualLeverTakeover(input)) return input;
+  const sample = state.alignment.sample(state.kinematics.positionM);
+  const cruise = sys.cruiseControl.step({
+    trainModelId: state.trainModel.id,
+    speedKmh: state.kinematics.speedKmh,
+    gradeFraction: sample.gradeFraction,
+    sop2CeilingKmh: computeEffectiveSpeedLimit(state, sys),
+    doorState: state.doorState,
+    emergencyBrakeActive: state.kinematics.emergencyBrake,
+    inDeadZone: sys.deadZones.getState().activeZone !== null,
+    atoEnabled: state.atoEnabled,
+  });
+  return cruise.active ? { ...input, manualLeverAxis: cruise.commandedAxis } : input;
+}
+
 export class AtoInputResolver implements IAtoInputResolver {
   public resolveEffectiveInput(
     state: ISimulationState,
     sys: ISimulationSystems,
     input: IControlInput,
   ): IControlInput {
-    if (!state.atoEnabled || !canEnableAtoForMode(state.gameMode)) {
+    if (!state.atoEnabled || !canEnableAtoForTrainAndMode(state.gameMode, state.trainModel.id)) {
       state.atoStatus = 'off';
+      return applyCruiseControlIfActive(state, sys, input);
+    }
+    if (checkSupervisedAtoDisengage(state, sys, input)) {
       return input;
     }
     const cmd = sys.ato.computeControl(buildAtoContext(state, sys));

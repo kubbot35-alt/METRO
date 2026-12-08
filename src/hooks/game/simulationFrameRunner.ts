@@ -91,6 +91,13 @@ export class SimulationFrameRunner {
     if (padSample?.pauseTogglePressed) {
       this.cb.handlePauseToggle();
     }
+    if (padSample && (padSample.rightStickX !== 0 || padSample.rightStickY !== 0)) {
+      const lookDt = rawDt > 0 ? rawDt : 0.016;
+      this.refs.renderer.current?.addExternalFreeLookDelta?.(
+        -padSample.rightStickX * 1.9 * lookDt,
+        -padSample.rightStickY * 1.3 * lookDt,
+      );
+    }
     const preSnap = this.refs.sim.current.getSnapshot();
     if (preSnap.walkAround?.active) {
       const move = this.refs.input.current?.getWalkAroundMoveInput?.();
@@ -116,7 +123,7 @@ export class SimulationFrameRunner {
     rawDt: number,
     nowMs: number,
   ): void {
-    applyGamepadRumbleEffect(this.refs, snap);
+    applyGamepadRumbleEffect(this.refs, snap, audioEvents);
     recordGameOverEffects(this.refs, this.cb, snap);
     processAchievementsAndToastEffects(this.refs, this.cb, snap, rawDt > 0 ? rawDt : 0.016);
     syncAudioAndSpeechEffects(this.refs, snap, audioEvents);

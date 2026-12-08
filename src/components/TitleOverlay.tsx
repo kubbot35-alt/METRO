@@ -15,6 +15,7 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
         activeLine={props.activeLine} driverProfile={props.driverProfile} selectedGameMode={props.selectedGameMode}
         selectedChallengeId={props.selectedChallengeId} trainspottingSpotIndex={props.trainspottingSpotIndex}
         onStartLicenseExam={props.onStartLicenseExam} onStartStoryScenario={props.onStartStoryScenario}
+        onStartCustomScenario={props.onStartCustomScenario}
         onLaunchSpecialMode={props.onLaunchSpecialMode}
         onSelectGameMode={props.onSelectGameMode} onSelectChallenge={props.onSelectChallenge}
         onSelectTrainspottingSpot={props.onSelectTrainspottingSpot} onStart={props.onStart}
@@ -23,6 +24,7 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
   }
   if (activeTab === 'depot') {
     const rankProgress = getRankProgress(props.driverProfile.xp);
+    const activeDepotId = props.activeLine.depotId ?? (props.activeLine.id === 'M2' ? 'stp_karolin' : 'stp_kabaty');
     return (
       <TitleDepotTab
         selectedModelId={props.selectedModelId} selectedLiveryId={props.selectedLiveryId}
@@ -31,6 +33,8 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
         selectedGameMode={props.selectedGameMode} customLiveries={props.customLiveries}
         maintenanceRecord={props.fleetMaintenanceStore[props.selectedModelId]}
         cabDecor={props.cabDecor} weeklyRosterState={props.weeklyRosterState}
+        activeDepotId={activeDepotId}
+        onSelectDepotPreview={(depotId) => props.onSelectLine(depotId === 'stp_karolin' ? 'M2' : 'M1')}
         onSelectModel={props.onSelectModel} onSelectLivery={props.onSelectLivery}
         onOpenLiveryStudio={props.onOpenLiveryStudio}
         onPerformFleetService={() => props.onPerformFleetService(props.selectedModelId)}

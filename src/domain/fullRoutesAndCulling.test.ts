@@ -61,6 +61,9 @@ const EXPECTED_M2_NAMES = [
   'Księcia Janusza',
   'Ulrychów',
   'Bemowo',
+  'Lazurowa',
+  'Chrzanów',
+  'Karolin',
 ];
 
 test('Full Line M1 defines all 21 Warsaw stations in exact order with real platform layouts and thematic accents', () => {
@@ -92,13 +95,14 @@ test('Full Line M1 defines all 21 Warsaw stations in exact order with real platf
   assert.ok(stareBielany?.wallBaseHex !== undefined);
 });
 
-test('Full Line M2 defines all 18 Warsaw stations from Bródno to Bemowo with island platforms', () => {
+test('Full Line M2 defines all 21 Warsaw stations from Bródno to Karolin / STP Karolin with island platforms', () => {
   assert.deepEqual(
     LINE_M2_STATIONS.map((s) => s.name),
     EXPECTED_M2_NAMES,
   );
-  assert.equal(METRO_LINE_M2.hasSurfaceStart, false);
-  assert.equal(METRO_LINE_M2.destinationLed, 'BEMOWO');
+  assert.equal(METRO_LINE_M2.hasSurfaceStart, true);
+  assert.equal(METRO_LINE_M2.depotId, 'stp_karolin');
+  assert.equal(METRO_LINE_M2.destinationLed, 'KAROLIN');
   assert.equal(METRO_LINE_M2.oppositeDestinationLed, 'BRÓDNO');
   for (const st of LINE_M2_STATIONS) {
     assert.equal(st.platformLayout, 'island', `${st.name} should be island [Q]`);
@@ -119,13 +123,14 @@ test('compileRouteVariant handles reverse direction and intermediate start stati
   assert.equal(m1Rev.routeLabel, 'Młociny — Kabaty');
   assert.equal(m1Rev.stations[0].distanceM, 600);
 
-  // Reverse M2: Bemowo -> Bródno
+  // Reverse M2: STP Karolin / Karolin -> Bródno
   const m2Rev = compileRouteVariant(METRO_LINE_M2, 'reverse', 0);
-  assert.equal(m2Rev.stations.length, 18);
-  assert.equal(m2Rev.stations[0].name, 'Bemowo');
-  assert.equal(m2Rev.stations[17].name, 'Bródno');
+  assert.equal(m2Rev.stations.length, 21);
+  assert.equal(m2Rev.stations[0].name, 'Karolin');
+  assert.equal(m2Rev.stations[20].name, 'Bródno');
   assert.equal(m2Rev.destinationLed, 'BRÓDNO');
-  assert.equal(m2Rev.routeLabel, 'Bemowo — Bródno');
+  assert.equal(m2Rev.hasSurfaceStart, true);
+  assert.equal(m2Rev.routeLabel, 'STP Karolin / Karolin — Bródno');
 
   // Intermediate start on M1 at Centrum (index 11) -> 10 remaining stations
   const m1Centrum = compileRouteVariant(METRO_LINE_M1, 'normal', 11);
@@ -155,8 +160,9 @@ test('getRouteStartOptions lists selectable start stations up to penultimate sta
   assert.ok(m1Opts[11].labelPl.includes('Centrum'));
 
   const m2RevOpts = getRouteStartOptions(METRO_LINE_M2, 'reverse');
-  assert.equal(m2RevOpts.length, 17);
-  assert.ok(m2RevOpts[0].labelPl.includes('Bemowo'));
+  assert.equal(m2RevOpts.length, 20);
+  assert.ok(m2RevOpts[0].labelPl.includes('STP Karolin'));
+  assert.ok(m2RevOpts[0].labelPl.includes('Karolin'));
 });
 
 test('computeSlidingRouteWindow shows 6 stations cleanly and shifts smoothly along long 21-station routes', () => {

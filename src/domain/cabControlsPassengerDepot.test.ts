@@ -99,11 +99,13 @@ describe('Passenger 6-Car Saloon & Trainspotting Observer Modes', () => {
     assert.ok(behindCab.eyeBackFromLeadM < 3);
   });
 
-  it('builds trainspotting spots for M1 (with STP Kabaty) and M2, and keeps dual-track AI running', () => {
+  it('builds trainspotting spots for M1 (with STP Kabaty) and M2 (with STP Karolin), and keeps dual-track AI running', () => {
     const m1Spots = buildTrainspottingSpots(METRO_LINE_M1, METRO_LINE_M1.stations);
     const m2Spots = buildTrainspottingSpots(METRO_LINE_M2, METRO_LINE_M2.stations);
     assert.equal(m1Spots[0].isDepot, true);
-    assert.equal(m2Spots[0].isDepot, false);
+    assert.equal(m1Spots[0].id, 'stp_kabaty');
+    assert.equal(m2Spots[0].isDepot, true);
+    assert.equal(m2Spots[0].id, 'stp_karolin');
     const defaultIdx = pickDefaultTrainspottingSpotIndex(m1Spots);
     assert.equal(m1Spots[defaultIdx].namePl, 'Centrum');
     assert.equal(clampTrainspottingWalkOffset(-200), TRAINSPOTTING_WALK_MIN_M);

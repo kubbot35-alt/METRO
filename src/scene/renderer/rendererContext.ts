@@ -32,6 +32,7 @@ import type { WalkInteractableId } from '../../domain/walkAroundTypes';
 import type { ISceneResources } from '../types';
 import type { IScenePostProcessing } from './scenePostProcessing';
 import { disposeTrailingTrainRenderRig, type ITrailingTrainRenderRig } from './trailingTrainSync';
+import { sharedAssetRegistry } from '../shared/assetRegistry';
 
 export interface ISceneRendererContext {
   readonly isSoftwareGl: boolean;
@@ -157,4 +158,5 @@ export function disposeAllRendererResources(ctx: ISceneRendererContext): void {
   ctx.postProcessing?.dispose();
   ctx.postProcessing = null;
   ctx.envTexture?.dispose();
+  sharedAssetRegistry.disposeAll();
 }

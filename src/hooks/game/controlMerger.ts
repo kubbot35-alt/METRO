@@ -4,6 +4,7 @@ import type { IGamepadSampleResult } from '../../domain/gamepadMapping';
 function mergeButtonFlags(keyControl: IControlInput, padSample: IGamepadSampleResult) {
   return {
     hornActive: keyControl.hornActive || padSample.hornActive,
+    sanderActive: Boolean(keyControl.sanderActive) || Boolean(padSample.sanderActive),
     toggleDoorsLeftPressed: Boolean(keyControl.toggleDoorsLeftPressed) || padSample.toggleDoorsLeftPressed,
     toggleDoorsRightPressed: Boolean(keyControl.toggleDoorsRightPressed) || padSample.toggleDoorsRightPressed,
     acknowledgeCzuwakPressed: Boolean(keyControl.acknowledgeCzuwakPressed) || padSample.acknowledgeCzuwakPressed,
@@ -41,6 +42,8 @@ function stripOneShotControls(control: IControlInput): IControlInput {
     toggleSunVisorPressed: false,
     toggleWipersPressed: false,
     toggleAtoPressed: false,
+    cruiseUpPressed: false,
+    cruiseDownPressed: false,
     coupleConsistPressed: false,
     acknowledgeCzuwakPressed: false,
     acknowledgeRadioPressed: false,

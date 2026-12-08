@@ -42,17 +42,30 @@ export interface IFrameRunnerCallbacks {
 
 const TOAST_DURATION_SEC = 4.0;
 
-export function applyGamepadRumbleEffect(refs: IGameRuntimeRefs, snap: ISimulationSnapshot): void {
+export function applyGamepadRumbleEffect(
+  refs: IGameRuntimeRefs,
+  snap: ISimulationSnapshot,
+  audioEvents?: IAudioEvents,
+): void {
   const pad = refs.gamepad.current;
-  if (!refs.settingsRef.current.gamepadVibration || snap.phase !== 'playing' || !pad) {
+  const settings = refs.settingsRef.current;
+  const scale = Math.max(0, Math.min(1, (settings.gamepadVibrationIntensity ?? 80) / 100));
+  if (!settings.gamepadVibration || scale <= 0.01 || snap.phase !== 'playing' || !pad) {
     return;
   }
-  if (snap.weather.wheelSlipActive) {
-    pad.triggerRumble(0.55, 0.78, 170);
-  } else if ((snap.kinematics.emergencyBrake || snap.kinematics.serviceBrake > 0.72) && snap.kinematics.speedKmh > 6) {
-    pad.triggerRumble(0.68, 0.35, 145);
-  } else if (snap.trackProfile.turnoutSwayFactor > 0.28 && snap.kinematics.speedKmh > 8) {
-    pad.triggerRumble(0.24, 0.48, 120);
+  if (audioEvents?.sop2InterventionTriggered || (snap.kinematics.emergencyBrake && snap.kinematics.speedKmh > 4)) {
+    pad.triggerRumble(0.92 * scale, 0.55 * scale, 220);
+  } else if (audioEvents?.turnoutBogiePulse && snap.kinematics.speedKmh > 6) {
+    if (pad.triggerDoublePulse) pad.triggerDoublePulse(0.45 * scale, 0.65 * scale);
+    else pad.triggerRumble(0.42 * scale, 0.6 * scale, 120);
+  } else if (audioEvents?.passingTrainWhoosh && snap.kinematics.speedKmh > 12) {
+    pad.triggerRumble(0.36 * scale, 0.72 * scale, 190);
+  } else if (snap.weather.wheelSlipActive) {
+    pad.triggerRumble(0.55 * scale, 0.82 * scale, 150);
+  } else if (snap.kinematics.serviceBrake > 0.72 && snap.kinematics.speedKmh > 8) {
+    pad.triggerRumble(0.52 * scale, 0.28 * scale, 130);
+  } else if (snap.trackProfile.turnoutSwayFactor > 0.3 && snap.kinematics.speedKmh > 10) {
+    pad.triggerRumble(0.24 * scale, 0.46 * scale, 110);
   }
 }
 

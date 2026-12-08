@@ -32,6 +32,9 @@ export interface IAtoContext {
   readonly wipersOn: boolean;
   readonly skipStations: boolean;
   readonly isEveningOrTunnel: boolean;
+  readonly inDeadZone?: boolean;
+  readonly upcomingDeadZoneDistanceM?: number | null;
+  readonly supervisedMode?: boolean;
 }
 
 export interface IAtoCommand {
@@ -52,6 +55,19 @@ export interface IAtoController {
 
 export function canEnableAtoForMode(mode: GameModeId): boolean {
   return mode === 'sandbox' || mode === 'passenger';
+}
+
+export function isSupervisedAtoTrain(modelId: import('./types').TrainModelId): boolean {
+  return modelId === 'varsovia' || modelId === 'inspiro';
+}
+
+export function canEnableAtoForTrainAndMode(
+  mode: GameModeId,
+  modelId: import('./types').TrainModelId,
+): boolean {
+  if (canEnableAtoForMode(mode)) return true;
+  if (!isSupervisedAtoTrain(modelId)) return false;
+  return mode === 'duty' || mode === 'full_shift' || mode === 'challenge';
 }
 
 export function computeKinematicTargetKmh(

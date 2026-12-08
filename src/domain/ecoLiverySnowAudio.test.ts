@@ -139,8 +139,8 @@ describe('EcoDrivingSystem (Energy Consumption kWh & Regeneration)', () => {
 });
 
 describe('Train Depot Liveries (Zajezdnia / Malowania składów)', () => {
-  it('provides all 9 liveries and filters compatible liveries per train model', () => {
-    assert.equal(TRAIN_LIVERIES.length, 9);
+  it('provides all 10 liveries and filters compatible liveries per train model', () => {
+    assert.equal(TRAIN_LIVERIES.length, 10);
     const seria81Liveries = getLiveriesForTrain('seria81').map((l) => l.id);
     const alstomLiveries = getLiveriesForTrain('alstom').map((l) => l.id);
     const inspiroLiveries = getLiveriesForTrain('inspiro').map((l) => l.id);
@@ -148,8 +148,9 @@ describe('Train Depot Liveries (Zajezdnia / Malowania składów)', () => {
 
     assert.deepEqual(seria81Liveries, ['default', 'retro_1995', 'golden_legend', 'depot_classic_81']);
     assert.ok(alstomLiveries.includes('depot_alstom_onix'));
-    assert.deepEqual(inspiroLiveries, ['default', 'jubilee', 'golden_legend', 'depot_metro_inspiro']);
-    assert.deepEqual(varsoviaLiveries, ['default', 'stealth_night', 'golden_legend', 'depot_varsovia_pro']);
+    assert.ok(alstomLiveries.includes('holiday_festive'));
+    assert.deepEqual(inspiroLiveries, ['default', 'jubilee', 'golden_legend', 'depot_metro_inspiro', 'holiday_festive']);
+    assert.deepEqual(varsoviaLiveries, ['default', 'stealth_night', 'golden_legend', 'depot_varsovia_pro', 'holiday_festive']);
   });
 
   it('enforces XP rank requirements in Duty mode and allows preview in Sandbox mode', () => {

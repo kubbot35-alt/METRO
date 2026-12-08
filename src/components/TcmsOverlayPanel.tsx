@@ -170,6 +170,38 @@ function TcmsFaultActionSection({
   );
 }
 
+function TcmsHomologationTelemetryStrip({ snapshot }: { readonly snapshot: ISimulationSnapshot }) {
+  const { tr } = useI18n();
+  const h = snapshot.homologationTest;
+  if (!h || !h.active) return null;
+  return (
+    <div data-testid="tcms-homologation-strip" className="rounded border-2 border-amber-400/75 bg-[#191408] p-2.5 space-y-1.5 font-mono-tabular">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+          {tr(`TELEMETRIA HOMOLOGACYJNA · ${h.certificateCode}`, `HOMOLOGATION TELEMETRY · ${h.certificateCode}`)}
+        </span>
+        <span className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 text-[10px] font-bold">
+          {tr(`ETAP ${h.stageIndex}/3 · ${h.stage.toUpperCase()}`, `STAGE ${h.stageIndex}/3 · ${h.stage.toUpperCase()}`)}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px]">
+        <div className={`p-1.5 rounded border ${h.stage1Done ? 'bg-emerald-950/70 border-emerald-500/70 text-emerald-200' : 'bg-slate-900/90 border-slate-700 text-slate-200'}`}>
+          <div className="font-bold">{tr('1. Rozpęd 0 → 80 km/h', '1. Sprint 0 → 80 km/h')} {h.stage1Done ? '✓' : ''}</div>
+          <div>{h.accel0To80Sec > 0 ? `${h.accel0To80Sec} s` : '-- s'} · {h.peakStartCurrentA} A</div>
+        </div>
+        <div className={`p-1.5 rounded border ${h.stage2Done ? 'bg-emerald-950/70 border-emerald-500/70 text-emerald-200' : 'bg-slate-900/90 border-slate-700 text-slate-200'}`}>
+          <div className="font-bold">{tr('2. Hamowanie 80 → 0 km/h', '2. Braking 80 → 0 km/h')} {h.stage2Done ? '✓' : ''}</div>
+          <div>{h.brakingDistanceM > 0 ? `${h.brakingDistanceM} m` : '-- m'} · {h.meanDecelMs2 > 0 ? h.meanDecelMs2 : '--'} m/s²</div>
+        </div>
+        <div className={`p-1.5 rounded border ${h.stage3Done ? 'bg-emerald-950/70 border-emerald-500/70 text-emerald-200' : 'bg-slate-900/90 border-slate-700 text-slate-200'}`}>
+          <div className="font-bold">{tr('3. Strefa 750V & Tarcze', '3. 750V Zone & Discs')} {h.stage3Done ? '✓' : ''}</div>
+          <div>{tr('Tarcze', 'Discs')}: {h.maxDiscTempC} °C · {h.deadZoneVerified ? '750V OK' : '750V TEST'}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBrake, onToggleNightGrinder, onCloseWsBreaker, onSimulateFault, onClose }: ITcmsOverlayPanelProps) {
   const { tr } = useI18n();
   const theme = snapshot.trainModel.visual.theme;
@@ -194,6 +226,7 @@ export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBra
           </button>
         </div>
         <TcmsTopTelemetryGauges tcms={snapshot.tcms} load={snapshot.passengerLoad} theme={theme} />
+        <TcmsHomologationTelemetryStrip snapshot={snapshot} />
         <TcmsWsBreakerStrip deadZone={snapshot.deadZone} onCloseWsBreaker={onCloseWsBreaker} />
         <TcmsAdhesionAndNightStrip tcms={snapshot.tcms} weather={snapshot.weather} nightInspection={snapshot.nightInspection} onToggleNightGrinder={onToggleNightGrinder} />
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">

@@ -20,8 +20,10 @@ import { executeResetPassengerBrake, executeTriggerClosedStation, executeTrigger
 import { applyExamPresetToState } from './simulation/examStepHelper';
 import { executeOccJumpIn, executeReturnToOcc } from './simulation/occJumpInHelper';
 import { applyStoryScenarioPresetToState } from './simulation/storyScenarioStepHelper';
+import { applyCustomScenarioPresetToState } from './simulation/customScenarioStepHelper';
 import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHelper';
 import { applyCustomLiveryToState, performFleetTechnicalService, resolveTrainSpecWithLiveryAndWear } from './simulation/fleetAndTurnoutStepHelper';
+import { adjustCruiseTargetKmh, setCruiseTargetKmh } from './simulation/cruiseEcoHomologationHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
 import { buildNextSignalProgress, buildStationProgress } from './simulation/simulationHelpers';
@@ -103,6 +105,8 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public setCaShpEnabled(enabled: boolean): void { this.ctx.state.caShpSettingEnabled = enabled; this.ctx.sys.incidents.setCaShpEnabled?.(this.ctx.state.gameMode === 'exam' ? true : enabled); }
 
   public toggleAto(): boolean { return this.ctx.commands.toggleAto(this.ctx.state, this.ctx.sys); }
+  public adjustCruiseTargetKmh(deltaKmh: number): number { return adjustCruiseTargetKmh(this.ctx.state, this.ctx.sys, deltaKmh); }
+  public setCruiseTargetKmh(targetKmh: number): number { return setCruiseTargetKmh(this.ctx.state, this.ctx.sys, targetKmh); }
   public cycleHeadlightMode(): HeadlightMode { return this.ctx.commands.cycleHeadlightMode(this.ctx.state, this.ctx.sys); }
   public toggleCabLight(): boolean { const n = this.ctx.sys.lighting.toggleCabLight(); this.ctx.sys.feedback.push(n ? 'Lampka kabiny: WŁ.' : 'Lampka kabiny: WYŁ.', 0, 'neutral'); return n; }
   public toggleSunVisor(): boolean { const n = this.ctx.sys.lighting.toggleSunVisor?.() ?? false; this.ctx.sys.feedback.push(n ? 'Roleta przeciwsłoneczna: OPUSZCZONA [O]' : 'Roleta przeciwsłoneczna: PODNIESIONA [O]', 0, 'neutral'); return n; }
@@ -176,6 +180,12 @@ export class MetroSimulationEngine implements IMetroSimulation {
     this.start();
   }
   public clearStoryScenario(): void { this.ctx.state.activeStoryScenarioId = null; this.ctx.sys.storyScenario.deactivate(); }
+  public startCustomScenario(spec: import('./scenarioStudioTypes').ICustomScenarioSpec): void {
+    applyCustomScenarioPresetToState(this.ctx.state, this.ctx.sys, spec, (l) => this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l));
+    this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
+    this.start();
+  }
+  public clearCustomScenario(): void { this.ctx.sys.customScenario.deactivate(); }
   public resolveDispatcherIncident(): boolean { return this.ctx.sys.trafficDispatcher.resolveActiveIncident(); }
   public setDispatcherTimeScale(scale: DispatcherTimeScale): void { this.ctx.sys.trafficDispatcher.setTimeScale(scale); }
   public finishDispatcherShift(): void { this.ctx.sys.trafficDispatcher.finishShiftNow(); const d = this.ctx.sys.trafficDispatcher.getState(); this.ctx.state.score = d.score; this.ctx.state.passengersCarried = d.passengersCarried; this.ctx.state.phase = 'gameover'; }

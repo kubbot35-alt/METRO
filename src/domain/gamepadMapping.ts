@@ -15,7 +15,10 @@ export interface IRawGamepadLike {
 export interface IGamepadSampleResult {
   readonly analogLeverAxis: number | null;
   readonly analogActive: boolean;
+  readonly rightStickX: number;
+  readonly rightStickY: number;
   readonly hornActive: boolean;
+  readonly sanderActive: boolean;
   readonly toggleDoorsLeftPressed: boolean;
   readonly toggleDoorsRightPressed: boolean;
   readonly acknowledgeCzuwakPressed: boolean;
@@ -43,6 +46,8 @@ export const GAMEPAD_BUTTON_MAPPINGS: readonly IGamepadButtonMapping[] = [
   { action: 'Reflektory czołowe', xbox: 'D-Pad Góra', playstation: 'Krzyżak Góra', keyboard: 'L' },
   { action: 'Wycieraczki szyby', xbox: 'D-Pad Dół', playstation: 'Krzyżak Dół', keyboard: 'X' },
   { action: 'Klakson (przytrzymaj)', xbox: 'D-Pad Lewo / Prawo', playstation: 'Krzyżak Lewo / Prawo', keyboard: 'H' },
+  { action: 'Piasecznica (poślizg)', xbox: 'L3 / R3 (wciśnięcie drążka)', playstation: 'L3 / R3', keyboard: 'P' },
+  { action: 'Rozglądanie w kabinie / Pieszo', xbox: 'Prawy drążek (oś X / Y)', playstation: 'Prawy drążek (oś X / Y)', keyboard: 'Mysz' },
   { action: 'Pauza / Menu', xbox: 'Start / Menu', playstation: 'Options', keyboard: 'P / Esc' },
 ];
 
@@ -121,9 +126,14 @@ export function sampleGamepadState(
   const nextButtons = Array.from({ length: 16 }, (_, idx) => readButtonPressed(buttons, idx));
   const justPressed = (idx: number): boolean => nextButtons[idx] && !Boolean(prevButtons[idx]);
   const analog = resolveAnalogLeverAxis(buttons, raw.axes, wasAnalogActive, deadzone);
+  const rightStickX = applyDeadzone(raw.axes?.[2] ?? 0, deadzone);
+  const rightStickY = applyDeadzone(raw.axes?.[3] ?? 0, deadzone);
   return {
     ...analog,
+    rightStickX,
+    rightStickY,
     hornActive: nextButtons[14] || nextButtons[15],
+    sanderActive: nextButtons[10] || nextButtons[11],
     acknowledgeCzuwakPressed: justPressed(0),
     emergencyBrakePressed: justPressed(1),
     acknowledgeRadioPressed: justPressed(2),

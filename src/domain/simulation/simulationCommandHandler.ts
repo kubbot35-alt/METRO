@@ -1,4 +1,4 @@
-import { canEnableAtoForMode } from '../atoSystem';
+import { canEnableAtoForMode, canEnableAtoForTrainAndMode } from '../atoSystem';
 import { clampPassengerCarIndex, type PassengerSeatId } from '../passengerViewModel';
 import { getTimeOfDaySpec } from '../timeOfDayCatalog';
 import { getLineTrackAlignment } from '../trackAlignment';
@@ -11,15 +11,9 @@ import type { ISimulationState, ISimulationSystems } from './simulationContracts
 import { buildNextSignalProgress, buildStationProgress, getActiveBoardingDurationSec, isFreeRideMode } from './simulationHelpers';
 import { resolveInitialTrainPositionM } from './simulationState';
 import {
-  executeAdvanceTurnaroundProcedure,
-  executeBeginCabSwitch,
-  executeCompleteCabSwitch,
-  executeConfirmLiveDispatchOrder,
-  executeEnterDirectTerminusTurnaround,
-  executeEnterShortTurnSiding,
-  executeEnterTechnicalSidingFinish,
-  executeEnterTurnaroundSiding,
-  executeTurnaroundProcedureAction,
+  executeAdvanceTurnaroundProcedure, executeBeginCabSwitch, executeCompleteCabSwitch,
+  executeConfirmLiveDispatchOrder, executeEnterDirectTerminusTurnaround, executeEnterShortTurnSiding,
+  executeEnterTechnicalSidingFinish, executeEnterTurnaroundSiding, executeTurnaroundProcedureAction,
 } from './turnaroundCommandHandler';
 
 export interface ISimulationCommandHandler {
@@ -48,14 +42,22 @@ export interface ISimulationCommandHandler {
 
 export class SimulationCommandHandler implements ISimulationCommandHandler {
   public toggleAto(state: ISimulationState, sys: ISimulationSystems): boolean {
-    if (!canEnableAtoForMode(state.gameMode)) {
+    if (!canEnableAtoForTrainAndMode(state.gameMode, state.trainModel.id)) {
       sys.feedback.push('ATO dostępne tylko w Sandbox / trybie Pasażera', 0, 'warning');
+      return false;
+    }
+    const supervised = !canEnableAtoForMode(state.gameMode);
+    if (!state.atoEnabled && supervised && state.doorState === 'open') {
+      sys.feedback.push('Zamknij drzwi [Q/E], aby odblokować start Nadzorowanego ATO', 0, 'warning');
       return false;
     }
     state.atoEnabled = !state.atoEnabled;
     if (state.atoEnabled) {
       sys.ato.reset();
-      sys.feedback.push('Autopilot ATO aktywny — automatyczne prowadzenie pociągu', 0, 'success');
+      const msg = supervised
+        ? 'Nadzorowane ATO aktywne (W4 ±0.3m) — czuwaj nad drzwiami [Q/E], CA/SHP [Spacja] i szlakiem'
+        : 'Autopilot ATO aktywny — automatyczne prowadzenie pociągu';
+      sys.feedback.push(msg, 0, 'success');
     } else {
       state.atoStatus = 'off';
       sys.feedback.push('Autopilot ATO wyłączony — przejęto sterowanie ręczne', 0, 'neutral');

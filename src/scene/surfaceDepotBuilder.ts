@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { TrackAlignment } from '../domain/trackAlignment';
-import type { TimeOfDayId, WeatherModeId } from '../domain/types';
+import type { DepotId, TimeOfDayId, WeatherModeId } from '../domain/types';
 import { createDepotMaterials } from './depot/depotMaterials';
 import { addConcreteTunnelPortal, addDescentRetainingWalls, addTreesAndHorizonBlocks } from './depot/depotPortalAndFloraBuilder';
 import { createDepotPuddlesAndMist } from './depot/depotPuddlesAndMist';
@@ -13,17 +13,20 @@ import { addOutdoorTerrainAndEmbankment, addStablingSidingsAndTrains } from './d
 export interface ISurfaceDepotRig {
   sync(outdoorBlend: number, timeOfDayId: TimeOfDayId, weatherMode: WeatherModeId, cameraPos: THREE.Vector3, dynamicClockSec?: number): void;
   updateWash?(dtSec: number, washSprayActive: boolean, depotVisible: boolean): void;
+  setDepotId?(depotId: DepotId): void;
+  getDepotId?(): DepotId;
   dispose(): void;
 }
 
 export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment, maxAnisotropy: number): ISurfaceDepotRig {
   const disposables: Array<{ dispose(): void }> = [];
   const root = new THREE.Group();
-  root.name = 'SurfaceDepotStpKabaty';
+  const initialDepotId: DepotId = alignment.lineId === 'M2' ? 'stp_karolin' : 'stp_kabaty';
+  root.name = initialDepotId === 'stp_karolin' ? 'SurfaceDepotStpKarolin' : 'SurfaceDepotStpKabaty';
   scene.add(root);
   const sky = createDepotSkyController(root, disposables);
   const sharedMats = createDepotMaterials(maxAnisotropy, disposables);
-  addStablingHallAndParkedFleet(root, maxAnisotropy, disposables);
+  const hallVariant = addStablingHallAndParkedFleet(root, maxAnisotropy, disposables, initialDepotId, sharedMats.hangarSign);
   let washRig: ReturnType<typeof addAutomaticTrainWash> | null = null;
   let effects: ReturnType<typeof createDepotPuddlesAndMist> | null = null;
   if (alignment.hasSurfaceStart) {
@@ -49,6 +52,8 @@ export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment,
       elapsedSec += dtSec;
       washRig?.update(dtSec, washSprayActive, depotVisible);
     },
+    setDepotId: (depotId) => hallVariant.setDepotId(depotId),
+    getDepotId: () => hallVariant.getDepotId(),
     dispose: () => { scene.remove(root); disposables.forEach((d) => d.dispose()); },
   };
 }

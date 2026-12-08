@@ -93,6 +93,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public setOnCabControlClick(callback: ((controlId: CabControlId) => void) | null): void { this.ctx.onCabControlClick = callback; }
   public setOnWalkAroundInteract(callback: ((id: WalkInteractableId) => void) | null): void { this.ctx.onWalkAroundInteract = callback; }
   public getFreeLookAngles(): { readonly yawRad: number; readonly pitchRad: number } { return { yawRad: this.ctx.freeLookYawRad, pitchRad: this.ctx.freeLookPitchRad }; }
+  public addExternalFreeLookDelta(yawDeltaRad: number, pitchDeltaRad: number): void { this.freeLook.addExternalDelta?.(yawDeltaRad, pitchDeltaRad); }
   public cycleTimetablePage(): void { this.ctx.cabRig?.cycleTimetablePage?.(); }
   public setCabDecorConfig(config: ICabDecorConfig): void { this.ctx.cabRig?.setCabDecorConfig?.(config); }
 
@@ -111,6 +112,8 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     const dynamicClock = snapshot.dynamicCycle && snapshot.dynamicCycle.timeRate > 0 ? snapshot.dynamicCycle.liveClockSec : undefined;
     this.cameras.updateCameraView(this.ctx, snapshot, posM, frame, state, dtSec);
     this.atmosphere.applyAtmosphere(this.ctx, outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, snapshot.timeOfDay.ambientLightIntensity, snapshot.timeOfDay.fogDensity, dtSec, snapshot.headlightMode === 'high' || snapshot.phase === 'title', snapshot.sunVisorDown && snapshot.cameraMode === 'cab', dynamicClock);
+    const activeDepotId = snapshot.line.depotId ?? (snapshot.line.id === 'M2' ? 'stp_karolin' : 'stp_kabaty');
+    this.ctx.surfaceDepotRig?.setDepotId?.(activeDepotId);
     this.ctx.surfaceDepotRig?.sync(outBlend, snapshot.timeOfDay.id, snapshot.weather.mode, this.ctx.camera.position, dynamicClock);
     this.ctx.rainRig?.update(snapshot, this.ctx.camera.position, dtSec);
     if (snapshot.phase !== 'title') this.atmosphere.updateHeadlightPose(this.ctx, snapshot, state);

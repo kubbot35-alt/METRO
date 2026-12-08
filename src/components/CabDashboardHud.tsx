@@ -13,6 +13,7 @@ interface ICabDashboardHudProps {
   readonly onToggleCabLight: () => void;
   readonly onToggleWipers: () => void;
   readonly onToggleAto: () => void;
+  readonly onAdjustCruiseTarget?: (deltaKmh: number) => void;
   readonly onAcknowledgeCzuwak: () => void;
   readonly onAcknowledgeRadio: () => void;
   readonly onCycleCamera: () => void;

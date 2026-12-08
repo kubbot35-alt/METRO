@@ -75,8 +75,9 @@ describe('ATO Autopilot (Automatic Train Operation)', () => {
     assert.equal(snap.atoEnabled, true);
   });
 
-  it('blocks ATO toggle in duty mode with clear feedback', () => {
+  it('blocks ATO toggle in duty mode for non-ATO trains (Seria 81) with clear feedback', () => {
     const sim = createSim();
+    sim.setTrainModel('seria81');
     sim.setGameMode('duty');
     sim.start();
     sim.toggleAto();

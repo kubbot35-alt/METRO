@@ -33,11 +33,12 @@ export function buildTrainspottingSpots(
 ): readonly ITrainspottingSpot[] {
   const spots: ITrainspottingSpot[] = [];
   if (line.hasSurfaceStart) {
+    const isKarolin = line.depotId === 'stp_karolin';
     spots.push({
-      id: 'stp_kabaty',
+      id: isKarolin ? 'stp_karolin' : 'stp_kabaty',
       stationIndex: -1,
-      namePl: 'STP Kabaty (Zajezdnia i myjnia)',
-      nameEn: 'STP Kabaty (Depot & train wash)',
+      namePl: isKarolin ? 'STP Karolin (Zajezdnia i hale PV)' : 'STP Kabaty (Zajezdnia i myjnia)',
+      nameEn: isKarolin ? 'STP Karolin (Depot & PV halls)' : 'STP Kabaty (Depot & train wash)',
       distanceM: -28,
       platformSide: 'right',
       isDepot: true,

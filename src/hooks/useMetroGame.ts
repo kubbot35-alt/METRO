@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, type RefObject } from 'react';
+import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
 import { getDailyShiftAssignment } from '../domain/dailyShiftSystem';
 import { computeGhostDelta } from '../domain/ghostDelta';
 import { createGameplayQuickActions } from './game/gameplayActionsFactory';
@@ -61,9 +61,11 @@ function buildMountCallbacks(
   session: ReturnType<typeof createSessionLifecycleActions>,
   gameplay: ReturnType<typeof createGameplayQuickActions>,
   cycleHudMode: () => void,
+  onPreloaderStage: (stageIndex: number, done: boolean) => void,
 ): IEngineMountCallbacks {
   return {
     ...buildSetterCallbacks(state, photo.setPhotoState, replay),
+    onPreloaderStage,
     startGame: session.startGame, cycleHudMode, toggleHelp: session.toggleHelp,
     togglePhotoMode: photo.togglePhotoMode, toggleFreeCam: replay.toggleFreeCam, exitFreeCam: replay.exitFreeCam,
     toggleReplay: replay.toggleReplay, exitReplay: replay.exitReplay, toggleReplayPlay: replay.toggleReplayPlay,
@@ -150,8 +152,16 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
     setDailyShiftActive: state.setDailyShiftActive, applyRouteVariant: gameplay.applyRouteVariant,
     selectTrainModel: gameplay.selectTrainModel, startGame: session.startGame,
   });
+  const [preloaderStage, setPreloaderStage] = useState<number>(0);
+  const [preloaderVisible, setPreloaderVisible] = useState<boolean>(true);
+  const handlePreloaderStage = useCallback((stageIndex: number, done: boolean): void => {
+    setPreloaderStage(stageIndex);
+    if (done) {
+      window.setTimeout(() => setPreloaderVisible(false), 180);
+    }
+  }, []);
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
-  mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, hudAndDaily.cycleHudMode);
+  mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, hudAndDaily.cycleHudMode, handlePreloaderStage);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
-  return { ...buildTelemetrySnapshotFields(state, viewport, replay), ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
+  return { ...buildTelemetrySnapshotFields(state, viewport, replay), preloaderStage, preloaderVisible, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }

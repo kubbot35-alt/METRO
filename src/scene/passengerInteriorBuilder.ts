@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { getDoohSlideIndex, METRO_AD_CAMPAIGNS } from '../domain/metroAdsCatalog';
 import { formatClockTime } from '../domain/scheduleSystem';
 import type { ISimulationSnapshot, LanguageId, TrainVisualTheme } from '../domain/types';
 import type { IAdTexturePool } from './adTexturePool';
+import { buildHomologationBallastProps } from './interior/homologationBallastBuilder';
 import { buildInteriorAdFrames, createOverheadLedDisplay, type IOverheadLedDisplay } from './interior/interiorDisplaysAndAds';
 import { InteriorLcdRouteDisplay } from './interior/interiorLcdRoutePainter';
 import { applyInteriorThemePalette, createInteriorMaterials, INTERIOR_CEIL_Y, INTERIOR_HALF_W } from './interior/interiorMaterials';
@@ -16,7 +18,7 @@ export interface IPassengerInteriorRig {
 }
 
 function mountInteriorRouteLcdScreens(root: THREE.Group, tex: THREE.CanvasTexture, disposables: Array<{ dispose(): void }>): void {
-  const frameGeo = new THREE.BoxGeometry(0.92, 0.3, 0.07);
+  const frameGeo = new RoundedBoxGeometry(0.92, 0.3, 0.07, 3, 0.018);
   const faceGeo = new THREE.PlaneGeometry(0.86, 0.26);
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.65 });
   const faceMat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.26 });
@@ -46,6 +48,7 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
   private readonly seatedPassengers: readonly THREE.Object3D[];
   private readonly standingPax: ReturnType<typeof buildStandingPassengers>;
   private readonly walkers: ReturnType<typeof buildDoorwayWalkers>;
+  private readonly homologationBallast: THREE.Group;
   private appliedTheme: TrainVisualTheme | null = null;
   private leftDoorOpen = 0;
   private rightDoorOpen = 0;
@@ -71,13 +74,16 @@ class PassengerInteriorRig implements IPassengerInteriorRig {
     this.seatedPassengers = buildSeatedPassengers(this.group, this.disposables);
     this.standingPax = buildStandingPassengers(this.group, this.disposables);
     this.walkers = buildDoorwayWalkers(this.group, this.disposables);
+    this.homologationBallast = buildHomologationBallastProps(this.group);
   }
 
   public update(snapshot: ISimulationSnapshot, dtSec: number, lang: LanguageId = 'pl'): void {
     this.walkClock += dtSec;
     const theme = snapshot.trainModel.visual.theme;
     this.syncThemeAndDoors(snapshot, theme, dtSec);
-    const isTechnical = snapshot.challenge?.skipStations === true;
+    const isHomologation = snapshot.challenge?.id === 'homologation_test' || Boolean(snapshot.homologationTest?.active);
+    this.homologationBallast.visible = isHomologation;
+    const isTechnical = snapshot.challenge?.skipStations === true || isHomologation;
     this.syncInteriorPassengers(snapshot, isTechnical);
     syncDoorwayWalkers(this.walkers, snapshot, this.walkClock, isTechnical);
     this.lastLedKey = syncOverheadDisplay(this.led, snapshot, lang, isTechnical, theme, this.lastLedKey);

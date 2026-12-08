@@ -82,6 +82,7 @@ export interface ITitleOverlayProps {
   readonly onStartDailyShift: () => void;
   readonly onStartLicenseExam: (examId: ExamId) => void;
   readonly onStartStoryScenario: (scenarioId: StoryScenarioId) => void;
+  readonly onStartCustomScenario: (spec: import('../../domain/scenarioStudioTypes').ICustomScenarioSpec) => void;
   readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
   readonly onToggleColdDarkStart: (enabled: boolean) => void;
   readonly onResetCareer: () => void;

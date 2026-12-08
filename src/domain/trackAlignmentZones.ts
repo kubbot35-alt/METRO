@@ -32,6 +32,50 @@ export interface IGradeZoneSpec {
   readonly startM: number;
   readonly endM: number;
   readonly peakGrade: number;
+  readonly label?: string;
+}
+
+export interface IVistulaUnderRiverSpan {
+  readonly startM: number;
+  readonly troughStartM: number;
+  readonly troughEndM: number;
+  readonly endM: number;
+  readonly descentPeakPermille: number;
+  readonly ascentPeakPermille: number;
+}
+
+export function isVistulaRiverSegment(prev: IStationSpec, next: IStationSpec): boolean {
+  return (
+    (prev.name === 'Stadion Narodowy' && next.name === 'Centrum Nauki Kopernik') ||
+    (prev.name === 'Centrum Nauki Kopernik' && next.name === 'Stadion Narodowy')
+  );
+}
+
+export function resolveVistulaUnderRiverSpan(
+  lineId: MetroLineId,
+  stations: readonly IStationSpec[],
+): IVistulaUnderRiverSpan | null {
+  if (lineId !== 'M2') return null;
+  for (let i = 0; i < stations.length - 1; i += 1) {
+    if (!isVistulaRiverSegment(stations[i], stations[i + 1])) continue;
+    const prevEnd = stations[i].distanceM + STATION_HALL_END_OFFSET_M + STATION_FLAT_PAD_M;
+    const nextStart = stations[i + 1].distanceM - STATION_HALL_START_OFFSET_M - STATION_FLAT_PAD_M;
+    const span = nextStart - prevEnd;
+    if (span < 220) return null;
+    const startM = Math.round(prevEnd + 10);
+    const endM = Math.round(nextStart - 10);
+    const mid = (startM + endM) * 0.5;
+    const troughHalf = Math.min(38, Math.max(24, (endM - startM) * 0.14));
+    return {
+      startM,
+      troughStartM: Math.round(mid - troughHalf),
+      troughEndM: Math.round(mid + troughHalf),
+      endM,
+      descentPeakPermille: -38,
+      ascentPeakPermille: 38,
+    };
+  }
+  return null;
 }
 
 export function raisedCosinePulse(u: number): number {
@@ -131,7 +175,7 @@ function buildOpeningGrade(
   intensity: TrackAlignmentIntensity,
 ): IGradeZoneSpec | null {
   if (hasSurfaceStart) {
-    return { startM: 215, endM: 475, peakGrade: -(2 * M1_SURFACE_ELEVATION_M) / 260 };
+    return { startM: 215, endM: 475, peakGrade: -(2 * M1_SURFACE_ELEVATION_M) / 260, label: 'PORTAL STP' };
   }
   if (intensity === 'flat') return null;
   const firstHallStart = (stations[0]?.distanceM ?? 600) - STATION_HALL_START_OFFSET_M - STATION_FLAT_PAD_M;
@@ -143,20 +187,30 @@ function buildOpeningGrade(
   };
 }
 
-function buildInterStationGrade(
+function buildInterStationGrades(
   lineId: MetroLineId,
   prev: IStationSpec,
   next: IStationSpec,
   rawPeak: number,
   gradeScale: number,
-): IGradeZoneSpec | null {
+): readonly IGradeZoneSpec[] {
   const prevEnd = prev.distanceM + STATION_HALL_END_OFFSET_M + STATION_FLAT_PAD_M;
   const nextStart = next.distanceM - STATION_HALL_START_OFFSET_M - STATION_FLAT_PAD_M;
-  if (nextStart - prevEnd < 160) return null;
+  if (nextStart - prevEnd < 160) return [];
+  if (lineId === 'M2' && isVistulaRiverSegment(prev, next)) {
+    const startM = Math.round(prevEnd + 10);
+    const endM = Math.round(nextStart - 10);
+    const mid = (startM + endM) * 0.5;
+    const troughHalf = Math.min(38, Math.max(24, (endM - startM) * 0.14));
+    return [
+      { startM, endM: Math.round(mid - troughHalf), peakGrade: -0.038, label: 'WISŁA ↓' },
+      { startM: Math.round(mid + troughHalf), endM, peakGrade: 0.038, label: 'WISŁA ↑' },
+    ];
+  }
   const peak = isConnectorSegment(lineId, prev, next)
     ? CONNECTOR_PEAK_GRADE
     : Math.max(-0.04, Math.min(0.04, rawPeak * gradeScale));
-  return { startM: prevEnd + 18, endM: nextStart - 18, peakGrade: peak };
+  return [{ startM: prevEnd + 18, endM: nextStart - 18, peakGrade: peak }];
 }
 
 export function buildGradeZones(
@@ -172,8 +226,7 @@ export function buildGradeZones(
   const gradeScale = intensity === 'curvy' ? 1.28 : 1.0;
   const interPeaks = lineId === 'M2' ? M2_GRADE_PEAKS : M1_GRADE_PEAKS;
   for (let i = 0; i < stations.length - 1; i += 1) {
-    const zone = buildInterStationGrade(lineId, stations[i], stations[i + 1], interPeaks[i % interPeaks.length], gradeScale);
-    if (zone) grades.push(zone);
+    grades.push(...buildInterStationGrades(lineId, stations[i], stations[i + 1], interPeaks[i % interPeaks.length], gradeScale));
   }
   return grades;
 }

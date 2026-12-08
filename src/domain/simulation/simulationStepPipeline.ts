@@ -3,6 +3,7 @@ import { getStationPlatformSide } from '../trackGeometry';
 import { TRACKWORK_BHP_BONUS_PTS, type ITunnelTechnicalStepResult } from '../tunnelTechnicalEvents';
 import type { IAudioEvents, IControlInput } from '../types';
 import type { IControlStepCoordinator } from './controlStepCoordinator';
+import { handleCruiseAndAtoInputCommands, stepHomologationSubstep } from './cruiseEcoHomologationHelper';
 import type { IDoorBoardingCoordinator } from './doorBoardingCoordinator';
 import { stepColdDarkSubsystem } from './coldDarkStepHelper';
 import { stepEmergencyProcedures } from './emergencyStepHelper';
@@ -21,6 +22,7 @@ import { stepFleetAndTurnoutSubsystems } from './fleetAndTurnoutStepHelper';
 import { stepTrailingTrafficQueue } from './dynamicCycleAndTrafficStepHelper';
 import { resolveOperationalEventScales } from '../operationalEventsConfig';
 import { stepStoryScenarioSubstep } from './storyScenarioStepHelper';
+import { stepCustomScenarioSubstep } from './customScenarioStepHelper';
 
 export interface ISimulationStepPipeline {
   step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents;
@@ -53,7 +55,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     state: ISimulationState, sys: ISimulationSystems, input: IControlInput,
     dt: number, paAudioNow: boolean, cabSwitchChimeNow: boolean, tcmsResolvedNow: boolean, liveDispatchAckNow: boolean, wsCloseClunkNow: boolean,
   ): IAudioEvents {
-    if (input.toggleAtoPressed) this.commands.toggleAto(state, sys);
+    handleCruiseAndAtoInputCommands(state, sys, input, this.commands);
     if (input.coupleConsistPressed) {
       if (sys.nightInspection.getState().active && state.challengeId !== 'rescue_towing') {
         const on = sys.nightInspection.toggleGrinder?.() ?? false;
@@ -135,6 +137,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       railGrinderActive: Boolean(sys.nightInspection.getState().grinderSparkingNow),
       wsBreakerTripArc: step.deadZoneStep.wsTrippedNow,
       wsBreakerCloseClunk: wsCloseClunkNow,
+      sipGongTriggered: step.sipGongNow || paAudioNow,
     };
   }
 
@@ -157,7 +160,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const light = this.controls.evaluateComfortAndLighting(state, sys, eff, dt, postSample, emergencyTriggered);
     const mech = this.controls.evaluateMechanicalAudio(state, dt, postSample);
     const night = this.modeRules.evaluateNightInspection(state, sys, dt);
-    const { doorRes, boardingDone, acad } = this.stepDoorsAndAcademy(state, sys, eff, dt, inSiding, atp.cleared, inc.czuwakAckChime, radio.acknowledgedNow, inc.doorFaultResolvedClose);
+    const { doorRes, boardingDone, acad, sipGongNow } = this.stepDoorsAndAcademy(state, sys, eff, dt, inSiding, atp.cleared, inc.czuwakAckChime, radio.acknowledgedNow, inc.doorFaultResolvedClose);
     const sop2 = this.controls.evaluateSop2(state, sys, dt);
     const wearImpact = sys.fleetMaintenance.getWearImpact(state.trainModel.id);
     const opScales = resolveOperationalEventScales(state.operationalEventsMode);
@@ -207,6 +210,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const cd = stepColdDarkSubsystem(state, sys, dt);
     const exam = stepExamSubstep(state, sys);
     stepStoryScenarioSubstep(state, sys);
+    stepCustomScenarioSubstep(state, sys);
+    stepHomologationSubstep(state, sys, dt);
     const walkRadio = stepWalkAroundAndRadio(state, sys, state.walkAroundMoveInput, dt);
     const fleetTurnout = stepFleetAndTurnoutSubsystems(state, sys, prevPosM, sop2.interventionTriggeredNow, dt);
     const trailingTraffic = stepTrailingTrafficQueue(state, sys, dt);
@@ -245,7 +250,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     if (sys.ecoDriving.getState().regeneratingActive && state.kinematics.speedKmh > 20) {
       sys.tachograph.recordEvent?.(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'regen_brake', 'Rekuperacja energii', 'Regenerative Braking');
     }
-    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic, liveDispatch, deadZoneStep };
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic, liveDispatch, deadZoneStep, sipGongNow };
   }
 
   private stepTechnicalAndFullShift(state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number): ITunnelTechnicalStepResult {
@@ -278,14 +283,22 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     inSiding: boolean, cleared: boolean, czuwakAckChime: boolean, radioAck: boolean, faultResolvedClose: boolean,
   ) {
     const prevServed = state.stationsServed;
+    const prevAnnText = sys.announcements.getCurrent()?.text ?? null;
     const doorRes = inSiding ? { toggledTo: null, faultBeep: false } : this.doors.handleDoorToggle(state, sys, eff, faultResolvedClose, () => this.modeRules.advanceToNextStation(state, sys));
     const boardingDone = inSiding ? false : this.doors.updateBoarding(state, sys, dt);
     if (!inSiding) this.doors.checkStationOvershoot(state, sys, () => this.modeRules.advanceToNextStation(state, sys));
     const progress = buildStationProgress(state);
-    if (!shouldSkipPassengerStations(state) && !inSiding) sys.announcements.update(progress.stationIndex, progress.station.name, progress.distanceToTargetM, state.kinematics.speedKmh, dt, getStationPlatformSide(progress.station));
+    if (!shouldSkipPassengerStations(state) && !inSiding) {
+      sys.announcements.update(progress.stationIndex, progress.station.name, progress.distanceToTargetM, state.kinematics.speedKmh, dt, getStationPlatformSide(progress.station), state.line.id);
+    }
+    if (boardingDone && state.doorState === 'open' && !inSiding) {
+      sys.announcements.triggerDoorClosingWarning?.(progress.station.name);
+    }
+    const nextAnnText = sys.announcements.getCurrent()?.text ?? null;
+    const sipGongNow = Boolean(nextAnnText && nextAnnText !== prevAnnText);
     const acad = state.gameMode === 'academy'
       ? this.modeRules.evaluateAcademyStep(state, sys, { redSignalClearedNow: cleared, czuwakAckChime, radioAcknowledgedNow: radioAck, stationServedNow: state.stationsServed > prevServed, dtSec: dt })
       : { czuwakTriggered: false, radioTriggered: false, stepCompleted: false };
-    return { doorRes, boardingDone, acad };
+    return { doorRes, boardingDone, acad, sipGongNow };
   }
 }

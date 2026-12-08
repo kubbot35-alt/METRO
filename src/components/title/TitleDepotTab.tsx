@@ -10,7 +10,7 @@ import {
   isLiveryUnlockedByRank,
 } from '../../domain/trainLiveryCatalog';
 import { getTrainTechnicalSpecs } from '../../domain/trainSpecsCatalog';
-import type { DriverRankId, GameModeId, ITrainLiverySpec, TrainLiveryId, TrainModelId } from '../../domain/types';
+import type { DepotId, DriverRankId, GameModeId, ITrainLiverySpec, TrainLiveryId, TrainModelId } from '../../domain/types';
 import type { IWeeklyRosterState } from '../../domain/weeklyRosterTypes';
 import { useI18n } from '../../i18n/LanguageContext';
 import { CabDecorPanel } from './CabDecorPanel';
@@ -27,6 +27,8 @@ interface ITitleDepotTabProps {
   readonly maintenanceRecord: ITrainMaintenanceRecord;
   readonly cabDecor: ICabDecorConfig;
   readonly weeklyRosterState: IWeeklyRosterState;
+  readonly activeDepotId?: DepotId;
+  readonly onSelectDepotPreview?: (depotId: DepotId) => void;
   readonly onSelectModel: (modelId: TrainModelId) => void;
   readonly onSelectLivery: (liveryId: TrainLiveryId) => void;
   readonly onOpenLiveryStudio: (slotId?: CustomLiverySlotId) => void;
@@ -114,18 +116,48 @@ function CustomLiverySlotsRow({ selectedModelId, customLiveries, selectedLiveryI
 
 export function TitleDepotTab({
   selectedModelId, selectedLiveryId, currentRankId, driverXp, licensedTrains, selectedGameMode,
-  customLiveries, maintenanceRecord, cabDecor, weeklyRosterState, onSelectModel, onSelectLivery,
+  customLiveries, maintenanceRecord, cabDecor, weeklyRosterState, activeDepotId = 'stp_kabaty',
+  onSelectDepotPreview, onSelectModel, onSelectLivery,
   onOpenLiveryStudio, onPerformFleetService, onUpdateCabDecor,
 }: ITitleDepotTabProps) {
   const { lang, tr } = useI18n();
   const activeTrain = TRAIN_CATALOG.find((t) => t.id === selectedModelId) ?? TRAIN_CATALOG[0];
   const locTrain = getLocalizedTrain(lang, activeTrain.id, activeTrain);
   const specs = getTrainTechnicalSpecs(selectedModelId);
+  const isKarolin = activeDepotId === 'stp_karolin';
   return (
     <section data-testid="title-depot-tab" className="w-full md:w-[416px] metro-glass-panel rounded-xl p-4 space-y-3 shadow-2xl">
       <div>
-        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Hala STP Kabaty · Podgląd 3D', 'STP Kabaty Hall · Live 3D View')}</p>
-        <h2 className="font-display text-xl font-bold text-slate-50 mt-0.5">{tr('Zajezdnia i Tabor', 'Depot & Rolling Stock')}</h2>
+        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">
+          {isKarolin
+            ? tr('Hala STP Karolin (M2 · PV) · Podgląd 3D', 'STP Karolin Hall (M2 · PV) · Live 3D View')
+            : tr('Hala STP Kabaty (M1) · Podgląd 3D', 'STP Kabaty Hall (M1) · Live 3D View')}
+        </p>
+        <div className="flex items-center justify-between gap-2 mt-0.5">
+          <h2 className="font-display text-xl font-bold text-slate-50">{tr('Zajezdnia i Tabor', 'Depot & Rolling Stock')}</h2>
+          {onSelectDepotPreview && (
+            <div data-testid="depot-hall-switcher" className="flex items-center rounded-md border border-slate-700 bg-slate-950/90 p-0.5">
+              <button
+                type="button"
+                data-testid="select-depot-stp_kabaty"
+                aria-pressed={!isKarolin}
+                onClick={() => onSelectDepotPreview('stp_kabaty')}
+                className={`px-2 py-0.5 rounded text-[9.5px] font-mono-tabular font-bold cursor-pointer ${!isKarolin ? 'bg-blue-600 text-white' : 'text-slate-300 hover:text-white'}`}
+              >
+                STP Kabaty (M1)
+              </button>
+              <button
+                type="button"
+                data-testid="select-depot-stp_karolin"
+                aria-pressed={isKarolin}
+                onClick={() => onSelectDepotPreview('stp_karolin')}
+                className={`px-2 py-0.5 rounded text-[9.5px] font-mono-tabular font-bold cursor-pointer ${isKarolin ? 'bg-emerald-600 text-white' : 'text-slate-300 hover:text-white'}`}
+              >
+                STP Karolin (M2)
+              </button>
+            </div>
+          )}
+        </div>
       </div>
       <div className="grid grid-cols-1 gap-1.5">
         {TRAIN_CATALOG.map((spec) => {

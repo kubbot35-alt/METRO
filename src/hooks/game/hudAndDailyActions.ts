@@ -3,6 +3,7 @@ import { getLicenseExamSpec } from '../../domain/examCatalog';
 import { cycleHudVisibilityMode, getHudModeToastLabel } from '../../domain/hudVisibilityMode';
 import { getMetroLineSpec } from '../../domain/routeData';
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
+import type { ICustomScenarioSpec } from '../../domain/scenarioStudioTypes';
 import type { ExamId, HudVisibilityMode, IGameSettings, MetroLineId, RouteDirection, StoryScenarioId, TrainModelId } from '../../domain/types';
 import type { IGameRuntimeRefs } from './types';
 
@@ -43,7 +44,7 @@ function applyDailyShiftPreset(deps: IHudAndDailyDeps): void {
   deps.setDailyShiftActive(true);
 }
 
-function launchChallengeMode(deps: IHudAndDailyDeps, id: 'rescue_towing' | 'night_service' | 'stadium_match'): void {
+function launchChallengeMode(deps: IHudAndDailyDeps, id: 'rescue_towing' | 'night_service' | 'stadium_match' | 'homologation_test'): void {
   deps.refs.dailyShiftActiveRef.current = false;
   deps.setDailyShiftActive(false);
   if (id === 'stadium_match') {
@@ -96,8 +97,16 @@ export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
     startDailyShift: (): void => { applyDailyShiftPreset(deps); deps.startGame(); },
     startLicenseExam: (examId: ExamId): void => launchLicenseExam(deps, examId),
     startStoryScenario: (scenarioId: StoryScenarioId): void => launchStoryScenario(deps, scenarioId),
+    startCustomScenario: (spec: ICustomScenarioSpec): void => {
+      deps.refs.dailyShiftActiveRef.current = false;
+      deps.setDailyShiftActive(false);
+      deps.refs.audio.current?.unlock();
+      deps.refs.input.current?.clearHeld();
+      deps.refs.sim.current.startCustomScenario?.(spec);
+      deps.syncNow();
+    },
     launchSpecialMode: (id: SpecialModeCardId): void => {
-      if (id === 'stadium_match' || id === 'rescue_towing' || id === 'night_service') return launchChallengeMode(deps, id);
+      if (id === 'homologation_test' || id === 'stadium_match' || id === 'rescue_towing' || id === 'night_service') return launchChallengeMode(deps, id);
       if (id === 'academy') return deps.startAcademy();
       if (id === 'passenger_spotting') {
         return deps.refs.sim.current.getSnapshot().gameMode === 'trainspotting' ? deps.startGame() : deps.startPassengerAto();

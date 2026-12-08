@@ -20,6 +20,7 @@ import {
   playSwitchMotorThrow,
   playTone,
   playTurnoutThud,
+  playWarsawSipGong,
 } from './oneShotMechanicalSounds';
 import { computePassingAiDopplerParams } from '../domain/spatialAcousticsMath';
 import {
@@ -134,6 +135,7 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     if (events.nightCrewViolationBuzz) { playTone(ctx, 220, 0.18, 0.18, 'sawtooth', 0, alertsBus); playTone(ctx, 185, 0.26, 0.18, 'sawtooth', 0.18, alertsBus); }
     if (events.powerOutageTriggered) { playContactorClick(ctx, trainBus); playTone(ctx, 260, 0.22, 0.13, 'sawtooth', 0.02, alertsBus); playTone(ctx, 130, 0.35, 0.12, 'sine', 0.12, alertsBus); }
     if (events.powerRestoredClick) { playContactorClick(ctx, trainBus); playTone(ctx, 520, 0.09, 0.11, 'triangle', 0.05, alertsBus); playTone(ctx, 780, 0.14, 0.12, 'sine', 0.12, alertsBus); }
+    if (events.sipGongTriggered) playWarsawSipGong(ctx, sipBus);
     if (events.paAnnouncementTriggered) playPaChime(ctx, sipBus);
     if (events.cabSwitchChime || events.tcmsResolvedChime) {
       playNoiseBurst(ctx, 0.07, 920, 0.09, 0, trainGain);

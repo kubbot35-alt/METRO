@@ -12,6 +12,7 @@ import {
   createCustomLiveryDecalOverlay,
   type ICustomLiveryDecalOverlay,
 } from './shared/customLiveryCanvas';
+import { createHolidayFestiveOverlay, type IHolidayFestiveOverlay } from './shared/holidayFestiveOverlay';
 import { buildVarsoviaConsist } from './varsoviaTrainBuilder';
 
 export interface ITrainConsistRig {
@@ -38,6 +39,7 @@ class MetroConsistRig implements ITrainConsistRig {
   private readonly contactShadows: IArticulatedContactShadows;
   private readonly glareRig: ITrainHeadlightGlareRig | null;
   private readonly customDecalOverlay: ICustomLiveryDecalOverlay | null;
+  private readonly holidayOverlay: IHolidayFestiveOverlay | null;
   private activeTheme: TrainVisualTheme;
   private lastPose: IArticulatedConsistPose | null = null;
   private highDetail = true;
@@ -62,6 +64,8 @@ class MetroConsistRig implements ITrainConsistRig {
     this.glareRig = isAiTrain ? attachTrainHeadlightGlareSprites(this.group, maxAnisotropy) : null;
     this.customDecalOverlay = isAiTrain ? null : createCustomLiveryDecalOverlay(maxAnisotropy);
     if (this.customDecalOverlay) this.group.add(this.customDecalOverlay.group);
+    this.holidayOverlay = isAiTrain ? null : createHolidayFestiveOverlay(maxAnisotropy);
+    if (this.holidayOverlay) this.group.add(this.holidayOverlay.group);
     this.setTheme(visual);
     this.scene.add(this.group);
   }
@@ -75,6 +79,7 @@ class MetroConsistRig implements ITrainConsistRig {
     active?.setVisualProfile(visual);
     if (active) applyPaintFinishAndWearToConsist(active.group, visual);
     this.customDecalOverlay?.applyVisual(visual);
+    this.holidayOverlay?.applyVisual(visual);
     if (this.lastPose) active?.applyArticulatedPose?.(this.lastPose);
   }
 

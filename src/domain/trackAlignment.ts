@@ -1,10 +1,20 @@
 import { evaluateConnectorTurnoutSway } from './connectorRouteSpec';
 import { evaluateDepotHallLateralX, evaluateDepotHallTurnoutSway, evaluateDepotHallYawRad } from './depotHallSystem';
 import { LUT_SAMPLE_STEP_M, LUT_START_M, buildTrackLut, interpolateLutSample, type ILutPoint } from './trackAlignmentLut';
-import { M1_SURFACE_ELEVATION_M, M1_TUNNEL_PORTAL_M, buildCurveZones, buildGradeZones, raisedCosinePulse, smoothstep01, type IGradeZoneSpec } from './trackAlignmentZones';
-import type { ICurveZoneSpec, IStationSpec, ITrackSample, MetroLineId, TrackAlignmentIntensity } from './types';
+import {
+  M1_SURFACE_ELEVATION_M,
+  M1_TUNNEL_PORTAL_M,
+  buildCurveZones,
+  buildGradeZones,
+  raisedCosinePulse,
+  resolveVistulaUnderRiverSpan,
+  smoothstep01,
+  type IGradeZoneSpec,
+  type IVistulaUnderRiverSpan,
+} from './trackAlignmentZones';
+import type { ICurveZoneSpec, IElevationPreviewSample, IStationSpec, ITrackSample, MetroLineId, TrackAlignmentIntensity } from './types';
 
-export { M1_SURFACE_ELEVATION_M, M1_TUNNEL_PORTAL_M } from './trackAlignmentZones';
+export { M1_SURFACE_ELEVATION_M, M1_TUNNEL_PORTAL_M, type IGradeZoneSpec, type IVistulaUnderRiverSpan } from './trackAlignmentZones';
 
 export interface ITrackAlignmentOptions {
   readonly hasSurfaceStart?: boolean;
@@ -20,8 +30,9 @@ export class TrackAlignment {
   public readonly tunnelPortalDistanceM: number | null;
   public readonly alignmentIntensity: TrackAlignmentIntensity;
   public readonly curveZones: readonly ICurveZoneSpec[];
+  public readonly gradeZones: readonly IGradeZoneSpec[];
+  public readonly vistulaSpan: IVistulaUnderRiverSpan | null;
   private readonly stations: readonly IStationSpec[];
-  private readonly gradeZones: readonly IGradeZoneSpec[];
   private readonly lut: readonly ILutPoint[];
   private readonly maxDistM: number;
 
@@ -39,6 +50,7 @@ export class TrackAlignment {
     this.alignmentIntensity = options?.alignmentIntensity ?? 'moderate';
     this.curveZones = buildCurveZones(lineId, stations, this.hasSurfaceStart, this.alignmentIntensity);
     this.gradeZones = buildGradeZones(lineId, stations, this.hasSurfaceStart, this.alignmentIntensity);
+    this.vistulaSpan = this.alignmentIntensity === 'flat' ? null : resolveVistulaUnderRiverSpan(lineId, stations);
     this.maxDistM = (stations[stations.length - 1]?.distanceM ?? 3000) + 320;
     this.lut = buildTrackLut(this.maxDistM, this.hasSurfaceStart ? M1_SURFACE_ELEVATION_M : 0, {
       evaluateCurvature: (d) => this.evaluateCurvature(d),
@@ -112,6 +124,31 @@ export class TrackAlignment {
       }
     }
     return null;
+  }
+
+  public isWithinVistulaDip(distanceM: number): boolean {
+    if (!this.vistulaSpan) return false;
+    return distanceM >= this.vistulaSpan.startM && distanceM <= this.vistulaSpan.endM;
+  }
+
+  public sampleElevationAhead(
+    distanceM: number,
+    lookaheadM = 500,
+    sampleCount = 21,
+  ): readonly IElevationPreviewSample[] {
+    const count = Math.max(2, sampleCount);
+    const step = lookaheadM / (count - 1);
+    const out: IElevationPreviewSample[] = [];
+    for (let i = 0; i < count; i += 1) {
+      const offsetM = Math.round(i * step);
+      const s = this.sample(distanceM + offsetM);
+      out.push({
+        offsetM,
+        elevationM: Number(s.y.toFixed(2)),
+        gradePermille: Math.round(s.gradeFraction * 1000),
+      });
+    }
+    return out;
   }
 
   private evaluateCurvature(distanceM: number): number {

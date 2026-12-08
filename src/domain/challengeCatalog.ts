@@ -118,6 +118,25 @@ export const CHALLENGE_CATALOG: readonly IChallengeSpec[] = [
     czuwakMaxSec: null,
     rewardAchievementId: 'master_match_driver',
   },
+  {
+    id: 'homologation_test',
+    title: 'Jazda Homologacyjna / Próba Hamowania',
+    shortLabel: '0→80 km/h · Próba 80→0 · Strefa 750V',
+    badge: 'HOMOLOGACJA +350 XP',
+    description:
+      'Wyjazd pustym składem pomiarowym (ze zbiornikami balastowymi w salonie) z STP Karolin lub STP Kabaty. Wykonaj 3 próby odbiorowe: rozpęd 0→80 km/h, próbę drogi hamowania 80→0 km/h oraz przejazd przez strefę martwą 750V z kontrolą temperatury tarcz.',
+    objectiveSummary: 'Etap 1: 0→80 km/h · Etap 2: Hamowanie 80→0 km/h · Etap 3: Strefa 750V i tarcze ≤ 295°C',
+    tractionMultiplier: 1.0,
+    skipStations: true,
+    stationPassLimitKmh: 80,
+    maxAllowedDelaySec: null,
+    forceTimeOfDay: 'midday',
+    redSignalProbability: 0.08,
+    doorFaultProbability: 0,
+    czuwakMinSec: null,
+    czuwakMaxSec: null,
+    rewardAchievementId: 'challenge_technical_run',
+  },
 ];
 
 export function getChallengeSpec(id: ChallengeId): IChallengeSpec {
@@ -194,11 +213,18 @@ function evaluateStadiumMatch(input: IChallengeEvalInput): IChallengeOutcome {
   return { passed: true, reason: 'Mistrzowski rozładunek Stadionu Narodowego! Płynna jazda składem 280 t.' };
 }
 
+function evaluateHomologationTest(input: IChallengeEvalInput): IChallengeOutcome {
+  if (input.redSignalViolations > 0) return { passed: false, reason: `Przejechano czerwony semafor S1 (${input.redSignalViolations}x) podczas prób homologacyjnych.` };
+  if (input.czuwakViolations > 0) return { passed: false, reason: `Brak potwierdzenia czuwaka CA/SHP (${input.czuwakViolations}x) podczas jazdy pomiarowej.` };
+  return { passed: true, reason: 'Certyfikat Homologacji wydany! Próba 0→80 km/h, droga hamowania 80→0 km/h oraz test strefy martwej 750V zaliczone (+350 XP).' };
+}
+
 export function evaluateChallengeOutcome(input: IChallengeEvalInput): IChallengeOutcome {
   const id = input.challenge.id;
   if (id === 'inverter_fault') return evaluateInverterFault(input);
   if (id === 'technical_run') return evaluateTechnicalRun(input);
   if (id === 'rescue_towing') return evaluateRescueTowing(input);
   if (id === 'stadium_match') return evaluateStadiumMatch(input);
+  if (id === 'homologation_test') return evaluateHomologationTest(input);
   return id === 'night_service' ? evaluateNightService(input) : evaluateBlackSeries(input);
 }

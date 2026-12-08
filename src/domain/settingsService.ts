@@ -11,6 +11,7 @@ import {
   getDefaultLiveMirrorsForQuality,
   getGraphicsQualityPreset,
 } from './settingsPresets';
+import { sanitizeKeyBindings } from './keyBindings';
 import type {
   GraphicsQualityId,
   HudVisibilityMode,
@@ -104,6 +105,8 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     cabFovDeg: Math.round(clampNum(obj.cabFovDeg, 60, 95, DEFAULT_GAME_SETTINGS.cabFovDeg)),
     showFps: parseBool(obj.showFps, DEFAULT_GAME_SETTINGS.showFps),
     gamepadVibration: parseBool(obj.gamepadVibration, DEFAULT_GAME_SETTINGS.gamepadVibration),
+    gamepadVibrationIntensity: Math.round(clampNum(obj.gamepadVibrationIntensity, 0, 100, DEFAULT_GAME_SETTINGS.gamepadVibrationIntensity ?? 80)),
+    ...(obj.keyBindings ? { keyBindings: sanitizeKeyBindings(obj.keyBindings) } : {}),
     touchControlsMode: parseTouchControlsMode(obj.touchControlsMode),
     liveMirrorsEnabled: parseBool(obj.liveMirrorsEnabled, getDefaultLiveMirrorsForQuality(graphicsQuality)),
     sop2InterventionEnabled: parseBool(obj.sop2InterventionEnabled, DEFAULT_GAME_SETTINGS.sop2InterventionEnabled),

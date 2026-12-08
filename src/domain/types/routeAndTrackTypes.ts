@@ -34,8 +34,24 @@ export interface ITrackSample {
   readonly outdoorBlend: number;
 }
 
+export interface IElevationPreviewSample {
+  readonly offsetM: number;
+  readonly elevationM: number;
+  readonly gradePermille: number;
+}
+
+export interface IBrakeThermalState {
+  readonly discTempC: number;
+  readonly warningActive: boolean;
+  readonly overheatActive: boolean;
+  readonly thermalFadeMultiplier: number;
+  readonly regenSharePercent: number;
+  readonly inVistulaDip: boolean;
+}
+
 export interface ITrackProfileSnapshot {
   readonly gradePercent: number;
+  readonly gradePermille?: number;
   readonly elevationM: number;
   readonly curvatureRadPerM: number;
   readonly cantRollRad: number;
@@ -46,6 +62,8 @@ export interface ITrackProfileSnapshot {
   readonly upcomingCurveDistanceM: number | null;
   readonly turnoutBogieImpulseY?: number;
   readonly turnoutBogieImpulseRollRad?: number;
+  readonly elevationAhead?: readonly IElevationPreviewSample[];
+  readonly brakeThermal?: IBrakeThermalState;
 }
 
 export interface ICustomStationDraft {
@@ -97,6 +115,7 @@ export interface IMetroLineSpec {
   readonly cssColor: string;
   readonly hasSurfaceStart: boolean;
   readonly tunnelPortalDistanceM: number | null;
+  readonly depotId?: import('./coreTypes').DepotId;
   readonly alignmentIntensity?: TrackAlignmentIntensity;
   readonly direction?: RouteDirection;
   readonly startStationIndex?: number;

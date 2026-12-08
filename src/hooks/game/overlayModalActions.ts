@@ -7,6 +7,7 @@ import {
 import { compileCustomLineSpec, createDefaultCustomLineDraft } from '../../domain/customLines';
 import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import { METRO_LINE_M1 } from '../../domain/routeData';
+import { sanitizeKeyBindings } from '../../domain/keyBindings';
 import type { SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type {
   IAchievementRecord,
@@ -46,6 +47,7 @@ function applySettingsSideEffects(refs: IGameRuntimeRefs, saved: IGameSettings):
   refs.sim.current.setSop2InterventionEnabled?.(saved.sop2InterventionEnabled);
   refs.sim.current.setCaShpEnabled?.(saved.caShpEnabled !== false);
   refs.sim.current.setOperationalEventsMode?.(saved.operationalEventsMode ?? 'realistic');
+  refs.input.current?.setKeyBindings?.(sanitizeKeyBindings(saved.keyBindings));
   refs.renderer.current?.applySettings?.(saved);
   if (refs.renderer.current) {
     refs.renderer.current.update(refs.sim.current.getSnapshot(), 0.016);

@@ -23,7 +23,7 @@ function makeInput(overrides: Partial<IControlInput> = {}): IControlInput {
   };
 }
 
-test('Full Line M1 (21 st.) and Line M2 (18 st.) define authentic Warsaw routes and thematic wall colors', () => {
+test('Full Line M1 (21 st.) and Line M2 (21 st.) define authentic Warsaw routes and thematic wall colors', () => {
   assert.equal(METRO_LINE_M1.id, 'M1');
   assert.equal(METRO_LINE_M1.destinationLed, 'MŁOCINY');
   assert.equal(METRO_LINE_M1.oppositeDestinationLed, 'KABATY');
@@ -31,12 +31,12 @@ test('Full Line M1 (21 st.) and Line M2 (18 st.) define authentic Warsaw routes 
   assert.equal(LINE_M1_STATIONS.length, 21);
 
   assert.equal(METRO_LINE_M2.id, 'M2');
-  assert.equal(METRO_LINE_M2.destinationLed, 'BEMOWO');
+  assert.equal(METRO_LINE_M2.destinationLed, 'KAROLIN');
   assert.equal(METRO_LINE_M2.oppositeDestinationLed, 'BRÓDNO');
   assert.equal(METRO_LINE_M2.cssColor, '#dc2626');
-  assert.equal(LINE_M2_STATIONS.length, 18);
+  assert.equal(LINE_M2_STATIONS.length, 21);
   assert.equal(LINE_M2_STATIONS[0].name, 'Bródno');
-  assert.equal(LINE_M2_STATIONS[LINE_M2_STATIONS.length - 1].name, 'Bemowo');
+  assert.equal(LINE_M2_STATIONS[LINE_M2_STATIONS.length - 1].name, 'Karolin');
   LINE_M2_STATIONS.forEach((station) => {
     assert.ok(station.wallBaseHex !== undefined);
   });
@@ -49,10 +49,10 @@ test('setMetroLine switches stations, semaphores, announcements, and trackwork t
 
   const initial = sim.getSnapshot();
   assert.equal(initial.line.id, 'M2');
-  assert.equal(initial.totalStations, 18);
-  assert.equal(initial.stations.length, 18);
+  assert.equal(initial.totalStations, 21);
+  assert.equal(initial.stations.length, 21);
   assert.equal(initial.currentStation.station.name, 'Bródno');
-  assert.equal(initial.signals.length, 36);
+  assert.equal(initial.signals.length, 42);
   initial.trackworkZones.forEach((zone) => {
     assert.ok(zone.endM <= LINE_M2_STATIONS[LINE_M2_STATIONS.length - 1].distanceM);
   });

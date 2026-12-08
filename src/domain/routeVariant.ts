@@ -24,18 +24,33 @@ export function getOrderedStationsForDirection(
   return direction === 'reverse' ? [...baseLine.stations].reverse() : baseLine.stations;
 }
 
+function resolveDepotPrefix(
+  baseLine: IMetroLineSpec,
+  direction: RouteDirection,
+): string | null {
+  if (!baseLine.hasSurfaceStart) return null;
+  if (baseLine.id === 'M2' || baseLine.depotId === 'stp_karolin') {
+    return 'STP Karolin';
+  }
+  return direction === 'normal' ? 'STP Kabaty' : null;
+}
+
 function buildStartOption(
   stationName: string,
   idx: number,
   remaining: number,
-  isM1Depot: boolean,
+  depotPrefix: string | null,
   isConnectorLine: boolean,
 ): IRouteStartOption {
   if (idx === 0) {
+    const startName =
+      depotPrefix === 'STP Karolin'
+        ? `STP Karolin / ${stationName}`
+        : (depotPrefix ?? stationName);
     return {
       startIndex: 0,
-      labelPl: isM1Depot ? `STP Kabaty — początek linii (${remaining} st.)` : `${stationName} — początek linii (${remaining} st.)`,
-      labelEn: isM1Depot ? `STP Kabaty — full line (${remaining} st.)` : `${stationName} — full line (${remaining} st.)`,
+      labelPl: `${startName} — początek linii (${remaining} st.)`,
+      labelEn: `${startName} — full line (${remaining} st.)`,
       remainingStations: remaining,
     };
   }
@@ -56,11 +71,11 @@ export function getRouteStartOptions(
   const ordered = getOrderedStationsForDirection(baseLine, direction);
   const total = ordered.length;
   const maxStart = Math.max(0, total - 2);
-  const isM1Depot = baseLine.hasSurfaceStart && direction === 'normal';
+  const depotPrefix = resolveDepotPrefix(baseLine, direction);
   const isConnectorLine = baseLine.id === 'M1_M2';
   const options: IRouteStartOption[] = [];
   for (let idx = 0; idx <= maxStart; idx += 1) {
-    options.push(buildStartOption(ordered[idx].name, idx, total - idx, isM1Depot, isConnectorLine));
+    options.push(buildStartOption(ordered[idx].name, idx, total - idx, depotPrefix, isConnectorLine));
   }
   return options;
 }
@@ -110,9 +125,12 @@ export function compileRouteVariant(
   const ordered = getOrderedStationsForDirection(baseLine, direction);
   const clampedStart = Math.max(0, Math.min(Math.max(0, ordered.length - 2), Math.floor(startStationIndex)));
   const isNormal = direction === 'normal';
-  const keepSurface = isNormal && clampedStart === 0 && baseLine.hasSurfaceStart;
+  const depotPrefix = clampedStart === 0 ? resolveDepotPrefix(baseLine, direction) : null;
+  const keepSurface = depotPrefix !== null;
   const stations = reindexSlicedStations(baseLine, ordered, clampedStart, direction);
-  const firstName = keepSurface ? 'STP Kabaty' : stations[0]?.name ?? baseLine.name;
+  const firstStation = stations[0]?.name ?? baseLine.name;
+  const firstName =
+    depotPrefix === 'STP Karolin' ? `STP Karolin / ${firstStation}` : (depotPrefix ?? firstStation);
   const lastName = stations[stations.length - 1]?.name ?? '';
   return {
     ...baseLine,

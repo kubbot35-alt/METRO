@@ -37,6 +37,8 @@ export interface IMetroSimulation {
   triggerSandboxOncomingTrain(): void;
   cycleSandboxNextSignal(): void;
   toggleAto?(): boolean;
+  adjustCruiseTargetKmh?(deltaKmh: number): number;
+  setCruiseTargetKmh?(targetKmh: number): number;
   toggleCabLight?(): boolean;
   toggleSunVisor?(): boolean;
   cycleHeadlightMode?(): HeadlightMode;
@@ -79,6 +81,8 @@ export interface IMetroSimulation {
   returnToOccDispatcher?(): boolean;
   startStoryScenario?(scenarioId: import('./coreTypes').StoryScenarioId): void;
   clearStoryScenario?(): void;
+  startCustomScenario?(spec: import('../scenarioStudioTypes').ICustomScenarioSpec): void;
+  clearCustomScenario?(): void;
   toggleDispatcherTrainHold?(trainId: string): boolean;
   resolveDispatcherIncident?(): boolean;
   setDispatcherTimeScale?(scale: 1 | 3 | 10): void;

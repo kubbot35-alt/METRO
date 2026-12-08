@@ -38,6 +38,7 @@ export interface IMetroSceneRenderer {
   setOnCabControlClick?(callback: ((controlId: CabControlId) => void) | null): void;
   setOnWalkAroundInteract?(callback: ((id: WalkInteractableId) => void) | null): void;
   getFreeLookAngles?(): { readonly yawRad: number; readonly pitchRad: number };
+  addExternalFreeLookDelta?(yawDeltaRad: number, pitchDeltaRad: number): void;
   cycleTimetablePage?(): void;
   setCabDecorConfig?(config: ICabDecorConfig): void;
   update(snapshot: ISimulationSnapshot, dtSec: number): void;

@@ -1,4 +1,9 @@
-import { M1_NORTH_SKYLIGHT_PALETTES, M2_EAST_MODERN_PALETTES, computeSkylightDaylightState } from './stationWave2Catalog';
+import {
+  M1_NORTH_SKYLIGHT_PALETTES,
+  M2_EAST_MODERN_PALETTES,
+  M2_WEST_KAROLIN_PALETTES,
+  computeSkylightDaylightState,
+} from './stationWave2Catalog';
 
 export { computeSkylightDaylightState };
 
@@ -9,7 +14,8 @@ export type StationSignatureKind =
   | 'stadion_narodowy'
   | 'm2_central'
   | 'm1_north_skylight'
-  | 'm2_east_modern';
+  | 'm2_east_modern'
+  | 'm2_west_karolin';
 
 export interface IStationSignatureSpec {
   readonly kind: StationSignatureKind;
@@ -55,6 +61,10 @@ function resolveSecondarySignatureSpec(
   const eastM2 = M2_EAST_MODERN_PALETTES[key];
   if (eastM2) {
     return { kind: 'm2_east_modern', stationName, hallHeightBoostM: 0.7, ...eastM2, hasInterchangeM1M2Signs: false };
+  }
+  const westM2 = M2_WEST_KAROLIN_PALETTES[key];
+  if (westM2) {
+    return { kind: 'm2_west_karolin', stationName, hallHeightBoostM: 1.1, ...westM2, hasInterchangeM1M2Signs: false };
   }
   const m2Entry = M2_CENTRAL_PALETTES[key];
   if (m2Entry && (isM2 || !isInterchange)) {

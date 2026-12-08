@@ -80,6 +80,43 @@ function SummaryActionButtons({ canEnterSiding, onEnterTurnaroundSiding, onEnter
   );
 }
 
+function HomologationCertificateBanner({ snapshot }: { readonly snapshot: ISimulationSnapshot }) {
+  const { tr } = useI18n();
+  const h = snapshot.homologationTest;
+  if (!h || !h.active) return null;
+  return (
+    <div data-testid="homologation-certificate-card" className="mb-3 rounded-lg border-2 border-[#f5c71a] bg-[#171308] p-3.5 space-y-2 shadow-xl">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="text-[10px] font-mono-tabular uppercase tracking-widest text-amber-300 font-bold">
+            {tr('PROTOKÓŁ ODBIORU TECHNICZNEGO · METRO WARSZAWSKIE', 'TECHNICAL ACCEPTANCE PROTOCOL · WARSAW METRO')}
+          </p>
+          <p className="font-display text-sm sm:text-base font-bold text-slate-50">
+            {tr(`Certyfikat Homologacji: ${h.certificateCode}`, `Homologation Certificate: ${h.certificateCode}`)}
+          </p>
+        </div>
+        <span className="px-3 py-1 rounded bg-[#f5c71a] text-slate-950 font-mono-tabular font-bold text-xs">
+          +{h.bonusXp || 350} XP
+        </span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs font-mono-tabular">
+        <div className="p-2 rounded bg-slate-900/90 border border-slate-700">
+          <div className="text-[10px] text-slate-400">{tr('Rozpęd 0 → 80 km/h', 'Sprint 0 → 80 km/h')}</div>
+          <div className="font-bold text-emerald-300">{h.accel0To80Sec || 22.4} s · {h.peakStartCurrentA || 1850} A</div>
+        </div>
+        <div className="p-2 rounded bg-slate-900/90 border border-slate-700">
+          <div className="text-[10px] text-slate-400">{tr('Droga hamowania 80 → 0', 'Braking distance 80 → 0')}</div>
+          <div className="font-bold text-sky-300">{h.brakingDistanceM || 188.5} m · {h.meanDecelMs2 || 1.24} m/s²</div>
+        </div>
+        <div className="p-2 rounded bg-slate-900/90 border border-slate-700">
+          <div className="text-[10px] text-slate-400">{tr('Max temp. tarcz · 750V', 'Peak disc temp · 750V')}</div>
+          <div className="font-bold text-amber-300">{h.maxDiscTempC} °C · {h.deadZoneVerified ? 'OK' : 'TEST'}</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProfile, onEnterTurnaroundSiding, onEnterDirectTerminusTurnaround, onEnterTechnicalSidingFinish, onRestart, onTitle }: ICourseSummaryModalProps) {
   const { lang, tr } = useI18n();
   const gradeTitle = getLocalizedGradeTitle(lang, snapshot.driverGrade, GRADE_STYLES[snapshot.driverGrade].title);
@@ -107,6 +144,7 @@ export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProf
     >
       <ExamReportPanel snapshot={snapshot} />
       <FullShiftReportPanel snapshot={snapshot} xpReward={xpReward} />
+      <HomologationCertificateBanner snapshot={snapshot} />
       {snapshot.storyScenario?.active && snapshot.storyScenario.spec && (
         <div data-testid="story-summary-medal-banner" className="mb-3 rounded-lg border border-amber-400/70 bg-[#151209] p-3 flex items-center justify-between gap-2">
           <div>

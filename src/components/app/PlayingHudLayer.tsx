@@ -53,12 +53,13 @@ function HudModeToastPill({ text }: { readonly text: string | null }) {
   );
 }
 
-function DepotZoneBanner({ depotZone }: { readonly depotZone: IDepotZoneState }) {
+function DepotZoneBanner({ depotZone, depotId }: { readonly depotZone: IDepotZoneState; readonly depotId?: string }) {
   const { tr } = useI18n();
   if (!depotZone.inHall && !depotZone.inTurnout && !depotZone.inWashZone) return null;
+  const stpName = depotId === 'stp_karolin' ? 'STP KAROLIN' : 'STP KABATY';
   const label = depotZone.inWashZone
     ? (depotZone.washSprayActive ? tr('MYJNIA AKTYWNA (≤ 10 km/h)', 'TRAIN WASH ACTIVE (≤ 10 km/h)') : tr('STREFA MYJNI · ZWOLNIJ DO 10 km/h', 'WASH ZONE · SLOW TO 10 km/h'))
-    : depotZone.inTurnout ? tr('ROZJAZD STP KABATY · LIMIT 20 km/h', 'STP KABATY TURNOUT · LIMIT 20 km/h') : tr('HALA STP KABATY · WYJAZD MAX 20 km/h', 'STP KABATY HALL · MAX 20 km/h');
+    : depotZone.inTurnout ? tr(`ROZJAZD ${stpName} · LIMIT 20 km/h`, `${stpName} TURNOUT · LIMIT 20 km/h`) : tr(`HALA ${stpName} · WYJAZD MAX 20 km/h`, `${stpName} HALL · MAX 20 km/h`);
   const style = depotZone.washSprayActive ? 'border-sky-400 bg-sky-950/90 text-sky-100' : 'border-amber-400/80 bg-[#1a1409]/92 text-amber-100';
   return <div data-testid="depot-zone-banner" className={`fixed top-[66px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3 py-1 rounded border text-[11px] font-mono-tabular font-bold shadow-lg ${style}`}>{label}</div>;
 }
@@ -109,7 +110,7 @@ function FullDriveHud({ game }: { readonly game: IMetroGameController }) {
       <ReturnToOccButton active={snapshot.occJumpInActive} trainCode={snapshot.occJumpInTrainCode} onReturnToOcc={game.returnToOccDispatcher} />
       {snapshot.storyScenario && <StoryScenarioHudTracker scenario={snapshot.storyScenario} />}
       <FullShiftStageBanner fullShift={snapshot.fullShift} />
-      <DepotZoneBanner depotZone={snapshot.depotZone} />
+      <DepotZoneBanner depotZone={snapshot.depotZone} depotId={snapshot.line.depotId} />
       <PowerOutageBanner powerOutage={snapshot.powerOutage} />
       <DeadZoneAndPhotocellBanner snapshot={snapshot} onCloseWsBreaker={game.closeWsBreaker} onOpenCabRadio={game.toggleCabRadio} />
       <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
@@ -120,7 +121,7 @@ function FullDriveHud({ game }: { readonly game: IMetroGameController }) {
       <ActiveOverlaysAndControls game={game} />
       <TurnaroundOverlay turnaround={snapshot.turnaround} speedKmh={snapshot.kinematics.speedKmh} onSwitchCab={game.triggerCabSwitch} onPerformStepAction={game.performTurnaroundStepAction} onToggleWalkAround={game.toggleWalkAround} />
       {snapshot.cameraMode === 'cab' && !game.freeCamState.active && <CabControlTooltip tooltip={game.cabHoverTooltip} />}
-      {isPassenger ? <PassengerHudOverlay view={snapshot.passengerView} onSelectSeat={game.setPassengerSeat} onSelectCar={game.setPassengerCarIndex} onEnterPhotoMode={game.enterPhotoMode} /> : <CabDashboardHud snapshot={snapshot} compactTouchMode={game.touchControlsActive} paPanelOpen={game.paPanelOpen} onTogglePaPanel={game.togglePaPanel} onToggleDoorsLeft={game.toggleDoorsLeft} onToggleDoorsRight={game.toggleDoorsRight} onToggleHeadlights={game.toggleHeadlights} onToggleCabLight={game.toggleCabLight} onToggleWipers={game.toggleWipers} onToggleAto={game.toggleAto} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onAcknowledgeRadio={game.acknowledgeRadio} onCycleCamera={game.cycleCamera} onEmergencyBrake={game.triggerEmergencyBrake} onHornChange={game.setHornActive} onSanderChange={game.setSanderActive} onLeverChange={game.setManualLeverAxis} />}
+      {isPassenger ? <PassengerHudOverlay view={snapshot.passengerView} onSelectSeat={game.setPassengerSeat} onSelectCar={game.setPassengerCarIndex} onEnterPhotoMode={game.enterPhotoMode} /> : <CabDashboardHud snapshot={snapshot} compactTouchMode={game.touchControlsActive} paPanelOpen={game.paPanelOpen} onTogglePaPanel={game.togglePaPanel} onToggleDoorsLeft={game.toggleDoorsLeft} onToggleDoorsRight={game.toggleDoorsRight} onToggleHeadlights={game.toggleHeadlights} onToggleCabLight={game.toggleCabLight} onToggleWipers={game.toggleWipers} onToggleAto={game.toggleAto} onAdjustCruiseTarget={game.adjustCruiseTargetKmh} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onAcknowledgeRadio={game.acknowledgeRadio} onCycleCamera={game.cycleCamera} onEmergencyBrake={game.triggerEmergencyBrake} onHornChange={game.setHornActive} onSanderChange={game.setSanderActive} onLeverChange={game.setManualLeverAxis} />}
     </>
   );
 }

@@ -2,65 +2,51 @@ import type { IAcademyController } from '../academySystem';
 import type { IAnnouncementTracker } from '../announcementTracker';
 import type { IAtoController } from '../atoSystem';
 import type { IBogieTurnoutDetector } from '../bogieTurnoutDetector';
+import type { IBrakeThermalController } from '../brakeThermalSystem';
 import type { ICabRadioController } from '../cabRadioSystem';
 import type { IColdDarkController } from '../coldDarkSystem';
 import type { IPassengerComfortController } from '../comfortSystem';
+import type { CruiseControlSystem } from '../cruiseAndEcoCoastSystem';
+import type { ICustomLiveryConfig } from '../customLiveryTypes';
+import type { DynamicTimeRate } from '../dynamicCycleSystem';
 import type { IEcoDrivingController } from '../ecoDrivingSystem';
 import type { IEmergencyProceduresController } from '../emergencyProceduresSystem';
-import type { ICustomLiveryConfig } from '../customLiveryTypes';
 import type { ILicenseExamController } from '../examSystem';
 import type { IFeedbackTracker } from '../feedbackTracker';
 import type { IFleetMaintenanceController } from '../fleetMaintenanceTypes';
-import type { ITurnoutSwitchController } from '../turnoutSwitchSystem';
-import type { DynamicTimeRate } from '../dynamicCycleSystem';
-import type { ITrailingTrafficQueueController } from '../trailingTrafficQueueTypes';
-import type { IWalkAroundController, IWalkAroundMoveInput } from '../walkAroundTypes';
+import type { FullShiftStageId } from '../fullShiftSystem';
+import type { HomologationTestSystem } from '../homologationTestSystem';
 import type { IIncidentController } from '../incidentSystem';
 import type { ILeadingTrainController } from '../leadingTrainSystem';
 import type { ILightingAndSparksController } from '../lightingAndSparksSystem';
 import type { ILiveDispatchOrderController } from '../liveDispatcherOrders';
 import type { INightInspectionController } from '../nightInspectionSystem';
 import type { IPaIntercomController } from '../paIntercomSystem';
+import type { PassengerSeatId } from '../passengerViewModel';
 import type { IRadioController } from '../radioSystem';
+import type { IRescueTowingController } from '../rescueTowingSystem';
+import type { IScenarioEventRunner } from '../scenarioStudioRuntime';
 import type { IScheduleController } from '../scheduleSystem';
 import type { ISignalController } from '../signalSystem';
 import type { ISop2Controller } from '../sop2System';
+import type { IStoryScenarioController } from '../storyScenarioSystem';
 import type { ITachographRecorder } from '../tachographSystem';
-import type { TrackAlignment } from '../trackAlignment';
-import type { ITrafficController } from '../trafficSystem';
-import type { FullShiftStageId } from '../fullShiftSystem';
-import type { PassengerSeatId } from '../passengerViewModel';
-import type { IRescueTowingController } from '../rescueTowingSystem';
 import type { ITcmsSystem } from '../tcmsSystem';
+import type { IThirdRailDeadZoneController } from '../thirdRailDeadZoneSystem';
+import type { TrackAlignment } from '../trackAlignment';
 import type { ITrafficDispatcherController } from '../trafficDispatcherTypes';
+import type { ITrafficController } from '../trafficSystem';
+import type { ITrailingTrafficQueueController } from '../trailingTrafficQueueTypes';
 import type { ITunnelTechnicalEventsController } from '../tunnelTechnicalEvents';
 import type { ITurnaroundController } from '../turnaroundSystem';
-import type { IThirdRailDeadZoneController } from '../thirdRailDeadZoneSystem';
-import type { IStoryScenarioController } from '../storyScenarioSystem';
+import type { ITurnoutSwitchController } from '../turnoutSwitchSystem';
 import type {
-  AtoStatus,
-  CameraMode,
-  ChallengeId,
-  DoorSide,
-  DoorState,
-  ExamId,
-  GameModeId,
-  GamePhase,
-  ICameraNotice,
-  IChallengeOutcome,
-  IGhostStationSplit,
-  IMetroLineSpec,
-  IScoringEvaluator,
-  ISpeedLimitZone,
-  IStationSpec,
-  ITimeOfDaySpec,
-  ITrainKinematics,
-  ITrainModelSpec,
-  ITrainPhysicsModel,
-  OperationalEventsMode,
-  StoryScenarioId,
-  TrainLiveryId,
+  AtoStatus, CameraMode, ChallengeId, DoorSide, DoorState, ExamId, GameModeId, GamePhase,
+  ICameraNotice, IChallengeOutcome, IGhostStationSplit, IMetroLineSpec, IScoringEvaluator,
+  ISpeedLimitZone, IStationSpec, ITimeOfDaySpec, ITrainKinematics, ITrainModelSpec,
+  ITrainPhysicsModel, OperationalEventsMode, StoryScenarioId, TrainLiveryId,
 } from '../types';
+import type { IWalkAroundController, IWalkAroundMoveInput } from '../walkAroundTypes';
 import type { IWeatherController } from '../weatherSystem';
 
 export interface ISimulationSystems {
@@ -101,6 +87,10 @@ export interface ISimulationSystems {
   readonly bogieDetector: IBogieTurnoutDetector;
   readonly deadZones: IThirdRailDeadZoneController;
   readonly storyScenario: IStoryScenarioController;
+  readonly brakeThermal: IBrakeThermalController;
+  readonly customScenario: IScenarioEventRunner;
+  readonly cruiseControl: CruiseControlSystem;
+  readonly homologationTest: HomologationTestSystem;
 }
 
 export interface ISimulationState {

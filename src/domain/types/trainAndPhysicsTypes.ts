@@ -19,6 +19,7 @@ export type TrainLiveryId =
   | 'jubilee'
   | 'stealth_night'
   | 'golden_legend'
+  | 'holiday_festive'
   | 'depot_classic_81'
   | 'depot_alstom_onix'
   | 'depot_metro_inspiro'
@@ -112,6 +113,8 @@ export interface IControlInput {
   readonly acknowledgeRadioPressed?: boolean;
   readonly cycleCameraPressed?: boolean;
   readonly toggleAtoPressed?: boolean;
+  readonly cruiseUpPressed?: boolean;
+  readonly cruiseDownPressed?: boolean;
   readonly coupleConsistPressed?: boolean;
   readonly sanderActive?: boolean;
   readonly manualLeverAxis?: number | null;
@@ -138,5 +141,6 @@ export interface ITrainPhysicsModel {
     gradeFraction?: number,
     tractionMultiplier?: number,
     brakeGripMultiplier?: number,
+    massMultiplier?: number,
   ): ITrainKinematics;
 }

@@ -41,20 +41,13 @@ import { TunnelTechnicalEventsSystem } from '../tunnelTechnicalEvents';
 import { TerminusTurnaroundSystem } from '../turnaroundSystem';
 import { ThirdRailDeadZoneSystem } from '../thirdRailDeadZoneSystem';
 import { StoryScenarioSystem } from '../storyScenarioSystem';
+import { BrakeThermalSystem } from '../brakeThermalSystem';
+import { ScenarioEventRuntime } from '../scenarioStudioRuntime';
+import { CruiseControlSystem } from '../cruiseAndEcoCoastSystem';
+import { HomologationTestSystem } from '../homologationTestSystem';
 import type {
-  AtoStatus,
-  CameraMode,
-  ChallengeId,
-  DoorSide,
-  DoorState,
-  ExamId,
-  GameModeId,
-  GamePhase,
-  IScoringEvaluator,
-  ISpeedLimitZone,
-  IStationSpec,
-  ITrainPhysicsModel,
-  TrainLiveryId,
+  AtoStatus, CameraMode, ChallengeId, DoorSide, DoorState, ExamId, GameModeId, GamePhase,
+  IScoringEvaluator, ISpeedLimitZone, IStationSpec, ITrainPhysicsModel, TrainLiveryId,
 } from '../types';
 import { MetroWeatherSystem } from '../weatherSystem';
 import type { ISimulationState, ISimulationSystems } from './simulationContracts';
@@ -102,30 +95,24 @@ export function buildDefaultSystems(
     bogieDetector: overrides.bogieDetector ?? new BogieTurnoutDetector(),
     deadZones: overrides.deadZones ?? new ThirdRailDeadZoneSystem(),
     storyScenario: overrides.storyScenario ?? new StoryScenarioSystem(),
+    brakeThermal: overrides.brakeThermal ?? new BrakeThermalSystem(),
+    customScenario: overrides.customScenario ?? new ScenarioEventRuntime(),
+    cruiseControl: overrides.cruiseControl ?? new CruiseControlSystem(),
+    homologationTest: overrides.homologationTest ?? new HomologationTestSystem(),
   };
 }
 
 function createInitialModeAndConfig(stations: readonly IStationSpec[], speedZones: readonly ISpeedLimitZone[]) {
   return {
-    line: METRO_LINE_M1,
-    fullShiftBaseLine: null,
-    stations,
-    speedZones,
+    line: METRO_LINE_M1, fullShiftBaseLine: null, stations, speedZones,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, stations),
-    phase: 'title' as GamePhase,
-    gameMode: 'duty' as GameModeId,
-    atoEnabled: false,
-    atoStatus: 'off' as AtoStatus,
-    challengeId: 'inverter_fault' as ChallengeId,
-    challengeOutcome: null,
-    selectedLiveryId: 'default' as TrainLiveryId,
-    customLiveryConfig: null,
+    phase: 'title' as GamePhase, gameMode: 'duty' as GameModeId,
+    atoEnabled: false, atoStatus: 'off' as AtoStatus,
+    challengeId: 'inverter_fault' as ChallengeId, challengeOutcome: null,
+    selectedLiveryId: 'default' as TrainLiveryId, customLiveryConfig: null,
     trainModel: applyLiveryToTrainSpec(getTrainModelSpec('inspiro'), 'default'),
-    timeOfDay: RUSH_HOUR_SPEC,
-    timeOfDayConfigured: false,
-    cameraMode: 'cab' as CameraMode,
-    cameraNotice: null,
-    cameraNoticeId: 1,
+    timeOfDay: RUSH_HOUR_SPEC, timeOfDayConfigured: false,
+    cameraMode: 'cab' as CameraMode, cameraNotice: null, cameraNoticeId: 1,
   };
 }
 
@@ -166,13 +153,9 @@ export function createInitialSimulationState(
     s1AbortPending: false, s1Aborted: false, examScriptedFaultTriggered: false, examScriptedCzuwakTriggered: false,
     walkAroundMoveInput: { forward: false, backward: false, left: false, right: false, sprint: false },
     pendingRadioSquelch: false, pendingInspectionChime: false, dynamicTimeRate: 0, operationalEventsMode: 'realistic',
-    pendingLiveDispatchAckChime: false,
-    pendingWsBreakerCloseClunk: false,
-    occJumpInTrainId: null,
-    occJumpInTrainCode: null,
-    occJumpInReturnLine: null,
-    activeStoryScenarioId: null,
-    storyScenarioSzTriggered: false,
+    pendingLiveDispatchAckChime: false, pendingWsBreakerCloseClunk: false,
+    occJumpInTrainId: null, occJumpInTrainCode: null, occJumpInReturnLine: null,
+    activeStoryScenarioId: null, storyScenarioSzTriggered: false,
   };
 }
 
@@ -186,24 +169,21 @@ export function resetRunMetrics(state: ISimulationState): void {
   Object.assign(state, createInitialTelemetryCounters());
   if ((state.gameMode === 'full_shift' || (state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'exam'))) && state.line.hasSurfaceStart) state.depotHallStart = true;
   state.kinematics = { ...state.kinematics, positionM: resolveInitialTrainPositionM(state) };
-  state.phase = 'playing';
-  state.activeScheduleStartClockSec = null;
+  state.phase = 'playing'; state.activeScheduleStartClockSec = null;
   state.hornActive = false; state.atpActive = false; state.activeCautionLimitKmh = null; state.leverTarget = 0; state.lastLeverTarget = 0;
   state.s1AbortPending = false; state.s1Aborted = false; state.examScriptedFaultTriggered = false; state.examScriptedCzuwakTriggered = false;
   state.cameraMode = state.gameMode === 'passenger' ? 'interior' : state.gameMode === 'trainspotting' ? 'station' : 'cab';
   state.atoEnabled = state.gameMode === 'passenger'; state.atoStatus = 'off'; state.cameraNotice = null;
   state.passengersCarried = 0; state.currentStationBoardedCount = 0; state.stationSplits = [];
   state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.pendingTcmsResolvedChime = false; state.pendingCouplerClank = false;
-  state.pendingColdDarkBatteryClick = false; state.pendingColdDarkBreakerThump = false;  state.pendingColdDarkBrakeTestHiss = false; state.pendingColdDarkReadyChime = false;
+  state.pendingColdDarkBatteryClick = false; state.pendingColdDarkBreakerThump = false; state.pendingColdDarkBrakeTestHiss = false; state.pendingColdDarkReadyChime = false;
   state.pendingPassengerBrakeHiss = false; state.pendingPassengerBrakeResolvedChime = false;
-  state.challengeOutcome = null;
-  state.prevContactorNotch = 0; state.prevAirBrakeHeld = false; state.turnoutThudCooldownSec = 0;
+  state.challengeOutcome = null; state.prevContactorNotch = 0; state.prevAirBrakeHeld = false; state.turnoutThudCooldownSec = 0;
   state.trainspottingWalkOffsetM = -18;
   state.fullShiftStage = 1; state.fullShiftDepotDone = false; state.fullShiftOutboundDone = false;
   state.fullShiftTurnaroundDone = false; state.fullShiftReturnDone = false; state.priorLegsTotalStations = 0;
   state.pendingRadioSquelch = false; state.pendingInspectionChime = false;
-  state.pendingLiveDispatchAckChime = false;
-  state.pendingWsBreakerCloseClunk = false;
+  state.pendingLiveDispatchAckChime = false; state.pendingWsBreakerCloseClunk = false;
   state.walkAroundMoveInput = { forward: false, backward: false, left: false, right: false, sprint: false };
 }
 
@@ -224,4 +204,8 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.deadZones.configureRoute(state.line.id, state.stations, state.alignment.hasSurfaceStart);
   sys.deadZones.reset();
   sys.storyScenario.reset();
+  sys.brakeThermal.reset();
+  sys.customScenario.reset();
+  sys.cruiseControl.reset();
+  sys.homologationTest.reset(state.gameMode === 'challenge' && state.challengeId === 'homologation_test', state.trainModel.id);
 }

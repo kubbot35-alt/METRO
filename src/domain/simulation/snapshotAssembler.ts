@@ -15,6 +15,7 @@ import type { ISimulationState, ISimulationSystems } from './simulationState';
 import { buildWalkAroundContext } from './walkAroundAndRadioStepHelper';
 import { buildDynamicCycleState, resolveLiveDynamicClockSec } from './dynamicCycleAndTrafficStepHelper';
 import { buildDriverRunReportCard } from '../driverRunReportCard';
+import { buildCruiseEcoHomologationSnapshot } from './cruiseEcoHomologationHelper';
 
 export interface ISnapshotAssembler {
   assemble(state: ISimulationState, sys: ISimulationSystems): ISimulationSnapshot;
@@ -27,6 +28,7 @@ function buildTrackProfileSnapshot(state: ISimulationState, sys: ISimulationSyst
   const bogieImpulse = sys.bogieDetector.getImpulse();
   return {
     gradePercent: trackSample.gradePercent,
+    gradePermille: Math.round(trackSample.gradeFraction * 1000),
     elevationM: trackSample.y,
     curvatureRadPerM: trackSample.curvatureRadPerM,
     cantRollRad: trackSample.cantRollRad,
@@ -37,6 +39,8 @@ function buildTrackProfileSnapshot(state: ISimulationState, sys: ISimulationSyst
     upcomingCurveDistanceM: upcomingCurve?.distanceAheadM ?? null,
     turnoutBogieImpulseY: bogieImpulse.impulseY,
     turnoutBogieImpulseRollRad: bogieImpulse.impulseRollRad,
+    elevationAhead: state.alignment.sampleElevationAhead(posM, 500, 21),
+    brakeThermal: sys.brakeThermal.getState(),
   };
 }
 
@@ -206,6 +210,7 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       storyScenario: sys.storyScenario.getState(),
       occJumpInActive: state.occJumpInTrainId !== null,
       occJumpInTrainCode: state.occJumpInTrainCode,
+      ...buildCruiseEcoHomologationSnapshot(state, sys, currentStation, speedLimitKmh),
     };
     return {
       ...partialSnap,

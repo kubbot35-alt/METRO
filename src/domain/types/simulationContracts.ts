@@ -123,6 +123,7 @@ export interface IAudioEvents {
   readonly wsBreakerCloseClunk?: boolean;
   readonly passingTrainCombinedSpeedKmh?: number;
   readonly passingTrainUnderground?: boolean;
+  readonly sipGongTriggered?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -220,4 +221,7 @@ export interface ISimulationSnapshot {
   readonly storyScenario?: IStoryScenarioState;
   readonly occJumpInActive?: boolean;
   readonly occJumpInTrainCode?: string | null;
+  readonly cruiseControl?: import('../cruiseAndEcoCoastSystem').ICruiseControlState;
+  readonly ecoCoast?: import('../cruiseAndEcoCoastSystem').IEcoCoastAdvisorState;
+  readonly homologationTest?: import('../homologationTestSystem').IHomologationTestState;
 }

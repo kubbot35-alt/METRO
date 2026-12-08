@@ -10,6 +10,7 @@ export interface IFreeLookController {
   detach(): void;
   setEnabled(enabled: boolean): void;
   reset(): void;
+  addExternalDelta?(yawDeltaRad: number, pitchDeltaRad: number): void;
   step(dtSec: number): IFreeLookAngles;
 }
 
@@ -59,6 +60,11 @@ export class PointerFreeLookController implements IFreeLookController {
     this.targetPitch = 0;
     this.currentYaw = 0;
     this.currentPitch = 0;
+  }
+
+  public addExternalDelta(yawDeltaRad: number, pitchDeltaRad: number): void {
+    this.targetYaw = THREE.MathUtils.clamp(this.targetYaw + yawDeltaRad, -MAX_YAW_RAD, MAX_YAW_RAD);
+    this.targetPitch = THREE.MathUtils.clamp(this.targetPitch + pitchDeltaRad, -MAX_PITCH_RAD, MAX_PITCH_RAD);
   }
 
   public step(dtSec: number): IFreeLookAngles {

@@ -1,10 +1,13 @@
+import { useState } from 'react';
 import { CHALLENGE_CATALOG } from '../../domain/challengeCatalog';
 import { getLocalizedChallenge } from '../../domain/i18nCatalog';
+import type { ICustomScenarioSpec } from '../../domain/scenarioStudioTypes';
 import { SPECIAL_MODE_CARDS, type SpecialModeCardId } from '../../domain/specialModesCatalog';
 import type { ChallengeId, ExamId, GameModeId, IDriverProfileStats, IMetroLineSpec, StoryScenarioId } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
 import { LicenseExamSection } from './LicenseExamSection';
 import { PassengerAndSpottingPanel } from './PassengerAndSpottingPanel';
+import { ScenarioStudioModal } from './ScenarioStudioModal';
 import { StoryScenariosSection } from './StoryScenariosSection';
 
 interface ITitleSpecialModesTabProps {
@@ -15,6 +18,7 @@ interface ITitleSpecialModesTabProps {
   readonly trainspottingSpotIndex: number;
   readonly onStartLicenseExam: (examId: ExamId) => void;
   readonly onStartStoryScenario: (scenarioId: StoryScenarioId) => void;
+  readonly onStartCustomScenario: (spec: ICustomScenarioSpec) => void;
   readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
   readonly onSelectGameMode: (mode: GameModeId) => void;
   readonly onSelectChallenge: (id: ChallengeId) => void;
@@ -99,11 +103,22 @@ function ObserverLaunchStrip({ activeLine, selectedGameMode, trainspottingSpotIn
 
 export function TitleSpecialModesTab(props: ITitleSpecialModesTabProps) {
   const { tr } = useI18n();
+  const [studioOpen, setStudioOpen] = useState(false);
   return (
     <section data-testid="title-special-tab" className="w-full max-w-[920px] metro-glass-panel rounded-xl p-4 sm:p-5 space-y-4 shadow-2xl">
-      <div>
-        <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Scenariusze fabularne, egzaminy, OCC 2.0 i narzędzia', 'Story Scenarios, License Exams, OCC 2.0 & Tools')}</p>
-        <h2 className="font-display text-xl font-bold text-slate-50 mt-0.5">{tr('Tryby Specjalne', 'Special Modes')}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-mono-tabular uppercase tracking-[0.18em] text-[#f5c71a] font-bold">{tr('Scenariusze fabularne, Studio Misji, egzaminy i OCC 2.0', 'Story Scenarios, Scenario Studio, Exams & OCC 2.0')}</p>
+          <h2 className="font-display text-xl font-bold text-slate-50 mt-0.5">{tr('Tryby Specjalne', 'Special Modes')}</h2>
+        </div>
+        <button
+          type="button"
+          data-testid="open-scenario-studio-btn"
+          onClick={() => setStudioOpen(true)}
+          className="px-3.5 py-2 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 text-xs font-display font-bold cursor-pointer transition-colors"
+        >
+          ✦ {tr('Otwórz Studio Scenariuszy i Awarii', 'Open Scenario & Failure Studio')}
+        </button>
       </div>
       <StoryScenariosSection driverProfile={props.driverProfile} onStartStoryScenario={props.onStartStoryScenario} />
       <LicenseExamSection driverProfile={props.driverProfile} onStartLicenseExam={props.onStartLicenseExam} />
@@ -114,6 +129,15 @@ export function TitleSpecialModesTab(props: ITitleSpecialModesTabProps) {
       </div>
       <ObserverLaunchStrip activeLine={props.activeLine} selectedGameMode={props.selectedGameMode} trainspottingSpotIndex={props.trainspottingSpotIndex} onSelectGameMode={props.onSelectGameMode} onSelectTrainspottingSpot={props.onSelectTrainspottingSpot} onStart={props.onStart} />
       <ChallengeStrip selectedChallengeId={props.selectedChallengeId} onSelectChallenge={(id) => { props.onSelectGameMode('challenge'); props.onSelectChallenge(id); }} onStartChallenge={() => { props.onSelectGameMode('challenge'); props.onStart(); }} />
+      {studioOpen && (
+        <ScenarioStudioModal
+          onClose={() => setStudioOpen(false)}
+          onLaunchScenario={(spec) => {
+            setStudioOpen(false);
+            props.onStartCustomScenario(spec);
+          }}
+        />
+      )}
     </section>
   );
 }
