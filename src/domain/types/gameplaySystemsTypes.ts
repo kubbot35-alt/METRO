@@ -1,6 +1,21 @@
 import type { ChallengeId, DoorSide, FeedbackTone, MetroLineId, TimeOfDayId } from './coreTypes';
 import type { AchievementId } from './telemetryAndCareerTypes';
 
+export type { TurnaroundPhase } from '../../engine/types/stationTypes';
+export type {
+  CzuwakPhase,
+  DoorFaultPhase,
+  ICzuwakState,
+  IDoorFaultState,
+  ISop2State,
+  ITurnaroundProcedureState,
+  ITurnaroundState,
+  Sop2Status,
+  Sop2TargetReason,
+  TurnaroundProcedureActionId,
+  TurnaroundProcedureStepId,
+} from '../../engine/types/systemTypes';
+
 export interface IAchievementSpec {
   readonly id: AchievementId;
   readonly title: string;
@@ -98,7 +113,6 @@ export interface IAnnouncementState {
 }
 
 export type PunctualityStatus = 'on-time' | 'slight-delay' | 'heavy-delay';
-export type DoorFaultPhase = 'none' | 'awaiting-retry' | 'resetting';
 export type TimetableEntryStatus =
   | 'upcoming'
   | 'at_station'
@@ -135,28 +149,6 @@ export interface IScheduleSnapshot {
   readonly punctualArrivalsCount?: number;
   readonly earlyDeparturesCount?: number;
   readonly entries?: readonly ITimetableStationEntry[];
-}
-
-export interface IDoorFaultState {
-  readonly phase: DoorFaultPhase;
-  readonly remainingSec: number;
-  readonly blockedCarNumber?: number | null;
-  readonly photocellBlocked?: boolean;
-}
-
-export type CzuwakPhase = 'idle' | 'lamp' | 'buzzer' | 'lockout';
-
-export interface ICzuwakState {
-  readonly active: boolean;
-  readonly remainingSec: number;
-  readonly maxWindowSec: number;
-  readonly phase?: CzuwakPhase;
-  readonly enabled?: boolean;
-  readonly buzzerActive?: boolean;
-  readonly tcmsResetRequired?: boolean;
-  readonly inactivitySec?: number;
-  readonly lampDurationSec?: number;
-  readonly buzzerDurationSec?: number;
 }
 
 export type ComfortEventKind = 'harsh_brake' | 'emergency_brake' | 'lever_jerk' | 'fast_curve';
@@ -206,41 +198,6 @@ export interface IPaIntercomState {
   readonly doorFaultProtectionActive: boolean;
 }
 
-import type { TurnaroundPhase } from '../../engine/types/stationTypes';
-export type { TurnaroundPhase };
-
-export type TurnaroundProcedureStepId =
-  | 'secure_active_cab'
-  | 'move_to_opposite_cab'
-  | 'activate_opposite_cab'
-  | 'completed';
-
-export interface ITurnaroundProcedureState {
-  readonly activeStep: TurnaroundProcedureStepId;
-  readonly leverNeutral: boolean;
-  readonly parkingBrakeApplied: boolean;
-  readonly deskDeactivated: boolean;
-  readonly step1Complete: boolean;
-  readonly movedToOppositeCab: boolean;
-  readonly walkAroundBonusEarned: boolean;
-  readonly step2Complete: boolean;
-  readonly oppositeDeskActivated: boolean;
-  readonly markerLightsConfigured: boolean;
-  readonly sipDirectionReversed: boolean;
-  readonly radioDepartureReported: boolean;
-  readonly step3Complete: boolean;
-}
-
-export type TurnaroundProcedureActionId =
-  | 'apply_parking_brake'
-  | 'deactivate_desk'
-  | 'move_walk_transfer'
-  | 'activate_opposite_desk'
-  | 'configure_lights'
-  | 'reverse_sip'
-  | 'report_radio_ready'
-  | 'start_cab_switch';
-
 export type LiveDispatchOrderKind = 'station_hold' | 'short_turn' | 'substitute_sz';
 
 export interface ILiveDispatchOrderState {
@@ -259,37 +216,4 @@ export interface ILiveDispatchOrderState {
   readonly messageEn: string;
   readonly completedCount: number;
   readonly violatedCount: number;
-}
-
-export interface ITurnaroundState {
-  readonly phase: TurnaroundPhase;
-  readonly canEnterSiding: boolean;
-  readonly directTerminusMode?: boolean;
-  readonly sidingStartM: number;
-  readonly bufferStopM: number;
-  readonly distanceToBufferM: number;
-  readonly inStopZone: boolean;
-  readonly maxSidingSpeedKmh: number;
-  readonly switchProgress: number;
-  readonly legsCompleted: number;
-  readonly cumulativeDistanceM: number;
-  readonly technicalDiversionCompleted?: boolean;
-  readonly procedure?: ITurnaroundProcedureState;
-}
-
-export type Sop2Status = 'normal' | 'warning' | 'intervention';
-
-export type Sop2TargetReason = 'curve' | 'station' | 'signal' | 'trackwork' | 'zone' | null;
-
-export interface ISop2State {
-  readonly currentLimitKmh: number;
-  readonly targetLimitKmh: number | null;
-  readonly targetDistanceM: number | null;
-  readonly targetReason: Sop2TargetReason;
-  readonly status: Sop2Status;
-  readonly excessKmh: number;
-  readonly overspeedHoldSec: number;
-  readonly interventionActive: boolean;
-  readonly interventionEnabled: boolean;
-  readonly interventionsCount: number;
 }
