@@ -82,17 +82,29 @@ function drawRouteBeads(ctx: CanvasRenderingContext2D, names: readonly string[],
 
 function drawBottomDirectionBar(ctx: CanvasRenderingContext2D, snapshot: ISimulationSnapshot, lang: LanguageId): void {
   const dirLabel = lang === 'en' ? 'DIRECTION' : 'KIERUNEK';
-  ctx.fillStyle = '#0f1b2d';
+  const wtp = snapshot.wtpLive;
+  const lineKey: 'M1' | 'M2' | 'M3' = snapshot.line.id === 'M2' ? 'M2' : snapshot.line.id === 'M3' ? 'M3' : 'M1';
+  const lineAlert = wtp?.enabled ? wtp.alerts.find((a) => a.lineIds.includes(lineKey) && a.severity !== 'info') : undefined;
+  const hwLabel = wtp?.enabled ? wtp.headwaysByLine[lineKey]?.headwayLabel : null;
+
+  ctx.fillStyle = lineAlert?.severity === 'disruption' ? '#4c0d16' : lineAlert ? '#422006' : '#0f1b2d';
   ctx.fillRect(0, 134, 512, 26);
-  ctx.fillStyle = '#38bdf8';
-  ctx.font = 'bold 13px "JetBrains Mono", monospace';
+  ctx.fillStyle = lineAlert?.severity === 'disruption' ? '#fecaca' : lineAlert ? '#fde68a' : '#38bdf8';
+  ctx.font = 'bold 12px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(`${dirLabel}: ${snapshot.line.destinationLed}`, 14, 148);
+  if (lineAlert) {
+    const msg = lang === 'en' ? lineAlert.titleEn : lineAlert.titlePl;
+    ctx.fillText(`WTP · ${msg.slice(0, 44)}`, 14, 148);
+  } else if (hwLabel) {
+    ctx.fillText(`${dirLabel}: ${snapshot.line.destinationLed} · WTP ${hwLabel}`, 14, 148);
+  } else {
+    ctx.fillText(`${dirLabel}: ${snapshot.line.destinationLed}`, 14, 148);
+  }
   const progress = Math.max(0.03, Math.min(1, (snapshot.currentStation.stationIndex + 1) / Math.max(1, snapshot.stations.length)));
   ctx.fillStyle = '#1e293b';
-  ctx.fillRect(340, 143, 158, 8);
+  ctx.fillRect(366, 143, 132, 8);
   ctx.fillStyle = snapshot.line.cssColor || '#2563eb';
-  ctx.fillRect(340, 143, Math.round(158 * progress), 8);
+  ctx.fillRect(366, 143, Math.round(132 * progress), 8);
 }
 
 export class InteriorLcdRouteDisplay implements IInteriorLcdRouteDisplay {
@@ -112,7 +124,8 @@ export class InteriorLcdRouteDisplay implements IInteriorLcdRouteDisplay {
 
   public update(snapshot: ISimulationSnapshot, lang: LanguageId): void {
     const clockStr = formatClockTime(snapshot.schedule.currentClockSec).slice(0, 5);
-    const key = `${snapshot.line.id}|${snapshot.currentStation.stationIndex}|${snapshot.doorState}|${clockStr}|${snapshot.passengerLoad.occupancyPercent}|${lang}|${snapshot.challenge?.id ?? ''}`;
+    const wtpKey = snapshot.wtpLive?.enabled ? `${snapshot.wtpLive.status}:${snapshot.wtpLive.alerts[0]?.id ?? ''}:${snapshot.wtpLive.warsawMinuteOfDay}` : 'off';
+    const key = `${snapshot.line.id}|${snapshot.currentStation.stationIndex}|${snapshot.doorState}|${clockStr}|${snapshot.passengerLoad.occupancyPercent}|${lang}|${snapshot.challenge?.id ?? ''}|${wtpKey}`;
     if (key === this.lastKey) return;
     this.lastKey = key;
     const win = resolveUpcomingWindow(snapshot);

@@ -12,6 +12,7 @@ import {
   createCustomLiveryDecalOverlay,
   type ICustomLiveryDecalOverlay,
 } from './shared/customLiveryCanvas';
+import { createDoorOutOfOrderOverlay, type IDoorOutOfOrderOverlay } from './shared/doorOutOfOrderOverlay';
 import { createHolidayFestiveOverlay, type IHolidayFestiveOverlay } from './shared/holidayFestiveOverlay';
 import { buildVarsoviaConsist } from './varsoviaTrainBuilder';
 
@@ -25,6 +26,7 @@ export interface ITrainConsistRig {
   setDetailLevel?(highDetail: boolean): void;
   setPassengerLoad?(occupancyRatio: number, swayPitchRad: number, swayRollRad: number, matchFanRatio: number): void;
   setRouteDisplay?(snapshot: ISimulationSnapshot, lang: LanguageId): void;
+  setIsolatedDoorCars?(isolatedCars: readonly number[]): void;
   applyArticulatedPose?(pose: IArticulatedConsistPose): void;
   updateHeadlightGlare?(distanceM: number, outdoorBlend: number, headlightsOn: boolean): void;
   updateMotion?(speedMs: number, dtSec: number): void;
@@ -40,6 +42,7 @@ class MetroConsistRig implements ITrainConsistRig {
   private readonly glareRig: ITrainHeadlightGlareRig | null;
   private readonly customDecalOverlay: ICustomLiveryDecalOverlay | null;
   private readonly holidayOverlay: IHolidayFestiveOverlay | null;
+  private readonly doorOutOfOrderOverlay: IDoorOutOfOrderOverlay | null;
   private activeTheme: TrainVisualTheme;
   private lastPose: IArticulatedConsistPose | null = null;
   private highDetail = true;
@@ -66,6 +69,8 @@ class MetroConsistRig implements ITrainConsistRig {
     if (this.customDecalOverlay) this.group.add(this.customDecalOverlay.group);
     this.holidayOverlay = isAiTrain ? null : createHolidayFestiveOverlay(maxAnisotropy);
     if (this.holidayOverlay) this.group.add(this.holidayOverlay.group);
+    this.doorOutOfOrderOverlay = isAiTrain ? null : createDoorOutOfOrderOverlay(maxAnisotropy);
+    if (this.doorOutOfOrderOverlay) this.group.add(this.doorOutOfOrderOverlay.group);
     this.setTheme(visual);
     this.scene.add(this.group);
   }
@@ -118,10 +123,15 @@ class MetroConsistRig implements ITrainConsistRig {
     this.consists.get(this.activeTheme)?.setRouteDisplay?.(snapshot, lang);
   }
 
+  public setIsolatedDoorCars(isolatedCars: readonly number[]): void {
+    this.doorOutOfOrderOverlay?.setIsolatedCars(isolatedCars);
+  }
+
   public applyArticulatedPose(pose: IArticulatedConsistPose): void {
     this.lastPose = pose;
     this.consists.get(this.activeTheme)?.applyArticulatedPose?.(pose);
     this.contactShadows.update(pose);
+    this.doorOutOfOrderOverlay?.updatePose(pose);
   }
 
   public updateHeadlightGlare(distanceM: number, outdoorBlend: number, headlightsOn: boolean): void {
@@ -136,6 +146,8 @@ class MetroConsistRig implements ITrainConsistRig {
     this.scene.remove(this.group);
     this.glareRig?.dispose();
     this.customDecalOverlay?.dispose();
+    this.holidayOverlay?.dispose();
+    this.doorOutOfOrderOverlay?.dispose();
     this.disposables.forEach((d) => d.dispose());
     this.consists.forEach((consist) => consist.dispose());
   }

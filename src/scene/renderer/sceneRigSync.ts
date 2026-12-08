@@ -58,27 +58,38 @@ function syncActivePlayerTrainRig(
 ): void {
   const rig = ctx.playerTrainRig;
   if (!rig) return;
+  const handover = snapshot.crewHandover;
+  const handoverOffsetM = handover?.active ? handover.incomingTrainOffsetM : 0;
+  const trainPosM = snapshot.kinematics.positionM + handoverOffsetM;
+  const trainFrame = Math.abs(handoverOffsetM) > 0.01 ? ctx.alignment.sample(trainPosM) : frame;
   rig.group.rotation.order = 'YXZ';
-  rig.group.position.set(frame.x, frame.y, frame.z);
-  rig.group.rotation.set(frame.pitch, frame.yaw, rollRad * 0.85);
+  rig.group.position.set(trainFrame.x, trainFrame.y, trainFrame.z);
+  rig.group.rotation.set(trainFrame.pitch, trainFrame.yaw, rollRad * 0.85);
   if (rig.group.visible) {
-    rig.applyArticulatedPose?.(computeArticulatedConsistPose(ctx.alignment, snapshot.kinematics.positionM, 1, 0));
+    rig.applyArticulatedPose?.(computeArticulatedConsistPose(ctx.alignment, trainPosM, 1, 0));
+    rig.setIsolatedDoorCars?.(snapshot.tcms.isolatedDoorCars ?? []);
     const load = snapshot.passengerLoad;
     rig.setPassengerLoad?.(load.occupancyPercent / 100, load.standingSwayRad, load.lateralSwayRad, load.matchFanRatio);
     rig.setRouteDisplay?.(snapshot, ctx.settings.language);
     rig.setDoorsOpen(snapshot.openDoorSide, dtSec);
     const proc = snapshot.turnaround.procedure;
     const markerMode =
-      snapshot.turnaround.phase === 'switching_cab'
-        ? 'reverse'
-        : snapshot.turnaround.phase === 'ready_to_switch'
-          ? (proc?.markerLightsConfigured ? 'reverse' : 'parked')
-          : snapshot.headlightsOn
-            ? 'forward'
-            : 'parked';
+      handover?.active && handover.phase !== 'completed'
+        ? 'forward'
+        : snapshot.turnaround.phase === 'switching_cab'
+          ? 'reverse'
+          : snapshot.turnaround.phase === 'ready_to_switch'
+            ? (proc?.markerLightsConfigured ? 'reverse' : 'parked')
+            : snapshot.headlightsOn
+              ? 'forward'
+              : 'parked';
     if (rig.setMarkerLightsMode) rig.setMarkerLightsMode(markerMode);
     else rig.setHeadlights(snapshot.headlightsOn);
-    rig.updateMotion?.(snapshot.kinematics.speedMs, dtSec);
+    const motionSpeedMs =
+      handover?.active && handover.phase === 'train_arriving'
+        ? Math.max(0.5, Math.min(18, Math.abs(handoverOffsetM) * 0.35))
+        : snapshot.kinematics.speedMs;
+    rig.updateMotion?.(motionSpeedMs, dtSec);
   }
 }
 
@@ -92,6 +103,7 @@ function syncTracksideEnvironmentRigs(
   const isNight = snapshot.timeOfDay.id === 'night_service';
   ctx.tunnelRig?.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
   ctx.tunnelRig?.syncTurnouts?.(snapshot.turnoutSwitches ?? []);
+  ctx.tunnelRig?.syncHermeticGates?.(snapshot.hermeticGates, snapshot.elapsedTimeSec);
   if (ctx.settings.graphicsQuality !== 'low') ctx.tunnelRig?.updateFans?.(dtSec);
   ctx.stationsRig?.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
   ctx.stationsRig?.setNightServiceMode(isNight, dtSec);
@@ -106,6 +118,8 @@ function syncTracksideEnvironmentRigs(
   ctx.trackworkRig?.sync(snapshot.trackworkZones, ctx.alignment, dtSec, posM);
   ctx.tunnelEffectsRig?.update(snapshot, ctx.alignment, dtSec);
   ctx.nightCrewRig?.sync(snapshot, ctx.alignment, dtSec);
+  ctx.handoverNpcRig?.sync(snapshot, ctx.alignment, snapshot.elapsedTimeSec);
+  ctx.museumFlashRig?.update(snapshot, ctx.alignment, snapshot.elapsedTimeSec);
   ctx.turnaroundSidingRig?.update(snapshot.elapsedTimeSec, snapshot.turnaround.phase !== 'inactive');
   const effectiveOutdoor = snapshot.phase === 'title' ? 1 : snapshot.trackProfile.outdoorBlend;
   const washActive = snapshot.depotZone.washSprayActive || (snapshot.trainspotting.active && snapshot.trainspotting.isDepot);

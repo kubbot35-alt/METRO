@@ -4,7 +4,7 @@ import type { ISimulationSnapshot, LanguageId } from '../../domain/types';
 import type { IDisposableResource } from '../shared/baseTrainConsist';
 import { buildCabDoorHandleUnit } from './cabDoorHandleBuilder';
 import { buildCabEquipmentCabinet3d, type ICabEquipmentCabinetRig } from './cabEquipmentCabinet3d';
-import { paintETimetableTablet } from './eTimetablePainter';
+import { paintETimetableTablet, type ETimetablePageMode } from './eTimetablePainter';
 
 export interface ICabAccessoriesRig {
   readonly group: THREE.Group;
@@ -135,7 +135,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
   private readonly domeBulbMat: THREE.MeshStandardMaterial;
   private readonly domeLight: THREE.PointLight;
   private readonly equipmentCabinet: ICabEquipmentCabinetRig;
-  private compactMode = false;
+  private tabletPage: ETimetablePageMode = 'full';
   private visorDeploy = 0;
   private accumSec = 1;
   private lastRenderKey = '';
@@ -163,7 +163,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
   }
 
   public cycleTimetablePage(): void {
-    this.compactMode = !this.compactMode;
+    this.tabletPage = this.tabletPage === 'full' ? 'mini' : this.tabletPage === 'mini' ? 'wtp' : 'full';
     this.accumSec = 1;
     this.lastRenderKey = '';
   }
@@ -186,7 +186,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
     this.accumSec = 0;
     const renderKey = [
       language,
-      this.compactMode ? 1 : 0,
+      this.tabletPage,
       snapshot.line.id,
       snapshot.trainModel.id,
       Math.floor(snapshot.schedule.currentClockSec),
@@ -198,10 +198,12 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
       snapshot.doorState,
       snapshot.schedule.earlyDeparturesCount ?? 0,
       snapshot.trackworkZones.length,
+      snapshot.wtpLive?.status ?? 'off',
+      snapshot.wtpLive?.warsawMinuteOfDay ?? 0,
     ].join('|');
     if (renderKey === this.lastRenderKey) return;
     this.lastRenderKey = renderKey;
-    paintETimetableTablet(this.tabletCtx, snapshot, language, this.compactMode);
+    paintETimetableTablet(this.tabletCtx, snapshot, language, this.tabletPage);
     this.tabletTex.needsUpdate = true;
   }
 

@@ -4,6 +4,7 @@ import { getTrainModelSpec } from '../trainCatalog';
 import { applyLiveryToTrainSpec } from '../trainLiveryCatalog';
 import type { IMetroLineSpec } from '../types';
 import { executeTriggerClosedStation, executeTriggerPassengerBrake } from './emergencyStepHelper';
+import { executeTriggerHermeticGateTest } from './handoverAndGatesHelper';
 import type { ISimulationState, ISimulationSystems } from './simulationContracts';
 import { buildNextSignalProgress } from './simulationHelpers';
 
@@ -69,6 +70,9 @@ function dispatchPinnedScenarioEvent(
         stName,
         buildNextSignalProgress(state, sys),
       );
+      return;
+    case 'hermetic_gate_test':
+      executeTriggerHermeticGateTest(state, sys);
       return;
     case 'tsr_30':
       return;

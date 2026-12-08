@@ -55,7 +55,19 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
       />
     );
   }
-  return <TitleSettingsTab settings={props.settings} gamepadStatus={props.gamepadStatus} onUpdateSettings={props.onUpdateSettings} onResetSettings={props.onResetSettings} />;
+  return (
+    <TitleSettingsTab
+      settings={props.settings}
+      gamepadStatus={props.gamepadStatus}
+      onUpdateSettings={props.onUpdateSettings}
+      onResetSettings={props.onResetSettings}
+      wtpConfig={props.wtpConfig}
+      wtpSnapshot={props.wtpSnapshot}
+      wtpTesting={props.wtpTesting}
+      onUpdateWtpConfig={props.onUpdateWtpConfig}
+      onTestWtpConnection={props.onTestWtpConnection}
+    />
+  );
 }
 
 export function TitleOverlay(props: ITitleOverlayProps) {

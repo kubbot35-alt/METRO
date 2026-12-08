@@ -16,6 +16,7 @@ import { isStationEquippedWithPsd } from '../domain/platformScreenDoorsSystem';
 import { addStationMicroDetails, createStationMicroDetailMaterials, type IStationMicroDetailMaterials } from './station/stationMicroDetailsBuilder';
 import { createStationSipPair, LiveSipBoardUpdater, type ILiveSipBoardUpdater, type IStationSipPair } from './station/liveSipBoardUpdater';
 import { buildPlatformScreenDoors3d, type IPsd3dController } from './station/platformScreenDoorsBuilder';
+import { buildStationTransferBoard3d, type IHubTransferBoardController } from './station/stationTransferBoardBuilder';
 import { updateEscalatorAnimators, type IEscalatorAnimator } from './stationEscalatorBuilder';
 import { createExitSignTexture } from './textures/exitSignTexture';
 import { LivePlatformClockDisplay, type ILivePlatformClock } from './textures/platformClockDisplay';
@@ -35,6 +36,7 @@ interface IStationEntry {
   readonly group: THREE.Group;
   readonly escalators: readonly IEscalatorAnimator[];
   readonly psdCtrl: IPsd3dController | null;
+  readonly transferBoardCtrl: IHubTransferBoardController | null;
   visible: boolean;
 }
 type LineHeaderSpec = Pick<IMetroLineSpec, 'id' | 'badgeCode' | 'destinationLed' | 'oppositeDestinationLed' | 'cssColor'>;
@@ -81,7 +83,7 @@ function buildStationEntries(
     if (adPool) addStationAdvertisements(built.group, station, idx, adPool, adsCtx);
     closedGroups.push(buildStationClosedAlertGroup(built.group, station, alertMats, disposables));
     root.add(built.group);
-    stationEntries.push({ distanceM: station.distanceM, group: built.group, escalators: built.escalators, psdCtrl: built.psdCtrl, visible: true });
+    stationEntries.push({ distanceM: station.distanceM, group: built.group, escalators: built.escalators, psdCtrl: built.psdCtrl, transferBoardCtrl: built.transferBoardCtrl, visible: true });
     nightGroups.push(built.nightGroup);
     accentGlowMats.push(built.accentGlowMat);
     signMats.push(built.signMat);
@@ -128,6 +130,7 @@ class MetroStationsRig implements IMetroStationsRig {
     if (active !== this.lastNightActive) {
       this.lastNightActive = active;
       this.sipUpdater.setNightMode(active);
+      this.stationEntries.forEach((e) => e.transferBoardCtrl?.setNightMode(active));
       applyStationNightLighting(active, this.sharedMats, this.accentGlowMats, this.signMats, this.nightGroups);
       this.domeControllers.forEach((d) => d.updateTimeOfDay(this.lastClockSec, active, this.lastTimeOfDayId, this.lastDynamicActive));
     }
@@ -161,6 +164,7 @@ class MetroStationsRig implements IMetroStationsRig {
         const isCurrent = idx === snapshot.currentStation.stationIndex;
         entry.psdCtrl.update(isCurrent ? snapshot.psd : undefined, snapshot.elapsedTimeSec);
       }
+      entry.transferBoardCtrl?.update(snapshot.wtpLive);
     }
   }
 
@@ -221,5 +225,6 @@ function createSingleStation(
   const escalators: IEscalatorAnimator[] = [];
   addPlatformFurniture(group, localStation, layout, platformCenterZ, mats, disposables, sipPair, escalators);
   addStationMicroDetails(group, layout, platformCenterZ, microMats, disposables);
-  return { group, nightGroup, accentGlowMat, signMat, domeCtrl, psdCtrl, escalators };
+  const transferBoardCtrl = buildStationTransferBoard3d(group, localStation, layout, platformCenterZ, maxAnisotropy, disposables);
+  return { group, nightGroup, accentGlowMat, signMat, domeCtrl, psdCtrl, transferBoardCtrl, escalators };
 }

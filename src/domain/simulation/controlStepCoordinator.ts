@@ -49,7 +49,8 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const sop2Intervening = sys.sop2.getState().interventionActive;
     const paxBrakeLocked = sys.emergencyProcedures.getState().passengerBrakeActive;
     const caShpLocked = sys.tcms.getState().activeFault === 'ca_shp_lockout';
-    const coldDarkLocked = !sys.coldDark.getState().tractionUnlocked || paxBrakeLocked || caShpLocked;
+    const handoverLocked = sys.crewHandover.isTractionLocked();
+    const coldDarkLocked = !sys.coldDark.getState().tractionUnlocked || paxBrakeLocked || caShpLocked || handoverLocked;
     const forceBrake = state.atpActive || sop2Intervening || paxBrakeLocked || (caShpLocked && state.kinematics.speedKmh > STOPPED_SPEED_KMH);
     const effectiveInput: IControlInput = forceBrake
       ? { ...input, forceEmergencyBrake: true }

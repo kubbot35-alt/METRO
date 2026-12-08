@@ -1,9 +1,10 @@
 import type { IGamepadStatus, IGameSettings } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
 import { SettingsFourTabsPanel } from './settings/SettingsFourTabsPanel';
+import type { IWtpSettingsProps } from './settings/WtpLiveSettingsSection';
 import { ModalDialogShell } from './shared/ModalDialogShell';
 
-interface ISettingsModalProps {
+interface ISettingsModalProps extends IWtpSettingsProps {
   readonly settings: IGameSettings;
   readonly gamepadStatus: IGamepadStatus;
   readonly onUpdate: (partial: Partial<IGameSettings>) => void;
@@ -11,7 +12,18 @@ interface ISettingsModalProps {
   readonly onClose: () => void;
 }
 
-export function SettingsModal({ settings, gamepadStatus, onUpdate, onReset, onClose }: ISettingsModalProps) {
+export function SettingsModal({
+  settings,
+  gamepadStatus,
+  onUpdate,
+  onReset,
+  onClose,
+  wtpConfig,
+  wtpSnapshot,
+  wtpTesting,
+  onUpdateWtpConfig,
+  onTestWtpConnection,
+}: ISettingsModalProps) {
   const { tr } = useI18n();
   return (
     <ModalDialogShell
@@ -25,7 +37,17 @@ export function SettingsModal({ settings, gamepadStatus, onUpdate, onReset, onCl
       onClose={onClose}
       closeAriaLabel={tr('Zamknij ustawienia', 'Close settings')}
     >
-      <SettingsFourTabsPanel settings={settings} gamepadStatus={gamepadStatus} onUpdate={onUpdate} onReset={onReset} />
+      <SettingsFourTabsPanel
+        settings={settings}
+        gamepadStatus={gamepadStatus}
+        onUpdate={onUpdate}
+        onReset={onReset}
+        wtpConfig={wtpConfig}
+        wtpSnapshot={wtpSnapshot}
+        wtpTesting={wtpTesting}
+        onUpdateWtpConfig={onUpdateWtpConfig}
+        onTestWtpConnection={onTestWtpConnection}
+      />
       <div className="flex justify-end mt-4 pt-3 border-t border-slate-800/80">
         <button type="button" data-testid="settings-close-btn" onClick={onClose} className="px-6 py-2 bg-[#f5c71a] hover:bg-amber-300 text-slate-950 font-display font-bold text-sm rounded-md cursor-pointer shadow">
           {tr('Zastosuj i zamknij', 'Apply & Close')}

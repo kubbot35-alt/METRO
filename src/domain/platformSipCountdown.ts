@@ -11,6 +11,8 @@ export interface IPlatformSipDisplayData {
   readonly row1: IPlatformSipRow;
   readonly row2: IPlatformSipRow;
   readonly clockText: string;
+  readonly tickerText?: string | null;
+  readonly tickerSeverity?: 'info' | 'warning' | 'disruption';
 }
 
 export interface IPlatformSipCountdownInput {
@@ -31,6 +33,9 @@ export interface IPlatformSipCountdownInput {
   readonly oncomingTrainSpeedMs: number;
   readonly timeOfDayId: TimeOfDayId;
   readonly clockSec: number;
+  readonly wtpHeadwaySec?: number | null;
+  readonly wtpTickerText?: string | null;
+  readonly wtpTickerSeverity?: 'info' | 'warning' | 'disruption';
 }
 
 export interface IPlatformSipCalculator {
@@ -111,7 +116,9 @@ function computeOppositeTrackRows(input: IPlatformSipCountdownInput, headwayMin:
 }
 
 export function computePlatformSipCountdown(input: IPlatformSipCountdownInput): IPlatformSipDisplayData {
-  const headwayMin = HEADWAY_MIN_BY_TOD[input.timeOfDayId] ?? 4;
+  const headwayMin = input.wtpHeadwaySec != null && Number.isFinite(input.wtpHeadwaySec)
+    ? Math.max(2, Math.min(18, Math.round(input.wtpHeadwaySec / 60)))
+    : (HEADWAY_MIN_BY_TOD[input.timeOfDayId] ?? 4);
   const rows = input.trackSide === 'player'
     ? computePlayerTrackRows(input, headwayMin)
     : computeOppositeTrackRows(input, headwayMin);
@@ -120,6 +127,8 @@ export function computePlatformSipCountdown(input: IPlatformSipCountdownInput): 
     row1: rows.row1,
     row2: rows.row2,
     clockText: formatClockText(input.clockSec),
+    tickerText: input.wtpTickerText ?? null,
+    tickerSeverity: input.wtpTickerSeverity ?? 'info',
   };
 }
 

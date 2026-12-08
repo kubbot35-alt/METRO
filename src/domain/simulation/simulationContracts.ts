@@ -93,6 +93,8 @@ export interface ISimulationSystems {
   readonly homologationTest: HomologationTestSystem;
   readonly psd: import('../platformScreenDoorsSystem').IPlatformScreenDoorsSystem;
   readonly equipmentCabinet: import('../equipmentCabinetSystem').IEquipmentCabinetSystem;
+  readonly crewHandover: import('../crewHandoverSystem').ICrewHandoverSystem;
+  readonly hermeticGates: import('../hermeticGatesSystem').IHermeticGatesSystem;
 }
 
 export interface ISimulationState {
@@ -192,4 +194,12 @@ export interface ISimulationState {
   occJumpInReturnLine: IMetroLineSpec | null;
   activeStoryScenarioId: StoryScenarioId | null;
   storyScenarioSzTriggered: boolean;
+  startupMode: import('../crewHandoverSystem').StartupModeId;
+  liveWarsawClock: boolean;
+  liveWarsawClockSpec: import('../liveWarsawClock').ILiveWarsawClockSpec | null;
+  pendingPneumaticCouplerHiss: boolean;
+  nightHermeticAutoTriggered: boolean;
+  wtpLiveSnapshot: import('../wtp/wtpTypes').IWtpLiveSnapshot | null;
+  lastWtpAlertRadioId: string | null;
+  pendingWtpRadioSquelch: boolean;
 }

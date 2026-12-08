@@ -2,8 +2,9 @@ import { HUD_VISIBILITY_MODES } from '../../domain/hudVisibilityMode';
 import type { IGameSettings, OperationalEventsMode } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
 import { ToggleSwitchButton } from '../shared/ModalUiPrimitives';
+import { WtpLiveSettingsSection, type IWtpSettingsProps } from './WtpLiveSettingsSection';
 
-interface IProps {
+interface IProps extends IWtpSettingsProps {
   readonly settings: IGameSettings;
   readonly onUpdate: (partial: Partial<IGameSettings>) => void;
 }
@@ -40,7 +41,15 @@ function SimulationToggleRow({ label, desc, checked, testId, onToggle }: {
   );
 }
 
-export function SettingsSimulationSubTab({ settings, onUpdate }: IProps) {
+export function SettingsSimulationSubTab({
+  settings,
+  onUpdate,
+  wtpConfig,
+  wtpSnapshot,
+  wtpTesting,
+  onUpdateWtpConfig,
+  onTestWtpConnection,
+}: IProps) {
   const { lang, tr } = useI18n();
   const coldDarkHints = settings.coldDarkHintsEnabled !== false;
   const caShpEnabled = settings.caShpEnabled !== false;
@@ -48,6 +57,13 @@ export function SettingsSimulationSubTab({ settings, onUpdate }: IProps) {
   const activeEventsMode: OperationalEventsMode = settings.operationalEventsMode ?? 'realistic';
   return (
     <div className="space-y-3" data-testid="settings-subpanel-simulation">
+      <WtpLiveSettingsSection
+        wtpConfig={wtpConfig}
+        wtpSnapshot={wtpSnapshot}
+        wtpTesting={wtpTesting}
+        onUpdateWtpConfig={onUpdateWtpConfig}
+        onTestWtpConnection={onTestWtpConnection}
+      />
       <section className="rounded-lg border border-slate-800 bg-[#0a0f18]/85 p-3.5 space-y-2.5">
         <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Fizyka i systemy bezpieczeństwa', 'Physics & Safety Systems')}</h3>
         <SimulationToggleRow label={tr('Interwencja SOP-2 (ATP)', 'SOP-2 Intervention (ATP)')} desc={tr('Automatyczne hamowanie awaryjne przy przekroczeniu limitu o >7 km/h przez 2,5 s', 'Automatic emergency braking when exceeding speed limit by >7 km/h for 2.5 s')} checked={settings.sop2InterventionEnabled} testId="toggle-sop2-intervention" onToggle={() => onUpdate({ sop2InterventionEnabled: !settings.sop2InterventionEnabled })} />

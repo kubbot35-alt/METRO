@@ -44,11 +44,17 @@ function applyDailyShiftPreset(deps: IHudAndDailyDeps): void {
   deps.setDailyShiftActive(true);
 }
 
-function launchChallengeMode(deps: IHudAndDailyDeps, id: 'rescue_towing' | 'night_service' | 'stadium_match' | 'homologation_test'): void {
+function launchChallengeMode(
+  deps: IHudAndDailyDeps,
+  id: 'rescue_towing' | 'rescue_vistula_m2' | 'night_service' | 'stadium_match' | 'homologation_test' | 'museum_night',
+): void {
   deps.refs.dailyShiftActiveRef.current = false;
   deps.setDailyShiftActive(false);
-  if (id === 'stadium_match') {
+  if (id === 'stadium_match' || id === 'rescue_vistula_m2') {
     deps.applyRouteVariant(getMetroLineSpec('M2'), 'normal', 0);
+  } else if (id === 'museum_night') {
+    deps.applyRouteVariant(getMetroLineSpec('MUSEUM_NIGHT'), 'normal', 0);
+    deps.selectTrainModel('seria81');
   }
   deps.refs.sim.current.setGameMode('challenge');
   deps.refs.sim.current.setChallenge?.(id);
@@ -106,7 +112,16 @@ export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
       deps.syncNow();
     },
     launchSpecialMode: (id: SpecialModeCardId): void => {
-      if (id === 'homologation_test' || id === 'stadium_match' || id === 'rescue_towing' || id === 'night_service') return launchChallengeMode(deps, id);
+      if (
+        id === 'museum_night' ||
+        id === 'rescue_vistula_m2' ||
+        id === 'homologation_test' ||
+        id === 'stadium_match' ||
+        id === 'rescue_towing' ||
+        id === 'night_service'
+      ) {
+        return launchChallengeMode(deps, id);
+      }
       if (id === 'academy') return deps.startAcademy();
       if (id === 'passenger_spotting') {
         return deps.refs.sim.current.getSnapshot().gameMode === 'trainspotting' ? deps.startGame() : deps.startPassengerAto();

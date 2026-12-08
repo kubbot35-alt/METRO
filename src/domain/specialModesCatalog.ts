@@ -1,4 +1,6 @@
 export type SpecialModeCardId =
+  | 'museum_night'
+  | 'rescue_vistula_m2'
   | 'homologation_test'
   | 'stadium_match'
   | 'rescue_towing'
@@ -23,6 +25,26 @@ export interface ISpecialModeCardSpec {
 
 const RAW_CARDS: ReadonlyArray<Omit<ISpecialModeCardSpec, 'ctaPl' | 'ctaEn'>> = [
   {
+    id: 'museum_night',
+    accentHex: '#a855f7',
+    badgePl: 'EVENT · SERIA 81 · M1→M2→M3',
+    badgeEn: 'EVENT · SERIES 81 · M1→M2→M3',
+    titlePl: 'Noc Muzeów w Metrze Warszawskim',
+    titleEn: 'Museum Night in Warsaw Metro',
+    descPl: 'Zabytkowa Seria 81 z rozświetlonego STP Kabaty przez M1, łącznicę Świętokrzyska, podwiślany tunel M2 i finał na M3 z drzwiami PSD oraz miłośnikami z aparatami!',
+    descEn: 'Heritage Series 81 from illuminated STP Kabaty via M1, Świętokrzyska connector, under-Vistula M2, and M3 PSD finale with railfan camera flashes!',
+  },
+  {
+    id: 'rescue_vistula_m2',
+    accentHex: '#f97316',
+    badgePl: 'HOLOWANIE 2.0 · WISŁA M2 · [8]',
+    badgeEn: 'RESCUE 2.0 · VISTULA M2 · [8]',
+    titlePl: 'Wyciąganie składu spod dna Wisły (M2)',
+    titleEn: 'Under-Vistula Consist Rescue (M2)',
+    descPl: 'Kamera Sprzęgu [8], precyzyjny dojazd 1–3 km/h, zapięcie Scharfenberga [G] i wyciągnięcie 12-wagonowego składu (2x masa) pod stromy podjazd M2!',
+    descEn: 'Coupler Camera [8], precision 1–3 km/h approach, Scharfenberg latch [G], and pulling a 12-car consist (2× mass) up the steep M2 Vistula climb!',
+  },
+  {
     id: 'homologation_test',
     accentHex: '#eab308',
     badgePl: 'CERTYFIKAT +350 XP',
@@ -45,12 +67,12 @@ const RAW_CARDS: ReadonlyArray<Omit<ISpecialModeCardSpec, 'ctaPl' | 'ctaEn'>> = 
   {
     id: 'rescue_towing',
     accentHex: '#f59e0b',
-    badgePl: 'POMOC TECHNICZNA [G]',
-    badgeEn: 'RESCUE TOWING [G]',
+    badgePl: 'HOLOWANIE 2.0 · [8] & [G]',
+    badgeEn: 'RESCUE 2.0 · [8] & [G]',
     titlePl: 'Holowanie (Pomoc Techniczna)',
     titleEn: 'Rescue Towing (Recovery)',
-    descPl: 'Podejdź do uszkodzonego składu z prędkością ≤ 5 km/h, sprzęgnij [G] i odholuj na stację.',
-    descEn: 'Approach the disabled consist at ≤ 5 km/h, couple [G], and tow it safely to the station.',
+    descPl: 'Użyj Kamery Sprzęgu [8], podejdź 1–3 km/h, sprzęgnij Scharfenberga [G] i odholuj 12 wagonów na stację.',
+    descEn: 'Use Coupler Camera [8], creep in at 1–3 km/h, latch Scharfenberg [G], and tow all 12 cars.',
   },
   {
     id: 'dispatcher',

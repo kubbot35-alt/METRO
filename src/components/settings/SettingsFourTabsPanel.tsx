@@ -5,10 +5,11 @@ import { SettingsAudioSection } from '../modals/SettingsGeneralAudioAndLang';
 import { SettingsControlsSubTab } from './SettingsControlsSubTab';
 import { SettingsGraphicsSubTab } from './SettingsGraphicsSubTab';
 import { SettingsSimulationSubTab } from './SettingsSimulationSubTab';
+import type { IWtpSettingsProps } from './WtpLiveSettingsSection';
 
 export type SettingsSubTabId = 'graphics' | 'audio' | 'simulation' | 'controls';
 
-interface IProps {
+interface IProps extends IWtpSettingsProps {
   readonly settings: IGameSettings;
   readonly gamepadStatus: IGamepadStatus;
   readonly onUpdate: (partial: Partial<IGameSettings>) => void;
@@ -22,7 +23,17 @@ const SUB_TABS: ReadonlyArray<{ readonly id: SettingsSubTabId; readonly pl: stri
   { id: 'controls', pl: 'Sterowanie i Język', en: 'Controls & Lang' },
 ];
 
-export function SettingsFourTabsPanel({ settings, gamepadStatus, onUpdate, onReset }: IProps) {
+export function SettingsFourTabsPanel({
+  settings,
+  gamepadStatus,
+  onUpdate,
+  onReset,
+  wtpConfig,
+  wtpSnapshot,
+  wtpTesting,
+  onUpdateWtpConfig,
+  onTestWtpConnection,
+}: IProps) {
   const { tr } = useI18n();
   const [subTab, setSubTab] = useState<SettingsSubTabId>('graphics');
   return (
@@ -48,7 +59,17 @@ export function SettingsFourTabsPanel({ settings, gamepadStatus, onUpdate, onRes
       </div>
       {subTab === 'graphics' && <SettingsGraphicsSubTab settings={settings} onUpdate={onUpdate} />}
       {subTab === 'audio' && <SettingsAudioSection settings={settings} onUpdate={onUpdate} />}
-      {subTab === 'simulation' && <SettingsSimulationSubTab settings={settings} onUpdate={onUpdate} />}
+      {subTab === 'simulation' && (
+        <SettingsSimulationSubTab
+          settings={settings}
+          onUpdate={onUpdate}
+          wtpConfig={wtpConfig}
+          wtpSnapshot={wtpSnapshot}
+          wtpTesting={wtpTesting}
+          onUpdateWtpConfig={onUpdateWtpConfig}
+          onTestWtpConnection={onTestWtpConnection}
+        />
+      )}
       {subTab === 'controls' && <SettingsControlsSubTab settings={settings} gamepadStatus={gamepadStatus} onUpdate={onUpdate} />}
     </div>
   );

@@ -57,3 +57,18 @@ export function playPsdAlarmBeep(ctx: AudioContext | null, destination: AudioNod
   playTone(ctx, 880, 0.13, 0.16, 'sawtooth', 0, destination);
   playTone(ctx, 620, 0.16, 0.16, 'sawtooth', 0.15, destination);
 }
+
+export function playHermeticGateHydraulics(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playTone(ctx, 56, 1.4, 0.2, 'sawtooth', 0, destination);
+  playNoiseBurst(ctx, 1.25, 310, 0.14, 0.05, destination);
+  playTone(ctx, 410, 0.14, 0.11, 'triangle', 0.1, destination);
+  playTone(ctx, 410, 0.14, 0.11, 'triangle', 0.52, destination);
+}
+
+export function playPneumaticCouplerHiss(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playNoiseBurst(ctx, 0.42, 2400, 0.16, 0.04, destination);
+  playNoiseBurst(ctx, 0.28, 1650, 0.12, 0.24, destination);
+  playTone(ctx, 138, 0.12, 0.14, 'triangle', 0.02, destination);
+}

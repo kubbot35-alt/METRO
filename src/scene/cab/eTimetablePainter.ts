@@ -1,5 +1,9 @@
 import { formatClockTime, formatDeviationTime } from '../../domain/scheduleSystem';
 import type { ISimulationSnapshot, LanguageId } from '../../domain/types';
+import { buildSurfaceTransfersForStation, getWarsawDateTimeParts } from '../../domain/wtp/wtpScheduleModel';
+import { normalizeStationKey } from '../../domain/wtp/wtpStationCatalog';
+
+export type ETimetablePageMode = 'full' | 'mini' | 'wtp';
 
 function resolveTrainBadge(s: ISimulationSnapshot): string {
   if (s.trainModel.id === 'varsovia') return 'ŠKODA VARSOVIA';
@@ -12,13 +16,13 @@ function drawHeader(
   ctx: CanvasRenderingContext2D,
   s: ISimulationSnapshot,
   lang: LanguageId,
-  compact: boolean,
+  page: ETimetablePageMode,
 ): void {
   ctx.fillStyle = '#070c14';
   ctx.fillRect(0, 0, 512, 640);
   ctx.fillStyle = '#0f1b2d';
   ctx.fillRect(0, 0, 512, 82);
-  ctx.fillStyle = s.line.id === 'M2' ? '#d61f2c' : '#2563eb';
+  ctx.fillStyle = s.line.id === 'M2' ? '#d61f2c' : s.line.id === 'M3' ? '#16a34a' : '#2563eb';
   ctx.fillRect(18, 16, 78, 48);
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 28px "JetBrains Mono", monospace';
@@ -27,10 +31,11 @@ function drawHeader(
   ctx.textAlign = 'left';
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 20px "JetBrains Mono", monospace';
-  ctx.fillText(lang === 'en' ? 'E-TIMETABLE' : 'E-ROZKŁAD', 110, 38);
+  ctx.fillText(page === 'wtp' ? 'WTP · PRZESIADKI' : (lang === 'en' ? 'E-TIMETABLE' : 'E-ROZKŁAD'), 110, 38);
   ctx.fillStyle = '#94a3b8';
   ctx.font = '600 15px "JetBrains Mono", monospace';
-  ctx.fillText(`${resolveTrainBadge(s)} · ${compact ? 'MINI' : 'FULL'}`, 110, 62);
+  const modeTag = page === 'wtp' ? 'WTP LIVE' : page === 'mini' ? 'MINI' : 'FULL';
+  ctx.fillText(`${resolveTrainBadge(s)} · ${modeTag}`, 110, 62);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#f5c71a';
   ctx.font = 'bold 28px "JetBrains Mono", monospace';
@@ -150,21 +155,114 @@ function drawUpcomingStations(ctx: CanvasRenderingContext2D, s: ISimulationSnaps
   }
 }
 
+function drawWtpTransfersPage(ctx: CanvasRenderingContext2D, s: ISimulationSnapshot, lang: LanguageId): void {
+  const wtp = s.wtpLive;
+  const lineKey: 'M1' | 'M2' | 'M3' = s.line.id === 'M2' ? 'M2' : s.line.id === 'M3' ? 'M3' : 'M1';
+  const hw = wtp?.headwaysByLine[lineKey];
+  const statusColor = !wtp?.enabled
+    ? '#64748b'
+    : wtp.status === 'online'
+      ? '#10b981'
+      : wtp.status === 'hybrid_cache'
+        ? '#f59e0b'
+        : '#38bdf8';
+  const statusLabel = !wtp?.enabled
+    ? (lang === 'en' ? 'WTP SYNC OFF (MODEL VIEW)' : 'WTP SYNC WYŁ. (PODGLĄD)')
+    : wtp.status === 'online'
+      ? 'ONLINE · WTP LIVE'
+      : wtp.status === 'hybrid_cache'
+        ? (lang === 'en' ? 'HYBRID CACHE' : 'TRYB HYBRYDOWY')
+        : (lang === 'en' ? 'OFFLINE WTP MODEL' : 'OFFLINE MODEL WTP');
+
+  ctx.fillStyle = '#0d1726';
+  ctx.fillRect(18, 98, 476, 86);
+  ctx.strokeStyle = statusColor;
+  ctx.lineWidth = 2;
+  ctx.strokeRect(18, 98, 476, 86);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = statusColor;
+  ctx.font = 'bold 16px "JetBrains Mono", monospace';
+  ctx.fillText(statusLabel, 32, 128);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = 'bold 22px "Inter", sans-serif';
+  ctx.fillText(s.currentStation.station.name.slice(0, 22), 32, 164);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 20px "JetBrains Mono", monospace';
+  ctx.fillText(`${lang === 'en' ? 'HEADWAY' : 'TAKT'}: ${hw?.headwayLabel ?? '4 min'}`, 478, 146);
+
+  const alert = wtp?.alerts.find((a) => a.lineIds.includes(lineKey)) ?? wtp?.alerts[0] ?? null;
+  ctx.fillStyle = alert?.severity === 'disruption' ? '#450a0a' : alert?.severity === 'warning' ? '#451a03' : '#09221d';
+  ctx.fillRect(18, 196, 476, 56);
+  ctx.textAlign = 'left';
+  ctx.fillStyle = alert?.severity === 'disruption' ? '#fecaca' : alert?.severity === 'warning' ? '#fde68a' : '#6ee7b7';
+  ctx.font = 'bold 14px "JetBrains Mono", monospace';
+  const alertLine = alert
+    ? (lang === 'en' ? alert.titleEn : alert.titlePl)
+    : (lang === 'en' ? 'ALL WARSAW METRO LINES NORMAL' : 'RUCH PŁYNNY NA LINIACH METRA');
+  ctx.fillText(alertLine.slice(0, 46), 30, 228);
+
+  const normKey = normalizeStationKey(s.currentStation.station.name);
+  const departures = wtp?.transfersByStation[normKey]
+    ?? buildSurfaceTransfersForStation(s.currentStation.station.name, getWarsawDateTimeParts());
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = 'bold 14px "JetBrains Mono", monospace';
+  ctx.fillText(lang === 'en' ? 'SURFACE TRANSFERS (TRAM / BUS / SKM)' : 'PRZESIADKI NAZIEMNE (TRAM / BUS / SKM)', 22, 278);
+
+  if (departures.length === 0) {
+    ctx.fillStyle = '#64748b';
+    ctx.font = '600 18px "Inter", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(lang === 'en' ? 'Local bus stop · no major hub' : 'Przystanek lokalny · brak węzła', 256, 390);
+    return;
+  }
+
+  departures.slice(0, 5).forEach((dep, idx) => {
+    const y = 294 + idx * 58;
+    ctx.fillStyle = '#0b1320';
+    ctx.fillRect(18, y, 476, 50);
+    ctx.strokeStyle = '#1e293b';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(18, y, 476, 50);
+    const badgeColor = dep.mode === 'tram' ? '#dc2626' : dep.mode === 'skm' ? '#2563eb' : '#d97706';
+    ctx.fillStyle = badgeColor;
+    ctx.fillRect(28, y + 9, 64, 32);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 19px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(dep.line, 60, y + 31);
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = 'bold 18px "Inter", sans-serif';
+    ctx.fillText(dep.destination.slice(0, 19), 106, y + 31);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = dep.etaMin <= 2 ? '#34d399' : '#fbbf24';
+    ctx.font = 'bold 20px "JetBrains Mono", monospace';
+    ctx.fillText(`${dep.etaMin} min`, 480, y + 31);
+  });
+}
+
 export function paintETimetableTablet(
   ctx: CanvasRenderingContext2D,
   s: ISimulationSnapshot,
   lang: LanguageId,
-  compact: boolean,
+  page: ETimetablePageMode | boolean,
 ): void {
-  drawHeader(ctx, s, lang, compact);
-  drawTelemetryBanner(ctx, s, lang);
-  drawUpcomingStations(ctx, s, lang, compact);
+  const resolvedPage: ETimetablePageMode = typeof page === 'boolean' ? (page ? 'mini' : 'full') : page;
+  drawHeader(ctx, s, lang, resolvedPage);
+  if (resolvedPage === 'wtp') {
+    drawWtpTransfersPage(ctx, s, lang);
+  } else {
+    drawTelemetryBanner(ctx, s, lang);
+    drawUpcomingStations(ctx, s, lang, resolvedPage === 'mini');
+  }
   const tsr = findUpcomingTsr(s);
   ctx.fillStyle = tsr ? '#f59e0b' : '#64748b';
   ctx.font = tsr ? 'bold 15px "JetBrains Mono", monospace' : '600 14px "JetBrains Mono", monospace';
   ctx.textAlign = 'center';
   const footerText = tsr
     ? (lang === 'en' ? `TSR ${tsr.limitKmh} km/h (${tsr.distM} m) · WORK ZONE` : `OGRANICZENIE ${tsr.limitKmh} km/h (${tsr.distM} m) · ROBOTY`)
-    : (lang === 'en' ? 'CLICK TABLET TO SWITCH VIEW · [O] VISOR · [K] CAB LIGHT' : 'KLIKNIJ TABLET ABY ZMIENIĆ WIDOK · [O] ROLETA · [K] LAMPKA');
+    : (lang === 'en' ? 'CLICK TABLET: FULL → MINI → WTP · [O] VISOR · [K] LIGHT' : 'KLIKNIJ TABLET: FULL → MINI → WTP · [O] ROLETA · [K] LAMPKA');
   ctx.fillText(footerText, 256, 614);
 }

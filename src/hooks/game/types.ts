@@ -20,6 +20,7 @@ import type {
 export type { IGameRuntimeRefs, IGameServiceBag } from './runtimeRefsTypes';
 import type { ILiveryAndMaintenanceController } from './useLiveryAndMaintenanceController';
 import type { IRosterAndDecorController } from './useRosterAndDecorController';
+import type { IWtpLiveController } from './useWtpLiveController';
 
 export interface IGamepadToastState {
   readonly name: string;
@@ -105,6 +106,11 @@ export interface IMetroGameActions {
   toggleNightGrinder: () => void; closeWsBreaker: () => void; toggleLeanOutMirrorView: () => void;
   toggleMcbBreaker: (id: import('../../domain/equipmentCabinetSystem').McbCircuitId) => void;
   toggleCabinetView: () => void;
+  toggleTcmsCarIsolation: (carNumber: number, kind: import('../../domain/tcmsSystem').TcmsCarIsolationKind) => void;
+  toggleCouplerCamera: () => void;
+  boardHandoverCab: () => void;
+  signHandoverLogbook: () => void;
+  triggerHermeticGateTest: () => void;
   toggleCctvPreview: () => void; closeCctvPreview: () => void;
   selectCctvChannel: (channel: CctvPreviewChannel) => void; registerCctvCanvas: (canvas: HTMLCanvasElement | null) => void;
   dismissPortraitHint: () => void;
@@ -113,7 +119,10 @@ export interface IMetroGameActions {
   selectChallenge: (challengeId: ChallengeId) => void; selectWeatherMode: (mode: WeatherModeId) => void;
   selectTrainModel: (modelId: TrainModelId) => void; selectTrainLivery: (liveryId: TrainLiveryId) => void;
   selectTimeOfDay: (timeOfDayId: TimeOfDayId) => void; setDepotHallStart: (enabled: boolean) => void;
-  setColdDarkStart: (enabled: boolean) => void; triggerColdDarkStep: (step: ColdDarkStepId) => void;
+  setColdDarkStart: (enabled: boolean) => void;
+  setStartupMode: (mode: import('../../domain/crewHandoverSystem').StartupModeId) => void;
+  setLiveWarsawClock: (enabled: boolean) => void;
+  triggerColdDarkStep: (step: ColdDarkStepId) => void;
   setPassengerSeat: (seatId: PassengerSeatId) => void; setPassengerCarIndex: (carIndex: number) => void;
   selectTrainspottingSpot: (spotIndex: number) => void; stepTrainspottingWalk: (deltaM: number) => void;
   triggerSandboxOncomingTrain: () => void; cycleSandboxNextSignal: () => void;
@@ -148,4 +157,4 @@ export interface IMetroGameActions {
   setReplayCameraPreset: (preset: ReplayCameraPreset) => void; toggleFreeCam: () => void; exitFreeCam: () => void;
 }
 
-export type IMetroGameController = IMetroGameState & IMetroGameActions & ILiveryAndMaintenanceController & IRosterAndDecorController;
+export type IMetroGameController = IMetroGameState & IMetroGameActions & ILiveryAndMaintenanceController & IRosterAndDecorController & IWtpLiveController;

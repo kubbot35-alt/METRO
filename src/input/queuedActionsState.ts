@@ -17,7 +17,8 @@ export type QueuedInputAction =
   | 'cruiseUp'
   | 'cruiseDown'
   | 'coupleConsist'
-  | 'cabinetView';
+  | 'cabinetView'
+  | 'couplerCamera';
 
 function resolveBoundDirectAction(code: string, b: IKeyBindingsMap): QueuedInputAction | null {
   if (code === b.doorLeft) return 'doorLeft';
@@ -73,6 +74,7 @@ function dispatchContextualKey(
   else if (code === 'Digit3') callbacks?.onColdDarkStep?.('brake_test');
   else if (code === 'Digit4') callbacks?.onColdDarkStep?.('reverser_sip');
   else if (code === 'Digit7') queued.add('cabinetView');
+  else if (code === 'Digit8') queued.add('couplerCamera');
   else return false;
   return true;
 }

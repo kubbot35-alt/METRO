@@ -30,6 +30,16 @@ export class SceneCameraController implements ISceneCameraController {
     if (ctx.freeCamPose?.active) { applyFreeCamDronePose(ctx, ctx.freeCamPose, snapshot); return; }
     if (snapshot.walkAround?.active) { applyWalkAroundCamera(ctx, snapshot, posM, dtSec); return; }
     if (snapshot.gameMode === 'trainspotting') { this.applyTrainspottingCamera(ctx, snapshot, dtSec); return; }
+    if (snapshot.rescueTowing.couplerCameraActive) { this.applyCouplerCamera(ctx, snapshot, posM, dtSec); return; }
+    if (
+      snapshot.crewHandover?.active &&
+      (snapshot.crewHandover.phase === 'waiting_platform' ||
+        snapshot.crewHandover.phase === 'train_arriving' ||
+        snapshot.crewHandover.phase === 'driver_exiting')
+    ) {
+      this.applyHandoverPlatformCamera(ctx, snapshot, posM, dtSec);
+      return;
+    }
     if (snapshot.cameraMode === 'cab') { this.applyCabCamera(ctx, snapshot, posM, frame, state, dtSec); return; }
     ctx.cabRig.group.visible = false;
     if (snapshot.cameraMode === 'interior') { this.applyInteriorCamera(ctx, snapshot, posM, frame, state, dtSec); return; }
@@ -194,6 +204,42 @@ export class SceneCameraController implements ISceneCameraController {
     ctx.camera!.position.set(eye.x, eye.y, eye.z);
     ctx.camera!.lookAt(look.x, look.y, look.z);
     this.updateCameraFov(ctx, 62, dtSec);
+  }
+
+  private applyCouplerCamera(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {
+    ctx.cabRig!.group.visible = false;
+    if (ctx.passengerInteriorRig) ctx.passengerInteriorRig.group.visible = false;
+    ctx.playerTrainRig!.group.visible = true;
+    if (ctx.cabFillLight) { ctx.cabFillLight.intensity = 22; ctx.cabFillLight.distance = 24; }
+    const sideSign = getStationPlatformSide(snapshot.currentStation.station) === 'left' ? -1 : 1;
+    const targetGapM = snapshot.rescueTowing.coupled ? 0.55 : Math.min(3.5, Math.max(0.55, snapshot.rescueTowing.distanceToCouplerM * 0.5));
+    const eye = ctx.alignment.toWorldPoint(posM + 0.65, sideSign * 2.05, 1.05, false);
+    const look = ctx.alignment.toWorldPoint(posM + 0.6 + targetGapM * 0.45, 0, 0.72, false);
+    ctx.camera!.position.set(eye.x, eye.y, eye.z);
+    ctx.camera!.lookAt(look.x, look.y, look.z);
+    this.updateCameraFov(ctx, 46, dtSec);
+  }
+
+  private applyHandoverPlatformCamera(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {
+    ctx.cabRig!.group.visible = false;
+    if (ctx.passengerInteriorRig) ctx.passengerInteriorRig.group.visible = false;
+    ctx.playerTrainRig!.group.visible = true;
+    if (ctx.cabFillLight) { ctx.cabFillLight.intensity = 26; ctx.cabFillLight.distance = 36; }
+    const handover = snapshot.crewHandover!;
+    const sideSign = getStationPlatformSide(snapshot.currentStation.station) === 'left' ? -1 : 1;
+    // Stand cleanly near the yellow platform safety line, behind the W4 post and clear of overhead mezzanine slabs
+    const eye = ctx.alignment.toWorldPoint(posM - 0.8, sideSign * 2.18, 2.32, false);
+    const trainFrontM = posM + handover.incomingTrainOffsetM;
+    const lookDistM =
+      handover.phase === 'driver_exiting'
+        ? posM - 2.65
+        : Math.max(posM - 78, trainFrontM - 1.0);
+    const lookLatM = handover.phase === 'driver_exiting' ? sideSign * 1.95 : sideSign * 0.2;
+    const lookHeightM = handover.phase === 'driver_exiting' ? 2.15 : 2.05;
+    const look = ctx.alignment.toWorldPoint(lookDistM, lookLatM, lookHeightM, false);
+    ctx.camera!.position.set(eye.x, eye.y, eye.z);
+    ctx.camera!.lookAt(look.x, look.y, look.z);
+    this.updateCameraFov(ctx, 56, dtSec);
   }
 
   private updateCameraFov(ctx: ISceneRendererContext, targetFov: number, dtSec: number): void {

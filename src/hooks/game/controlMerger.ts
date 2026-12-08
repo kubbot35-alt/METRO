@@ -46,6 +46,7 @@ function stripOneShotControls(control: IControlInput): IControlInput {
     cruiseDownPressed: false,
     coupleConsistPressed: false,
     toggleCabinetViewPressed: false,
+    toggleCouplerCameraPressed: false,
     acknowledgeCzuwakPressed: false,
     acknowledgeRadioPressed: false,
     cycleCameraPressed: false,

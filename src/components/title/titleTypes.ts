@@ -1,5 +1,6 @@
 import type { ICabDecorConfig } from '../../domain/cabDecorTypes';
 import type { ICareerBackupImportResult, IDailyShiftStreakState } from '../../domain/careerBackupService';
+import type { StartupModeId } from '../../domain/crewHandoverSystem';
 import type { CustomLiverySlotId, CustomLiveryStore } from '../../domain/customLiveryTypes';
 import type { IDailyShiftAssignment } from '../../domain/dailyShiftSystem';
 import type { DynamicTimeRate } from '../../domain/dynamicCycleSystem';
@@ -7,6 +8,7 @@ import type { FleetMaintenanceStore } from '../../domain/fleetMaintenanceTypes';
 import type { ISavedTachographRecord } from '../../domain/lastTachographStorage';
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
 import type { IWeeklyRosterState, RosterDayIndex } from '../../domain/weeklyRosterTypes';
+import type { IWtpConfig, IWtpLiveSnapshot } from '../../domain/wtp/wtpTypes';
 import type {
   ChallengeId,
   ExamId,
@@ -49,6 +51,9 @@ export interface ITitleOverlayProps {
   readonly selectedGameMode: GameModeId;
   readonly selectedChallengeId: ChallengeId;
   readonly coldDarkStart: boolean;
+  readonly startupMode: StartupModeId;
+  readonly liveWarsawClock: boolean;
+  readonly liveWarsawClockLabel: string | null;
   readonly leaderboard: readonly ILeaderboardEntry[];
   readonly achievementCatalog: readonly IAchievementSpec[];
   readonly unlockedAchievements: readonly IAchievementRecord[];
@@ -85,6 +90,8 @@ export interface ITitleOverlayProps {
   readonly onStartCustomScenario: (spec: import('../../domain/scenarioStudioTypes').ICustomScenarioSpec) => void;
   readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
   readonly onToggleColdDarkStart: (enabled: boolean) => void;
+  readonly onSelectStartupMode: (mode: StartupModeId) => void;
+  readonly onToggleLiveWarsawClock: (enabled: boolean) => void;
   readonly onResetCareer: () => void;
   readonly onExportCareerSave: () => string;
   readonly onImportCareerSave: (rawJson: string) => ICareerBackupImportResult;
@@ -95,6 +102,12 @@ export interface ITitleOverlayProps {
   readonly onUpdateCabDecor: (patch: Partial<ICabDecorConfig>) => void;
   readonly onStartRosterDayShift: (dayIndex: RosterDayIndex) => void;
   readonly onResetWeeklyRoster: () => void;
+  readonly wtpConfig?: IWtpConfig;
+  readonly wtpSnapshot?: IWtpLiveSnapshot;
+  readonly wtpTesting?: boolean;
+  readonly onUpdateWtpConfig?: (patch: Partial<IWtpConfig>) => void;
+  readonly onToggleWtpLive?: () => void;
+  readonly onTestWtpConnection?: () => Promise<void>;
   readonly onToggleHelp: () => void;
   readonly onStart: () => void;
 }

@@ -17,6 +17,7 @@ import type { ReplayBufferSystem } from '../../domain/replayBufferSystem';
 import type { ISettingsService } from '../../domain/settingsService';
 import type { ITrainLiveryStorageService, SelectedLiveryMap } from '../../domain/trainLiveryCatalog';
 import type { IWeeklyRosterService, RosterDayIndex } from '../../domain/weeklyRosterTypes';
+import type { IWtpLiveService } from '../../domain/wtp/wtpLiveService';
 import type {
   CctvPreviewChannel,
   GameModeId,
@@ -45,6 +46,7 @@ export interface IGameServiceBag {
   readonly lastTachograph: ILastTachographService;
   readonly weeklyRoster: IWeeklyRosterService;
   readonly cabDecor: ICabDecorStorageService;
+  readonly wtpLive: IWtpLiveService;
 }
 
 export interface IGameRuntimeRefs {

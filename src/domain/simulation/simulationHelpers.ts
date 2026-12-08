@@ -100,7 +100,14 @@ export function getEffectiveWaitingPassengers(state: ISimulationState, station: 
     ? computeEffectivePassengers(station.waitingPassengers, mult)
     : station.waitingPassengers;
   const surge = getActiveChallenge(state)?.stationSurge;
-  return surge && station.name === surge.stationName ? Math.round(base * surge.waitingMultiplier) : base;
+  const afterChallenge = surge && station.name === surge.stationName ? Math.round(base * surge.waitingMultiplier) : base;
+  const wtpEffect = state.wtpLiveSnapshot?.enabled ? state.wtpLiveSnapshot.activeGameplayEffect : null;
+  if (wtpEffect?.active) {
+    if (!wtpEffect.affectedStationName || wtpEffect.affectedStationName === station.name) {
+      return Math.round(afterChallenge * wtpEffect.waitingPassengerMultiplier);
+    }
+  }
+  return afterChallenge;
 }
 
 export function computeEffectiveSpeedLimit(
@@ -137,6 +144,15 @@ export function computeEffectiveSpeedLimit(
   }
   const rescueLimit = sys.rescueTowing.getState(posM).activeSpeedLimitKmh;
   if (rescueLimit !== null) limit = Math.min(limit, rescueLimit);
+  const tcmsBrakeLimit = sys.tcms.getState().brakeIsolationSpeedLimitKmh;
+  if (tcmsBrakeLimit !== null) limit = Math.min(limit, tcmsBrakeLimit);
+  const wtpEffect = state.wtpLiveSnapshot?.enabled ? state.wtpLiveSnapshot.activeGameplayEffect : null;
+  if (wtpEffect?.active && wtpEffect.advisorySpeedLimitKmh !== null && wtpEffect.affectedStationName) {
+    const affectedSt = state.stations.find((st) => st.name === wtpEffect.affectedStationName);
+    if (affectedSt && posM >= affectedSt.distanceM - 120 && posM <= affectedSt.distanceM + 60) {
+      limit = Math.min(limit, wtpEffect.advisorySpeedLimitKmh);
+    }
+  }
   const trackwork = sys.incidents.getActiveTrackworkZone(posM);
   return trackwork !== null ? Math.min(limit, trackwork.limitKmh) : limit;
 }

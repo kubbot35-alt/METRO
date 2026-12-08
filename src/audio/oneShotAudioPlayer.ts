@@ -30,8 +30,10 @@ import {
 } from './reverbAndDopplerAudio';
 import {
   playFootstepSound,
+  playHermeticGateHydraulics,
   playInspectionCheckChime,
   playMcbBreakerSnap,
+  playPneumaticCouplerHiss,
   playPsdAlarmBeep,
   playRadioChannelClick,
   playThunderRumble,
@@ -166,6 +168,8 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
       playTone(ctx, 210, 0.14, 0.16, 'triangle', 0.01, trainBus);
       playTone(ctx, 640, 0.12, 0.14, 'sine', 0.12, alertsBus);
     }
+    if (events.pneumaticCouplerHiss) playPneumaticCouplerHiss(ctx, trainBus);
+    if (events.hermeticGateHydraulicsPulse) playHermeticGateHydraulics(ctx, trainBus);
     if (events.couplerDamageThud) {
       playNoiseBurst(ctx, 0.24, 480, 0.25, 0, trainBus);
       playTone(ctx, 92, 0.28, 0.22, 'sawtooth', 0, trainBus);

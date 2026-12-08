@@ -127,6 +127,8 @@ export interface IAudioEvents {
   readonly mcbBreakerSnap?: boolean;
   readonly thunderRumbleTriggered?: boolean;
   readonly psdAlarmBeep?: boolean;
+  readonly hermeticGateHydraulicsPulse?: boolean;
+  readonly pneumaticCouplerHiss?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -229,4 +231,11 @@ export interface ISimulationSnapshot {
   readonly homologationTest?: import('../homologationTestSystem').IHomologationTestState;
   readonly psd?: import('../platformScreenDoorsSystem').IPsdState;
   readonly equipmentCabinet?: import('../equipmentCabinetSystem').IEquipmentCabinetState;
+  readonly startupMode?: import('../crewHandoverSystem').StartupModeId;
+  readonly liveWarsawClock?: boolean;
+  readonly liveWarsawClockSpec?: import('../liveWarsawClock').ILiveWarsawClockSpec | null;
+  readonly crewHandover?: import('../crewHandoverSystem').ICrewHandoverSnapshot;
+  readonly hermeticGates?: import('../hermeticGatesSystem').IHermeticGatesSnapshot;
+  readonly museumNightActive?: boolean;
+  readonly wtpLive?: import('../wtp/wtpTypes').IWtpLiveSnapshot;
 }

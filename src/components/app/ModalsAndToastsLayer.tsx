@@ -62,7 +62,20 @@ export function ModalsAndToastsLayer({ game }: { readonly game: IMetroGameContro
       {game.profileOpen && <DriverProfileModal profile={game.driverProfile} onReset={game.resetDriverProfile} onExportSave={game.exportCareerSave} onImportSave={game.importCareerSave} onClose={game.closeProfile} />}
       {game.lineBuilderDraft && <CustomLineBuilderModal initialDraft={game.lineBuilderDraft} isEditing={game.lineBuilderEditing} onSave={game.saveCustomLine} onClose={game.closeLineBuilder} />}
       {game.helpOpen && <ControlsHelpModal onClose={game.closeHelp} />}
-      {game.settingsOpen && <SettingsModal settings={game.settings} gamepadStatus={game.gamepadStatus} onUpdate={game.updateSettings} onReset={game.resetSettings} onClose={game.closeSettings} />}
+      {game.settingsOpen && (
+        <SettingsModal
+          settings={game.settings}
+          gamepadStatus={game.gamepadStatus}
+          onUpdate={game.updateSettings}
+          onReset={game.resetSettings}
+          onClose={game.closeSettings}
+          wtpConfig={game.wtpConfig}
+          wtpSnapshot={game.wtpSnapshot}
+          wtpTesting={game.wtpTesting}
+          onUpdateWtpConfig={game.updateWtpConfig}
+          onTestWtpConnection={game.testWtpConnection}
+        />
+      )}
       {!game.photoModeActive && <AchievementToast toast={game.achievementToast} />}
       <GamepadToast toast={game.gamepadToast} />
     </>

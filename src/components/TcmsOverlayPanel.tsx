@@ -1,5 +1,6 @@
+import { useState } from 'react';
 import type { IPassengerLoadState } from '../domain/passengerLoadPhysics';
-import type { ITcmsCarDiagnostic, ITcmsState } from '../domain/tcmsSystem';
+import type { ITcmsCarDiagnostic, ITcmsState, TcmsCarIsolationKind } from '../domain/tcmsSystem';
 import type { ISimulationSnapshot, TrainVisualTheme } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
 import { TcmsAdhesionAndNightStrip } from './TcmsAdhesionAndNightStrip';
@@ -9,6 +10,7 @@ import { TcmsWsBreakerStrip } from './TcmsWsBreakerStrip';
 interface ITcmsOverlayPanelProps {
   readonly snapshot: ISimulationSnapshot;
   readonly onResolveFault: (action: 'reset' | 'isolate') => void;
+  readonly onToggleCarIsolation?: (carNumber: number, kind: TcmsCarIsolationKind) => void;
   readonly onResetPassengerBrake?: () => void;
   readonly onToggleNightGrinder?: () => void;
   readonly onCloseWsBreaker?: () => void;
@@ -47,6 +49,13 @@ function getDoorBadgeSpec(
   photocellBlocked: boolean,
   tr: (pl: string, en: string) => string,
 ) {
+  if (doorStatus === 'isolated') {
+    return {
+      dot: 'bg-rose-400',
+      badge: 'bg-rose-950 border-rose-400 text-rose-200',
+      label: tr('NIECZYNNE', 'ISOLATED'),
+    };
+  }
   if (doorStatus === 'fault') {
     return {
       dot: 'bg-rose-500',
@@ -68,59 +77,189 @@ function TcmsTopTelemetryGauges({ tcms, load, theme }: { readonly tcms: ITcmsSta
   const tOk = tcms.meanInverterTempC < 78;
   return (
     <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-      <div className={`rounded border p-2.5 ${vOk ? 'bg-[#0f1722] border-slate-700' : 'bg-rose-950/90 border-rose-500'}`}>
+      <div className={`rounded border p-2 ${vOk ? 'bg-[#0f1722] border-slate-700' : 'bg-rose-950/90 border-rose-500'}`}>
         <div className="text-[10px] font-mono-tabular uppercase text-slate-400">{isRetro ? tr('WOLTOMIERZ 3. SZYNY', '3RD RAIL VOLTMETER') : tr('NAPIĘCIE 3. SZYNY', '3RD RAIL VOLTAGE')}</div>
-        <div data-testid="tcms-voltage-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${vOk ? 'text-emerald-300' : 'text-rose-300'}`}>{tcms.lineVoltageV} V DC</div>
+        <div data-testid="tcms-voltage-value" className={`text-base sm:text-lg font-mono-tabular font-bold mt-0.5 ${vOk ? 'text-emerald-300' : 'text-rose-300'}`}>{tcms.lineVoltageV} V DC</div>
       </div>
-      <div className={`rounded border p-2.5 ${pOk ? 'bg-[#0f1722] border-slate-700' : 'bg-amber-950/90 border-amber-500'}`}>
+      <div className={`rounded border p-2 ${pOk ? 'bg-[#0f1722] border-slate-700' : 'bg-amber-950/90 border-amber-500'}`}>
         <div className="text-[10px] font-mono-tabular uppercase text-slate-400">{isRetro ? tr('MANOMETR PRZEWODU', 'BRAKE PIPE GAUGE') : tr('CIŚNIENIE HAMULCA', 'BRAKE PRESSURE')}</div>
-        <div data-testid="tcms-pressure-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${pOk ? 'text-cyan-300' : 'text-amber-300'}`}>{tcms.mainPipePressureBar.toFixed(1)} bar</div>
+        <div data-testid="tcms-pressure-value" className={`text-base sm:text-lg font-mono-tabular font-bold mt-0.5 ${pOk ? 'text-cyan-300' : 'text-amber-300'}`}>{tcms.mainPipePressureBar.toFixed(1)} bar</div>
       </div>
-      <div className={`rounded border p-2.5 ${tOk ? 'bg-[#0f1722] border-slate-700' : 'bg-rose-950/90 border-rose-500'}`}>
-        <div className="text-[10px] font-mono-tabular uppercase text-slate-400">{isRetro ? tr('TEMP. OPORNIKÓW / SILN.', 'MOTOR / RESISTOR TEMP') : tr('TEMP. FALOWNIKA IGBT', 'IGBT INVERTER TEMP')}</div>
-        <div data-testid="tcms-temp-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${tOk ? 'text-amber-200' : 'text-rose-300'}`}>{tcms.meanInverterTempC} °C</div>
+      <div className={`rounded border p-2 ${tOk ? 'bg-[#0f1722] border-slate-700' : 'bg-rose-950/90 border-rose-500'}`}>
+        <div className="text-[10px] font-mono-tabular uppercase text-slate-400">{tr('MOC NAPĘDU · FALOWNIK', 'TRACTION POWER · IGBT')}</div>
+        <div data-testid="tcms-temp-value" className={`text-base sm:text-lg font-mono-tabular font-bold mt-0.5 ${tOk && tcms.activeTractionCarsCount === 6 ? 'text-amber-200' : 'text-amber-300'}`}>
+          {tcms.activeTractionCarsCount}/6 · {tcms.meanInverterTempC} °C
+        </div>
       </div>
-      <div className={`rounded border p-2.5 ${load.heavyLoadActive ? 'bg-amber-950/75 border-amber-500' : 'bg-[#0f1722] border-slate-700'}`}>
+      <div className={`rounded border p-2 ${load.heavyLoadActive ? 'bg-amber-950/75 border-amber-500' : 'bg-[#0f1722] border-slate-700'}`}>
         <div className="text-[10px] font-mono-tabular uppercase text-slate-400">{tr('MASA · ZAPEŁNIENIE', 'CONSIST MASS · LOAD')}</div>
-        <div data-testid="tcms-mass-value" className={`text-lg font-mono-tabular font-bold mt-0.5 ${load.heavyLoadActive ? 'text-amber-300' : 'text-cyan-200'}`}>{Math.round(load.massTonnes)} t ({Math.round(load.occupancyPercent)}%)</div>
+        <div data-testid="tcms-mass-value" className={`text-base sm:text-lg font-mono-tabular font-bold mt-0.5 ${load.heavyLoadActive ? 'text-amber-300' : 'text-cyan-200'}`}>{Math.round(load.massTonnes)} t ({Math.round(load.occupancyPercent)}%)</div>
       </div>
     </div>
   );
 }
 
 function TcmsCarCard({
-  car, lineVoltageV, photocellBlocked, cardBg,
-}: { readonly car: ITcmsCarDiagnostic; readonly lineVoltageV: number; readonly photocellBlocked: boolean; readonly cardBg: string }) {
+  car, lineVoltageV, photocellBlocked, cardBg, selected, onSelect,
+}: {
+  readonly car: ITcmsCarDiagnostic;
+  readonly lineVoltageV: number;
+  readonly photocellBlocked: boolean;
+  readonly cardBg: string;
+  readonly selected: boolean;
+  readonly onSelect: () => void;
+}) {
   const { tr } = useI18n();
   const door = getDoorBadgeSpec(car.doorStatus, photocellBlocked, tr);
-  const borderCls = car.faultActive ? 'border-2 border-rose-500 bg-rose-950/60' : `border ${cardBg}`;
+  const borderCls = selected
+    ? 'border-2 border-[#f5c71a] bg-[#1a2232] shadow-lg'
+    : car.faultActive
+      ? 'border-2 border-rose-500 bg-rose-950/60'
+      : `border ${cardBg} hover:border-slate-500`;
+  const hasAnyIsolation = car.tractionIsolated || car.doorsIsolated || car.brakeIsolated;
   return (
-    <div data-testid={`tcms-car-${car.carNumber}`} className={`rounded p-2 flex flex-col justify-between gap-1.5 ${borderCls}`}>
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-mono-tabular font-bold text-slate-200">
+    <button
+      type="button"
+      data-testid={`tcms-car-${car.carNumber}`}
+      aria-pressed={selected}
+      onClick={onSelect}
+      className={`rounded p-2 flex flex-col justify-between gap-1.5 text-left transition-colors cursor-pointer ${borderCls}`}
+    >
+      <div className="flex items-center justify-between gap-1 w-full">
+        <span className="text-xs font-mono-tabular font-bold text-slate-100">
           {tr(`WAGON #${car.carNumber}`, `CAR #${car.carNumber}`)}
         </span>
-        <span className="text-[10px] font-mono-tabular text-slate-400">
-          {car.isMotorCar ? tr('SILNIKOWY', 'MOTOR') : tr('KABINA', 'CAB')}
+        <span className="text-[9.5px] font-mono-tabular text-slate-400">
+          {car.isMotorCar ? tr('SILN.', 'MOT') : tr('KAB.', 'CAB')}
         </span>
       </div>
-      <div className={`px-1.5 py-0.5 rounded border text-[10px] font-mono-tabular font-bold flex items-center justify-between ${door.badge}`}>
-        <span>{tr('DRZWI', 'DOORS')}: {door.label}</span>
-        <span className={`w-2 h-2 rounded-full ${door.dot}`} />
+      <div className={`px-1.5 py-0.5 rounded border text-[9.5px] font-mono-tabular font-bold flex items-center justify-between w-full ${door.badge}`}>
+        <span className="truncate">{tr('DRZWI', 'DOORS')}: {door.label}</span>
+        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${door.dot}`} />
       </div>
-      <div className="text-[10px] font-mono-tabular text-slate-300 space-y-0.5 pt-1 border-t border-slate-800">
+      {hasAnyIsolation && (
+        <div className="flex flex-wrap gap-1 w-full">
+          {car.tractionIsolated && (
+            <span className="px-1 py-0.2 rounded bg-amber-500/25 border border-amber-400/60 text-[8.5px] font-mono-tabular font-bold text-amber-200">
+              {tr('NAPĘD OFF', 'TRAC OFF')}
+            </span>
+          )}
+          {car.doorsIsolated && (
+            <span className="px-1 py-0.2 rounded bg-rose-600/35 border border-rose-400/70 text-[8.5px] font-mono-tabular font-bold text-rose-100">
+              {tr('DRZWI OFF', 'DOOR OFF')}
+            </span>
+          )}
+          {car.brakeIsolated && (
+            <span className="px-1 py-0.2 rounded bg-cyan-500/25 border border-cyan-400/60 text-[8.5px] font-mono-tabular font-bold text-cyan-200">
+              {tr('HAM. OFF', 'BRK OFF')}
+            </span>
+          )}
+        </div>
+      )}
+      <div className="text-[10px] font-mono-tabular text-slate-300 space-y-0.5 pt-1 border-t border-slate-800 w-full">
         <div className="flex justify-between">
           <span className="text-slate-400">U:</span>
-          <span className={lineVoltageV > 0 ? 'text-emerald-300 font-bold' : 'text-rose-400 font-bold'}>{lineVoltageV}V</span>
+          <span className={lineVoltageV > 0 && !car.tractionIsolated ? 'text-emerald-300 font-bold' : 'text-amber-300 font-bold'}>
+            {car.tractionIsolated ? 'ISO' : `${lineVoltageV}V`}
+          </span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-400">P:</span>
-          <span className="text-cyan-300">{car.brakeCylinderBar.toFixed(1)} bar</span>
+          <span className="text-cyan-300">{car.brakeIsolated ? '0.0 (ISO)' : `${car.brakeCylinderBar.toFixed(1)} bar`}</span>
         </div>
         <div className="flex justify-between">
           <span className="text-slate-400">T:</span>
-          <span className={car.inverterTempC < 80 ? 'text-slate-200' : 'text-rose-300 font-bold'}>{car.inverterTempC}°C</span>
+          <span className={car.inverterTempC < 80 && car.brakeDiscTempC < 180 ? 'text-slate-200' : 'text-rose-300 font-bold'}>
+            {car.inverterTempC}° / {car.brakeDiscTempC}°
+          </span>
         </div>
+      </div>
+    </button>
+  );
+}
+
+function TcmsCarIsolationToolbar({
+  car,
+  tcms,
+  onToggleCarIsolation,
+}: {
+  readonly car: ITcmsCarDiagnostic;
+  readonly tcms: ITcmsState;
+  readonly onToggleCarIsolation?: (carNumber: number, kind: TcmsCarIsolationKind) => void;
+}) {
+  const { tr } = useI18n();
+  if (!onToggleCarIsolation) return null;
+
+  return (
+    <div
+      data-testid="tcms-car-isolation-bar"
+      className="rounded border border-cyan-500/45 bg-[#0c1524] px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+    >
+      <div className="font-mono-tabular">
+        <div className="text-[11px] font-bold text-cyan-200">
+          {tr(
+            `TCMS 2.0 · IZOLACJA PODZESPOŁÓW — WAGON #${car.carNumber}`,
+            `TCMS 2.0 · COMPONENT ISOLATION — CAR #${car.carNumber}`,
+          )}
+        </div>
+        <div className="text-[10px] text-slate-400">
+          {tcms.brakeIsolationSpeedLimitKmh !== null
+            ? tr(
+                `Aktywna moc: ${tcms.activeTractionCarsCount}/6 · Limit Vmax z odizolowanym hamulcem: ${tcms.brakeIsolationSpeedLimitKmh} km/h`,
+                `Active power: ${tcms.activeTractionCarsCount}/6 · Isolated brake Vmax limit: ${tcms.brakeIsolationSpeedLimitKmh} km/h`,
+              )
+            : tr(
+                `Aktywna moc napędu: ${tcms.activeTractionCarsCount}/6 · Kliknij wagon powyżej, aby zarządzać izolacją`,
+                `Active traction power: ${tcms.activeTractionCarsCount}/6 · Click any car above to manage isolation`,
+              )}
+        </div>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5 shrink-0 font-mono-tabular">
+        <button
+          type="button"
+          data-testid="tcms-isolate-traction-btn"
+          aria-pressed={car.tractionIsolated}
+          onClick={() => onToggleCarIsolation(car.carNumber, 'traction')}
+          className={`px-2.5 py-1.5 rounded border text-[10.5px] font-bold transition-colors cursor-pointer ${
+            car.tractionIsolated
+              ? 'border-amber-400 bg-amber-500 text-slate-950'
+              : 'border-amber-500/60 bg-amber-950/60 hover:bg-amber-900/70 text-amber-200'
+          }`}
+        >
+          {car.tractionIsolated
+            ? tr('PRZYWRÓĆ NAPĘD (6/6)', 'RESTORE TRACTION')
+            : tr('IZOLUJ NAPĘD / FALOWNIK', 'ISOLATE TRACTION / INV.')}
+        </button>
+        <button
+          type="button"
+          data-testid="tcms-isolate-doors-btn"
+          aria-pressed={car.doorsIsolated}
+          onClick={() => onToggleCarIsolation(car.carNumber, 'doors')}
+          className={`px-2.5 py-1.5 rounded border text-[10.5px] font-bold transition-colors cursor-pointer ${
+            car.doorsIsolated
+              ? 'border-rose-300 bg-rose-600 text-white'
+              : 'border-rose-500/60 bg-rose-950/60 hover:bg-rose-900/70 text-rose-200'
+          }`}
+        >
+          {car.doorsIsolated
+            ? tr('ODBLOKUJ DRZWI', 'UNBLOCK DOORS')
+            : tr('BLOKADA DRZWI (NIECZYNNE)', 'LOCKOUT DOORS (OUT OF ORDER)')}
+        </button>
+        <button
+          type="button"
+          data-testid="tcms-isolate-brake-btn"
+          aria-pressed={car.brakeIsolated}
+          onClick={() => onToggleCarIsolation(car.carNumber, 'brake')}
+          className={`px-2.5 py-1.5 rounded border text-[10.5px] font-bold transition-colors cursor-pointer ${
+            car.brakeIsolated
+              ? 'border-cyan-300 bg-cyan-500 text-slate-950'
+              : 'border-cyan-500/60 bg-cyan-950/60 hover:bg-cyan-900/70 text-cyan-200'
+          }`}
+        >
+          {car.brakeIsolated
+            ? tr('ZAŁĄCZ HAMULEC WÓZKA', 'RE-ENGAGE BOGIE BRAKE')
+            : tr('IZOLUJ HAMULEC (≤45 km/h)', 'ISOLATE BRAKE (≤45 km/h)')}
+        </button>
       </div>
     </div>
   );
@@ -138,7 +277,7 @@ function TcmsFaultActionSection({
   const { tr } = useI18n();
   const hasFault = tcms.activeFault !== 'none';
   return (
-    <div data-testid="tcms-fault-status" className={`rounded border p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${hasFault ? 'bg-rose-950/80 border-rose-500' : 'bg-[#0e1622] border-emerald-500/40'}`}>
+    <div data-testid="tcms-fault-status" className={`rounded border p-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 ${hasFault ? 'bg-rose-950/80 border-rose-500' : 'bg-[#0e1622] border-emerald-500/40'}`}>
       <div className="space-y-0.5">
         <div className="flex items-center gap-2">
           <span className={`px-2 py-0.5 rounded text-[10px] font-mono-tabular font-bold uppercase ${hasFault ? 'bg-rose-600 text-white' : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'}`}>
@@ -202,24 +341,42 @@ function TcmsHomologationTelemetryStrip({ snapshot }: { readonly snapshot: ISimu
   );
 }
 
-export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBrake, onToggleNightGrinder, onCloseWsBreaker, onSimulateFault, onClose }: ITcmsOverlayPanelProps) {
+export function TcmsOverlayPanel({
+  snapshot,
+  onResolveFault,
+  onToggleCarIsolation,
+  onResetPassengerBrake,
+  onToggleNightGrinder,
+  onCloseWsBreaker,
+  onSimulateFault,
+  onClose,
+}: ITcmsOverlayPanelProps) {
   const { tr } = useI18n();
+  const [selectedCarNum, setSelectedCarNum] = useState<number>(snapshot.tcms.faultCarNumber ?? 1);
   const theme = snapshot.trainModel.visual.theme;
   const styles = getPanelThemeClasses(theme);
   const systemLabel = theme === 'retro'
-    ? tr('TABLICA DIAGNOSTYCZNA SERII 81 · 6 WAGONÓW', 'SERIA 81 DIAGNOSTIC SWITCHBOARD · 6 CARS')
+    ? tr('TABLICA DIAGNOSTYCZNA SERII 81 · TCMS 2.0', 'SERIA 81 DIAGNOSTIC SWITCHBOARD · TCMS 2.0')
     : theme === 'alstom'
-      ? tr('TERMINAL DIAGNOSTYCZNY ALSTOM ONIX · 6 WAGONÓW', 'ALSTOM ONIX DIAGNOSTIC TERMINAL · 6 CARS')
+      ? tr('TERMINAL DIAGNOSTYCZNY ALSTOM ONIX · TCMS 2.0', 'ALSTOM ONIX DIAGNOSTIC TERMINAL · TCMS 2.0')
       : theme === 'varsovia'
-        ? tr('TERMINAL POKŁADOWY ŠKODA TCMS · 6 WAGONÓW', 'ŠKODA TCMS ON-BOARD TERMINAL · 6 CARS')
-        : tr('KOMPUTER POKŁADOWY SIEMENS SIMIS / TCMS · 6 WAGONÓW', 'SIEMENS SIMIS / TCMS DIAGNOSTIC COMPUTER · 6 CARS');
+        ? tr('TERMINAL POKŁADOWY ŠKODA TCMS 2.0 · 6 WAGONÓW', 'ŠKODA TCMS 2.0 ON-BOARD TERMINAL · 6 CARS')
+        : tr('KOMPUTER POKŁADOWY SIEMENS SIMIS / TCMS 2.0', 'SIEMENS SIMIS / TCMS 2.0 DIAGNOSTIC COMPUTER');
+
+  const selectedCar = snapshot.tcms.cars.find((c) => c.carNumber === selectedCarNum) ?? snapshot.tcms.cars[0];
+
   return (
-    <div data-testid="tcms-overlay-panel" className="fixed inset-x-0 top-[74px] z-30 flex justify-center px-3 pointer-events-none">
-      <div className={`pointer-events-auto w-full max-w-4xl rounded-md shadow-2xl p-3.5 space-y-2.5 ${styles.shell}`}>
-        <div className="flex items-center justify-between gap-2 border-b border-slate-700/80 pb-2">
-          <div className="flex items-center gap-2">
-            <span className={`px-2 py-0.5 rounded border text-[11px] font-mono-tabular font-bold ${styles.headerBadge}`}>TCMS [T]</span>
+    <div data-testid="tcms-overlay-panel" className="fixed inset-x-0 top-[68px] z-30 flex justify-center px-3 pointer-events-none">
+      <div className={`pointer-events-auto w-full max-w-4xl max-h-[calc(100vh-88px)] overflow-y-auto metro-scroll rounded-md shadow-2xl p-3 space-y-2 ${styles.shell}`}>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/80 pb-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className={`px-2 py-0.5 rounded border text-[11px] font-mono-tabular font-bold ${styles.headerBadge}`}>TCMS 2.0 [T]</span>
             <h2 className="text-xs sm:text-sm font-display font-bold tracking-wide">{systemLabel}</h2>
+            {snapshot.rescueTowing.coupled && snapshot.rescueTowing.tcmsCouplingConfirmed && (
+              <span data-testid="tcms-coupled-12car-badge" className="px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400 text-emerald-200 text-[10px] font-mono-tabular font-bold">
+                {tr('SPRZĘG SCHARFENBERGA OK · 12 WAGONÓW · PRZEWÓD PNEUM.', 'SCHARFENBERG COUPLED · 12 CARS · AIR PIPE OK')}
+              </span>
+            )}
           </div>
           <button type="button" data-testid="tcms-close-btn" onClick={onClose} className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-mono-tabular font-bold text-slate-200 cursor-pointer">
             {tr('ZAMKNIJ [T / Esc]', 'CLOSE [T / Esc]')}
@@ -231,9 +388,20 @@ export function TcmsOverlayPanel({ snapshot, onResolveFault, onResetPassengerBra
         <TcmsAdhesionAndNightStrip tcms={snapshot.tcms} weather={snapshot.weather} nightInspection={snapshot.nightInspection} onToggleNightGrinder={onToggleNightGrinder} />
         <div className="grid grid-cols-2 sm:grid-cols-6 gap-2">
           {snapshot.tcms.cars.map((car) => (
-            <TcmsCarCard key={car.carNumber} car={car} lineVoltageV={snapshot.tcms.lineVoltageV} photocellBlocked={Boolean(snapshot.tcms.photocellBlocked)} cardBg={styles.cardBg} />
+            <TcmsCarCard
+              key={car.carNumber}
+              car={car}
+              lineVoltageV={snapshot.tcms.lineVoltageV}
+              photocellBlocked={Boolean(snapshot.tcms.photocellBlocked)}
+              cardBg={styles.cardBg}
+              selected={car.carNumber === selectedCar?.carNumber}
+              onSelect={() => setSelectedCarNum(car.carNumber)}
+            />
           ))}
         </div>
+        {selectedCar && (
+          <TcmsCarIsolationToolbar car={selectedCar} tcms={snapshot.tcms} onToggleCarIsolation={onToggleCarIsolation} />
+        )}
         <TcmsEmergencyBrakeSection emergency={snapshot.emergencyProcedure} onResetBrakeLoop={onResetPassengerBrake} />
         <TcmsFaultActionSection tcms={snapshot.tcms} onResolveFault={onResolveFault} onSimulateFault={onSimulateFault} />
       </div>

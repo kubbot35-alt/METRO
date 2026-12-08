@@ -27,6 +27,17 @@ export default defineConfig(() => {
           }
         },
       },
+      {
+        name: 'wtp-live-dev-proxy',
+        apply: 'serve',
+        configureServer(server) {
+          server.middlewares.use('/api/wtp', (req, res) => {
+            void import('./server/wtpProxyHandler').then(({ handleWtpProxyRequest }) =>
+              handleWtpProxyRequest(req, res),
+            );
+          });
+        },
+      },
     ],
     resolve: {
       alias: {

@@ -7,7 +7,8 @@ export type ScenarioEventKind =
   | 'substitute_sz'
   | 'tsr_30'
   | 'tcms_fault'
-  | 'siding_diversion';
+  | 'siding_diversion'
+  | 'hermetic_gate_test';
 
 export type ScenarioTrafficDensity = 'low' | 'normal' | 'high';
 export type ScenarioPassengerLoadPreset = 'light' | 'normal' | 'rush';
@@ -96,6 +97,14 @@ export const SCENARIO_EVENT_CATALOG: readonly IScenarioEventCatalogEntry[] = [
     shortPl: 'Zjazd odstawczy',
     shortEn: 'Siding Divert',
     badgeClass: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+  },
+  {
+    kind: 'hermetic_gate_test',
+    labelPl: 'Test Zamykania Wrót Hermetycznych (M1)',
+    labelEn: 'Hermetic Blast Gate Closure Test (M1)',
+    shortPl: 'Wrota Hermet.',
+    shortEn: 'Hermetic Gate',
+    badgeClass: 'bg-amber-500/25 text-amber-200 border-amber-400/50',
   },
 ];
 

@@ -24,6 +24,7 @@ import { resolveOperationalEventScales } from '../operationalEventsConfig';
 import { stepStoryScenarioSubstep } from './storyScenarioStepHelper';
 import { stepCustomScenarioSubstep } from './customScenarioStepHelper';
 import { executeToggleCabinetView, stepPsdAndEquipmentCabinet } from './psdAndMcbHelper';
+import { executeToggleCouplerCamera, stepHandoverAndHermeticSubsystems } from './handoverAndGatesHelper';
 
 export interface ISimulationStepPipeline {
   step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents;
@@ -44,6 +45,9 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     if (input.toggleCabinetViewPressed) {
       executeToggleCabinetView(state, sys);
     }
+    if (input.toggleCouplerCameraPressed) {
+      executeToggleCouplerCamera(state, sys);
+    }
     const paAudioNow = state.pendingPaAudio; const cabSwitchChimeNow = state.pendingCabSwitchChime; const tcmsResolvedNow = state.pendingTcmsResolvedChime; const liveDispatchAckNow = state.pendingLiveDispatchAckChime; const wsCloseClunkNow = state.pendingWsBreakerCloseClunk;
     state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.pendingTcmsResolvedChime = false; state.pendingLiveDispatchAckChime = false; state.pendingWsBreakerCloseClunk = false;
     if (state.gameMode === 'dispatcher') return stepDispatcherMode(state, sys, dt);
@@ -62,7 +66,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
   ): IAudioEvents {
     handleCruiseAndAtoInputCommands(state, sys, input, this.commands);
     if (input.coupleConsistPressed) {
-      if (sys.nightInspection.getState().active && state.challengeId !== 'rescue_towing') {
+      if (sys.nightInspection.getState().active && state.challengeId !== 'rescue_towing' && state.challengeId !== 'rescue_vistula_m2') {
         const on = sys.nightInspection.toggleGrinder?.() ?? false;
         sys.feedback.push(on ? 'Szlifierka torowa WŁĄCZONA [G] — utrzymuj 5–30 km/h w strefie szlifowania' : 'Szlifierka torowa WYŁĄCZONA [G]', 0, on ? 'success' : 'neutral');
       } else {
@@ -72,6 +76,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const eff = this.controls.resolveEffectiveInput(state, sys, input);
     if (eff.cycleCameraPressed) {
       sys.equipmentCabinet.setCabinetView(false);
+      sys.rescueTowing.setCouplerCamera(false);
     }
     state.hornActive = eff.hornActive; updateCameraState(state, Boolean(eff.cycleCameraPressed), dt); sys.feedback.tick(dt);
     const prevPosM = state.kinematics.positionM; const prevSpeedKmh = state.kinematics.speedKmh;
@@ -138,7 +143,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       coldDarkBatteryClick: step.cd.batteryClick, coldDarkBreakerThump: step.cd.breakerThump,
       coldDarkBrakeTestHiss: step.cd.brakeTestHiss, coldDarkReadyChime: step.cd.readyChime,
       passengerBrakeAirHiss: step.em.passengerBrakeAirHiss, passengerBrakeResolvedChime: step.em.passengerBrakeResolvedChime,
-      footstepSurface: step.walkRadio.footstepSurface, radioSquelchClick: step.walkRadio.radioSquelchClick,
+      footstepSurface: step.walkRadio.footstepSurface, radioSquelchClick: step.walkRadio.radioSquelchClick || ((): boolean => { const w = state.pendingWtpRadioSquelch; state.pendingWtpRadioSquelch = false; return w; })(),
       inspectionCheckChime: step.walkRadio.inspectionCheckChime,
       switchMotorThrow: step.fleetTurnout.switchMotorThrow,
       brakeSquealIntensity: step.fleetTurnout.brakeSquealIntensity,
@@ -151,6 +156,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       mcbBreakerSnap: mcbSnapNow,
       thunderRumbleTriggered,
       psdAlarmBeep: Boolean(step.doorRes.psdAlarmBeep),
+      hermeticGateHydraulicsPulse: step.handoverGates.hermeticHydraulicsPulse,
+      pneumaticCouplerHiss: step.handoverGates.pneumaticCouplerHiss,
     };
   }
 
@@ -226,6 +233,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     stepStoryScenarioSubstep(state, sys);
     stepCustomScenarioSubstep(state, sys);
     stepHomologationSubstep(state, sys, dt);
+    const handoverGates = stepHandoverAndHermeticSubsystems(state, sys, dt);
     const walkRadio = stepWalkAroundAndRadio(state, sys, state.walkAroundMoveInput, dt);
     const fleetTurnout = stepFleetAndTurnoutSubsystems(state, sys, prevPosM, sop2.interventionTriggeredNow, dt);
     const trailingTraffic = stepTrailingTrafficQueue(state, sys, dt);
@@ -264,7 +272,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     if (sys.ecoDriving.getState().regeneratingActive && state.kinematics.speedKmh > 20) {
       sys.tachograph.recordEvent?.(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'regen_brake', 'Rekuperacja energii', 'Regenerative Braking');
     }
-    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic, liveDispatch, deadZoneStep, sipGongNow };
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic, liveDispatch, deadZoneStep, sipGongNow, handoverGates };
   }
 
   private stepTechnicalAndFullShift(state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number): ITunnelTechnicalStepResult {

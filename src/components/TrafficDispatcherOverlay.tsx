@@ -4,6 +4,7 @@ import type { ISimulationSnapshot, TrainModelId } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
 import { DispatcherTrackSchematic } from './hud/DispatcherTrackSchematic';
 import { OccSwitchesAndSzStrip, OccTrainFleetGrid } from './hud/OccTrainControlPanel';
+import { WtpOccBulletinPanel } from './hud/WtpOccBulletinPanel';
 
 interface ITrafficDispatcherOverlayProps {
   readonly snapshot: ISimulationSnapshot;
@@ -76,6 +77,8 @@ export function TrafficDispatcherOverlay(props: ITrafficDispatcherOverlayProps) 
             </button>
           </div>
         </div>
+
+        <WtpOccBulletinPanel wtpLive={props.snapshot.wtpLive} />
 
         {disp.activeIncident && (
           <div data-testid="dispatcher-incident-banner" className="mb-3 rounded-lg border-2 border-rose-500 bg-rose-950/90 p-3 flex flex-wrap items-center justify-between gap-2">

@@ -16,6 +16,7 @@ import { buildWalkAroundContext } from './walkAroundAndRadioStepHelper';
 import { buildDynamicCycleState, resolveLiveDynamicClockSec } from './dynamicCycleAndTrafficStepHelper';
 import { buildDriverRunReportCard } from '../driverRunReportCard';
 import { buildCruiseEcoHomologationSnapshot } from './cruiseEcoHomologationHelper';
+import { buildEnrichedWtpSnapshot } from './wtpStepHelper';
 
 export interface ISnapshotAssembler {
   assemble(state: ISimulationState, sys: ISimulationSystems): ISimulationSnapshot;
@@ -226,6 +227,13 @@ export class SnapshotAssembler implements ISnapshotAssembler {
         dtSec: 0,
       }),
       equipmentCabinet: sys.equipmentCabinet.getState(),
+      startupMode: state.startupMode,
+      liveWarsawClock: state.liveWarsawClock,
+      liveWarsawClockSpec: state.liveWarsawClockSpec,
+      crewHandover: sys.crewHandover.getSnapshot(),
+      hermeticGates: sys.hermeticGates.getSnapshot(),
+      museumNightActive: state.line.id === 'MUSEUM_NIGHT' || (state.gameMode === 'challenge' && state.challengeId === 'museum_night'),
+      wtpLive: buildEnrichedWtpSnapshot(state, sys, state.wtpLiveSnapshot),
     };
     return {
       ...partialSnap,

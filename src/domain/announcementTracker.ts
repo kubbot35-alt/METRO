@@ -38,6 +38,21 @@ const MAJOR_TRANSFER_HUBS = new Set<string>([
 ]);
 
 function buildNextSpokenText(stationName: string, lineId?: string): string {
+  if (lineId === 'MUSEUM_NIGHT') {
+    if (stationName === 'Kabaty') {
+      return 'Witamy w zabytkowym składzie Serii 81 na przejeździe specjalnym Noc Muzeów! Następna stacja: Kabaty — początek historii warszawskiego metra z 1995 roku.';
+    }
+    if (stationName === 'Świętokrzyska') {
+      return 'Następna stacja: Świętokrzyska. Za chwilę przejedziemy historyczną łącznicą z pierwszej na drugą linię metra!';
+    }
+    if (stationName === 'Centrum Nauki Kopernik') {
+      return 'Następna stacja: Centrum Nauki Kopernik. Przed nami stromy zjazd tunelem pod dnem Wisły!';
+    }
+    if (stationName === 'Stadion Narodowy') {
+      return 'Następna stacja: Stadion Narodowy. Zjazd łącznicą na nową linię M3 z automatycznymi drzwiami peronowymi PSD!';
+    }
+    return `Noc Muzeów — przejazd specjalny Serią 81. Następna stacja: ${stationName}.`;
+  }
   if (stationName === 'Świętokrzyska') {
     const targetLine = lineId === 'M2' ? 'M1' : 'M2';
     return `Następna stacja: ${stationName}. Stacja przesiadkowa do drugiej linii metra. Przesiadka na linię ${targetLine}. Transfer to line ${targetLine}.`;
@@ -83,13 +98,22 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
     }
     if (stationIndex !== this.announcedNextIndex && speedKmh >= DEPARTURE_SPEED_KMH && distanceToTargetM > ARRIVAL_TRIGGER_DIST_M) {
       this.announcedNextIndex = stationIndex;
-      let text = `Następna stacja: ${stationName}`;
+      let text =
+        lineId === 'MUSEUM_NIGHT'
+          ? `NOC MUZEÓW (Seria 81) · Następna stacja: ${stationName}`
+          : `Następna stacja: ${stationName}`;
       if (stationName === 'Świętokrzyska') {
         const targetLine = lineId === 'M2' ? 'M1' : 'M2';
-        text = `Następna stacja: ${stationName} · Przesiadka na linię ${targetLine}`;
+        text =
+          lineId === 'MUSEUM_NIGHT'
+            ? `NOC MUZEÓW · ${stationName} · Przejazd łącznicą M1 → M2`
+            : `Następna stacja: ${stationName} · Przesiadka na linię ${targetLine}`;
       } else if (stationName === 'Stadion Narodowy') {
         const targetLine = lineId === 'M3' ? 'M2' : 'M3';
-        text = `Następna stacja: ${stationName} · Przesiadka na linię ${targetLine}`;
+        text =
+          lineId === 'MUSEUM_NIGHT'
+            ? `NOC MUZEÓW · ${stationName} · Przejazd łącznicą M2 → M3 (PSD)`
+            : `Następna stacja: ${stationName} · Przesiadka na linię ${targetLine}`;
       } else if (stationName === 'Dworzec Wschodni') {
         text = `Następna stacja: ${stationName} · Przesiadka na pociągi PKP`;
       }

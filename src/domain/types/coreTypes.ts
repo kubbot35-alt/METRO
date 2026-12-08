@@ -67,8 +67,10 @@ export type ChallengeId =
   | 'black_series'
   | 'night_service'
   | 'rescue_towing'
+  | 'rescue_vistula_m2'
   | 'stadium_match'
-  | 'homologation_test';
+  | 'homologation_test'
+  | 'museum_night';
 
 export type WeatherModeId = 'clear' | 'rain' | 'snow' | 'dynamic';
 

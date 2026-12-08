@@ -20,7 +20,9 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       customLines={game.customLines} driverProfile={game.driverProfile} gamepadStatus={game.gamepadStatus} settings={game.settings}
       selectedModelId={snapshot.trainModel.id} selectedLiveryId={game.selectedLiveryId} selectedTimeOfDayId={snapshot.timeOfDay.id}
       selectedWeatherMode={snapshot.weather.mode} selectedGameMode={snapshot.gameMode} selectedChallengeId={snapshot.challenge?.id ?? 'inverter_fault'}
-      coldDarkStart={snapshot.coldDark.enabled} leaderboard={game.leaderboard}
+      coldDarkStart={snapshot.coldDark.enabled} startupMode={snapshot.startupMode ?? (snapshot.coldDark.enabled ? 'cold_dark' : 'quick')}
+      liveWarsawClock={Boolean(snapshot.liveWarsawClock)} liveWarsawClockLabel={snapshot.liveWarsawClockSpec?.clockLabel ?? null}
+      leaderboard={game.leaderboard}
       achievementCatalog={game.achievementCatalog} unlockedAchievements={game.unlockedAchievements}
       dailyShiftAssignment={game.dailyShiftAssignment} dailyShiftState={game.dailyShiftState} dailyShiftActive={game.dailyShiftActive}
       lastTachographRecord={game.lastTachographRecord} customLiveries={game.customLiveries}
@@ -35,11 +37,14 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       onSelectTimeOfDay={game.selectTimeOfDay}
       onSelectWeatherMode={game.selectWeatherMode} onSelectGameMode={game.selectGameMode} onSelectChallenge={game.selectChallenge}
       onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onStartLicenseExam={game.startLicenseExam} onStartStoryScenario={game.startStoryScenario} onStartCustomScenario={game.startCustomScenario} onLaunchSpecialMode={game.launchSpecialMode}
-      onToggleColdDarkStart={game.setColdDarkStart} onResetCareer={game.resetDriverProfile}
+      onToggleColdDarkStart={game.setColdDarkStart} onSelectStartupMode={game.setStartupMode}
+      onToggleLiveWarsawClock={game.setLiveWarsawClock} onResetCareer={game.resetDriverProfile}
       onExportCareerSave={game.exportCareerSave} onImportCareerSave={game.importCareerSave}
       onUpdateSettings={game.updateSettings} onResetSettings={game.resetSettings} onSetLanguage={game.setLanguage}
       onSetDynamicTimeRate={game.setDynamicTimeRate} onUpdateCabDecor={game.updateCabDecor}
       onStartRosterDayShift={game.startRosterDayShift} onResetWeeklyRoster={game.resetWeeklyRoster}
+      wtpConfig={game.wtpConfig} wtpSnapshot={game.wtpSnapshot} wtpTesting={game.wtpTesting}
+      onUpdateWtpConfig={game.updateWtpConfig} onToggleWtpLive={game.toggleWtpLiveEnabled} onTestWtpConnection={game.testWtpConnection}
       onToggleHelp={game.toggleHelp} onStart={game.startGame}
     />
   );

@@ -96,6 +96,26 @@ export function CabRadioPanel({ snapshot, onSelectChannel, onTransmit, onClose }
         </div>
       )}
 
+      {snapshot.wtpLive?.enabled && (() => {
+        const lineKey: 'M1' | 'M2' | 'M3' = snapshot.line.id === 'M2' ? 'M2' : snapshot.line.id === 'M3' ? 'M3' : 'M1';
+        const wtpAlert = snapshot.wtpLive.alerts.find((a) => a.lineIds.includes(lineKey)) ?? snapshot.wtpLive.alerts[0];
+        if (!wtpAlert) return null;
+        const cardCls = wtpAlert.severity === 'disruption'
+          ? 'border-rose-500/70 bg-rose-950/45 text-rose-100'
+          : wtpAlert.severity === 'warning'
+            ? 'border-amber-500/70 bg-amber-950/40 text-amber-100'
+            : 'border-sky-500/60 bg-sky-950/35 text-sky-100';
+        return (
+          <div data-testid="cab-radio-wtp-alert" className={`mx-2 mt-2 p-2 rounded-lg border text-[10px] space-y-0.5 ${cardCls}`}>
+            <div className="flex items-center justify-between font-mono-tabular font-bold">
+              <span>{tr(`BIULETYN WTP [${lineKey}]`, `WTP BULLETIN [${lineKey}]`)}</span>
+              <span>{wtpAlert.publishedAtLabel}</span>
+            </div>
+            <div className="font-semibold leading-snug">{tr(wtpAlert.titlePl, wtpAlert.titleEn)}</div>
+          </div>
+        );
+      })()}
+
       <div className="p-2 space-y-1.5">
         {actions.map((act) => (
           <button

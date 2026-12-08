@@ -130,6 +130,20 @@ function buildColdDarkAttrs(game: IMetroGameController): Record<string, string |
       game.cabDecor.sunglassesNotebookEnabled ? 'notes' : '',
     ].filter(Boolean).join(',') || 'none',
     'data-roster-done': game.weeklyRosterState.days.filter((d) => d.completed).length,
+    'data-startup-mode': game.snapshot.startupMode ?? 'quick',
+    'data-handover-phase': game.snapshot.crewHandover?.phase ?? 'inactive',
+    'data-live-warsaw-clock': game.snapshot.liveWarsawClock ? '1' : '0',
+    'data-tcms-active-traction-cars': game.snapshot.tcms.activeTractionCarsCount,
+    'data-tcms-isolated-doors': game.snapshot.tcms.isolatedDoorCars.join(',') || 'none',
+    'data-tcms-isolated-brakes': game.snapshot.tcms.isolatedBrakeCars.join(',') || 'none',
+    'data-rescue-coupler-cam': game.snapshot.rescueTowing.couplerCameraActive ? '1' : '0',
+    'data-hermetic-gate-testing': game.snapshot.hermeticGates?.activeGateId ?? 'none',
+    'data-museum-night': game.snapshot.museumNightActive ? '1' : '0',
+    'data-wtp-enabled': game.wtpSnapshot.enabled ? '1' : '0',
+    'data-wtp-status': game.wtpSnapshot.status,
+    'data-wtp-headway-sec': game.wtpSnapshot.headwaysByLine[game.snapshot.line.id === 'M2' ? 'M2' : game.snapshot.line.id === 'M3' ? 'M3' : 'M1']?.headwaySec ?? 0,
+    'data-wtp-alerts-count': game.wtpSnapshot.alerts.length,
+    'data-wtp-effect-active': game.snapshot.wtpLive?.activeGameplayEffect.active ? '1' : '0',
   };
 }
 

@@ -14,9 +14,11 @@ import type {
 } from '../../domain/types';
 import type { IAdTexturePool } from '../adTexturePool';
 import type { ICabRig } from '../cabBuilder';
+import type { IMuseumFlashSpritesRig } from '../effects/museumFlashSprites';
 import type { ILiveMirrorSystem } from '../liveMirrorSystem';
 import type { INightCrewRig } from '../nightCrewBuilder';
 import type { IPassengerInteriorRig } from '../passengerInteriorBuilder';
+import type { IHandoverDriverNpcRig } from '../passengers/handoverDriverNpcBuilder';
 import type { IPassengerRig } from '../passengerManager';
 import type { IRainSystemRig } from '../rainSystemBuilder';
 import type { ISemaphoreRig } from '../semaphoreBuilder';
@@ -66,6 +68,8 @@ export interface ISceneRendererContext {
   rainRig: IRainSystemRig | null;
   tunnelEffectsRig: ITunnelEffectsRig | null;
   nightCrewRig: INightCrewRig | null;
+  handoverNpcRig: IHandoverDriverNpcRig | null;
+  museumFlashRig: IMuseumFlashSpritesRig | null;
   turnaroundSidingRig: ITurnaroundSidingRig | null;
   walkAroundRig: IWalkAroundVisualsRig | null;
   adTexturePool: IAdTexturePool | null;
@@ -117,7 +121,7 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     playerTrainRig: null, passengerInteriorRig: null, oncomingTrainRig: null, leadingTrainRig: null, trailingTrain: null,
     semaphoreRig: null, passengerRig: null, trackworkRig: null, surfaceDepotRig: null,
     tunnelRig: null, stationsRig: null, rainRig: null, tunnelEffectsRig: null,
-    nightCrewRig: null, turnaroundSidingRig: null, walkAroundRig: null, adTexturePool: null, liveMirrorSystem: null,
+    nightCrewRig: null, handoverNpcRig: null, museumFlashRig: null, turnaroundSidingRig: null, walkAroundRig: null, adTexturePool: null, liveMirrorSystem: null,
     interiorSideBlend: 1, freeLookYawRad: 0, freeLookPitchRad: 0, titleOrbitSec: 0, lastSeatSpotSig: null,
     onCctvMonitorClick: null, onCabControlHover: null, onCabControlClick: null, onMcbBreakerClick: null, onWalkAroundInteract: null, cabinetViewBlend: 0, pipOpen: false, pipChannel: 'auto',
     pipCanvas: null, freeCamPose: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
@@ -147,6 +151,8 @@ export function disposeAllRendererResources(ctx: ISceneRendererContext): void {
   ctx.rainRig?.dispose();
   ctx.tunnelEffectsRig?.dispose();
   ctx.nightCrewRig?.dispose();
+  ctx.handoverNpcRig?.dispose();
+  ctx.museumFlashRig?.dispose();
   ctx.liveMirrorSystem?.dispose();
   ctx.playerTrainRig?.dispose();
   ctx.passengerInteriorRig?.dispose();

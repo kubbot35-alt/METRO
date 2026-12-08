@@ -41,8 +41,12 @@ const M3_PSD_STATION_NAMES = new Set<string>([
 export function isStationEquippedWithPsd(lineId: MetroLineId, stationName?: string): boolean {
   const normLine = lineId.toUpperCase();
   if (normLine === 'M3') return true;
-  if (normLine.includes('M3') && stationName) {
-    return M3_PSD_STATION_NAMES.has(stationName.trim().toLowerCase());
+  if ((normLine.includes('M3') || normLine === 'MUSEUM_NIGHT') && stationName) {
+    const normStation = stationName.trim().toLowerCase();
+    if (normLine === 'MUSEUM_NIGHT' && normStation === 'stadion narodowy') {
+      return false;
+    }
+    return M3_PSD_STATION_NAMES.has(normStation);
   }
   return false;
 }

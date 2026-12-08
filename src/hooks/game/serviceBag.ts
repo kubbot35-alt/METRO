@@ -13,6 +13,7 @@ import { isLiveryUnlockedByRank, TrainLiveryStorageService } from '../../domain/
 import { MetroTrainPhysics } from '../../domain/trainPhysics';
 import { MetroScoringRules } from '../../domain/scoringRules';
 import { WeeklyRosterService } from '../../domain/weeklyRosterSystem';
+import { WtpLiveService } from '../../domain/wtp/wtpLiveService';
 import type { IMetroSimulation } from '../../domain/types';
 import type { IGameServiceBag } from './types';
 
@@ -34,12 +35,14 @@ export function createGameServiceBag(): IGameServiceBag {
     lastTachograph: new LastTachographService(),
     weeklyRoster: new WeeklyRosterService(),
     cabDecor: new CabDecorStorageService(),
+    wtpLive: new WtpLiveService(),
   };
 }
 
 export function createInitialSimulation(services: IGameServiceBag): IMetroSimulation {
   const sim = new MetroSimulationEngine(new MetroTrainPhysics(), new MetroScoringRules());
   sim.setTimeOfDay('rush');
+  sim.setWtpLiveSnapshot?.(services.wtpLive.getSnapshot());
   const savedCustom = services.customLiveries.load();
   const savedLiveries = services.liveries.load();
   const initialRankId = getRankForXp(services.driverProfile.load().xp).id;

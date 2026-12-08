@@ -42,6 +42,7 @@ function applyLiveryToSim(refs: IGameRuntimeRefs, modelId: TrainModelId, liveryI
 
 export function createRouteVariantApplicator(deps: IGameplayActionDeps) {
   return (baseLine: IMetroLineSpec, direction: RouteDirection, startIdx: number): void => {
+    deps.refs.services.wtpLive.cancelActiveRequests();
     const compiled = compileRouteVariant(baseLine, direction, startIdx);
     deps.refs.baseLineRef.current = baseLine;
     deps.refs.routeDirectionRef.current = direction;
@@ -156,6 +157,31 @@ function createCabSystemActions(refs: IGameRuntimeRefs, syncNow: () => void) {
       refs.sim.current.toggleCabinetView?.();
       syncNow();
     },
+    toggleTcmsCarIsolation: (carNumber: number, kind: import('../../domain/tcmsSystem').TcmsCarIsolationKind): void => {
+      refs.audio.current?.unlock();
+      refs.sim.current.toggleTcmsCarIsolation?.(carNumber, kind);
+      syncNow();
+    },
+    toggleCouplerCamera: (): void => {
+      refs.audio.current?.unlock();
+      refs.sim.current.toggleCouplerCamera?.();
+      syncNow();
+    },
+    boardHandoverCab: (): void => {
+      refs.audio.current?.unlock();
+      refs.sim.current.boardHandoverCab?.();
+      syncNow();
+    },
+    signHandoverLogbook: (): void => {
+      refs.audio.current?.unlock();
+      refs.sim.current.signHandoverLogbook?.();
+      syncNow();
+    },
+    triggerHermeticGateTest: (): void => {
+      refs.audio.current?.unlock();
+      refs.sim.current.triggerHermeticGateTest?.();
+      syncNow();
+    },
   };
 }
 
@@ -169,6 +195,8 @@ function createObserverAndDepotActions(deps: IGameplayActionDeps) {
   return {
     setDepotHallStart: (enabled: boolean): void => { refs.sim.current.setDepotHallStart?.(enabled); syncNow(); },
     setColdDarkStart: (enabled: boolean): void => { refs.sim.current.setColdDarkStart?.(enabled); syncNow(); },
+    setStartupMode: (mode: import('../../domain/crewHandoverSystem').StartupModeId): void => { refs.sim.current.setStartupMode?.(mode); syncNow(); },
+    setLiveWarsawClock: (enabled: boolean): void => { refs.sim.current.setLiveWarsawClock?.(enabled); syncNow(); },
     triggerColdDarkStep,
     setPassengerSeat: (seatId: PassengerSeatId): void => { refs.sim.current.setPassengerSeat?.(seatId); syncNow(); },
     setPassengerCarIndex: (carIndex: number): void => { refs.sim.current.setPassengerCarIndex?.(carIndex); syncNow(); },
@@ -207,7 +235,7 @@ export function createGameplayQuickActions(deps: IGameplayActionDeps) {
   return {
     applyRouteVariant,
     selectMetroLine: (lineId: MetroLineId): void => {
-      const isBuiltIn = lineId === 'M1' || lineId === 'M2' || lineId === 'M3' || lineId === 'M1_M2' || lineId === 'M2_M3';
+      const isBuiltIn = lineId === 'M1' || lineId === 'M2' || lineId === 'M3' || lineId === 'M1_M2' || lineId === 'M2_M3' || lineId === 'MUSEUM_NIGHT';
       const custom = isBuiltIn ? null : refs.customLinesRef.current.find((i) => i.id === lineId);
       const defaultStartIdx = lineId === 'M1_M2' ? 11 : 0;
       applyRouteVariant(isBuiltIn ? getMetroLineSpec(lineId) : custom ? compileCustomLineSpec(custom) : METRO_LINE_M1, 'normal', defaultStartIdx);

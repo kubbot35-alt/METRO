@@ -25,9 +25,20 @@ import { executeCoupleRescueTrain } from './simulation/rescueAndDispatcherStepHe
 import { applyCustomLiveryToState, performFleetTechnicalService, resolveTrainSpecWithLiveryAndWear } from './simulation/fleetAndTurnoutStepHelper';
 import { adjustCruiseTargetKmh, setCruiseTargetKmh } from './simulation/cruiseEcoHomologationHelper';
 import { executeToggleCabinetView, executeToggleMcbBreaker } from './simulation/psdAndMcbHelper';
+import {
+  applyCrewHandoverOnSessionStart,
+  applyLiveWarsawClockConfig,
+  applyStartupModeConfig,
+  executeBoardHandoverCab,
+  executeSignHandoverLogbook,
+  executeToggleCouplerCamera,
+  executeToggleTcmsCarIsolation,
+  executeTriggerHermeticGateTest,
+} from './simulation/handoverAndGatesHelper';
 import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimulationCollaborators } from './simulation/simulationContextFactory';
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
 import { buildNextSignalProgress, buildStationProgress } from './simulation/simulationHelpers';
+import { applyWtpLiveSnapshotToSimulation } from './simulation/wtpStepHelper';
 import { executeSetCabRadioChannel, executeToggleWalkAround, executeTransmitCabRadio, executeWalkAroundInteract } from './simulation/walkAroundAndRadioStepHelper';
 import type { IWalkAroundMoveInput, WalkInteractableId } from './walkAroundTypes';
 import type { ITachographRecorder } from './tachographSystem';
@@ -188,6 +199,31 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public toggleCabinetView(): boolean {
     return executeToggleCabinetView(this.ctx.state, this.ctx.sys);
   }
+  public setStartupMode(mode: import('./crewHandoverSystem').StartupModeId): void {
+    applyStartupModeConfig(this.ctx.state, this.ctx.sys, mode);
+    this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
+  }
+  public setLiveWarsawClock(enabled: boolean): void {
+    applyLiveWarsawClockConfig(this.ctx.state, this.ctx.sys, enabled);
+    if (!enabled) {
+      this.ctx.modeRules.applyActiveModeOverrides(this.ctx.state, this.ctx.sys);
+    }
+  }
+  public boardHandoverCab(): boolean {
+    return executeBoardHandoverCab(this.ctx.state, this.ctx.sys);
+  }
+  public signHandoverLogbook(): boolean {
+    return executeSignHandoverLogbook(this.ctx.state, this.ctx.sys);
+  }
+  public toggleTcmsCarIsolation(carNumber: number, kind: import('./tcmsSystem').TcmsCarIsolationKind): boolean {
+    return executeToggleTcmsCarIsolation(this.ctx.state, this.ctx.sys, carNumber, kind);
+  }
+  public toggleCouplerCamera(): boolean {
+    return executeToggleCouplerCamera(this.ctx.state, this.ctx.sys);
+  }
+  public triggerHermeticGateTest(): boolean {
+    return executeTriggerHermeticGateTest(this.ctx.state, this.ctx.sys);
+  }
   public coupleRescueTrain(): boolean { return executeCoupleRescueTrain(this.ctx.state, this.ctx.sys); }
   public dispatchTrafficTrain(direction: DispatcherTrackDirection, modelId?: TrainModelId): boolean { return this.ctx.sys.trafficDispatcher.dispatchTrain(direction, modelId); }
   public dispatchReserveFromStp(modelId?: TrainModelId): boolean { return this.ctx.sys.trafficDispatcher.dispatchReserveFromStp(modelId); }
@@ -214,7 +250,10 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public resolveDispatcherIncident(): boolean { return this.ctx.sys.trafficDispatcher.resolveActiveIncident(); }
   public setDispatcherTimeScale(scale: DispatcherTimeScale): void { this.ctx.sys.trafficDispatcher.setTimeScale(scale); }
   public finishDispatcherShift(): void { this.ctx.sys.trafficDispatcher.finishShiftNow(); const d = this.ctx.sys.trafficDispatcher.getState(); this.ctx.state.score = d.score; this.ctx.state.passengersCarried = d.passengersCarried; this.ctx.state.phase = 'gameover'; }
-  public setColdDarkStart(enabled: boolean): void { applyColdDarkStartConfig(this.ctx.state, this.ctx.sys, enabled); }
+  public setColdDarkStart(enabled: boolean): void {
+    this.ctx.state.startupMode = enabled ? 'cold_dark' : 'quick';
+    applyColdDarkStartConfig(this.ctx.state, this.ctx.sys, enabled);
+  }
   public triggerColdDarkStep(step: ColdDarkStepId): boolean { return executeColdDarkStepTrigger(this.ctx.state, this.ctx.sys, step); }
   public resetPassengerEmergencyBrake() { return executeResetPassengerBrake(this.ctx.state, this.ctx.sys); }
   public forceTriggerClosedStation(stationIndex?: number): string | null { return executeTriggerClosedStation(this.ctx.state, this.ctx.sys, stationIndex); }
@@ -267,6 +306,9 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public forceTriggerPhotocellBlockage(carNumber?: number): number {
     return this.ctx.sys.incidents.forceTriggerPhotocellBlockage?.(carNumber) ?? 3;
   }
+  public setWtpLiveSnapshot(snapshot: import('./wtp/wtpTypes').IWtpLiveSnapshot): void {
+    applyWtpLiveSnapshotToSimulation(this.ctx.state, this.ctx.sys, snapshot);
+  }
 
   public start(): void {
     const s = this.ctx.state;
@@ -284,8 +326,17 @@ export class MetroSimulationEngine implements IMetroSimulation {
     else if (!canEnableAtoForMode(s.gameMode)) { s.atoEnabled = false; s.atoStatus = 'off'; }
     applyColdDarkOnSessionStart(s, this.ctx.sys);
     if (s.gameMode !== 'trainspotting' && s.phase === 'title') s.kinematics = { ...s.kinematics, positionM: resolveInitialTrainPositionM(s) };
+    if (s.liveWarsawClock) applyLiveWarsawClockConfig(s, this.ctx.sys, true);
     s.challengeOutcome = null;
     this.ctx.modeRules.applyActiveModeOverrides(s, this.ctx.sys);
+    applyCrewHandoverOnSessionStart(s, this.ctx.sys);
+    if (s.gameMode === 'challenge' && s.challengeId === 'rescue_vistula_m2') {
+      const stadion = s.stations.find((st) => st.name.includes('Stadion Narodowy'));
+      if (stadion) {
+        s.kinematics = { ...s.kinematics, positionM: Math.max(0, stadion.distanceM - 40) };
+        this.ctx.sys.rescueTowing.configure(true, s.stations, s.kinematics.positionM, 'vistula_m2');
+      }
+    }
     s.phase = 'playing';
   }
   public pause(): void { if (this.ctx.state.phase === 'playing') this.ctx.state.phase = 'paused'; }

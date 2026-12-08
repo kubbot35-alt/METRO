@@ -181,15 +181,62 @@ export const METRO_LINE_M2_M3_CONNECTOR: IMetroLineSpec = {
   stations: LINE_M2_M3_CONNECTOR_STATIONS, speedZones: LINE_M2_M3_CONNECTOR_SPEED_ZONES,
 };
 
+export const MUSEUM_NIGHT_LINE_ID: MetroLineId = 'MUSEUM_NIGHT';
+
+const WARSAW_MUSEUM_NIGHT_SEEDS: readonly IStationSeed[] = [
+  WARSAW_M1_SEEDS[0], // Kabaty (from festively lit STP Kabaty)
+  WARSAW_M1_SEEDS[6], // Wilanowska
+  WARSAW_M1_SEEDS[10], // Politechnika (M1 Hermetic Gates corridor)
+  WARSAW_M1_SEEDS[11], // Centrum
+  WARSAW_M1_SEEDS[12], // Świętokrzyska (Łącznica M1 -> M2)
+  WARSAW_M2_SEEDS[9], // Nowy Świat-Uniwersytet
+  WARSAW_M2_SEEDS[8], // Centrum Nauki Kopernik (under Vistula)
+  WARSAW_M2_SEEDS[7], // Stadion Narodowy (Łącznica M2 -> M3)
+  WARSAW_M3_SEEDS[1], // Dworzec Wschodni (PSD)
+  WARSAW_M3_SEEDS[3], // Rondo Wiatraczna (PSD)
+  WARSAW_M3_SEEDS[6], // Gocław (PSD Finale)
+];
+
+export const LINE_MUSEUM_NIGHT_STATIONS: readonly IStationSpec[] = buildStations(
+  'NOC',
+  WARSAW_MUSEUM_NIGHT_SEEDS,
+);
+export const LINE_MUSEUM_NIGHT_SPEED_ZONES: readonly ISpeedLimitZone[] = buildSpeedZonesForStations(
+  LINE_MUSEUM_NIGHT_STATIONS,
+  MUSEUM_NIGHT_LINE_ID,
+);
+
+export const METRO_LINE_MUSEUM_NIGHT: IMetroLineSpec = {
+  id: MUSEUM_NIGHT_LINE_ID,
+  badgeCode: 'NOC',
+  name: 'Noc Muzeów w Metrze (M1 → M2 → M3)',
+  routeLabel: 'STP Kabaty → M1 → Świętokrzyska → M2 pod Wisłą → Stadion Narodowy → M3 Gocław',
+  destinationLed: 'NOC MUZEÓW – PRZEJAZD SPECJALNY',
+  oppositeDestinationLed: 'NOC MUZEÓW · STP KABATY',
+  colorHex: 0xa855f7,
+  cssColor: '#a855f7',
+  hasSurfaceStart: true,
+  tunnelPortalDistanceM: 300,
+  depotId: 'stp_kabaty',
+  alignmentIntensity: 'curvy',
+  direction: 'normal',
+  startStationIndex: 0,
+  fullStationCount: LINE_MUSEUM_NIGHT_STATIONS.length,
+  stations: LINE_MUSEUM_NIGHT_STATIONS,
+  speedZones: LINE_MUSEUM_NIGHT_SPEED_ZONES,
+};
+
 export const METRO_LINE_CATALOG: readonly IMetroLineSpec[] = [
   METRO_LINE_M1,
   METRO_LINE_M2,
   METRO_LINE_M3,
   METRO_LINE_M1_M2_CONNECTOR,
   METRO_LINE_M2_M3_CONNECTOR,
+  METRO_LINE_MUSEUM_NIGHT,
 ];
 
 export function getMetroLineSpec(lineId: MetroLineId): IMetroLineSpec {
+  if (lineId === MUSEUM_NIGHT_LINE_ID) return METRO_LINE_MUSEUM_NIGHT;
   if (lineId === M1_M2_CONNECTOR_LINE_ID) return METRO_LINE_M1_M2_CONNECTOR;
   if (lineId === M2_M3_CONNECTOR_LINE_ID) return METRO_LINE_M2_M3_CONNECTOR;
   if (lineId === 'M3') return METRO_LINE_M3;

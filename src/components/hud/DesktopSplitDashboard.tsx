@@ -46,7 +46,12 @@ export function DesktopSplitDashboard(props: IDesktopSplitDashboardProps) {
           <SpeedometerGauge speedKmh={snapshot.kinematics.speedKmh} limitKmh={snapshot.speedLimitKmh} isOverspeeding={snapshot.isOverspeeding} gradePercent={snapshot.trackProfile.gradePercent} inCurveLimitZone={snapshot.trackProfile.inCurveLimitZone} theme={theme} />
           <Sop2Indicator sop2={snapshot.sop2} />
           <SignalIndicator nextSignal={snapshot.nextSignal} atpActive={snapshot.atpActive} highlighted={academyHighlight === 'signal'} />
-          <ScheduleIndicator schedule={snapshot.schedule} />
+          <ScheduleIndicator
+            schedule={snapshot.schedule}
+            stationName={snapshot.currentStation.station.name}
+            lineId={snapshot.line.id}
+            wtpLive={snapshot.wtpLive}
+          />
         </section>
       </div>
       <section aria-label={tr('Pulpit stacyjny i sterowanie', 'Station & controls console')} data-theme={theme} className={`pointer-events-auto metro-glass-hud ${clusterBorder} rounded-xl px-1.5 py-1.5 shadow-2xl flex flex-wrap lg:flex-nowrap items-center gap-1.5 max-w-full min-w-0`}>

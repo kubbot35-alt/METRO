@@ -9,9 +9,11 @@ import { getTrainModelSpec, SERIA_81_SPEC, SIEMENS_INSPIRO_SPEC } from '../../do
 import type { ISimulationSnapshot } from '../../domain/types';
 import { createAdTexturePool } from '../adTexturePool';
 import { buildMetroCabRig } from '../cabBuilder';
+import { buildMuseumFlashSpritesRig } from '../effects/museumFlashSprites';
 import { LiveMirrorSystem } from '../liveMirrorSystem';
 import { buildNightCrewRig } from '../nightCrewBuilder';
 import { buildPassengerInteriorRig } from '../passengerInteriorBuilder';
+import { buildHandoverDriverNpcRig } from '../passengers/handoverDriverNpcBuilder';
 import { buildStationPassengers } from '../passengerManager';
 import { buildRainSystem } from '../rainSystemBuilder';
 import { buildTunnelSemaphores } from '../semaphoreBuilder';
@@ -150,6 +152,8 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     ctx.rainRig = buildRainSystem(scene);
     ctx.tunnelEffectsRig = buildTunnelEffectsRig(scene);
     ctx.nightCrewRig = buildNightCrewRig(scene);
+    ctx.handoverNpcRig = buildHandoverDriverNpcRig(scene);
+    ctx.museumFlashRig = buildMuseumFlashSpritesRig(scene);
     ctx.turnaroundSidingRig = buildTurnaroundSidingRig(scene, ctx.alignment, LINE_M1_STATIONS, ctx.maxAniso);
     ctx.passengerRig = buildStationPassengers(scene, ctx.alignment, LINE_M1_STATIONS);
     ctx.trackworkRig = buildTrackworkRig(scene, ctx.maxAniso);

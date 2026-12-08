@@ -47,6 +47,8 @@ import { CruiseControlSystem } from '../cruiseAndEcoCoastSystem';
 import { HomologationTestSystem } from '../homologationTestSystem';
 import { PlatformScreenDoorsSystem } from '../platformScreenDoorsSystem';
 import { EquipmentCabinetSystem } from '../equipmentCabinetSystem';
+import { CrewHandoverSystem } from '../crewHandoverSystem';
+import { HermeticGatesSystem } from '../hermeticGatesSystem';
 import type {
   AtoStatus, CameraMode, ChallengeId, DoorSide, DoorState, ExamId, GameModeId, GamePhase,
   IScoringEvaluator, ISpeedLimitZone, IStationSpec, ITrainPhysicsModel, TrainLiveryId,
@@ -103,6 +105,8 @@ export function buildDefaultSystems(
     homologationTest: overrides.homologationTest ?? new HomologationTestSystem(),
     psd: overrides.psd ?? new PlatformScreenDoorsSystem(),
     equipmentCabinet: overrides.equipmentCabinet ?? new EquipmentCabinetSystem(),
+    crewHandover: overrides.crewHandover ?? new CrewHandoverSystem(),
+    hermeticGates: overrides.hermeticGates ?? new HermeticGatesSystem(),
   };
 }
 
@@ -160,6 +164,14 @@ export function createInitialSimulationState(
     pendingLiveDispatchAckChime: false, pendingWsBreakerCloseClunk: false, pendingMcbBreakerSnap: false,
     occJumpInTrainId: null, occJumpInTrainCode: null, occJumpInReturnLine: null,
     activeStoryScenarioId: null, storyScenarioSzTriggered: false,
+    startupMode: 'quick',
+    liveWarsawClock: false,
+    liveWarsawClockSpec: null,
+    pendingPneumaticCouplerHiss: false,
+    nightHermeticAutoTriggered: false,
+    wtpLiveSnapshot: null,
+    lastWtpAlertRadioId: null,
+    pendingWtpRadioSquelch: false,
   };
 }
 
@@ -188,6 +200,8 @@ export function resetRunMetrics(state: ISimulationState): void {
   state.fullShiftTurnaroundDone = false; state.fullShiftReturnDone = false; state.priorLegsTotalStations = 0;
   state.pendingRadioSquelch = false; state.pendingInspectionChime = false;
   state.pendingLiveDispatchAckChime = false; state.pendingWsBreakerCloseClunk = false; state.pendingMcbBreakerSnap = false;
+  state.pendingPneumaticCouplerHiss = false; state.nightHermeticAutoTriggered = false;
+  state.lastWtpAlertRadioId = null; state.pendingWtpRadioSquelch = false;
   state.walkAroundMoveInput = { forward: false, backward: false, left: false, right: false, sprint: false };
 }
 
@@ -214,4 +228,7 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.homologationTest.reset(state.gameMode === 'challenge' && state.challengeId === 'homologation_test', state.trainModel.id);
   sys.psd.reset();
   sys.equipmentCabinet.reset(false);
+  sys.crewHandover.reset();
+  sys.hermeticGates.configureForRoute(state.line.id, state.stations);
+  sys.hermeticGates.reset();
 }

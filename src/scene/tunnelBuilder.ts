@@ -13,12 +13,15 @@ import { addChunkedInstancedSleepers, addChunkedTrackBedAndRails } from './tunne
 import type { ITurnoutSwitchState } from '../domain/turnoutSwitchSystem';
 import { addTurnoutChambers } from './tunnel/turnoutChamberBuilder';
 import type { IAnimatedTurnoutRig } from './tunnel/turnoutBladesHelper';
+import type { IHermeticGatesSnapshot } from '../domain/hermeticGatesSystem';
+import { addM1HermeticGates, type IHermeticGatesRig } from './tunnel/hermeticGatesBuilder';
 import { addGradientIndicatorBoards, addVistulaPumpRoomDetails } from './tunnel/vistulaAndGradeSignsBuilder';
 import type { ISceneResources } from './types';
 
 export interface IMetroTunnelRig extends ISceneResources {
   updateCulling(playerPosM: number, cullRangeM?: number): number;
   syncTurnouts?(switches: readonly ITurnoutSwitchState[]): void;
+  syncHermeticGates?(snapshot: IHermeticGatesSnapshot | undefined, elapsedSec: number): void;
   updateFans?(dtSec: number): void;
 }
 
@@ -30,6 +33,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
   private readonly root = new THREE.Group();
   private turnoutRig: IAnimatedTurnoutRig | null = null;
   private fanController: ITunnelInfraFansController | null = null;
+  private hermeticGatesRig: IHermeticGatesRig | null = null;
 
   public constructor(
     private readonly scene: THREE.Scene,
@@ -52,11 +56,15 @@ class MetroTunnelRig implements IMetroTunnelRig {
     this.turnoutRig?.sync(switches);
   }
 
+  public syncHermeticGates(snapshot: IHermeticGatesSnapshot | undefined, elapsedSec: number): void {
+    this.hermeticGatesRig?.sync(snapshot, elapsedSec);
+  }
+
   public updateFans(dtSec: number): void {
     this.fanController?.updateFans(dtSec);
   }
 
-  public dispose(): void { this.scene.remove(this.root); this.disposables.forEach((item) => item.dispose()); }
+  public dispose(): void { this.hermeticGatesRig?.dispose(); this.scene.remove(this.root); this.disposables.forEach((item) => item.dispose()); }
 
   private populateTunnelChunks(
     alignment: TrackAlignment, stations: readonly IStationSpec[], speedZones: readonly ISpeedLimitZone[], maxAnisotropy: number, lineId: MetroLineId,
@@ -82,6 +90,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addThirdRailDeadZoneProps(this.root, alignment, deadZones, maxAnisotropy, this.disposables, register);
     addGradientIndicatorBoards(this.root, alignment, maxAnisotropy, this.disposables, register);
     addVistulaPumpRoomDetails(this.root, alignment, maxAnisotropy, this.disposables, register);
+    this.hermeticGatesRig = addM1HermeticGates(this.root, alignment, stations, lineId, maxAnisotropy, this.disposables, register);
     this.turnoutRig = addTurnoutChambers(this.root, alignment, stations, tubingPbr, maxAnisotropy, this.disposables, register);
   }
 }

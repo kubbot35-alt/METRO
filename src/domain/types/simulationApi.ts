@@ -104,7 +104,15 @@ export interface IMetroSimulation {
   toggleLeanOutMirrorView?(): boolean;
   toggleMcbBreaker?(id: import('../equipmentCabinetSystem').McbCircuitId): boolean;
   toggleCabinetView?(): boolean;
+  setStartupMode?(mode: import('../crewHandoverSystem').StartupModeId): void;
+  setLiveWarsawClock?(enabled: boolean): void;
+  boardHandoverCab?(): boolean;
+  signHandoverLogbook?(): boolean;
+  toggleTcmsCarIsolation?(carNumber: number, kind: import('../tcmsSystem').TcmsCarIsolationKind): boolean;
+  toggleCouplerCamera?(): boolean;
+  triggerHermeticGateTest?(): boolean;
   forceTriggerPhotocellBlockage?(carNumber?: number): number;
+  setWtpLiveSnapshot?(snapshot: import('../wtp/wtpTypes').IWtpLiveSnapshot): void;
   start(): void;
   pause(): void;
   resume(): void;

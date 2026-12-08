@@ -114,6 +114,22 @@ export const CHALLENGE_EN: Record<ChallengeId, ILocalizedChallengeSpec> = {
       'Depart from STP Karolin or STP Kabaty in an instrumented empty consist loaded with water ballast tanks. Complete 3 dynamic acceptance stages: 0→80 km/h traction sprint, 80→0 km/h braking distance test, and 750V dead-zone thermal check.',
     objectiveSummary: 'Stage 1: 0→80 km/h · Stage 2: 80→0 km/h Brake Test · Stage 3: 750V Zone & Discs ≤ 295°C',
   },
+  rescue_vistula_m2: {
+    title: 'Vistula Sub-River Rescue Towing (M2)',
+    shortLabel: 'Under Vistula · Coupler Cam [8] · 12 Cars',
+    badge: 'TOWING 2.0 · M2',
+    description:
+      'Haul a disabled consist out of the steep sub-river tunnel beneath the Vistula on Line M2. Use Coupler Cam [8] to close at 1–3 km/h, lock the Scharfenberg coupler [G], and climb the grade with 12 cars (2× mass).',
+    objectiveSummary: 'Coupler Cam [8] · 1–3 km/h Couple [G] · Haul 12 Cars ≤ 30 km/h',
+  },
+  museum_night: {
+    title: 'Museum Night in the Metro',
+    shortLabel: 'Vintage Seria 81 · M1 → M2 → M3 PSD',
+    badge: 'MUSEUM NIGHT',
+    description:
+      'Late-evening heritage special run in vintage Seria 81 from STP Kabaty across M1, through the Świętokrzyska connector onto M2 under the Vistula, and via Stadion Narodowy onto future Line M3 with PSD.',
+    objectiveSummary: 'Seria 81 · Tri-Line Heritage Route (M1 → M2 → M3 PSD)',
+  },
 };
 
 export const RANK_EN: Record<DriverRankId, ILocalizedTitleDesc> = {

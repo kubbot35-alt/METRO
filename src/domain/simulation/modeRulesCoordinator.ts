@@ -7,6 +7,7 @@ import { getMetroLineSpec } from '../routeData';
 import { buildSemaphoreDistances } from '../signalSystem';
 import { getTimeOfDaySpec } from '../timeOfDayCatalog';
 import { getLineTrackAlignment } from '../trackAlignment';
+import { getTrainModelSpec } from '../trainCatalog';
 import { buildTrainspottingSpots, pickDefaultTrainspottingSpotIndex } from '../trainspottingSystem';
 import { resolveOperationalEventScales } from '../operationalEventsConfig';
 import type { IMetroLineSpec } from '../types';
@@ -26,6 +27,7 @@ import {
   isNightServiceActive,
   shouldSkipPassengerStations,
 } from './simulationHelpers';
+import { applyWtpTrafficCalibration } from './wtpStepHelper';
 
 export type { IAcademyStepContext, IAcademyStepOutcome, INightEvalOutcome };
 
@@ -72,6 +74,7 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     sys.nightInspection.setStations(nextLine.stations);
     sys.turnaround.setStations(nextLine.stations);
     sys.deadZones.configureRoute(nextLine.id, nextLine.stations, surface);
+    sys.hermeticGates.configureForRoute(nextLine.id, nextLine.stations);
     sys.announcements.reset();
   }
 
@@ -84,6 +87,9 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     if (challenge?.forceTimeOfDay && state.timeOfDay.id !== challenge.forceTimeOfDay) {
       state.timeOfDay = getTimeOfDaySpec(challenge.forceTimeOfDay);
       state.timeOfDayConfigured = true;
+    }
+    if (challenge?.id === 'museum_night' && state.trainModel.id !== 'seria81') {
+      state.trainModel = getTrainModelSpec('seria81');
     }
     const isNight = isNightServiceActive(state);
     const isExam = state.gameMode === 'exam';
@@ -121,9 +127,17 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     sys.leadingTrain.setEnabled(Boolean(challenge?.forceLeadingTrain) || Boolean(examSpec?.forceLeadingTrain) || ((state.gameMode === 'duty' || state.gameMode === 'full_shift') && state.timeOfDay.id === 'rush'));
     const lead = sys.leadingTrain.getState();
     sys.signals.syncLeadingTrainBlocks?.(lead.active ? lead.positionM : null);
-    sys.rescueTowing.configure(state.gameMode === 'challenge' && state.challengeId === 'rescue_towing', state.stations, state.kinematics.positionM);
+    const isRescueM1 = state.gameMode === 'challenge' && state.challengeId === 'rescue_towing';
+    const isRescueVistula = state.gameMode === 'challenge' && state.challengeId === 'rescue_vistula_m2';
+    sys.rescueTowing.configure(
+      isRescueM1 || isRescueVistula,
+      state.stations,
+      state.kinematics.positionM,
+      isRescueVistula ? 'vistula_m2' : 'tunnel_m1',
+    );
     sys.trafficDispatcher.setActive(state.gameMode === 'dispatcher', state.line);
     sys.exam.configure(isExam, state.examId);
+    applyWtpTrafficCalibration(state, sys);
   }
 
   public evaluateNightInspection(state: ISimulationState, sys: ISimulationSystems, dtSec = 0.05): INightEvalOutcome {
@@ -152,7 +166,7 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
       connectorSpan: conn ? { startM: conn.startM, endM: conn.endM } : null,
       sidingStartM: state.gameMode === 'full_shift' && lastDist !== null ? lastDist + 65 : null,
       depotExitActive: (state.depotHallStart || state.gameMode === 'full_shift' || (state.gameMode === 'exam' && state.coldDarkStart)) && state.alignment.hasSurfaceStart,
-      rescueTowingActive: state.gameMode === 'challenge' && state.challengeId === 'rescue_towing',
+      rescueTowingActive: state.gameMode === 'challenge' && (state.challengeId === 'rescue_towing' || state.challengeId === 'rescue_vistula_m2'),
     });
   }
 

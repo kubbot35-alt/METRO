@@ -79,6 +79,7 @@ function buildRestoredSimulation(refs: IGameRuntimeRefs, snap: ISimulationSnapsh
   freshSim.setSop2InterventionEnabled?.(refs.settingsRef.current.sop2InterventionEnabled);
   freshSim.setCaShpEnabled?.(refs.settingsRef.current.caShpEnabled !== false);
   freshSim.setOperationalEventsMode?.(refs.settingsRef.current.operationalEventsMode ?? 'realistic');
+  freshSim.setWtpLiveSnapshot?.(refs.services.wtpLive.getSnapshot());
   (refs.sim as { current: MetroSimulationEngine }).current = freshSim;
 }
 
@@ -104,6 +105,7 @@ function createStartActions(deps: ISessionActionDeps) {
 
 function performReturnToTitle(deps: ISessionActionDeps): void {
   const { refs } = deps;
+  refs.services.wtpLive.cancelActiveRequests();
   const snap = refs.sim.current.getSnapshot();
   const restoredLine = snap.gameMode === 'academy' || snap.gameMode === 'exam' ? refs.preAcademyLineRef.current : snap.line;
   refs.sim.current.reset();

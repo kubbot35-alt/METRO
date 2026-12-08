@@ -137,6 +137,46 @@ export const CHALLENGE_CATALOG: readonly IChallengeSpec[] = [
     czuwakMaxSec: null,
     rewardAchievementId: 'challenge_technical_run',
   },
+  {
+    id: 'rescue_vistula_m2',
+    title: 'Wyciąganie składu spod dna Wisły (M2)',
+    shortLabel: 'M2 Wisła · Kamera Sprzęgu [8] · 12 wagonów',
+    badge: 'HOLOWANIE 2.0 · M2',
+    description:
+      'Uszkodzony skład utknął na dnie tunelu pod Wisłą między CNK a Stadionem Narodowym! Zjedź z górki, użyj Kamery Sprzęgu [8], najedź delikatnie 1–3 km/h (>5 km/h uszkodzi sprzęg), połącz Scharfenberga [G] i wyciągnij 12-wagonowy skład (2x masa) po stromym podjeździe!',
+    objectiveSummary: 'Kamera Sprzęgu [8] · Dojazd 1–3 km/h · Sprzęg [G] · Podjazd spod Wisły (12 wagonów)',
+    tractionMultiplier: 1.0,
+    skipStations: true,
+    stationPassLimitKmh: 30,
+    maxAllowedDelaySec: null,
+    forceTimeOfDay: 'evening',
+    forceLineId: 'M2',
+    redSignalProbability: 0.1,
+    doorFaultProbability: 0,
+    czuwakMinSec: null,
+    czuwakMaxSec: null,
+    rewardAchievementId: 'technical_rescue',
+  },
+  {
+    id: 'museum_night',
+    title: 'Noc Muzeów w Metrze Warszawskim',
+    shortLabel: 'Seria 81 · M1 → M2 pod Wisłą → M3 Gocław',
+    badge: 'EVENT · SERIA 81',
+    description:
+      'Późnowieczorny przejazd zabytkową Serią 81 z rozświetlonego STP Kabaty przez M1, łącznicę Świętokrzyska, tunel M2 pod Wisłą i łącznicę Stadion Narodowy aż na nową linię M3 z drzwiami PSD! Na peronach czekają miłośnicy komunikacji z aparatami.',
+    objectiveSummary: 'Zabytkowa Seria 81 · Mega-trasa M1 → M2 → M3 · Zapowiedzi historyczne i fani na peronach',
+    tractionMultiplier: 1.0,
+    skipStations: false,
+    stationPassLimitKmh: null,
+    maxAllowedDelaySec: null,
+    forceTimeOfDay: 'evening',
+    forceLineId: 'MUSEUM_NIGHT',
+    redSignalProbability: 0.14,
+    doorFaultProbability: 0.12,
+    czuwakMinSec: null,
+    czuwakMaxSec: null,
+    rewardAchievementId: 'master_match_driver',
+  },
 ];
 
 export function getChallengeSpec(id: ChallengeId): IChallengeSpec {
@@ -197,12 +237,12 @@ function evaluateRescueTowing(input: IChallengeEvalInput): IChallengeOutcome {
     return { passed: false, reason: 'Nie odholowano uszkodzonego składu do stacji docelowej.' };
   }
   if ((input.rescueDamageCount ?? 0) > 0) {
-    return { passed: false, reason: `Uszkodzono sprzęg Scharfenberga przy uderzeniu > 6 km/h (${input.rescueDamageCount}x).` };
+    return { passed: false, reason: `Uszkodzono sprzęg Scharfenberga przy uderzeniu > 5 km/h (${input.rescueDamageCount}x).` };
   }
   if (input.redSignalViolations > 0 || input.czuwakViolations > 0) {
-    return { passed: false, reason: 'Naruszenie sygnalizacji ATP lub czuwaka podczas holowania składu.' };
+    return { passed: false, reason: 'Naruszenie sygnalizacji ATP lub czuwaka podczas holowania 12-wagonowego składu.' };
   }
-  return { passed: true, reason: 'Bezbłędna akcja ratunkowa! Sprzęg Scharfenberga połączony płynnie, a uszkodzony skład odholowany bezpiecznie (≤ 30 km/h).' };
+  return { passed: true, reason: 'Bezbłędna akcja ratunkowa! Sprzęg Scharfenberga połączony płynnie, a 12-wagonowy skład odholowany bezpiecznie (≤ 30 km/h).' };
 }
 
 function evaluateStadiumMatch(input: IChallengeEvalInput): IChallengeOutcome {
@@ -219,12 +259,23 @@ function evaluateHomologationTest(input: IChallengeEvalInput): IChallengeOutcome
   return { passed: true, reason: 'Certyfikat Homologacji wydany! Próba 0→80 km/h, droga hamowania 80→0 km/h oraz test strefy martwej 750V zaliczone (+350 XP).' };
 }
 
+function evaluateMuseumNight(input: IChallengeEvalInput): IChallengeOutcome {
+  if (input.redSignalViolations > 0) {
+    return { passed: false, reason: `Przejechano czerwony semafor S1 (${input.redSignalViolations}x) podczas Nocy Muzeów.` };
+  }
+  return {
+    passed: true,
+    reason: 'Noc Muzeów w Metrze ukończona! Zabytkowa Seria 81 połączyła M1, podwiślany tunel M2 i nowoczesną linię M3 przy owacji pasażerów.',
+  };
+}
+
 export function evaluateChallengeOutcome(input: IChallengeEvalInput): IChallengeOutcome {
   const id = input.challenge.id;
   if (id === 'inverter_fault') return evaluateInverterFault(input);
   if (id === 'technical_run') return evaluateTechnicalRun(input);
-  if (id === 'rescue_towing') return evaluateRescueTowing(input);
+  if (id === 'rescue_towing' || id === 'rescue_vistula_m2') return evaluateRescueTowing(input);
   if (id === 'stadium_match') return evaluateStadiumMatch(input);
   if (id === 'homologation_test') return evaluateHomologationTest(input);
+  if (id === 'museum_night') return evaluateMuseumNight(input);
   return id === 'night_service' ? evaluateNightService(input) : evaluateBlackSeries(input);
 }

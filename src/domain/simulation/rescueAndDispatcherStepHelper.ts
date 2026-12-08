@@ -52,13 +52,15 @@ export function executeCoupleRescueTrain(
   }
   state.score += RESCUE_COUPLE_BONUS_PTS;
   state.pendingCouplerClank = true;
+  state.pendingPneumaticCouplerHiss = true;
+  sys.rescueTowing.setCouplerCamera(false);
   state.kinematics = {
     ...state.kinematics,
     emergencyBrake: false,
     serviceBrake: 0,
   };
   sys.feedback.push(
-    'Skład sprzęgnięty! Masa zestawu 2x — holuj do stacji docelowej (limit 30 km/h)',
+    'Sprzęg Scharfenberga zapięty (12 wagonów · TCMS OK)! Masa 2x — holuj do stacji docelowej (limit 30 km/h)',
     RESCUE_COUPLE_BONUS_PTS,
     'success',
   );
@@ -120,12 +122,12 @@ export function stepRescueTowingSubstep(
       state,
       sys,
       RESCUE_DAMAGE_PENALTY_PTS,
-      'Zbyt szybkie uderzenie (>6 km/h)! Uszkodzono sprzęg Scharfenberga',
+      'Zbyt szybkie uderzenie (>5 km/h)! Uszkodzono sprzęg Scharfenberga',
       'danger',
     );
   } else if (res.readyToCoupleNow) {
     sys.feedback.push(
-      'Zatrzask mechaniczny Scharfenberga gotowy — naciśnij [G], aby sprzęgnąć skład',
+      'Zatrzask mechaniczny Scharfenberga w zasięgu — użyj Kamery [8] i naciśnij [G], aby sprzęgnąć 12 wagonów',
       0,
       'neutral',
     );

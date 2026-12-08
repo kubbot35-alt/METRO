@@ -90,7 +90,24 @@ export function TitlePlayTab(props: ITitleOverlayProps) {
       </div>
       {props.dailyShiftActive && <DailyShiftSummaryBanner assignment={props.dailyShiftAssignment} streak={props.dailyShiftState} />}
       <LineAndVariantSection activeLine={props.activeLine} baseLineSpec={props.baseLineSpec} routeDirection={props.routeDirection} startStationIndex={props.startStationIndex} depotHallStart={props.depotHallStart} customLines={props.customLines} onSelectLine={props.onSelectLine} onSelectRouteDirection={props.onSelectRouteDirection} onSelectStartStation={props.onSelectStartStation} onToggleDepotHallStart={props.onToggleDepotHallStart} onOpenLineBuilder={props.onOpenLineBuilder} onEditCustomLine={props.onEditCustomLine} onDeleteCustomLine={props.onDeleteCustomLine} />
-      <TitlePlayConditionsRow selectedTimeOfDayId={props.selectedTimeOfDayId} selectedWeatherMode={props.selectedWeatherMode} selectedGameMode={props.selectedGameMode} coldDarkStart={props.coldDarkStart} dynamicTimeRate={props.dynamicTimeRate} onSelectTimeOfDay={props.onSelectTimeOfDay} onSelectWeatherMode={props.onSelectWeatherMode} onToggleColdDarkStart={props.onToggleColdDarkStart} onSetDynamicTimeRate={props.onSetDynamicTimeRate} />
+      <TitlePlayConditionsRow
+        selectedTimeOfDayId={props.selectedTimeOfDayId}
+        selectedWeatherMode={props.selectedWeatherMode}
+        selectedGameMode={props.selectedGameMode}
+        coldDarkStart={props.coldDarkStart}
+        startupMode={props.startupMode}
+        liveWarsawClock={props.liveWarsawClock}
+        liveWarsawClockLabel={props.liveWarsawClockLabel}
+        dynamicTimeRate={props.dynamicTimeRate}
+        wtpSnapshot={props.wtpSnapshot}
+        onToggleWtpLive={props.onToggleWtpLive}
+        onSelectTimeOfDay={props.onSelectTimeOfDay}
+        onSelectWeatherMode={props.onSelectWeatherMode}
+        onToggleColdDarkStart={props.onToggleColdDarkStart}
+        onSelectStartupMode={props.onSelectStartupMode}
+        onToggleLiveWarsawClock={props.onToggleLiveWarsawClock}
+        onSetDynamicTimeRate={props.onSetDynamicTimeRate}
+      />
       <button type="button" data-start="true" onClick={(e) => { e.currentTarget.blur(); if (props.dailyShiftActive) { props.onStartDailyShift(); } else { props.onStart(); } }} className="w-full py-3 rounded-lg bg-[#f5c71a] hover:bg-amber-300 active:bg-amber-500 text-slate-950 font-display font-bold text-base tracking-wide shadow-xl transition-colors cursor-pointer">
         {ctaLabel}
       </button>

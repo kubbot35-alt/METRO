@@ -15,6 +15,7 @@ import { usePhotoModeController } from './game/usePhotoModeController';
 import { useReplayAndDroneController } from './game/useReplayAndDroneController';
 import { useRosterAndDecorController } from './game/useRosterAndDecorController';
 import { useViewportAndTouch } from './game/useViewportAndTouch';
+import { useWtpLiveController } from './game/useWtpLiveController';
 
 export type { IGamepadToastState, IMetroGameController };
 
@@ -153,6 +154,7 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
     setDailyShiftActive: state.setDailyShiftActive, applyRouteVariant: gameplay.applyRouteVariant,
     selectTrainModel: gameplay.selectTrainModel, startGame: session.startGame,
   });
+  const wtpLive = useWtpLiveController(state.refs, syncNow);
   const [preloaderStage, setPreloaderStage] = useState<number>(0);
   const [preloaderVisible, setPreloaderVisible] = useState<boolean>(true);
   const handlePreloaderStage = useCallback((stageIndex: number, done: boolean): void => {
@@ -164,5 +166,5 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
   mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, hudAndDaily.cycleHudMode, handlePreloaderStage);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
-  return { ...buildTelemetrySnapshotFields(state, viewport, replay), preloaderStage, preloaderVisible, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
+  return { ...buildTelemetrySnapshotFields(state, viewport, replay), preloaderStage, preloaderVisible, ...wtpLive, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }
