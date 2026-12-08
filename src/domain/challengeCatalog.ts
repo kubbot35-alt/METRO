@@ -177,6 +177,44 @@ export const CHALLENGE_CATALOG: readonly IChallengeSpec[] = [
     czuwakMaxSec: null,
     rewardAchievementId: 'master_match_driver',
   },
+  {
+    id: 'depot_shunting',
+    title: 'Służba Manewrowa w Zajezdni (Tokarka Podtorowa & Myjnia 3D)',
+    shortLabel: 'Tokarka -94m · Bramy [R]/[H] · Myjnia 2–5 km/h',
+    badge: 'STP MANEWRY +300 XP',
+    description:
+      'Skład po gwałtownym poślizgu hamowania ma płaskie miejsca na kołach (62%). Najedź na sygnał Ms2 na Tokarkę Podtorową w hali STP (-94 m), przetocz obręcze do 100%, otwórz bramy segmentowe przez Kanał 3 [R] lub klakson [H], przejedź 2–5 km/h przez Myjnię 3D ze szczotkami i wyjedź na szlak!',
+    objectiveSummary: '1. Tokarka Podtorowa (-94 m → 100% obręczy) · 2. Bramy segmentowe [R]/[H] · 3. Myjnia 3D (2–5 km/h)',
+    tractionMultiplier: 1.0,
+    skipStations: false,
+    stationPassLimitKmh: null,
+    maxAllowedDelaySec: null,
+    forceTimeOfDay: 'midday',
+    redSignalProbability: 0.08,
+    doorFaultProbability: 0,
+    czuwakMinSec: null,
+    czuwakMaxSec: null,
+    rewardAchievementId: 'challenge_technical_run',
+  },
+  {
+    id: 'tunnel_evacuation',
+    title: 'Protokół Ewakuacji Pasażerów w Tunelu (0V)',
+    shortLabel: 'Interkom · Odcięcie 750V (0V) · Trap i Kładka',
+    badge: 'EWAKUACJA +400 XP',
+    description:
+      'Podczas kursu dochodzi do zadymienia pod wagonem i zaniku jazdy w tunelu! Odbierz wezwanie Interkomu Pasażerskiego, zatrzymaj skład (0 km/h), włącz oświetlenie awaryjne i komunikat PA (Kanał 4), zażądaj od OCC odcięcia 750V w 3. szynie (czekaj na potwierdzenie 0V!) i wyprowadź pasażerów po kładce.',
+    objectiveSummary: 'Krok 1: Stop + Światła + PA · Krok 2: OCC 750V → 0V · Krok 3: Trap ewakuacyjny i kładka (48/48 pasażerów)',
+    tractionMultiplier: 1.0,
+    skipStations: false,
+    stationPassLimitKmh: null,
+    maxAllowedDelaySec: null,
+    forceTimeOfDay: 'rush',
+    redSignalProbability: 0.15,
+    doorFaultProbability: 0,
+    czuwakMinSec: null,
+    czuwakMaxSec: null,
+    rewardAchievementId: 'technical_rescue',
+  },
 ];
 
 export function getChallengeSpec(id: ChallengeId): IChallengeSpec {
@@ -272,10 +310,10 @@ function evaluateMuseumNight(input: IChallengeEvalInput): IChallengeOutcome {
 export function evaluateChallengeOutcome(input: IChallengeEvalInput): IChallengeOutcome {
   const id = input.challenge.id;
   if (id === 'inverter_fault') return evaluateInverterFault(input);
-  if (id === 'technical_run') return evaluateTechnicalRun(input);
+  if (id === 'technical_run' || id === 'depot_shunting') return evaluateTechnicalRun(input);
   if (id === 'rescue_towing' || id === 'rescue_vistula_m2') return evaluateRescueTowing(input);
   if (id === 'stadium_match') return evaluateStadiumMatch(input);
   if (id === 'homologation_test') return evaluateHomologationTest(input);
-  if (id === 'museum_night') return evaluateMuseumNight(input);
+  if (id === 'museum_night' || id === 'tunnel_evacuation') return evaluateMuseumNight(input);
   return id === 'night_service' ? evaluateNightService(input) : evaluateBlackSeries(input);
 }

@@ -38,6 +38,7 @@ import {
 } from '../../domain/museumXrayCatalog';
 import type { ITrainXrayCutawayRig } from '../depot/trainXrayCutawayBuilder';
 import type { IStationDutyPropsRig } from '../station/stationDutyPropsBuilder';
+import type { TunnelEvacuationRampAndPaxRig } from '../tunnel/tunnelEvacuationRampAndPaxBuilder';
 import type { ISceneResources } from '../types';
 import type { IScenePostProcessing } from './scenePostProcessing';
 import { disposeTrailingTrainRenderRig, type ITrailingTrainRenderRig } from './trailingTrainSync';
@@ -83,6 +84,7 @@ export interface ISceneRendererContext {
   walkAroundRig: IWalkAroundVisualsRig | null;
   museumXrayRig: ITrainXrayCutawayRig | null;
   stationDutyPropsRig: IStationDutyPropsRig | null;
+  tunnelEvacRampRig: TunnelEvacuationRampAndPaxRig | null;
   adTexturePool: IAdTexturePool | null;
   liveMirrorSystem: ILiveMirrorSystem | null;
   interiorSideBlend: number;
@@ -138,7 +140,7 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     playerTrainRig: null, passengerInteriorRig: null, oncomingTrainRig: null, leadingTrainRig: null, trailingTrain: null,
     semaphoreRig: null, passengerRig: null, trackworkRig: null, surfaceDepotRig: null,
     tunnelRig: null, stationsRig: null, rainRig: null, tunnelEffectsRig: null,
-    nightCrewRig: null, handoverNpcRig: null, museumFlashRig: null, turnaroundSidingRig: null, walkAroundRig: null, museumXrayRig: null, stationDutyPropsRig: null, adTexturePool: null, liveMirrorSystem: null,
+    nightCrewRig: null, handoverNpcRig: null, museumFlashRig: null, turnaroundSidingRig: null, walkAroundRig: null, museumXrayRig: null, stationDutyPropsRig: null, tunnelEvacRampRig: null, adTexturePool: null, liveMirrorSystem: null,
     interiorSideBlend: 1, freeLookYawRad: 0, freeLookPitchRad: 0, titleOrbitSec: 0,
     museumState: createInitialMuseumState(), museumCamPos: new THREE.Vector3(), museumLookTarget: new THREE.Vector3(), museumCamInitialized: false,
     lastSeatSpotSig: null,
@@ -183,6 +185,7 @@ export function disposeAllRendererResources(ctx: ISceneRendererContext): void {
   ctx.walkAroundRig?.dispose();
   ctx.museumXrayRig?.dispose();
   ctx.stationDutyPropsRig?.dispose();
+  ctx.tunnelEvacRampRig?.dispose();
   ctx.cabRig?.dispose();
   ctx.postProcessing?.dispose();
   ctx.postProcessing = null;

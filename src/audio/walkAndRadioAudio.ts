@@ -86,3 +86,36 @@ export function playSomTaskChime(ctx: AudioContext | null, destination: AudioNod
   playTone(ctx, 659.25, 0.09, 0.12, 'triangle', 0.08, destination);
   playTone(ctx, 1046.5, 0.18, 0.13, 'sine', 0.16, destination);
 }
+
+export function playWheelFlatThump(
+  ctx: AudioContext | null,
+  speedKmh: number,
+  severity01: number,
+  destination: AudioNode | null,
+): void {
+  if (!ctx || !destination || severity01 <= 0.04) return;
+  const speedRatio = Math.max(0.2, Math.min(1, speedKmh / 75));
+  const vol = (0.045 + severity01 * 0.095) * (0.45 + speedRatio * 0.55);
+  playNoiseBurst(ctx, 0.036, 210 + speedRatio * 140, vol, 0, destination);
+  playTone(ctx, 82 + speedRatio * 24, 0.04, vol * 0.9, 'triangle', 0, destination);
+}
+
+export function playPassengerIntercomBell(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playTone(ctx, 987.77, 0.14, 0.16, 'sine', 0, destination);
+  playTone(ctx, 1318.5, 0.18, 0.16, 'triangle', 0.13, destination);
+  playTone(ctx, 987.77, 0.14, 0.15, 'sine', 0.34, destination);
+  playTone(ctx, 1318.5, 0.22, 0.16, 'triangle', 0.47, destination);
+}
+
+export function playDepotGateMotorPulse(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playTone(ctx, 118, 0.11, 0.045, 'sawtooth', 0, destination);
+  playTone(ctx, 740, 0.055, 0.04, 'square', 0.02, destination);
+}
+
+export function playLatheCuttingPulse(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playNoiseBurst(ctx, 0.09, 2850, 0.065, 0, destination);
+  playTone(ctx, 340, 0.09, 0.05, 'sawtooth', 0, destination);
+}

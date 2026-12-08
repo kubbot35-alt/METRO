@@ -36,7 +36,12 @@ function HealthMeterRow({ label, pct, warnText }: { readonly label: string; read
 export function FleetMaintenanceCard({ record, driverXp, selectedGameMode, onPerformService }: IFleetMaintenanceCardProps) {
   const { tr } = useI18n();
   const isSandbox = selectedGameMode === 'sandbox';
-  const needsService = record.brakesPct < 99.5 || record.tractionPct < 99.5 || record.cleanlinessPct < 99.5;
+  const wheelPct = record.wheelConditionPct ?? 100;
+  const needsService =
+    record.brakesPct < 99.5 ||
+    record.tractionPct < 99.5 ||
+    record.cleanlinessPct < 99.5 ||
+    wheelPct < 99.5;
   const canAfford = isSandbox || driverXp >= TECHNICAL_SERVICE_XP_COST;
   const disabled = !needsService || !canAfford;
   const costLabel = isSandbox ? tr('SANDBOX · GRATIS', 'SANDBOX · FREE') : `${TECHNICAL_SERVICE_XP_COST} XP`;
@@ -44,7 +49,7 @@ export function FleetMaintenanceCard({ record, driverXp, selectedGameMode, onPer
     <div data-testid="fleet-maintenance-card" className="rounded-lg border border-slate-800 bg-[#070b12]/88 p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#f5c71a] font-bold">
-          {tr('Przebieg i serwis STP Kabaty', 'STP Kabaty Mileage & Service')}
+          {tr('Przebieg i serwis STP Kabaty / Karolin', 'STP Kabaty / Karolin Mileage & Service')}
         </span>
         <span data-testid="fleet-odometer-value" className="text-[11px] font-mono-tabular font-bold px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-cyan-300">
           {record.mileageKm.toFixed(1)} km
@@ -62,9 +67,14 @@ export function FleetMaintenanceCard({ record, driverXp, selectedGameMode, onPer
           warnText={record.tractionPct < 40 ? tr('Podwyższone ryzyko usterki TCMS w trasie', 'Elevated in-service TCMS fault probability') : undefined}
         />
         <HealthMeterRow
-          label={tr('Czystość nadwozia', 'Exterior Cleanliness')}
+          label={tr('Stan obręczy kół (Tokarka Podtorowa)', 'Wheel Rim Condition (Underfloor Lathe)')}
+          pct={wheelPct}
+          warnText={wheelPct < 85 ? tr('Płaskie miejsca po poślizgu („tuk-tuk-tuk”) — przetocz na tokarce podtorowej (-94 m)', 'Wheel flats after slide ("tuk-tuk-tuk") — reprofile on underfloor wheel lathe (-94 m)') : undefined}
+        />
+        <HealthMeterRow
+          label={tr('Czystość nadwozia (Myjnia 3D)', 'Exterior Cleanliness (3D Train Wash)')}
           pct={record.cleanlinessPct}
-          warnText={record.cleanlinessPct < 88 ? tr('Przejazd przez myjnię na torze STP Kabaty przywraca 100%', 'Passing STP Kabaty Wash Bay restores 100% cleanliness') : undefined}
+          warnText={record.cleanlinessPct < 88 ? tr('Przejazd przez myjnię 3D (2–5 km/h) przywraca 100%', 'Passing 3D Wash Bay (2–5 km/h) restores 100% cleanliness') : undefined}
         />
       </div>
       <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-800/80">

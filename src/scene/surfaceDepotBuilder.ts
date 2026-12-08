@@ -8,7 +8,9 @@ import { createDepotSkyController } from './depot/depotSkyController';
 import { addDepotHangarAndGantry, addFloodlightMasts } from './depot/depotStructuresBuilder';
 import { addStablingHallAndParkedFleet } from './depot/depotHallBuilder';
 import { addAutomaticTrainWash } from './depot/depotWashBuilder';
+import { addDepotGatesAndWheelLathe } from './depot/depotGatesAndLatheBuilder';
 import { addOutdoorTerrainAndEmbankment, addStablingSidingsAndTrains } from './depot/depotYardBuilder';
+import type { IDepotLatheAndWashState } from '../domain/depotLatheAndWashSystem';
 
 export interface ISurfaceDepotRig {
   sync(
@@ -20,7 +22,12 @@ export interface ISurfaceDepotRig {
     wetness?: number,
     lightningFlashIntensity?: number,
   ): void;
-  updateWash?(dtSec: number, washSprayActive: boolean, depotVisible: boolean): void;
+  updateWash?(
+    dtSec: number,
+    washSprayActive: boolean,
+    depotVisible: boolean,
+    latheWashState?: IDepotLatheAndWashState,
+  ): void;
   setDepotId?(depotId: DepotId): void;
   getDepotId?(): DepotId;
   setMuseumOpenBay?(open: boolean): void;
@@ -37,11 +44,13 @@ export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment,
   const sharedMats = createDepotMaterials(maxAnisotropy, disposables);
   const hallVariant = addStablingHallAndParkedFleet(root, maxAnisotropy, disposables, initialDepotId, sharedMats.hangarSign);
   let washRig: ReturnType<typeof addAutomaticTrainWash> | null = null;
+  let gatesLatheRig: ReturnType<typeof addDepotGatesAndWheelLathe> | null = null;
   let effects: ReturnType<typeof createDepotPuddlesAndMist> | null = null;
   if (alignment.hasSurfaceStart) {
     addOutdoorTerrainAndEmbankment(root, alignment, sharedMats, disposables);
     addStablingSidingsAndTrains(root, sharedMats, disposables);
     washRig = addAutomaticTrainWash(root, maxAnisotropy, disposables);
+    gatesLatheRig = addDepotGatesAndWheelLathe(root, maxAnisotropy, disposables);
     addDepotHangarAndGantry(root, sharedMats, disposables);
     addFloodlightMasts(root, sharedMats, disposables);
     addTreesAndHorizonBlocks(root, sharedMats, disposables);
@@ -57,9 +66,10 @@ export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment,
       sky.sync(outdoorBlend, timeOfDayId, weatherMode, cameraPos, sharedMats, dynamicClockSec, wetness, lightningFlashIntensity);
       if (outdoorBlend > 0.015) effects?.sync(timeOfDayId, weatherMode, elapsedSec, wetness);
     },
-    updateWash: (dtSec, washSprayActive, depotVisible) => {
+    updateWash: (dtSec, washSprayActive, depotVisible, latheWashState) => {
       elapsedSec += dtSec;
-      washRig?.update(dtSec, washSprayActive, depotVisible);
+      washRig?.update(dtSec, washSprayActive, depotVisible, latheWashState);
+      gatesLatheRig?.sync(latheWashState, dtSec, depotVisible);
     },
     setDepotId: (depotId) => hallVariant.setDepotId(depotId),
     getDepotId: () => hallVariant.getDepotId(),

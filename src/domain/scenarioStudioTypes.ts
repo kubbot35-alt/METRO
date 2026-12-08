@@ -9,7 +9,9 @@ export type ScenarioEventKind =
   | 'tcms_fault'
   | 'siding_diversion'
   | 'hermetic_gate_test'
-  | 'tunnel_field_repair';
+  | 'tunnel_field_repair'
+  | 'passenger_intercom_call'
+  | 'tunnel_evacuation_crisis';
 
 export type ScenarioTrafficDensity = 'low' | 'normal' | 'high';
 export type ScenarioPassengerLoadPreset = 'light' | 'normal' | 'rush';
@@ -114,6 +116,22 @@ export const SCENARIO_EVENT_CATALOG: readonly IScenarioEventCatalogEntry[] = [
     shortPl: 'Awaria w tunelu',
     shortEn: 'Tunnel Repair',
     badgeClass: 'bg-rose-500/25 text-rose-200 border-rose-400/50',
+  },
+  {
+    kind: 'passenger_intercom_call',
+    labelPl: 'Wezwanie Interkomu Pasażerskiego (3 opcje dialogowe)',
+    labelEn: 'Passenger Emergency Intercom Call (3 dialogue choices)',
+    shortPl: 'Interkom Pasaż.',
+    shortEn: 'Pax Intercom',
+    badgeClass: 'bg-cyan-500/25 text-cyan-200 border-cyan-400/50',
+  },
+  {
+    kind: 'tunnel_evacuation_crisis',
+    labelPl: 'Protokół Ewakuacji Pasażerów w Tunelu (odcięcie 750V → 0V)',
+    labelEn: 'Tunnel Passenger Evacuation Protocol (750V → 0V cutoff)',
+    shortPl: 'Ewakuacja 0V',
+    shortEn: 'Evacuation 0V',
+    badgeClass: 'bg-red-500/30 text-red-200 border-red-400/60',
   },
 ];
 

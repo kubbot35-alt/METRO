@@ -97,6 +97,9 @@ export interface ISimulationSystems {
   readonly hermeticGates: import('../hermeticGatesSystem').IHermeticGatesSystem;
   readonly tunnelIntervention: import('../tunnelInterventionSystem').ITunnelInterventionController;
   readonly stationDuty: import('../stationDutySystem').IStationDutyController;
+  readonly depotLatheWash: import('../depotLatheAndWashSystem').IDepotLatheAndWashController;
+  readonly intercomEvac: import('../passengerIntercomAndEvacuationSystem').PassengerIntercomAndEvacuationSystem;
+  readonly passengerFreeRoam: import('../passengerFreeRoamSystem').PassengerFreeRoamSystem;
 }
 
 export interface ISimulationState {

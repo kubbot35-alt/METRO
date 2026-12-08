@@ -383,6 +383,38 @@ export function TcmsOverlayPanel({
           </button>
         </div>
         <TcmsTopTelemetryGauges tcms={snapshot.tcms} load={snapshot.passengerLoad} theme={theme} />
+        <div
+          data-testid="tcms-wheel-and-intercom-strip"
+          className="rounded border border-slate-700 bg-[#0d1522] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 font-mono-tabular text-xs"
+        >
+          <div>
+            <span className="text-slate-400">{tr('STAN OBRĘCZY KÓŁ (TOKARKA PODTOROWA):', 'WHEEL RIM CONDITION (UNDERFLOOR LATHE):')}</span>{' '}
+            <span
+              data-testid="tcms-wheel-condition-pct"
+              className={`font-bold ${
+                (snapshot.depotLatheWash?.wheelConditionPct ?? 100) < 85 ? 'text-amber-300' : 'text-emerald-300'
+              }`}
+            >
+              {Math.round(snapshot.depotLatheWash?.wheelConditionPct ?? 100)}%
+            </span>
+            {(snapshot.depotLatheWash?.wheelConditionPct ?? 100) < 85 && (
+              <span className="ml-2 text-amber-300 text-[11px]">
+                {tr('⚠ Wykryto płaskie miejsca („tuk-tuk-tuk”) — wymagana tokarka podtorowa', '⚠ Wheel flats detected ("tuk-tuk-tuk") — underfloor lathe required')}
+              </span>
+            )}
+          </div>
+          {snapshot.passengerIntercom && snapshot.passengerIntercom.ringing && (
+            <span
+              data-testid="tcms-intercom-alert-badge"
+              className="px-2 py-0.5 rounded bg-amber-400 text-slate-950 font-bold text-[10.5px]"
+            >
+              {tr(
+                `WAGON #${snapshot.passengerIntercom.carNumber} — WEZWANIE INTERKOMU`,
+                `CAR #${snapshot.passengerIntercom.carNumber} — INTERCOM CALL`,
+              )}
+            </span>
+          )}
+        </div>
         <TcmsHomologationTelemetryStrip snapshot={snapshot} />
         <TcmsWsBreakerStrip deadZone={snapshot.deadZone} onCloseWsBreaker={onCloseWsBreaker} />
         <TcmsAdhesionAndNightStrip tcms={snapshot.tcms} weather={snapshot.weather} nightInspection={snapshot.nightInspection} onToggleNightGrinder={onToggleNightGrinder} />

@@ -159,7 +159,10 @@ export class SnapshotAssembler implements ISnapshotAssembler {
     const currentStation = buildStationProgress(state);
     const posM = state.kinematics.positionM;
     const speedLimitKmh = computeEffectiveSpeedLimit(state, sys);
-    const depotEnabled = state.depotHallStart || (state.gameMode === 'full_shift' && state.line.hasSurfaceStart);
+    const depotEnabled =
+      state.depotHallStart ||
+      (state.gameMode === 'full_shift' && state.line.hasSurfaceStart) ||
+      (state.gameMode === 'challenge' && state.challengeId === 'depot_shunting');
     const depotZone = computeDepotZoneState(posM, state.kinematics.speedKmh, state.alignment.hasSurfaceStart, depotEnabled);
     const spots = buildTrainspottingSpots(state.line, state.stations);
     const trainspotting = buildTrainspottingState(state.gameMode === 'trainspotting', spots, state.trainspottingSpotIndex, state.trainspottingWalkOffsetM);
@@ -236,6 +239,10 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       wtpLive: buildEnrichedWtpSnapshot(state, sys, state.wtpLiveSnapshot),
       tunnelIntervention: sys.tunnelIntervention.getState(),
       stationDuty: sys.stationDuty.getState(),
+      depotLatheWash: sys.depotLatheWash.getState(),
+      passengerIntercom: sys.intercomEvac.getIntercomState(),
+      tunnelEvacuation: sys.intercomEvac.getEvacuationState(),
+      passengerFreeRoam: sys.passengerFreeRoam.getState(),
     };
     return {
       ...partialSnap,

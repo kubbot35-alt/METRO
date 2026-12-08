@@ -131,6 +131,10 @@ export interface IAudioEvents {
   readonly pneumaticCouplerHiss?: boolean;
   readonly flashlightToggleClick?: boolean;
   readonly somTaskChime?: boolean;
+  readonly wheelFlatThumpPulse?: boolean;
+  readonly depotGateMotorHum?: boolean;
+  readonly latheCuttingActive?: boolean;
+  readonly passengerIntercomRing?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -242,4 +246,8 @@ export interface ISimulationSnapshot {
   readonly wtpLive?: import('../wtp/wtpTypes').IWtpLiveSnapshot;
   readonly tunnelIntervention?: import('../tunnelInterventionSystem').ITunnelInterventionState;
   readonly stationDuty?: import('../stationDutySystem').IStationDutyState;
+  readonly depotLatheWash?: import('../depotLatheAndWashSystem').IDepotLatheAndWashState;
+  readonly passengerIntercom?: import('../passengerIntercomAndEvacuationSystem').IPassengerIntercomState;
+  readonly tunnelEvacuation?: import('../passengerIntercomAndEvacuationSystem').ITunnelEvacuationState;
+  readonly passengerFreeRoam?: import('../passengerFreeRoamSystem').IPassengerFreeRoamState;
 }

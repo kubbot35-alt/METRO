@@ -116,6 +116,16 @@ export interface IMetroSimulation {
   toggleFlashlight?(): boolean;
   forceTriggerTunnelIntervention?(kind?: import('../tunnelInterventionSystem').TunnelInterventionKind): boolean;
   setStationDutyStation?(stationIndex: number): void;
+  startWheelReprofiling?(): boolean;
+  requestOpenDepotGates?(): boolean;
+  triggerPassengerIntercomCall?(topic?: import('../passengerIntercomAndEvacuationSystem').IntercomCallTopicId, carNumber?: number): boolean;
+  selectPassengerIntercomChoice?(choiceIndex: 0 | 1 | 2): boolean;
+  startTunnelEvacuationCrisis?(): boolean;
+  toggleEmergencyTunnelLights?(): boolean;
+  deployTunnelEvacuationRamp?(): boolean;
+  togglePassengerSitByWindow?(): boolean;
+  togglePassengerBoardOrAlight?(): boolean;
+  completeSwietokrzyskaFootTransfer?(): boolean;
   start(): void;
   pause(): void;
   resume(): void;

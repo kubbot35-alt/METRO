@@ -80,7 +80,7 @@ test('Pre-shift 3-point inspection in Cold & Dark awards +25% XP bonus multiplie
 
 test('CabRadioSystem manages 4 channels, squelch pulses, and red-S1 comfort decay shield', () => {
   assert.equal(CAB_RADIO_CHANNELS.length, 4);
-  assert.equal(getCabRadioActionsForChannel(4).length, 4);
+  assert.equal(getCabRadioActionsForChannel(4).length, 5);
   const radio = new CabRadioSystem();
   assert.equal(radio.setChannel(3), true);
   assert.equal(radio.getState().squelchPulseId, 1);

@@ -70,7 +70,9 @@ export type ChallengeId =
   | 'rescue_vistula_m2'
   | 'stadium_match'
   | 'homologation_test'
-  | 'museum_night';
+  | 'museum_night'
+  | 'depot_shunting'
+  | 'tunnel_evacuation';
 
 export type WeatherModeId = 'clear' | 'rain' | 'snow' | 'dynamic';
 

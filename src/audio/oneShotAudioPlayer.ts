@@ -29,16 +29,20 @@ import {
   playWsBreakerCloseClunk,
 } from './reverbAndDopplerAudio';
 import {
+  playDepotGateMotorPulse,
   playFlashlightClick,
   playFootstepSound,
   playHermeticGateHydraulics,
   playInspectionCheckChime,
+  playLatheCuttingPulse,
   playMcbBreakerSnap,
+  playPassengerIntercomBell,
   playPneumaticCouplerHiss,
   playPsdAlarmBeep,
   playRadioChannelClick,
   playSomTaskChime,
   playThunderRumble,
+  playWheelFlatThump,
 } from './walkAndRadioAudio';
 
 export interface IAudioMixerBuses {
@@ -55,6 +59,9 @@ export interface IOneShotAudioPlayer {
 }
 
 export class OneShotAudioPlayer implements IOneShotAudioPlayer {
+  private gateMotorTickSec = 0;
+  private latheTickSec = 0;
+
   public playAchievementChime(buses: IAudioMixerBuses): void {
     playTone(buses.ctx, 523.25, 0.14, 0.14, 'triangle', 0.0, buses.alertsBus);
     playTone(buses.ctx, 659.25, 0.14, 0.14, 'triangle', 0.11, buses.alertsBus);
@@ -87,6 +94,23 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     }
     if (events.contactorClick) playContactorClick(ctx, trainBus);
     if (events.railJointPulse) playRailJointTaDam(ctx, snapshot.kinematics.speedKmh, trainBus);
+    if (events.wheelFlatThumpPulse) {
+      playWheelFlatThump(ctx, snapshot.kinematics.speedKmh, snapshot.depotLatheWash?.wheelFlatSeverity01 ?? 0.3, trainBus);
+    }
+    if (events.depotGateMotorHum) {
+      this.gateMotorTickSec += 0.05;
+      if (this.gateMotorTickSec >= 0.45) {
+        this.gateMotorTickSec = 0;
+        playDepotGateMotorPulse(ctx, trainBus);
+      }
+    }
+    if (events.latheCuttingActive) {
+      this.latheTickSec += 0.05;
+      if (this.latheTickSec >= 0.18) {
+        this.latheTickSec = 0;
+        playLatheCuttingPulse(ctx, trainBus);
+      }
+    }
     if (events.turnoutThud) playTurnoutThud(ctx, snapshot.kinematics.speedKmh, trainBus);
     if (events.turnoutBogiePulse) playBogieTurnoutClack(ctx, snapshot.kinematics.speedKmh, events.turnoutBogiePulse === 'front', trainBus);
     if (events.switchMotorThrow) playSwitchMotorThrow(ctx, trainBus);
@@ -125,6 +149,7 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     if (events.psdAlarmBeep) playPsdAlarmBeep(ctx, alertsBus);
     if (events.radioDispatchTriggered) playRadioSquelch(ctx, alertsBus);
     if (events.radioAckChime) playRadioRogerBeep(ctx, alertsBus);
+    if (events.passengerIntercomRing) playPassengerIntercomBell(ctx, alertsBus);
   }
 
   private triggerWeatherAndAlerts(events: IAudioEvents, buses: IAudioMixerBuses): void {

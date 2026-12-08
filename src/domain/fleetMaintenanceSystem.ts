@@ -34,12 +34,14 @@ export function createDefaultTrainMaintenanceRecord(trainModelId: TrainModelId):
   const initialBrakes = trainModelId === 'seria81' ? 84 : trainModelId === 'alstom' ? 90 : trainModelId === 'inspiro' ? 93 : 98;
   const initialTraction = trainModelId === 'seria81' ? 88 : trainModelId === 'alstom' ? 92 : trainModelId === 'inspiro' ? 95 : 99;
   const initialClean = trainModelId === 'seria81' ? 86 : trainModelId === 'alstom' ? 92 : 96;
+  const initialWheel = trainModelId === 'seria81' ? 89 : trainModelId === 'alstom' ? 93 : trainModelId === 'inspiro' ? 96 : 99;
   return {
     trainModelId,
     mileageKm: initialKm,
     brakesPct: initialBrakes,
     tractionPct: initialTraction,
     cleanlinessPct: initialClean,
+    wheelConditionPct: initialWheel,
     servicesCompleted: 0,
     lastServicedAtKm: initialKm,
   };
@@ -68,6 +70,7 @@ export function sanitizeFleetMaintenanceStore(raw: unknown): FleetMaintenanceSto
       brakesPct: clampPct(rec.brakesPct, base.brakesPct),
       tractionPct: clampPct(rec.tractionPct, base.tractionPct),
       cleanlinessPct: clampPct(rec.cleanlinessPct, base.cleanlinessPct),
+      wheelConditionPct: clampPct(rec.wheelConditionPct, base.wheelConditionPct ?? 95),
       servicesCompleted: typeof rec.servicesCompleted === 'number' && Number.isFinite(rec.servicesCompleted)
         ? Math.max(0, Math.floor(rec.servicesCompleted))
         : 0,
@@ -100,6 +103,7 @@ export function computeFleetWearImpact(
     needsBrakeService: record.brakesPct < 30,
     needsTractionService: record.tractionPct < 35,
     needsWash: record.cleanlinessPct < 65,
+    needsWheelLathe: (record.wheelConditionPct ?? 95) < 88,
   };
 }
 
@@ -176,8 +180,8 @@ export class FleetMaintenanceSystem implements IFleetMaintenanceController {
     const grimeWear = input.isSurfaceWeatherWet && input.speedKmh > 2 ? 0.55 * dt : distKm * 0.22;
     let nextClean = Math.max(0, cur.cleanlinessPct - grimeWear);
     let washedNow = false;
-    if (input.inWashBay && input.speedKmh > 0.5 && cur.cleanlinessPct < 99.5) {
-      nextClean = Math.min(100, cur.cleanlinessPct + 22 * dt);
+    if (input.inWashBay && input.speedKmh >= 1.5 && input.speedKmh <= 8.0 && cur.cleanlinessPct < 99.5) {
+      nextClean = Math.min(100, cur.cleanlinessPct + 26 * dt);
       if (nextClean >= 99.5 && !this.wasInWashBay) { washedNow = true; this.justWashedTimerSec = 5.5; }
     }
     this.wasInWashBay = input.inWashBay && nextClean >= 99.5;
@@ -202,12 +206,30 @@ export class FleetMaintenanceSystem implements IFleetMaintenanceController {
       brakesPct: 100,
       tractionPct: 100,
       cleanlinessPct: 100,
+      wheelConditionPct: 100,
       servicesCompleted: cur.servicesCompleted + 1,
       lastServicedAtKm: Math.round(cur.mileageKm * 100) / 100,
     };
     this.store = { ...this.store, [trainModelId]: serviced };
     this.storage.save(this.store);
     return serviced;
+  }
+
+  public updateWheelCondition(trainModelId: TrainModelId, wheelConditionPct: number): ITrainMaintenanceRecord {
+    const cur = this.store[trainModelId];
+    const clamped = Math.max(20, Math.min(100, Math.round(wheelConditionPct * 10) / 10));
+    if (Math.abs((cur.wheelConditionPct ?? 95) - clamped) < 0.05) return cur;
+    const updated: ITrainMaintenanceRecord = { ...cur, wheelConditionPct: clamped };
+    this.store = { ...this.store, [trainModelId]: updated };
+    return updated;
+  }
+
+  public applyCleanlinessBonus(trainModelId: TrainModelId, deltaPct: number): ITrainMaintenanceRecord {
+    const cur = this.store[trainModelId];
+    const nextClean = Math.max(0, Math.min(100, Math.round((cur.cleanlinessPct + deltaPct) * 100) / 100));
+    const updated: ITrainMaintenanceRecord = { ...cur, cleanlinessPct: nextClean };
+    this.store = { ...this.store, [trainModelId]: updated };
+    return updated;
   }
 
   public flushSave(): void {

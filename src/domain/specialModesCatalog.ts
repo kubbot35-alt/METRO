@@ -1,4 +1,6 @@
 export type SpecialModeCardId =
+  | 'depot_shunting'
+  | 'tunnel_evacuation'
   | 'station_duty'
   | 'museum_night'
   | 'rescue_vistula_m2'
@@ -25,6 +27,26 @@ export interface ISpecialModeCardSpec {
 }
 
 const RAW_CARDS: ReadonlyArray<Omit<ISpecialModeCardSpec, 'ctaPl' | 'ctaEn'>> = [
+  {
+    id: 'depot_shunting',
+    accentHex: '#14b8a6',
+    badgePl: 'STP KABATY / KAROLIN · TOKARKA & MYJNIA 3D',
+    badgeEn: 'STP KABATY / KAROLIN · WHEEL LATHE & 3D WASH',
+    titlePl: 'Służba Manewrowa w Zajezdni (Tokarka & Myjnia 3D)',
+    titleEn: 'Depot Shunting Duty (Underfloor Wheel Lathe & 3D Wash)',
+    descPl: 'Najedź składem z płaskimi miejscami na kołach na Tokarkę Podtorową (-94 m), przetocz obręcze do 100%, otwórz bramy segmentowe [R]/[H] i przejedź 2–5 km/h przez Myjnię 3D ze szczotkami!',
+    descEn: 'Drive a consist with wheel flats onto the Underfloor Wheel Lathe (-94 m), reprofile rims to 100%, open segmented gates [R]/[H], and pass at 2–5 km/h through the 3D brush wash!',
+  },
+  {
+    id: 'tunnel_evacuation',
+    accentHex: '#ef4444',
+    badgePl: 'KRYZYS W TUNELU · 0V + TRAP EWAKUACYJNY',
+    badgeEn: 'TUNNEL CRISIS · 0V + EVACUATION RAMP',
+    titlePl: 'Protokół Ewakuacji Pasażerów w Tunelu (0V)',
+    titleEn: 'Tunnel Passenger Evacuation Protocol (0V)',
+    descPl: 'Odbierz pilne wezwanie z Interkomu Pasażerskiego, zatrzymaj skład w tunelu, włącz oświetlenie awaryjne i PA, zażądaj odcięcia 750V (0V) od OCC [R] i wyprowadź pasażerów po kładce!',
+    descEn: 'Answer an urgent Passenger Intercom call, stop in the tunnel, enable emergency lights & PA, request 750V cutoff (0V) from OCC [R], and evacuate passengers along the walkway!',
+  },
   {
     id: 'station_duty',
     accentHex: '#0ea5e9',

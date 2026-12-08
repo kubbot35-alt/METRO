@@ -55,11 +55,12 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     state.stations = nextLine.stations;
     state.speedZones = nextLine.speedZones;
     const surface = alignmentOverride?.hasSurfaceStart ?? nextLine.hasSurfaceStart;
+    const isDepotShunting = state.gameMode === 'challenge' && state.challengeId === 'depot_shunting';
     state.alignment = getLineTrackAlignment(nextLine.id, nextLine.stations, {
       hasSurfaceStart: surface,
       tunnelPortalDistanceM: alignmentOverride?.tunnelPortalDistanceM ?? nextLine.tunnelPortalDistanceM,
       alignmentIntensity: nextLine.alignmentIntensity,
-      depotHallStart: (state.depotHallStart || state.gameMode === 'full_shift') && surface,
+      depotHallStart: (state.depotHallStart || state.gameMode === 'full_shift' || isDepotShunting) && surface,
     });
     state.stationIndex = 0;
     state.trainspottingSpotIndex = pickDefaultTrainspottingSpotIndex(buildTrainspottingSpots(nextLine, nextLine.stations));
@@ -90,6 +91,10 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
     }
     if (challenge?.id === 'museum_night' && state.trainModel.id !== 'seria81') {
       state.trainModel = getTrainModelSpec('seria81');
+    }
+    if (challenge?.id === 'depot_shunting' && state.line.hasSurfaceStart && !state.depotHallStart) {
+      state.depotHallStart = true;
+      this.applyLineSpec(state, sys, state.line);
     }
     const isNight = isNightServiceActive(state);
     const isExam = state.gameMode === 'exam';
@@ -160,12 +165,13 @@ export class ModeRulesCoordinator implements IModeRulesCoordinator {
   private syncWarsawSignalingContext(state: ISimulationState, sys: ISimulationSystems): void {
     const conn = resolveConnectorZoneSpan(state.line.id, state.stations);
     const lastDist = state.stations[state.stations.length - 1]?.distanceM ?? null;
+    const isDepotShunting = state.gameMode === 'challenge' && state.challengeId === 'depot_shunting';
     sys.signals.configureWarsawContext?.({
       hasSurfaceStart: state.alignment.hasSurfaceStart,
       tunnelPortalDistanceM: state.line.tunnelPortalDistanceM,
       connectorSpan: conn ? { startM: conn.startM, endM: conn.endM } : null,
       sidingStartM: state.gameMode === 'full_shift' && lastDist !== null ? lastDist + 65 : null,
-      depotExitActive: (state.depotHallStart || state.gameMode === 'full_shift' || (state.gameMode === 'exam' && state.coldDarkStart)) && state.alignment.hasSurfaceStart,
+      depotExitActive: (state.depotHallStart || state.gameMode === 'full_shift' || isDepotShunting || (state.gameMode === 'exam' && state.coldDarkStart)) && state.alignment.hasSurfaceStart,
       rescueTowingActive: state.gameMode === 'challenge' && (state.challengeId === 'rescue_towing' || state.challengeId === 'rescue_vistula_m2'),
     });
   }

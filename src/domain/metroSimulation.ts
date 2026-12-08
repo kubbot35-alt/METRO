@@ -41,6 +41,16 @@ import { buildNextSignalProgress, buildStationProgress } from './simulation/simu
 import { applyWtpLiveSnapshotToSimulation } from './simulation/wtpStepHelper';
 import { executeSetCabRadioChannel, executeToggleFlashlight, executeToggleWalkAround, executeTransmitCabRadio, executeWalkAroundInteract } from './simulation/walkAroundAndRadioStepHelper';
 import { startStationDutySession } from './simulation/stationDutyStepHelper';
+import {
+  executeCompleteSwietokrzyskaFootTransfer,
+  executeDeployTunnelEvacuationRamp,
+  executeRequestOpenDepotGates,
+  executeSelectPassengerIntercomChoice,
+  executeStartTunnelEvacuationCrisis,
+  executeStartWheelReprofiling,
+  executeToggleEmergencyTunnelLights,
+  executeTriggerPassengerIntercomCall,
+} from './simulation/depotEvacPassengerStepHelper';
 import type { IWalkAroundMoveInput, WalkInteractableId } from './walkAroundTypes';
 import type { ITachographRecorder } from './tachographSystem';
 import type { TcmsFaultKind } from './tcmsSystem';
@@ -146,7 +156,13 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public setTrainModel(modelId: TrainModelId): void { this.ctx.commands.applyTrainModel(this.ctx.state, this.ctx.sys, modelId); this.ctx.state.trainModel = resolveTrainSpecWithLiveryAndWear(modelId, this.ctx.state, this.ctx.sys); }
   public setTrainLivery(liveryId: TrainLiveryId): void { this.ctx.state.selectedLiveryId = liveryId; if (!isCustomLiveryId(liveryId)) this.ctx.state.customLiveryConfig = null; this.ctx.state.trainModel = resolveTrainSpecWithLiveryAndWear(this.ctx.state.trainModel.id, this.ctx.state, this.ctx.sys); }
   public setCustomLiveryConfig(config: ICustomLiveryConfig | null): void { applyCustomLiveryToState(this.ctx.state, this.ctx.sys, config); }
-  public performFleetService(trainModelId?: TrainModelId) { return performFleetTechnicalService(this.ctx.state, this.ctx.sys, trainModelId); }
+  public performFleetService(trainModelId?: TrainModelId) {
+    const rec = performFleetTechnicalService(this.ctx.state, this.ctx.sys, trainModelId);
+    if (!trainModelId || trainModelId === this.ctx.state.trainModel.id) {
+      this.ctx.sys.depotLatheWash.reset(100);
+    }
+    return rec;
+  }
   public getFleetMaintenanceStore(): FleetMaintenanceStore { return this.ctx.sys.fleetMaintenance.loadStore(); }
   public replaceFleetMaintenanceStore(store: FleetMaintenanceStore): FleetMaintenanceStore { const next = this.ctx.sys.fleetMaintenance.replaceStore(store); this.ctx.state.trainModel = resolveTrainSpecWithLiveryAndWear(this.ctx.state.trainModel.id, this.ctx.state, this.ctx.sys); return next; }
   public setTimeOfDay(timeOfDayId: TimeOfDayId): void { this.ctx.commands.applyTimeOfDay(this.ctx.state, this.ctx.sys, this.ctx.modeRules, timeOfDayId); }
@@ -328,6 +344,45 @@ export class MetroSimulationEngine implements IMetroSimulation {
       startStationDutySession(this.ctx.state, this.ctx.sys);
     }
   }
+  public startWheelReprofiling(): boolean {
+    return executeStartWheelReprofiling(this.ctx.state, this.ctx.sys);
+  }
+  public requestOpenDepotGates(): boolean {
+    return executeRequestOpenDepotGates(this.ctx.state, this.ctx.sys);
+  }
+  public triggerPassengerIntercomCall(
+    topic?: import('./passengerIntercomAndEvacuationSystem').IntercomCallTopicId,
+    carNumber?: number,
+  ): boolean {
+    return executeTriggerPassengerIntercomCall(this.ctx.state, this.ctx.sys, topic, carNumber);
+  }
+  public selectPassengerIntercomChoice(choiceIndex: 0 | 1 | 2): boolean {
+    return executeSelectPassengerIntercomChoice(this.ctx.state, this.ctx.sys, choiceIndex);
+  }
+  public startTunnelEvacuationCrisis(): boolean {
+    return executeStartTunnelEvacuationCrisis(this.ctx.state, this.ctx.sys);
+  }
+  public toggleEmergencyTunnelLights(): boolean {
+    return executeToggleEmergencyTunnelLights(this.ctx.state, this.ctx.sys);
+  }
+  public deployTunnelEvacuationRamp(): boolean {
+    return executeDeployTunnelEvacuationRamp(this.ctx.state, this.ctx.sys);
+  }
+  public togglePassengerSitByWindow(): boolean {
+    const res = this.ctx.sys.passengerFreeRoam.toggleSitByWindow();
+    this.ctx.sys.feedback.push(res.feedbackPl, 0, 'neutral');
+    return res.subMode === 'onboard_seated';
+  }
+  public togglePassengerBoardOrAlight(): boolean {
+    const res = this.ctx.sys.passengerFreeRoam.toggleBoardOrAlight();
+    this.ctx.sys.feedback.push(res.feedbackPl, 0, res.changed ? 'success' : 'warning');
+    return res.changed;
+  }
+  public completeSwietokrzyskaFootTransfer(): boolean {
+    return executeCompleteSwietokrzyskaFootTransfer(this.ctx.state, this.ctx.sys, (l) =>
+      this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l),
+    );
+  }
 
   public start(): void {
     const s = this.ctx.state;
@@ -339,10 +394,29 @@ export class MetroSimulationEngine implements IMetroSimulation {
       if (base.hasSurfaceStart) s.depotHallStart = true;
       this.ctx.modeRules.applyLineSpec(s, this.ctx.sys, sliceOutboundLineForFullShift(base));
     }
+    if (s.gameMode === 'challenge' && s.challengeId === 'depot_shunting') {
+      if (!s.line.hasSurfaceStart) {
+        this.ctx.modeRules.applyLineSpec(s, this.ctx.sys, getMetroLineSpec('M1'));
+      }
+      s.depotHallStart = true;
+      this.ctx.modeRules.applyLineSpec(s, this.ctx.sys, s.line);
+      this.ctx.sys.depotLatheWash.reset(62);
+      this.ctx.sys.fleetMaintenance.updateWheelCondition?.(s.trainModel.id, 62);
+    }
     if (s.gameMode === 'academy') { this.ctx.sys.lighting.setHeadlightMode('off'); this.ctx.sys.academy.reset(); }
-    if (s.gameMode === 'passenger') { s.cameraMode = 'interior'; s.atoEnabled = true; this.ctx.sys.ato.reset(); }
-    else if (s.gameMode === 'trainspotting') { s.cameraMode = 'station'; s.atoEnabled = false; this.ctx.commands.setTrainspottingSpotIndex(s, this.ctx.sys, s.trainspottingSpotIndex); }
-    else if (!canEnableAtoForMode(s.gameMode)) { s.atoEnabled = false; s.atoStatus = 'off'; }
+    if (s.gameMode === 'passenger') {
+      s.cameraMode = 'interior';
+      s.atoEnabled = true;
+      this.ctx.sys.ato.reset();
+      this.ctx.sys.passengerFreeRoam.reset('onboard_seated');
+    } else if (s.gameMode === 'trainspotting') {
+      s.cameraMode = 'station';
+      s.atoEnabled = false;
+      this.ctx.commands.setTrainspottingSpotIndex(s, this.ctx.sys, s.trainspottingSpotIndex);
+    } else if (!canEnableAtoForMode(s.gameMode)) {
+      s.atoEnabled = false;
+      s.atoStatus = 'off';
+    }
     applyColdDarkOnSessionStart(s, this.ctx.sys);
     if (s.gameMode !== 'trainspotting' && s.phase === 'title') s.kinematics = { ...s.kinematics, positionM: resolveInitialTrainPositionM(s) };
     if (s.liveWarsawClock) applyLiveWarsawClockConfig(s, this.ctx.sys, true);
@@ -355,6 +429,11 @@ export class MetroSimulationEngine implements IMetroSimulation {
         s.kinematics = { ...s.kinematics, positionM: Math.max(0, stadion.distanceM - 40) };
         this.ctx.sys.rescueTowing.configure(true, s.stations, s.kinematics.positionM, 'vistula_m2');
       }
+    }
+    if (s.gameMode === 'challenge' && s.challengeId === 'tunnel_evacuation') {
+      const firstDist = s.stations[0]?.distanceM ?? 550;
+      s.kinematics = { ...s.kinematics, positionM: Math.max(120, firstDist - 220), speedMs: 0, speedKmh: 0 };
+      this.ctx.sys.intercomEvac.startTunnelEvacuationCrisis();
     }
     if (s.gameMode === 'station_duty') {
       startStationDutySession(s, this.ctx.sys);

@@ -61,10 +61,10 @@ function addIlluminatedInspectionPit(
   const curbYellowMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.42, metalness: 0.18, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   const pitLen = 104;
   const pitZ = 122;
-  const pitFloorGeo = new THREE.BoxGeometry(1.16, 0.08, pitLen);
-  const pitLedGeo = new THREE.BoxGeometry(0.06, 0.06, pitLen - 4);
-  const curbGeo = new THREE.BoxGeometry(0.14, 0.04, pitLen);
-  const stepGeo = new THREE.BoxGeometry(1.1, 0.18, 0.36);
+  const pitFloorGeo = new RoundedBoxGeometry(1.16, 0.08, pitLen, 2, 0.015);
+  const pitLedGeo = new RoundedBoxGeometry(0.06, 0.06, pitLen - 4, 2, 0.01);
+  const curbGeo = new RoundedBoxGeometry(0.14, 0.04, pitLen, 2, 0.01);
+  const stepGeo = new RoundedBoxGeometry(1.1, 0.18, 0.36, 2, 0.02);
   disposables.push(pitWallMat, pitLedMat, curbYellowMat, pitFloorGeo, pitLedGeo, curbGeo, stepGeo);
 
   const floor = new THREE.Mesh(pitFloorGeo, pitWallMat);
@@ -93,8 +93,8 @@ function addYellowOverheadBridgeCrane(
 ): void {
   const craneYellowMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.36, metalness: 0.42 });
   const craneDarkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.68 });
-  const beamGeo = new THREE.BoxGeometry(16.8, 0.58, 0.42);
-  const railGeo = new THREE.BoxGeometry(0.28, 0.32, 106);
+  const beamGeo = new RoundedBoxGeometry(16.8, 0.58, 0.42, 2, 0.04);
+  const railGeo = new RoundedBoxGeometry(0.28, 0.32, 106, 2, 0.03);
   const trolleyGeo = new RoundedBoxGeometry(1.5, 0.55, 1.35, 2, 0.04);
   const hookCableGeo = new THREE.CylinderGeometry(0.028, 0.028, 1.4, 8);
   const hookBlockGeo = new RoundedBoxGeometry(0.32, 0.38, 0.22, 2, 0.03);
@@ -132,7 +132,7 @@ function addInteractiveServiceBoard(
     polygonOffsetUnits: -1,
   });
   const benchMat = new THREE.MeshStandardMaterial({ color: 0xbe123c, roughness: 0.45, metalness: 0.38 });
-  const standGeo = new THREE.BoxGeometry(0.1, 1.9, 0.1);
+  const standGeo = new RoundedBoxGeometry(0.1, 1.9, 0.1, 2, 0.015);
   const boardGeo = new RoundedBoxGeometry(1.75, 1.28, 0.12, 2, 0.025);
   const faceGeo = new THREE.PlaneGeometry(1.62, 1.16);
   const benchGeo = new RoundedBoxGeometry(1.4, 0.88, 0.64, 2, 0.03);

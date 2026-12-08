@@ -132,8 +132,18 @@ function syncTracksideEnvironmentRigs(
   ctx.museumFlashRig?.update(snapshot, ctx.alignment, snapshot.elapsedTimeSec);
   ctx.turnaroundSidingRig?.update(snapshot.elapsedTimeSec, snapshot.turnaround.phase !== 'inactive');
   const effectiveOutdoor = snapshot.phase === 'title' ? 1 : snapshot.trackProfile.outdoorBlend;
-  const washActive = snapshot.depotZone.washSprayActive || (snapshot.trainspotting.active && snapshot.trainspotting.isDepot);
-  ctx.surfaceDepotRig?.updateWash?.(dtSec, washActive, effectiveOutdoor > 0.05);
+  const washActive =
+    snapshot.depotZone.washSprayActive ||
+    snapshot.depotLatheWash?.washCyclePhase === 'washing' ||
+    (snapshot.trainspotting.active && snapshot.trainspotting.isDepot);
+  ctx.surfaceDepotRig?.updateWash?.(dtSec, washActive, effectiveOutdoor > 0.05, snapshot.depotLatheWash);
+  ctx.tunnelEvacRampRig?.sync(
+    dtSec,
+    posM,
+    ctx.alignment,
+    snapshot.tunnelEvacuation,
+    effectiveOutdoor > 0.25,
+  );
   atmosphere.updateStationLights(ctx, snapshot.currentStation.station);
   atmosphere.updateSemaphoreVisuals(ctx, snapshot);
 }

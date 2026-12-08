@@ -26,6 +26,7 @@ import { stepCustomScenarioSubstep } from './customScenarioStepHelper';
 import { executeToggleCabinetView, stepPsdAndEquipmentCabinet } from './psdAndMcbHelper';
 import { executeToggleCouplerCamera, stepHandoverAndHermeticSubsystems } from './handoverAndGatesHelper';
 import { stepStationDutySimulation } from './stationDutyStepHelper';
+import { stepDepotEvacPassengerSubsystems } from './depotEvacPassengerStepHelper';
 
 export interface ISimulationStepPipeline {
   step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents;
@@ -162,6 +163,10 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       pneumaticCouplerHiss: step.handoverGates.pneumaticCouplerHiss,
       flashlightToggleClick: step.walkRadio.flashlightToggleClick,
       somTaskChime: step.walkRadio.somTaskChime,
+      wheelFlatThumpPulse: step.depotEvacPax.wheelFlatThumpPulse,
+      depotGateMotorHum: step.depotEvacPax.depotGateMotorHum,
+      latheCuttingActive: step.depotEvacPax.latheCuttingActive,
+      passengerIntercomRing: step.depotEvacPax.passengerIntercomRing,
     };
   }
 
@@ -213,6 +218,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       state.score += deadZoneStep.cleanPassPoints;
       sys.feedback.push('Technika jazdy: czysty wybieg przez strefę martwą 750V (+25 pkt)', deadZoneStep.cleanPassPoints, 'success');
     }
+    const depotEvacPax = stepDepotEvacPassengerSubsystems(state, sys, dt, postSample.outdoorBlend);
+    const evac0V = sys.intercomEvac.getEvacuationState().thirdRailDeenergized0V;
     const doorFaultNow = sys.incidents.getDoorFaultState();
     const deadZoneNow = sys.deadZones.getState();
     const tcms = sys.tcms.step({
@@ -222,8 +229,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       doorState: state.doorState, doorFaultActive: doorFaultNow.phase !== 'none',
       doorFaultCarNumber: doorFaultNow.blockedCarNumber ?? null,
       photocellBlocked: Boolean(doorFaultNow.photocellBlocked),
-      powerOutageActive: sys.technicalEvents.getPowerOutageState().active,
-      deadZoneVoltageV: deadZoneNow.effectiveVoltageV,
+      powerOutageActive: sys.technicalEvents.getPowerOutageState().active || evac0V,
+      deadZoneVoltageV: evac0V ? 0 : deadZoneNow.effectiveVoltageV,
       wsBreakerTripped: deadZoneNow.breakerTripped,
       dtSec: dt,
       faultChanceMultiplier: wearImpact.tcmsFaultChanceMultiplier * opScales.tcmsFaultChanceScale,
@@ -290,7 +297,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     if (sys.ecoDriving.getState().regeneratingActive && state.kinematics.speedKmh > 20) {
       sys.tachograph.recordEvent?.(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'regen_brake', 'Rekuperacja energii', 'Regenerative Braking');
     }
-    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic, liveDispatch, deadZoneStep, sipGongNow, handoverGates };
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic, liveDispatch, deadZoneStep, sipGongNow, handoverGates, depotEvacPax };
   }
 
   private stepTechnicalAndFullShift(state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number): ITunnelTechnicalStepResult {

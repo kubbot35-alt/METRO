@@ -6,6 +6,7 @@ import { FpsCounterBadge } from './components/FpsCounterBadge';
 import { PortraitHintBanner } from './components/PortraitHintBanner';
 import { TitleOverlay } from './components/TitleOverlay';
 import { AaaPreloaderOverlay } from './components/AaaPreloaderOverlay';
+import { CompanionDashboardApp } from './components/companion/CompanionDashboardApp';
 import { buildPhotoCssFilter } from './domain/photoMode';
 import { useMetroGame, type IMetroGameController } from './hooks/useMetroGame';
 import { LanguageProvider } from './i18n/LanguageContext';
@@ -65,7 +66,7 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
   );
 }
 
-export default function App() {
+function MainSimulatorApp() {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const game = useMetroGame(mountRef);
   const canvasStyle = game.photoModeActive
@@ -80,8 +81,26 @@ export default function App() {
         {game.showPortraitHint && game.snapshot.phase !== 'title' && !game.photoModeActive && <PortraitHintBanner onDismiss={game.dismissPortraitHint} />}
         <PlayingHudLayer game={game} />
         <ModalsAndToastsLayer game={game} />
+        {game.companionPreviewOpen && (
+          <CompanionDashboardApp
+            fallbackSnapshot={game.snapshot}
+            initialLanguage={game.settings.language}
+            isModalPreview
+            onCloseModal={game.closeCompanionPreview}
+          />
+        )}
         <AaaPreloaderOverlay visible={game.preloaderVisible} stageIndex={game.preloaderStage} language={game.settings.language} />
       </main>
     </LanguageProvider>
   );
+}
+
+export default function App() {
+  const isCompanionUrl =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('mode') === 'companion';
+  if (isCompanionUrl) {
+    return <CompanionDashboardApp />;
+  }
+  return <MainSimulatorApp />;
 }

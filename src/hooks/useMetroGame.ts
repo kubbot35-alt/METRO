@@ -17,6 +17,7 @@ import { useRosterAndDecorController } from './game/useRosterAndDecorController'
 import { useViewportAndTouch } from './game/useViewportAndTouch';
 import { useWtpLiveController } from './game/useWtpLiveController';
 import { useDailyContractsAndMuseumController } from './game/useDailyContractsAndMuseumController';
+import { useDepotEvacCompanionController } from './game/useDepotEvacCompanionController';
 
 export type { IGamepadToastState, IMetroGameController };
 
@@ -185,6 +186,12 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
     selectTrainModel: gameplay.selectTrainModel, startGame: session.startGame,
   });
   const wtpLive = useWtpLiveController(state.refs, syncNow);
+  const depotEvacCompanion = useDepotEvacCompanionController({
+    refs: state.refs,
+    snapshot: state.snapshot,
+    syncNow,
+    reloadFleetAndLiveriesFromStorage: liveryMaint.reloadFleetAndLiveriesFromStorage,
+  });
   const [preloaderStage, setPreloaderStage] = useState<number>(0);
   const [preloaderVisible, setPreloaderVisible] = useState<boolean>(true);
   const handlePreloaderStage = useCallback((stageIndex: number, done: boolean): void => {
@@ -196,5 +203,5 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
   mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, contractsMuseum, hudAndDaily.cycleHudMode, handlePreloaderStage);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
-  return { ...buildTelemetrySnapshotFields(state, viewport, replay), preloaderStage, preloaderVisible, ...wtpLive, ...contractsMuseum, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
+  return { ...buildTelemetrySnapshotFields(state, viewport, replay), preloaderStage, preloaderVisible, ...wtpLive, ...contractsMuseum, ...depotEvacCompanion, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }

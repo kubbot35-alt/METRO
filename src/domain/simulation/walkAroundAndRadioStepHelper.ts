@@ -207,6 +207,30 @@ export function executeTransmitCabRadio(
     const ackRes = sys.radio.step(state.stationIndex, state.kinematics.positionM, state.kinematics.speedKmh, true, 0);
     if (ackRes.acknowledgedNow) state.score += ackRes.bonusPoints;
   }
+  if (actionId === 'ch1_request_750v_cutoff_evac' || actionId === 'ch2_request_750v_cutoff_evac') {
+    const eRes = sys.intercomEvac.requestOcc750vCutoff();
+    if (eRes.accepted) {
+      state.score += 120;
+      sys.feedback.push(eRes.messagePl, 120, 'success');
+      return true;
+    }
+    sys.feedback.push(eRes.messagePl, 0, 'warning');
+    return true;
+  }
+  if (actionId === 'ch3_open_depot_gates' || actionId === 'ch3_report_wash') {
+    const opened = sys.depotLatheWash.requestOpenGatesViaRadio();
+    sys.feedback.push(
+      opened
+        ? 'Kanał 3 (STP): Bramy segmentowe hali i myjni 3D otwierają się...'
+        : 'Kanał 3 (STP): Bramy segmentowe hali i myjni są otwarte.',
+      res.bonusPoints,
+      'success',
+    );
+    return true;
+  }
+  if (actionId === 'ch4_pa_tunnel_evacuation') {
+    sys.intercomEvac.markEvacuationPaBroadcasted();
+  }
   if (actionId === 'ch1_report_tunnel_exit' || actionId === 'ch2_report_tunnel_exit') {
     const tRes = sys.tunnelIntervention.reportExitToDispatcher();
     if (tRes.accepted) {

@@ -6,6 +6,7 @@ export interface ITrainMaintenanceRecord {
   readonly brakesPct: number;
   readonly tractionPct: number;
   readonly cleanlinessPct: number;
+  readonly wheelConditionPct?: number;
   readonly servicesCompleted: number;
   readonly lastServicedAtKm: number;
 }
@@ -20,6 +21,7 @@ export interface IFleetWearImpact {
   readonly needsBrakeService: boolean;
   readonly needsTractionService: boolean;
   readonly needsWash: boolean;
+  readonly needsWheelLathe?: boolean;
 }
 
 export interface IFleetMaintenanceSnapshot {
@@ -60,6 +62,8 @@ export interface IFleetMaintenanceController {
   getSnapshot(trainModelId: TrainModelId, speedKmh?: number, isBraking?: boolean, distanceToStationM?: number): IFleetMaintenanceSnapshot;
   step(input: IFleetMaintenanceStepInput): IFleetMaintenanceStepResult;
   performTechnicalService(trainModelId: TrainModelId): ITrainMaintenanceRecord;
+  updateWheelCondition?(trainModelId: TrainModelId, wheelConditionPct: number): ITrainMaintenanceRecord;
+  applyCleanlinessBonus?(trainModelId: TrainModelId, deltaPct: number): ITrainMaintenanceRecord;
   flushSave(): void;
 }
 

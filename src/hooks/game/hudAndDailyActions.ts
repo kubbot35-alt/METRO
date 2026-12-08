@@ -47,7 +47,15 @@ function applyDailyShiftPreset(deps: IHudAndDailyDeps): void {
 
 function launchChallengeMode(
   deps: IHudAndDailyDeps,
-  id: 'rescue_towing' | 'rescue_vistula_m2' | 'night_service' | 'stadium_match' | 'homologation_test' | 'museum_night',
+  id:
+    | 'rescue_towing'
+    | 'rescue_vistula_m2'
+    | 'night_service'
+    | 'stadium_match'
+    | 'homologation_test'
+    | 'museum_night'
+    | 'depot_shunting'
+    | 'tunnel_evacuation',
 ): void {
   deps.refs.dailyShiftActiveRef.current = false;
   deps.setDailyShiftActive(false);
@@ -56,6 +64,9 @@ function launchChallengeMode(
   } else if (id === 'museum_night') {
     deps.applyRouteVariant(getMetroLineSpec('MUSEUM_NIGHT'), 'normal', 0);
     deps.selectTrainModel('seria81');
+  } else if (id === 'depot_shunting') {
+    deps.applyRouteVariant(getMetroLineSpec('M1'), 'normal', 0);
+    deps.refs.sim.current.setDepotHallStart?.(true);
   }
   deps.refs.sim.current.setGameMode('challenge');
   deps.refs.sim.current.setChallenge?.(id);
@@ -130,7 +141,9 @@ export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
         id === 'homologation_test' ||
         id === 'stadium_match' ||
         id === 'rescue_towing' ||
-        id === 'night_service'
+        id === 'night_service' ||
+        id === 'depot_shunting' ||
+        id === 'tunnel_evacuation'
       ) {
         return launchChallengeMode(deps, id);
       }

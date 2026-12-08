@@ -7,7 +7,7 @@ import { LineAndVariantSection } from './LineAndVariantSection';
 import { TitlePlayConditionsRow } from './TitlePlayConditionsRow';
 import type { ITitleOverlayProps } from './titleTypes';
 
-type PlayPillId = 'duty' | 'full_shift' | 'daily_shift' | 'sandbox';
+type PlayPillId = 'duty' | 'full_shift' | 'daily_shift' | 'sandbox' | 'passenger';
 
 interface IPlayModePillMeta {
   readonly id: PlayPillId;
@@ -22,6 +22,7 @@ const PLAY_MODE_PILLS: readonly IPlayModePillMeta[] = [
   { id: 'full_shift', pl: 'Pełna Służba', en: 'Full Shift', badgePl: '3 ETAPY · +150%', badgeEn: '3 STAGES · +150%' },
   { id: 'daily_shift', pl: 'Zmiana Dnia', en: 'Daily Shift', badgePl: '2× XP', badgeEn: '2× XP' },
   { id: 'sandbox', pl: 'Wolna Jazda', en: 'Sandbox', badgePl: 'ATO · FREE', badgeEn: 'ATO · FREE' },
+  { id: 'passenger', pl: 'Tryb Pasażera', en: 'Passenger Mode', badgePl: 'FREE-ROAM · M1↔M2', badgeEn: 'FREE-ROAM · M1↔M2' },
 ];
 
 function isPillSelected(pillId: PlayPillId, mode: GameModeId, dailyActive: boolean): boolean {
@@ -67,6 +68,7 @@ function resolveStartButtonLabel(props: ITitleOverlayProps, badge: string, tr: (
   if (props.dailyShiftActive) return tr(`ROZPOCZNIJ ZMIANĘ DNIA (${badge})`, `START DAILY SHIFT (${badge})`);
   if (props.selectedGameMode === 'full_shift') return tr(`ROZPOCZNIJ PEŁNĄ SŁUŻBĘ (${badge})`, `START FULL SHIFT (${badge})`);
   if (props.selectedGameMode === 'sandbox') return tr(`URUCHOM WOLNĄ JAZDĘ (${badge})`, `START SANDBOX (${badge})`);
+  if (props.selectedGameMode === 'passenger') return tr(`URUCHOM TRYB PASAŻERA (${badge})`, `START PASSENGER MODE (${badge})`);
   return tr(`ROZPOCZNIJ SŁUŻBĘ (${badge})`, `START DUTY (${badge})`);
 }
 
@@ -86,7 +88,7 @@ export function TitlePlayTab(props: ITitleOverlayProps & { readonly onOpenCareer
           {props.selectedModelId.toUpperCase()} · {badge}
         </span>
       </div>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
         {PLAY_MODE_PILLS.map((m) => <PlayModePill key={m.id} meta={m} selected={isPillSelected(m.id, props.selectedGameMode, props.dailyShiftActive)} onClick={() => handlePill(m.id)} />)}
       </div>
       {props.dailyShiftActive && <DailyShiftSummaryBanner assignment={props.dailyShiftAssignment} streak={props.dailyShiftState} />}

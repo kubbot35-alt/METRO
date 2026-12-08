@@ -130,6 +130,22 @@ export const CHALLENGE_EN: Record<ChallengeId, ILocalizedChallengeSpec> = {
       'Late-evening heritage special run in vintage Seria 81 from STP Kabaty across M1, through the Świętokrzyska connector onto M2 under the Vistula, and via Stadion Narodowy onto future Line M3 with PSD.',
     objectiveSummary: 'Seria 81 · Tri-Line Heritage Route (M1 → M2 → M3 PSD)',
   },
+  depot_shunting: {
+    title: 'Depot Shunting Duty (Wash 3D & Wheel Lathe)',
+    shortLabel: 'STP Kabaty/Karolin · Wash ≤5 km/h · Lathe',
+    badge: 'SHUNTING 2.0',
+    description:
+      'Complete depot shunting duty at STP Kabaty or STP Karolin: stop on the Underfloor Wheel Lathe (-94 m) to reprofile wheel flats to 100%, open the segmented overhead gates via Radio Ch.3 [R] or Horn [H], and crawl through the 3D Automatic Train Wash at ≤ 5 km/h with wipers [X] on.',
+    objectiveSummary: 'Underfloor Wheel Lathe (-94 m) · Overhead Gates [R/H] · 3D Train Wash ≤ 5 km/h',
+  },
+  tunnel_evacuation: {
+    title: 'Tunnel Passenger Evacuation Protocol',
+    shortLabel: 'Stop 0 km/h · PA Ch.4 · OCC 0V · Ramp [E]',
+    badge: 'EVACUATION 3D',
+    description:
+      'Emergency tunnel crisis requiring full 3-step passenger evacuation: (1) Stop the train (0 km/h), switch on emergency lighting, and broadcast the PA evacuation announcement on Radio Ch.4; (2) Request OCC 750V 3rd-rail cutoff on Ch.1/2 and wait for 0V confirmation; (3) Deploy the 3D evacuation ramp [E] and evacuate 48 passengers onto the tunnel walkway.',
+    objectiveSummary: 'Step 1: Stop + Emergency Lights + PA Ch.4 · Step 2: OCC 0V · Step 3: Ramp [E] (48 pax)',
+  },
 };
 
 export const RANK_EN: Record<DriverRankId, ILocalizedTitleDesc> = {

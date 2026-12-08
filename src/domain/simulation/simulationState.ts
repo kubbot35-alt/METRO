@@ -51,6 +51,9 @@ import { CrewHandoverSystem } from '../crewHandoverSystem';
 import { HermeticGatesSystem } from '../hermeticGatesSystem';
 import { TunnelInterventionSystem } from '../tunnelInterventionSystem';
 import { StationDutySystem } from '../stationDutySystem';
+import { DepotLatheAndWashSystem } from '../depotLatheAndWashSystem';
+import { PassengerIntercomAndEvacuationSystem } from '../passengerIntercomAndEvacuationSystem';
+import { PassengerFreeRoamSystem } from '../passengerFreeRoamSystem';
 import type {
   AtoStatus, CameraMode, ChallengeId, DoorSide, DoorState, ExamId, GameModeId, GamePhase,
   IScoringEvaluator, ISpeedLimitZone, IStationSpec, ITrainPhysicsModel, TrainLiveryId,
@@ -111,6 +114,9 @@ export function buildDefaultSystems(
     hermeticGates: overrides.hermeticGates ?? new HermeticGatesSystem(),
     tunnelIntervention: overrides.tunnelIntervention ?? new TunnelInterventionSystem(),
     stationDuty: overrides.stationDuty ?? new StationDutySystem(),
+    depotLatheWash: overrides.depotLatheWash ?? new DepotLatheAndWashSystem(),
+    intercomEvac: overrides.intercomEvac ?? new PassengerIntercomAndEvacuationSystem(),
+    passengerFreeRoam: overrides.passengerFreeRoam ?? new PassengerFreeRoamSystem(),
   };
 }
 
@@ -184,13 +190,15 @@ export function createInitialSimulationState(
 
 export function resolveInitialTrainPositionM(state: ISimulationState): number {
   const coldDarkHall = state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'full_shift' || state.gameMode === 'exam');
-  const canUseHall = (state.depotHallStart || state.gameMode === 'full_shift' || coldDarkHall) && state.line.hasSurfaceStart && state.gameMode !== 'academy' && state.gameMode !== 'trainspotting';
+  const isDepotShunting = state.gameMode === 'challenge' && state.challengeId === 'depot_shunting';
+  const canUseHall = (state.depotHallStart || state.gameMode === 'full_shift' || coldDarkHall || isDepotShunting) && state.line.hasSurfaceStart && state.gameMode !== 'academy' && state.gameMode !== 'trainspotting';
   return canUseHall ? DEPOT_HALL_START_M : 0;
 }
 
 export function resetRunMetrics(state: ISimulationState): void {
   Object.assign(state, createInitialTelemetryCounters());
-  if ((state.gameMode === 'full_shift' || (state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'exam'))) && state.line.hasSurfaceStart) state.depotHallStart = true;
+  const isDepotShunting = state.gameMode === 'challenge' && state.challengeId === 'depot_shunting';
+  if ((state.gameMode === 'full_shift' || isDepotShunting || (state.coldDarkStart && (state.gameMode === 'duty' || state.gameMode === 'exam'))) && state.line.hasSurfaceStart) state.depotHallStart = true;
   state.kinematics = { ...state.kinematics, positionM: resolveInitialTrainPositionM(state) };
   state.phase = 'playing'; state.activeScheduleStartClockSec = null;
   state.hornActive = false; state.atpActive = false; state.activeCautionLimitKmh = null; state.leverTarget = 0; state.lastLeverTarget = 0;
@@ -241,4 +249,9 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.hermeticGates.reset();
   sys.tunnelIntervention.reset();
   sys.stationDuty.reset();
+  const isDepotShunting = state.gameMode === 'challenge' && state.challengeId === 'depot_shunting';
+  const storedWheelPct = sys.fleetMaintenance.getRecord(state.trainModel.id).wheelConditionPct ?? 96;
+  sys.depotLatheWash.reset(isDepotShunting ? 62 : storedWheelPct);
+  sys.intercomEvac.reset();
+  sys.passengerFreeRoam.reset('onboard_seated');
 }

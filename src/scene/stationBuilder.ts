@@ -17,6 +17,7 @@ import { addStationMicroDetails, createStationMicroDetailMaterials, type IStatio
 import { createStationSipPair, LiveSipBoardUpdater, type ILiveSipBoardUpdater, type IStationSipPair } from './station/liveSipBoardUpdater';
 import { buildPlatformScreenDoors3d, type IPsd3dController } from './station/platformScreenDoorsBuilder';
 import { buildStationTransferBoard3d, type IHubTransferBoardController } from './station/stationTransferBoardBuilder';
+import { buildSwietokrzyskaTransferCorridor3D } from './station/swietokrzyskaTransferCorridorBuilder';
 import { updateEscalatorAnimators, type IEscalatorAnimator } from './stationEscalatorBuilder';
 import { createExitSignTexture } from './textures/exitSignTexture';
 import { LivePlatformClockDisplay, type ILivePlatformClock } from './textures/platformClockDisplay';
@@ -226,5 +227,10 @@ function createSingleStation(
   addPlatformFurniture(group, localStation, layout, platformCenterZ, mats, disposables, sipPair, escalators);
   addStationMicroDetails(group, layout, platformCenterZ, microMats, disposables);
   const transferBoardCtrl = buildStationTransferBoard3d(group, localStation, layout, platformCenterZ, maxAnisotropy, disposables);
+  if (station.name.includes('Świętokrzyska')) {
+    const corridor = buildSwietokrzyskaTransferCorridor3D();
+    corridor.position.z = -platformCenterZ;
+    group.add(corridor);
+  }
   return { group, nightGroup, accentGlowMat, signMat, domeCtrl, psdCtrl, transferBoardCtrl, escalators };
 }

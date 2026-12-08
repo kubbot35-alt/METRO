@@ -54,6 +54,15 @@ function PauseExtraButtons({ replayAvailable, onOpenReplay, onOpenPhotoMode, onO
           {tr('Tryb Foto DSLR 2.0 [F10]', 'Photo Mode DSLR 2.0 [F10]')}
         </button>
       )}
+      <a
+        href="?mode=companion"
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="pause-open-companion-hud-link"
+        className="w-full py-2.5 bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/70 text-emerald-100 font-display font-bold text-sm rounded-lg text-center block cursor-pointer"
+      >
+        {tr('OTWÓRZ DRUGI EKRAN (COMPANION HUD)', 'OPEN SECOND SCREEN (COMPANION HUD)')}
+      </a>
       <button type="button" onClick={onRestart} className="w-full py-2.5 bg-slate-900/85 hover:bg-slate-800 border border-slate-700/80 text-slate-200 font-medium text-sm rounded-lg cursor-pointer">
         {tr('Restartuj kurs', 'Restart Run')}
       </button>

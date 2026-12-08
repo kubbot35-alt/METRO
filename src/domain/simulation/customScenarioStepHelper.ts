@@ -78,6 +78,14 @@ function dispatchPinnedScenarioEvent(
       sys.tunnelIntervention.forceTrigger('brake_valve_car3');
       sys.feedback.push(`Scenariusz: Interwencja na kładce w tunelu przy ${stName} — zatrzymaj skład (0 km/h), Radio [R], wyjdź [C] z latarką [F]!`, 0, 'warning');
       return;
+    case 'passenger_intercom_call':
+      sys.intercomEvac.triggerIntercomCall('passenger_fainting', 4);
+      sys.feedback.push(`Scenariusz: Wezwanie Interkomu Pasażerskiego (Wagon #4) przy ${stName} — odbierz na pulpicie lub w Radiu [R]!`, 0, 'warning');
+      return;
+    case 'tunnel_evacuation_crisis':
+      sys.intercomEvac.startTunnelEvacuationCrisis();
+      sys.feedback.push(`Scenariusz: PROTOKÓŁ EWAKUACJI W TUNELU przy ${stName} — zatrzymaj skład (0 km/h), włącz światła i PA, zażądaj odcięcia 750V (0V) od OCC [R]!`, 0, 'danger');
+      return;
     case 'tsr_30':
       return;
   }

@@ -22,6 +22,7 @@ import type { ILiveryAndMaintenanceController } from './useLiveryAndMaintenanceC
 import type { IRosterAndDecorController } from './useRosterAndDecorController';
 import type { IWtpLiveController } from './useWtpLiveController';
 import type { IDailyContractsAndMuseumController } from './useDailyContractsAndMuseumController';
+import type { IDepotEvacCompanionController } from './useDepotEvacCompanionController';
 
 export interface IGamepadToastState {
   readonly name: string;
@@ -164,4 +165,5 @@ export type IMetroGameController =
   & ILiveryAndMaintenanceController
   & IRosterAndDecorController
   & IWtpLiveController
-  & IDailyContractsAndMuseumController;
+  & IDailyContractsAndMuseumController
+  & IDepotEvacCompanionController;

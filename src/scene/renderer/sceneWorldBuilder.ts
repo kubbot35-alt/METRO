@@ -27,6 +27,7 @@ import { buildTurnaroundSidingRig } from '../turnaroundSidingBuilder';
 import { buildWalkAroundVisualsRig } from '../walkAroundVisuals';
 import { buildTrainXrayCutawayRig } from '../depot/trainXrayCutawayBuilder';
 import { buildStationDutyPropsRig } from '../station/stationDutyPropsBuilder';
+import { createTunnelEvacuationRampAndPaxRig } from '../tunnel/tunnelEvacuationRampAndPaxBuilder';
 import { enforceSceneTexturesCrisp } from '../shared/textureSharpness';
 import { disposeLineWorldRigs, type ISceneRendererContext } from './rendererContext';
 import type { ISceneAtmosphereController } from './sceneAtmosphereController';
@@ -168,6 +169,8 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     ctx.walkAroundRig = buildWalkAroundVisualsRig(scene);
     ctx.museumXrayRig = buildTrainXrayCutawayRig(scene);
     ctx.stationDutyPropsRig = buildStationDutyPropsRig(scene);
+    ctx.tunnelEvacRampRig = createTunnelEvacuationRampAndPaxRig();
+    scene.add(ctx.tunnelEvacRampRig.root);
     const initialSignals = SEMAPHORE_DISTANCES_M.map((distanceM, idx) => ({ id: idx + 1, distanceM, aspect: 'green' as const, violated: false, waitRemainingSec: null }));
     ctx.semaphoreRig = buildTunnelSemaphores(scene, ctx.alignment, initialSignals);
   }
