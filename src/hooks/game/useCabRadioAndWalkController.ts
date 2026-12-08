@@ -64,12 +64,11 @@ export function useCabRadioAndWalkController(
 
   const toggleWalkAround = useCallback((): void => {
     refs.audio.current?.unlock();
-    if (refs.sim.current.toggleWalkAround?.()) {
-      const next = Boolean(refs.sim.current.getSnapshot().walkAround?.active);
-      syncWalkAroundBodyFlag(next);
-      refs.input.current?.clearHeld();
-      syncNow();
-    }
+    refs.sim.current.toggleWalkAround?.();
+    const next = Boolean(refs.sim.current.getSnapshot().walkAround?.active);
+    syncWalkAroundBodyFlag(next);
+    if (next) refs.input.current?.clearHeld();
+    syncNow();
   }, [refs, syncNow]);
 
   const exitWalkAround = useCallback((): void => {

@@ -35,12 +35,21 @@ function syncPlayerTrainAndInterior(
   rollRad: number,
   dtSec: number,
 ): void {
+  const museumOpenBay = snapshot.phase === 'title' && ctx.museumState.active;
+  ctx.surfaceDepotRig?.setMuseumOpenBay?.(museumOpenBay);
   if (snapshot.phase === 'title') {
     syncTitleShowcaseTrainPose(ctx, snapshot, dtSec);
     ctx.playerTrainRig?.setPassengerLoad?.(0, 0, 0, 0);
     ctx.playerTrainRig?.setRouteDisplay?.(snapshot, ctx.settings.language);
-  } else if (ctx.playerTrainRig && snapshot.gameMode !== 'trainspotting') {
-    syncActivePlayerTrainRig(ctx, snapshot, frame, rollRad, dtSec);
+    ctx.museumXrayRig?.sync(ctx.museumState, ctx.playerTrainRig?.group ?? null, dtSec);
+  } else {
+    if (ctx.museumXrayRig) {
+      ctx.museumXrayRig.restoreTrainSkin();
+      ctx.museumXrayRig.group.visible = false;
+    }
+    if (ctx.playerTrainRig && snapshot.gameMode !== 'trainspotting' && snapshot.gameMode !== 'station_duty') {
+      syncActivePlayerTrainRig(ctx, snapshot, frame, rollRad, dtSec);
+    }
   }
   if (ctx.passengerInteriorRig) {
     const anchor = resolvePassengerCameraAnchor(snapshot.passengerView);
@@ -113,6 +122,7 @@ function syncTracksideEnvironmentRigs(
   ctx.stationsRig?.updateSipBoards?.(snapshot, ctx.settings.language);
   ctx.stationsRig?.updateEscalators?.(dtSec);
   ctx.walkAroundRig?.update(snapshot, ctx.alignment, dtSec);
+  ctx.stationDutyPropsRig?.update(snapshot, ctx.alignment, dtSec);
   ctx.adTexturePool?.update(snapshot.elapsedTimeSec, isNight, ctx.settings.language);
   ctx.passengerRig?.sync(snapshot, dtSec, ctx.passengerDensity);
   ctx.trackworkRig?.sync(snapshot.trackworkZones, ctx.alignment, dtSec, posM);

@@ -29,6 +29,7 @@ import {
   playWsBreakerCloseClunk,
 } from './reverbAndDopplerAudio';
 import {
+  playFlashlightClick,
   playFootstepSound,
   playHermeticGateHydraulics,
   playInspectionCheckChime,
@@ -36,6 +37,7 @@ import {
   playPneumaticCouplerHiss,
   playPsdAlarmBeep,
   playRadioChannelClick,
+  playSomTaskChime,
   playThunderRumble,
 } from './walkAndRadioAudio';
 
@@ -157,6 +159,8 @@ export class OneShotAudioPlayer implements IOneShotAudioPlayer {
     if (events.footstepSurface) playFootstepSound(ctx, events.footstepSurface, trainGain ?? trainBus);
     if (events.radioSquelchClick) playRadioChannelClick(ctx, alertsBus);
     if (events.inspectionCheckChime) playInspectionCheckChime(ctx, alertsBus);
+    if (events.flashlightToggleClick) playFlashlightClick(ctx, alertsBus);
+    if (events.somTaskChime) playSomTaskChime(ctx, alertsBus);
   }
 
   private triggerEmergencyAndColdDark(events: IAudioEvents, buses: IAudioMixerBuses): void {

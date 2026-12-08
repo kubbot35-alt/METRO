@@ -72,3 +72,17 @@ export function playPneumaticCouplerHiss(ctx: AudioContext | null, destination: 
   playNoiseBurst(ctx, 0.28, 1650, 0.12, 0.24, destination);
   playTone(ctx, 138, 0.12, 0.14, 'triangle', 0.02, destination);
 }
+
+export function playFlashlightClick(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playNoiseBurst(ctx, 0.018, 4200, 0.14, 0, destination);
+  playTone(ctx, 1180, 0.016, 0.09, 'square', 0, destination);
+  playTone(ctx, 640, 0.02, 0.07, 'triangle', 0.014, destination);
+}
+
+export function playSomTaskChime(ctx: AudioContext | null, destination: AudioNode | null): void {
+  if (!ctx || !destination) return;
+  playTone(ctx, 523.25, 0.09, 0.12, 'triangle', 0, destination);
+  playTone(ctx, 659.25, 0.09, 0.12, 'triangle', 0.08, destination);
+  playTone(ctx, 1046.5, 0.18, 0.13, 'sine', 0.16, destination);
+}

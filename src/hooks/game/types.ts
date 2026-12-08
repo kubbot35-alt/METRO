@@ -21,6 +21,7 @@ export type { IGameRuntimeRefs, IGameServiceBag } from './runtimeRefsTypes';
 import type { ILiveryAndMaintenanceController } from './useLiveryAndMaintenanceController';
 import type { IRosterAndDecorController } from './useRosterAndDecorController';
 import type { IWtpLiveController } from './useWtpLiveController';
+import type { IDailyContractsAndMuseumController } from './useDailyContractsAndMuseumController';
 
 export interface IGamepadToastState {
   readonly name: string;
@@ -157,4 +158,10 @@ export interface IMetroGameActions {
   setReplayCameraPreset: (preset: ReplayCameraPreset) => void; toggleFreeCam: () => void; exitFreeCam: () => void;
 }
 
-export type IMetroGameController = IMetroGameState & IMetroGameActions & ILiveryAndMaintenanceController & IRosterAndDecorController & IWtpLiveController;
+export type IMetroGameController =
+  & IMetroGameState
+  & IMetroGameActions
+  & ILiveryAndMaintenanceController
+  & IRosterAndDecorController
+  & IWtpLiveController
+  & IDailyContractsAndMuseumController;

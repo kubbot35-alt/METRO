@@ -95,6 +95,8 @@ export interface ISimulationSystems {
   readonly equipmentCabinet: import('../equipmentCabinetSystem').IEquipmentCabinetSystem;
   readonly crewHandover: import('../crewHandoverSystem').ICrewHandoverSystem;
   readonly hermeticGates: import('../hermeticGatesSystem').IHermeticGatesSystem;
+  readonly tunnelIntervention: import('../tunnelInterventionSystem').ITunnelInterventionController;
+  readonly stationDuty: import('../stationDutySystem').IStationDutyController;
 }
 
 export interface ISimulationState {
@@ -202,4 +204,7 @@ export interface ISimulationState {
   wtpLiveSnapshot: import('../wtp/wtpTypes').IWtpLiveSnapshot | null;
   lastWtpAlertRadioId: string | null;
   pendingWtpRadioSquelch: boolean;
+  pendingFlashlightClick: boolean;
+  pendingSomTaskChime: boolean;
+  stationDutyStationIndex: number;
 }

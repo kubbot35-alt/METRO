@@ -45,6 +45,21 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       onStartRosterDayShift={game.startRosterDayShift} onResetWeeklyRoster={game.resetWeeklyRoster}
       wtpConfig={game.wtpConfig} wtpSnapshot={game.wtpSnapshot} wtpTesting={game.wtpTesting}
       onUpdateWtpConfig={game.updateWtpConfig} onToggleWtpLive={game.toggleWtpLiveEnabled} onTestWtpConnection={game.testWtpConnection}
+      museumState={game.museumState}
+      onEnterMuseumMode={game.enterMuseumMode}
+      onExitMuseumMode={game.exitMuseumMode}
+      onToggleMuseumXray={game.toggleMuseumXray}
+      onSelectMuseumHotspot={game.selectMuseumHotspot}
+      onSelectMuseumTimelineEvent={game.selectMuseumTimelineEvent}
+      onResetMuseumCamera={game.resetMuseumCamera}
+      dailyContractsState={game.dailyContractsState}
+      dailyContractItems={game.dailyContractItems}
+      onApplyDailyContractQuickSetup={game.applyDailyContractQuickSetup}
+      somSelectedLineId={game.somSelectedLineId}
+      somSelectedStationIndex={game.somSelectedStationIndex}
+      onSelectSomLine={game.selectSomLine}
+      onSelectSomStationIndex={game.selectSomStationIndex}
+      onStartStationDutyPatrol={game.startStationDutyPatrol}
       onToggleHelp={game.toggleHelp} onStart={game.startGame}
     />
   );

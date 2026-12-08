@@ -6,6 +6,11 @@ import type { ISceneRendererContext } from './rendererContext';
 const FLOOR_HEIGHT_STATION_M = 1.1;
 const FLOOR_HEIGHT_DEPOT_M = 0.08;
 const FLOOR_HEIGHT_INTERIOR_M = 1.18;
+const FLOOR_HEIGHT_TUNNEL_WALKWAY_M = 0.78;
+
+const _flashDir = new THREE.Vector3();
+const _flashRight = new THREE.Vector3();
+const _flashUp = new THREE.Vector3();
 
 export function applyWalkAroundCamera(
   ctx: ISceneRendererContext,
@@ -17,7 +22,8 @@ export function applyWalkAroundCamera(
   if (!wa || !ctx.camera || !ctx.cabRig || !ctx.playerTrainRig) return;
   ctx.cabRig.group.visible = false;
   const inCorridor = wa.inInteriorCorridor && Boolean(ctx.passengerInteriorRig);
-  ctx.playerTrainRig.group.visible = !inCorridor;
+  const isSomStation = wa.location === 'som_station';
+  ctx.playerTrainRig.group.visible = !inCorridor && !isSomStation;
   if (ctx.passengerInteriorRig) {
     ctx.passengerInteriorRig.group.visible = inCorridor;
     if (inCorridor) {
@@ -28,14 +34,23 @@ export function applyWalkAroundCamera(
     }
   }
   if (ctx.cabFillLight) {
-    ctx.cabFillLight.intensity = inCorridor ? 0 : snapshot.trackProfile.outdoorBlend > 0.35 ? 10 : 24;
-    ctx.cabFillLight.distance = 28;
+    if (wa.location === 'tunnel') {
+      ctx.cabFillLight.intensity = wa.flashlightOn ? 4.5 : 2.2;
+      ctx.cabFillLight.distance = 16;
+    } else {
+      ctx.cabFillLight.intensity = inCorridor ? 0 : snapshot.trackProfile.outdoorBlend > 0.35 ? 10 : 24;
+      ctx.cabFillLight.distance = 28;
+    }
   }
+
   const baseFloor = inCorridor
     ? FLOOR_HEIGHT_INTERIOR_M
-    : wa.location === 'station'
-      ? FLOOR_HEIGHT_STATION_M
-      : FLOOR_HEIGHT_DEPOT_M;
+    : wa.location === 'tunnel'
+      ? FLOOR_HEIGHT_TUNNEL_WALKWAY_M
+      : wa.location === 'station' || isSomStation
+        ? FLOOR_HEIGHT_STATION_M
+        : FLOOR_HEIGHT_DEPOT_M;
+
   const eyeDistM = posM + wa.localZ;
   const eyeFrame = ctx.alignment.sample(eyeDistM);
   const eyePt = ctx.alignment.toWorldPoint(eyeDistM, wa.localX, baseFloor + wa.eyeY + wa.bobOffsetY, false);
@@ -46,6 +61,26 @@ export function applyWalkAroundCamera(
     ctx.camera.fov = THREE.MathUtils.damp(ctx.camera.fov, 68, 6, Math.max(dtSec, 0.016));
     ctx.camera.updateProjectionMatrix();
   }
+
+  // Reusable single FPP Flashlight SpotLight (strictly zero allocations per frame)
+  if (ctx.fppFlashlight && ctx.fppFlashlightTarget) {
+    if (wa.flashlightOn && !inCorridor) {
+      ctx.camera.updateMatrixWorld();
+      ctx.camera.getWorldDirection(_flashDir);
+      _flashRight.set(1, 0, 0).applyQuaternion(ctx.camera.quaternion);
+      _flashUp.set(0, 1, 0).applyQuaternion(ctx.camera.quaternion);
+      ctx.fppFlashlight.position
+        .copy(ctx.camera.position)
+        .addScaledVector(_flashRight, 0.22)
+        .addScaledVector(_flashUp, -0.18)
+        .addScaledVector(_flashDir, 0.14);
+      ctx.fppFlashlightTarget.position.copy(ctx.camera.position).addScaledVector(_flashDir, 14);
+      ctx.fppFlashlightTarget.updateMatrixWorld();
+      ctx.fppFlashlight.intensity = wa.location === 'tunnel' ? 42 : 28;
+    } else {
+      ctx.fppFlashlight.intensity = 0;
+    }
+  }
 }
 
 export function pickWalkAroundInteractableAtPointer(
@@ -55,12 +90,18 @@ export function pickWalkAroundInteractableAtPointer(
   pointerNdc: THREE.Vector2,
 ): boolean {
   const wa = ctx.lastSnapshot?.walkAround;
-  if (!wa?.active || !ctx.walkAroundRig || !ctx.camera || !ctx.renderer || !ctx.onWalkAroundInteract) return false;
+  if (!wa?.active || !ctx.camera || !ctx.renderer || !ctx.onWalkAroundInteract) return false;
+  const targets: THREE.Object3D[] = [];
+  if (ctx.walkAroundRig) targets.push(...ctx.walkAroundRig.interactiveMeshes);
+  if (ctx.stationDutyPropsRig && ctx.lastSnapshot?.gameMode === 'station_duty') {
+    targets.push(...ctx.stationDutyPropsRig.interactiveMeshes);
+  }
+  if (targets.length === 0) return false;
   const rect = ctx.renderer.domElement.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return false;
   pointerNdc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(pointerNdc, ctx.camera);
-  const hits = raycaster.intersectObjects([...ctx.walkAroundRig.interactiveMeshes], false);
+  const hits = raycaster.intersectObjects(targets, false);
   const id = hits[0]?.object.userData.walkInteractableId as WalkInteractableId | undefined;
   if (!id) return false;
   ctx.onWalkAroundInteract(id);

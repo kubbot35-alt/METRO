@@ -3,7 +3,8 @@ import { CHALLENGE_CATALOG } from '../../domain/challengeCatalog';
 import { getLocalizedChallenge } from '../../domain/i18nCatalog';
 import type { ICustomScenarioSpec } from '../../domain/scenarioStudioTypes';
 import { SPECIAL_MODE_CARDS, type SpecialModeCardId } from '../../domain/specialModesCatalog';
-import type { ChallengeId, ExamId, GameModeId, IDriverProfileStats, IMetroLineSpec, StoryScenarioId } from '../../domain/types';
+import { getMetroLineSpec } from '../../domain/routeData';
+import type { ChallengeId, ExamId, GameModeId, IDriverProfileStats, IMetroLineSpec, MetroLineId, StoryScenarioId } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
 import { LicenseExamSection } from './LicenseExamSection';
 import { PassengerAndSpottingPanel } from './PassengerAndSpottingPanel';
@@ -16,6 +17,11 @@ interface ITitleSpecialModesTabProps {
   readonly selectedGameMode: GameModeId;
   readonly selectedChallengeId: ChallengeId;
   readonly trainspottingSpotIndex: number;
+  readonly somSelectedLineId: MetroLineId;
+  readonly somSelectedStationIndex: number;
+  readonly onSelectSomLine: (lineId: MetroLineId) => void;
+  readonly onSelectSomStationIndex: (stationIndex: number) => void;
+  readonly onStartStationDutyPatrol: (lineId?: MetroLineId, stationIndex?: number) => void;
   readonly onStartLicenseExam: (examId: ExamId) => void;
   readonly onStartStoryScenario: (scenarioId: StoryScenarioId) => void;
   readonly onStartCustomScenario: (spec: ICustomScenarioSpec) => void;
@@ -26,7 +32,7 @@ interface ITitleSpecialModesTabProps {
   readonly onStart: () => void;
 }
 
-function SpecialModeCard({ id, accentHex, badge, title, desc, cta, onLaunch }: {
+function SpecialModeCard({ id, accentHex, badge, title, desc, cta, onLaunch, extraContent }: {
   readonly id: SpecialModeCardId;
   readonly accentHex: string;
   readonly badge: string;
@@ -34,6 +40,7 @@ function SpecialModeCard({ id, accentHex, badge, title, desc, cta, onLaunch }: {
   readonly desc: string;
   readonly cta: string;
   readonly onLaunch: () => void;
+  readonly extraContent?: React.ReactNode;
 }) {
   return (
     <article data-testid={`special-mode-card-${id}`} className="rounded-xl border border-slate-700/80 bg-[#0b101a]/88 p-3.5 flex flex-col justify-between gap-3 hover:border-slate-500 transition-colors">
@@ -43,6 +50,7 @@ function SpecialModeCard({ id, accentHex, badge, title, desc, cta, onLaunch }: {
         </span>
         <h3 className="font-display text-base font-bold text-slate-50 mt-2">{title}</h3>
         <p className="text-xs text-slate-300 leading-relaxed mt-1">{desc}</p>
+        {extraContent}
       </div>
       <button type="button" data-testid={`launch-special-${id}`} onClick={onLaunch} className="w-full py-2 rounded-md border border-slate-600/80 bg-slate-800/80 hover:bg-[#f5c71a] hover:border-[#f5c71a] hover:text-slate-950 text-xs font-display font-bold text-slate-100 transition-colors cursor-pointer">
         {cta}
@@ -123,9 +131,65 @@ export function TitleSpecialModesTab(props: ITitleSpecialModesTabProps) {
       <StoryScenariosSection driverProfile={props.driverProfile} onStartStoryScenario={props.onStartStoryScenario} />
       <LicenseExamSection driverProfile={props.driverProfile} onStartLicenseExam={props.onStartLicenseExam} />
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {SPECIAL_MODE_CARDS.map((card) => (
-          <SpecialModeCard key={card.id} id={card.id} accentHex={card.accentHex} badge={tr(card.badgePl, card.badgeEn)} title={tr(card.titlePl, card.titleEn)} desc={tr(card.descPl, card.descEn)} cta={tr(card.ctaPl, card.ctaEn)} onLaunch={() => props.onLaunchSpecialMode(card.id)} />
-        ))}
+        {SPECIAL_MODE_CARDS.map((card) => {
+          const isSom = card.id === 'station_duty';
+          const somLineSpec = isSom ? getMetroLineSpec(props.somSelectedLineId) : null;
+          const somPicker = isSom && somLineSpec ? (
+            <div data-testid="som-station-picker" className="mt-2.5 pt-2 border-t border-slate-800 space-y-1.5">
+              <div className="flex items-center gap-1">
+                {(['M1', 'M2', 'M3'] as const).map((lid) => {
+                  const active = props.somSelectedLineId === lid;
+                  return (
+                    <button
+                      key={lid}
+                      type="button"
+                      data-testid={`som-line-${lid}`}
+                      aria-pressed={active}
+                      onClick={() => props.onSelectSomLine(lid)}
+                      className={`px-2 py-0.5 rounded text-[10px] font-mono-tabular font-bold cursor-pointer border ${
+                        active
+                          ? 'border-sky-300 bg-sky-500 text-slate-950'
+                          : 'border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+                      }`}
+                    >
+                      {lid}
+                    </button>
+                  );
+                })}
+              </div>
+              <select
+                data-testid="som-station-select"
+                aria-label={tr('Wybierz stację dyżuru SOM', 'Select SOM duty station')}
+                value={Math.min(props.somSelectedStationIndex, somLineSpec.stations.length - 1)}
+                onChange={(e) => props.onSelectSomStationIndex(Number(e.target.value))}
+                className="w-full rounded-md border border-slate-700 bg-slate-950 px-2 py-1 text-[11px] font-mono-tabular text-slate-100"
+              >
+                {somLineSpec.stations.map((st, idx) => (
+                  <option key={st.code} value={idx}>
+                    {st.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : undefined;
+          return (
+            <SpecialModeCard
+              key={card.id}
+              id={card.id}
+              accentHex={card.accentHex}
+              badge={tr(card.badgePl, card.badgeEn)}
+              title={tr(card.titlePl, card.titleEn)}
+              desc={tr(card.descPl, card.descEn)}
+              cta={tr(card.ctaPl, card.ctaEn)}
+              extraContent={somPicker}
+              onLaunch={() =>
+                isSom
+                  ? props.onStartStationDutyPatrol(props.somSelectedLineId, props.somSelectedStationIndex)
+                  : props.onLaunchSpecialMode(card.id)
+              }
+            />
+          );
+        })}
       </div>
       <ObserverLaunchStrip activeLine={props.activeLine} selectedGameMode={props.selectedGameMode} trainspottingSpotIndex={props.trainspottingSpotIndex} onSelectGameMode={props.onSelectGameMode} onSelectTrainspottingSpot={props.onSelectTrainspottingSpot} onStart={props.onStart} />
       <ChallengeStrip selectedChallengeId={props.selectedChallengeId} onSelectChallenge={(id) => { props.onSelectGameMode('challenge'); props.onSelectChallenge(id); }} onStartChallenge={() => { props.onSelectGameMode('challenge'); props.onStart(); }} />

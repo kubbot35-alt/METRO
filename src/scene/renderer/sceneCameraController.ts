@@ -9,6 +9,7 @@ import type { ICabMotionController } from '../cabMotionController';
 import type { IPhotoAnchorPose } from '../types';
 import type { ISceneRendererContext } from './rendererContext';
 import { applyFreeCamDronePose } from './sceneDroneCameraHelper';
+import { applyMuseumShowroomCamera } from './museumShowroomCamera';
 import { applyWalkAroundCamera } from './sceneWalkAroundHelper';
 import { applyTitleHallShowcaseCamera } from './titleShowcaseCamera';
 
@@ -26,7 +27,17 @@ export class SceneCameraController implements ISceneCameraController {
     frame: ReturnType<TrackAlignment['sample']>, state: ReturnType<ICabMotionController['step']>, dtSec: number,
   ): void {
     if (!ctx.camera || !ctx.cabRig || !ctx.playerTrainRig) return;
-    if (snapshot.phase === 'title') { applyTitleHallShowcaseCamera(ctx, dtSec); return; }
+    if (ctx.fppFlashlight) ctx.fppFlashlight.intensity = 0;
+    if (snapshot.phase === 'title') {
+      if (ctx.museumState.active) {
+        applyMuseumShowroomCamera(ctx, dtSec);
+      } else {
+        ctx.museumCamInitialized = false;
+        applyTitleHallShowcaseCamera(ctx, dtSec);
+      }
+      return;
+    }
+    ctx.museumCamInitialized = false;
     if (ctx.freeCamPose?.active) { applyFreeCamDronePose(ctx, ctx.freeCamPose, snapshot); return; }
     if (snapshot.walkAround?.active) { applyWalkAroundCamera(ctx, snapshot, posM, dtSec); return; }
     if (snapshot.gameMode === 'trainspotting') { this.applyTrainspottingCamera(ctx, snapshot, dtSec); return; }
@@ -73,6 +84,7 @@ export class SceneCameraController implements ISceneCameraController {
     ctx: ISceneRendererContext, pose: IPhotoCameraState | null, snapshot: ISimulationSnapshot, keepInteriorVisible = false,
   ): void {
     if (!ctx.camera || !ctx.cabRig || !ctx.playerTrainRig || !pose) return;
+    if (ctx.fppFlashlight) ctx.fppFlashlight.intensity = 0;
     ctx.cabRig.group.visible = false;
     const showInterior = keepInteriorVisible && Boolean(ctx.passengerInteriorRig);
     if (ctx.passengerInteriorRig) ctx.passengerInteriorRig.group.visible = showInterior;

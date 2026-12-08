@@ -53,8 +53,22 @@ function resetUiBeforeStart(deps: ISessionActionDeps): void {
 }
 
 function resolveRestoredMode(snap: ISimulationSnapshot, preMode: GameModeId): GameModeId {
-  if (snap.gameMode !== 'academy' && snap.gameMode !== 'exam' && snap.gameMode !== 'passenger' && snap.gameMode !== 'trainspotting') return snap.gameMode;
-  return preMode === 'academy' || preMode === 'exam' || preMode === 'passenger' || preMode === 'trainspotting' ? 'duty' : preMode;
+  if (
+    snap.gameMode !== 'academy'
+    && snap.gameMode !== 'exam'
+    && snap.gameMode !== 'passenger'
+    && snap.gameMode !== 'trainspotting'
+    && snap.gameMode !== 'station_duty'
+  ) {
+    return snap.gameMode;
+  }
+  return preMode === 'academy'
+    || preMode === 'exam'
+    || preMode === 'passenger'
+    || preMode === 'trainspotting'
+    || preMode === 'station_duty'
+    ? 'duty'
+    : preMode;
 }
 
 function buildRestoredSimulation(refs: IGameRuntimeRefs, snap: ISimulationSnapshot | undefined, restoredLine: IMetroLineSpec | null | undefined): void {

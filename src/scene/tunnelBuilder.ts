@@ -16,6 +16,7 @@ import type { IAnimatedTurnoutRig } from './tunnel/turnoutBladesHelper';
 import type { IHermeticGatesSnapshot } from '../domain/hermeticGatesSystem';
 import { addM1HermeticGates, type IHermeticGatesRig } from './tunnel/hermeticGatesBuilder';
 import { addGradientIndicatorBoards, addVistulaPumpRoomDetails } from './tunnel/vistulaAndGradeSignsBuilder';
+import { addTunnelEvacuationWalkways } from './tunnel/tunnelEvacuationWalkwayBuilder';
 import type { ISceneResources } from './types';
 
 export interface IMetroTunnelRig extends ISceneResources {
@@ -90,6 +91,7 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addThirdRailDeadZoneProps(this.root, alignment, deadZones, maxAnisotropy, this.disposables, register);
     addGradientIndicatorBoards(this.root, alignment, maxAnisotropy, this.disposables, register);
     addVistulaPumpRoomDetails(this.root, alignment, maxAnisotropy, this.disposables, register);
+    addTunnelEvacuationWalkways(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);
     this.hermeticGatesRig = addM1HermeticGates(this.root, alignment, stations, lineId, maxAnisotropy, this.disposables, register);
     this.turnoutRig = addTurnoutChambers(this.root, alignment, stations, tubingPbr, maxAnisotropy, this.disposables, register);
   }

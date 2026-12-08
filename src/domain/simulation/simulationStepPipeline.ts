@@ -25,6 +25,7 @@ import { stepStoryScenarioSubstep } from './storyScenarioStepHelper';
 import { stepCustomScenarioSubstep } from './customScenarioStepHelper';
 import { executeToggleCabinetView, stepPsdAndEquipmentCabinet } from './psdAndMcbHelper';
 import { executeToggleCouplerCamera, stepHandoverAndHermeticSubsystems } from './handoverAndGatesHelper';
+import { stepStationDutySimulation } from './stationDutyStepHelper';
 
 export interface ISimulationStepPipeline {
   step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents;
@@ -52,6 +53,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.pendingTcmsResolvedChime = false; state.pendingLiveDispatchAckChime = false; state.pendingWsBreakerCloseClunk = false;
     if (state.gameMode === 'dispatcher') return stepDispatcherMode(state, sys, dt);
     if (state.gameMode === 'trainspotting') return stepTrainspottingSimulation(state, sys, input, dt);
+    if (state.gameMode === 'station_duty') return stepStationDutySimulation(state, sys, dt);
     if (sys.turnaround.getState(state.kinematics.positionM).phase === 'switching_cab') {
       sys.turnaround.step(state.kinematics.positionM, 0, dt); sys.feedback.tick(dt);
       const mcbSnapIdle = state.pendingMcbBreakerSnap; state.pendingMcbBreakerSnap = false;
@@ -158,6 +160,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       psdAlarmBeep: Boolean(step.doorRes.psdAlarmBeep),
       hermeticGateHydraulicsPulse: step.handoverGates.hermeticHydraulicsPulse,
       pneumaticCouplerHiss: step.handoverGates.pneumaticCouplerHiss,
+      flashlightToggleClick: step.walkRadio.flashlightToggleClick,
+      somTaskChime: step.walkRadio.somTaskChime,
     };
   }
 
@@ -234,6 +238,20 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     stepCustomScenarioSubstep(state, sys);
     stepHomologationSubstep(state, sys, dt);
     const handoverGates = stepHandoverAndHermeticSubsystems(state, sys, dt);
+    const tunnelIntStep = sys.tunnelIntervention.step({
+      enabled: state.operationalEventsMode !== 'off',
+      gameMode: state.gameMode,
+      positionM: state.kinematics.positionM,
+      speedKmh: state.kinematics.speedKmh,
+      outdoorBlend: postSample.outdoorBlend,
+      distanceToStationM: buildStationProgress(state).distanceToTargetM,
+      nightServiceActive: sys.nightInspection.getState().active,
+      dtSec: dt,
+      chanceScale: opScales.tcmsFaultChanceScale,
+    });
+    if (tunnelIntStep.triggeredNow && tunnelIntStep.feedbackPl) {
+      sys.feedback.push(tunnelIntStep.feedbackPl, 0, 'warning');
+    }
     const walkRadio = stepWalkAroundAndRadio(state, sys, state.walkAroundMoveInput, dt);
     const fleetTurnout = stepFleetAndTurnoutSubsystems(state, sys, prevPosM, sop2.interventionTriggeredNow, dt);
     const trailingTraffic = stepTrailingTrafficQueue(state, sys, dt);

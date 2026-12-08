@@ -37,6 +37,7 @@ export interface IFrameRunnerCallbacks {
   readonly setLastTachographRecord?: (rec: ISavedTachographRecord | null) => void;
   readonly setReplayState?: (state: IReplayPlaybackState) => void;
   readonly setFreeCamState?: (state: IFreeCamDroneState) => void;
+  readonly reloadDailyContractsFromStorage?: () => void;
   readonly handlePauseToggle: () => void;
 }
 
@@ -108,6 +109,30 @@ export function recordGameOverEffects(refs: IGameRuntimeRefs, cb: IFrameRunnerCa
   cb.setDriverProfile(latestProfile);
   cb.setLastCourseXpReward(careerRes.reward);
   if (dailyBonus) cb.setDailyShiftState?.(refs.services.dailyShift.recordCompletion());
+  if (snap.gameMode !== 'passenger' && snap.gameMode !== 'trainspotting') {
+    const hudMode = refs.settingsRef.current.hudMode ?? 'full';
+    const avgStopError = snap.stationsServed > 0 ? snap.totalStopErrorM / snap.stationsServed : 9.9;
+    const isM2 = snap.line.id === 'M2' || snap.line.id === 'M1_M2';
+    const isM3 = snap.line.id === 'M3';
+    const contractDeltas: Partial<Record<import('../../domain/dailyContractsCatalog').DailyContractMetricId, number>> = {
+      vistula_regen_kwh: isM2 ? Math.max(0, snap.ecoDriving.regeneratedKwh) : 0,
+      m3_psd_precise_stops: isM3 && avgStopError <= 0.45 ? snap.stationsServed : 0,
+      seria81_cold_dark_no_hud_stops:
+        snap.trainModel.id === 'seria81' && snap.coldDark.enabled && hudMode === 'clean' ? snap.stationsServed : 0,
+      dead_zones_clean: snap.deadZone?.cleanPassesCount ?? 0,
+      punctual_arrivals: Math.abs(snap.schedule.deviationSec) <= 30 ? snap.stationsServed : 0,
+      eco_grade_a_run: snap.ecoDriving.grade === 'A' ? 1 : 0,
+      smooth_comfort_stops: snap.comfort.currentPercent >= 92 ? snap.stationsServed : 0,
+      wtp_synced_stations: snap.wtpLive?.enabled ? snap.stationsServed : 0,
+    };
+    const cRes = refs.services.dailyContracts.recordProgress(contractDeltas, 'add');
+    if (cRes.xpAwardedNow > 0) {
+      latestProfile = refs.services.driverProfile.addBonusXp(cRes.xpAwardedNow);
+      cb.setDriverProfile(latestProfile);
+      refs.audio.current?.playAchievementChime();
+    }
+    cb.reloadDailyContractsFromStorage?.();
+  }
   cb.setLastTachographRecord?.(refs.services.lastTachograph.saveFromSnapshot(snap));
   if (careerRes.reward.rankedUp) refs.audio.current?.playAchievementChime();
   recordDutyLeaderboardRun(refs, cb, snap);

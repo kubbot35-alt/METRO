@@ -22,6 +22,7 @@ interface IParkedTrainColors {
 
 function addHallShellAndTrusses(
   root: THREE.Group,
+  enclosureGroup: THREE.Group,
   surfY: number,
   maxAniso: number,
   disposables: Array<{ dispose(): void }>,
@@ -42,13 +43,13 @@ function addHallShellAndTrusses(
   const hazardGeo = new RoundedBoxGeometry(17.6, 0.28, 0.72, 2, 0.04);
   const signGeo = new THREE.PlaneGeometry(13.6, 2.0);
   disposables.push(wallMat, roofMat, floorMat, trussMat, lampMat, hazardMat, signTex, signMat, floorGeo, sideWallGeo, backWallGeo, roofGeo, lintelGeo, hazardGeo, signGeo);
-  placeHallShellMeshes(root, surfY, floorGeo, sideWallGeo, backWallGeo, roofGeo, lintelGeo, hazardGeo, signGeo, floorMat, wallMat, roofMat, hazardMat, signMat);
+  placeHallShellMeshes(root, enclosureGroup, surfY, floorGeo, sideWallGeo, backWallGeo, roofGeo, lintelGeo, hazardGeo, signGeo, floorMat, wallMat, roofMat, hazardMat, signMat);
   addInstancedTrussesAndLights(root, -9.8, surfY, trussMat, lampMat, disposables);
   return signMat;
 }
 
 function placeHallShellMeshes(
-  root: THREE.Group, surfY: number, floorGeo: THREE.BufferGeometry, sideWallGeo: THREE.BufferGeometry,
+  root: THREE.Group, enclosureGroup: THREE.Group, surfY: number, floorGeo: THREE.BufferGeometry, sideWallGeo: THREE.BufferGeometry,
   backWallGeo: THREE.BufferGeometry, roofGeo: THREE.BufferGeometry, lintelGeo: THREE.BufferGeometry,
   hazardGeo: THREE.BufferGeometry, signGeo: THREE.BufferGeometry,
   floorMat: THREE.Material, wallMat: THREE.Material, roofMat: THREE.Material, hazardMat: THREE.Material, signMat: THREE.Material,
@@ -64,7 +65,8 @@ function placeHallShellMeshes(
   const hazard = new THREE.Mesh(hazardGeo, hazardMat); hazard.position.set(hallCenterX, surfY + 5.75, 65.95);
   const sign = new THREE.Mesh(signGeo, signMat); sign.position.set(hallCenterX, surfY + 7.0, 65.62); sign.rotation.y = Math.PI;
   const signIn = new THREE.Mesh(signGeo, signMat); signIn.position.set(hallCenterX, surfY + 7.0, 66.38);
-  root.add(floor, wallL, wallR, backW, roof, lintel, hazard, sign, signIn);
+  root.add(floor);
+  enclosureGroup.add(wallL, wallR, backW, roof, lintel, hazard, sign, signIn);
 }
 
 function addInstancedTrussesAndLights(
@@ -189,12 +191,23 @@ export function addStablingHallAndParkedFleet(
   hangarSignMat?: THREE.MeshStandardMaterial,
 ): IDepotHallVariantController {
   const surfY = M1_SURFACE_ELEVATION_M;
-  const signMat = addHallShellAndTrusses(root, surfY, maxAniso, disposables);
+  const enclosureGroup = new THREE.Group();
+  enclosureGroup.name = 'DepotHallShellEnclosure';
+  root.add(enclosureGroup);
+  const signMat = addHallShellAndTrusses(root, enclosureGroup, surfY, maxAniso, disposables);
   addHallTracksAndTurnout(root, surfY, disposables);
   addInspectionPitCraneAndServiceBoard(root, surfY, maxAniso, disposables);
   addShowcaseHallEnhancements(root, surfY, disposables);
   addParkedTrainConsist(root, -9.8, 86, surfY, { body: 0xf1f5f9, stripe: 0xe11d48, lower: 0xfacc15, roof: 0x334155 }, disposables);
   addParkedTrainConsist(root, -14.4, 92, surfY, { body: 0xdbeafe, stripe: 0xdc2626, lower: 0xeab308, roof: 0x475569 }, disposables);
-  addParkedTrainConsist(root, 6.4, 72, surfY, { body: 0x1d4ed8, stripe: 0xfacc15, lower: 0xb91c1c, roof: 0x334155 }, disposables);
-  return addStpKarolinSolarAndSignage(root, surfY, maxAniso, signMat, initialDepotId, disposables, hangarSignMat);
+  addParkedTrainConsist(enclosureGroup, 6.4, 72, surfY, { body: 0x1d4ed8, stripe: 0xfacc15, lower: 0xb91c1c, roof: 0x334155 }, disposables);
+  const solarCtrl = addStpKarolinSolarAndSignage(root, surfY, maxAniso, signMat, initialDepotId, disposables, hangarSignMat);
+  return {
+    setDepotId: (id) => solarCtrl.setDepotId(id),
+    getDepotId: () => solarCtrl.getDepotId(),
+    setMuseumOpenBay: (open: boolean) => {
+      enclosureGroup.visible = !open;
+      solarCtrl.setMuseumOpenBay?.(open);
+    },
+  };
 }

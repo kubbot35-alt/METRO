@@ -38,6 +38,9 @@ export interface IMetroSceneRenderer {
   setOnCabControlClick?(callback: ((controlId: CabControlId) => void) | null): void;
   setOnMcbBreakerClick?(callback: ((id: import('../domain/equipmentCabinetSystem').McbCircuitId) => void) | null): void;
   setOnWalkAroundInteract?(callback: ((id: WalkInteractableId) => void) | null): void;
+  setMuseumShowroomState?(state: import('../domain/museumXrayCatalog').IMuseumShowroomState): void;
+  setOnMuseumHotspotSelect?(callback: ((id: import('../domain/museumXrayCatalog').MuseumHotspotId) => void) | null): void;
+  setOnMuseumOrbitDelta?(callback: ((yawDelta: number, pitchDelta: number, zoomDelta: number) => void) | null): void;
   getFreeLookAngles?(): { readonly yawRad: number; readonly pitchRad: number };
   addExternalFreeLookDelta?(yawDeltaRad: number, pitchDeltaRad: number): void;
   cycleTimetablePage?(): void;

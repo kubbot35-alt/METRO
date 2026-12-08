@@ -39,7 +39,8 @@ import { createEngineRuntimeContext, type IEngineRuntimeContext, type IMetroSimu
 import { resetRunMetrics, resetSubsystemControllers, resolveInitialTrainPositionM } from './simulation/simulationState';
 import { buildNextSignalProgress, buildStationProgress } from './simulation/simulationHelpers';
 import { applyWtpLiveSnapshotToSimulation } from './simulation/wtpStepHelper';
-import { executeSetCabRadioChannel, executeToggleWalkAround, executeTransmitCabRadio, executeWalkAroundInteract } from './simulation/walkAroundAndRadioStepHelper';
+import { executeSetCabRadioChannel, executeToggleFlashlight, executeToggleWalkAround, executeTransmitCabRadio, executeWalkAroundInteract } from './simulation/walkAroundAndRadioStepHelper';
+import { startStationDutySession } from './simulation/stationDutyStepHelper';
 import type { IWalkAroundMoveInput, WalkInteractableId } from './walkAroundTypes';
 import type { ITachographRecorder } from './tachographSystem';
 import type { TcmsFaultKind } from './tcmsSystem';
@@ -309,6 +310,24 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public setWtpLiveSnapshot(snapshot: import('./wtp/wtpTypes').IWtpLiveSnapshot): void {
     applyWtpLiveSnapshotToSimulation(this.ctx.state, this.ctx.sys, snapshot);
   }
+  public toggleFlashlight(): boolean {
+    return executeToggleFlashlight(this.ctx.state, this.ctx.sys);
+  }
+  public forceTriggerTunnelIntervention(kind?: import('./tunnelInterventionSystem').TunnelInterventionKind): boolean {
+    const ok = this.ctx.sys.tunnelIntervention.forceTrigger(kind);
+    if (ok) {
+      const st = this.ctx.sys.tunnelIntervention.getState();
+      this.ctx.sys.feedback.push(`AWARIA W TUNELU: ${st.titlePl} — zatrzymaj skład (0 km/h), zgłoś [R] i wyjdź [C] z latarką [F]!`, 0, 'warning');
+    }
+    return ok;
+  }
+  public setStationDutyStation(stationIndex: number): void {
+    const clamped = Math.max(0, Math.min(this.ctx.state.stations.length - 1, Math.floor(stationIndex)));
+    this.ctx.state.stationDutyStationIndex = clamped;
+    if (this.ctx.state.gameMode === 'station_duty' && this.ctx.state.phase === 'playing') {
+      startStationDutySession(this.ctx.state, this.ctx.sys);
+    }
+  }
 
   public start(): void {
     const s = this.ctx.state;
@@ -336,6 +355,9 @@ export class MetroSimulationEngine implements IMetroSimulation {
         s.kinematics = { ...s.kinematics, positionM: Math.max(0, stadion.distanceM - 40) };
         this.ctx.sys.rescueTowing.configure(true, s.stations, s.kinematics.positionM, 'vistula_m2');
       }
+    }
+    if (s.gameMode === 'station_duty') {
+      startStationDutySession(s, this.ctx.sys);
     }
     s.phase = 'playing';
   }

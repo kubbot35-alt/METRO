@@ -49,6 +49,8 @@ import { PlatformScreenDoorsSystem } from '../platformScreenDoorsSystem';
 import { EquipmentCabinetSystem } from '../equipmentCabinetSystem';
 import { CrewHandoverSystem } from '../crewHandoverSystem';
 import { HermeticGatesSystem } from '../hermeticGatesSystem';
+import { TunnelInterventionSystem } from '../tunnelInterventionSystem';
+import { StationDutySystem } from '../stationDutySystem';
 import type {
   AtoStatus, CameraMode, ChallengeId, DoorSide, DoorState, ExamId, GameModeId, GamePhase,
   IScoringEvaluator, ISpeedLimitZone, IStationSpec, ITrainPhysicsModel, TrainLiveryId,
@@ -107,6 +109,8 @@ export function buildDefaultSystems(
     equipmentCabinet: overrides.equipmentCabinet ?? new EquipmentCabinetSystem(),
     crewHandover: overrides.crewHandover ?? new CrewHandoverSystem(),
     hermeticGates: overrides.hermeticGates ?? new HermeticGatesSystem(),
+    tunnelIntervention: overrides.tunnelIntervention ?? new TunnelInterventionSystem(),
+    stationDuty: overrides.stationDuty ?? new StationDutySystem(),
   };
 }
 
@@ -172,6 +176,9 @@ export function createInitialSimulationState(
     wtpLiveSnapshot: null,
     lastWtpAlertRadioId: null,
     pendingWtpRadioSquelch: false,
+    pendingFlashlightClick: false,
+    pendingSomTaskChime: false,
+    stationDutyStationIndex: 2,
   };
 }
 
@@ -202,6 +209,7 @@ export function resetRunMetrics(state: ISimulationState): void {
   state.pendingLiveDispatchAckChime = false; state.pendingWsBreakerCloseClunk = false; state.pendingMcbBreakerSnap = false;
   state.pendingPneumaticCouplerHiss = false; state.nightHermeticAutoTriggered = false;
   state.lastWtpAlertRadioId = null; state.pendingWtpRadioSquelch = false;
+  state.pendingFlashlightClick = false; state.pendingSomTaskChime = false;
   state.walkAroundMoveInput = { forward: false, backward: false, left: false, right: false, sprint: false };
 }
 
@@ -231,4 +239,6 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.crewHandover.reset();
   sys.hermeticGates.configureForRoute(state.line.id, state.stations);
   sys.hermeticGates.reset();
+  sys.tunnelIntervention.reset();
+  sys.stationDuty.reset();
 }

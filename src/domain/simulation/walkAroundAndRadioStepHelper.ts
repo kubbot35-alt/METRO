@@ -1,7 +1,17 @@
 import type { CabRadioActionId, CabRadioChannelId } from '../cabRadioCatalog';
 import { computeDepotZoneState } from '../depotHallSystem';
+import type { StationDutyTaskKind } from '../stationDutyCatalog';
 import { getStationPlatformSide } from '../trackGeometry';
-import type { IWalkAroundContext, IWalkAroundMoveInput, IWalkInteractOutcome, WalkInteractableId, WalkSurfaceType } from '../walkAroundTypes';
+import type { TunnelInterventionKind } from '../tunnelInterventionSystem';
+import type {
+  IWalkAroundContext,
+  IWalkAroundMoveInput,
+  IWalkInteractOutcome,
+  SomInteractableId,
+  TunnelInteractableId,
+  WalkInteractableId,
+  WalkSurfaceType,
+} from '../walkAroundTypes';
 import type { ISimulationCommandHandler } from './simulationCommandHandler';
 import type { ISimulationState, ISimulationSystems } from './simulationContracts';
 import { buildNextSignalProgress, buildStationProgress } from './simulationHelpers';
@@ -10,6 +20,36 @@ export interface IWalkRadioStepOutput {
   readonly footstepSurface: WalkSurfaceType | null;
   readonly radioSquelchClick: boolean;
   readonly inspectionCheckChime: boolean;
+  readonly flashlightToggleClick: boolean;
+  readonly somTaskChime: boolean;
+}
+
+function mapTunnelKindToInteractable(kind: TunnelInterventionKind | null): TunnelInteractableId | null {
+  if (kind === 'brake_valve_car3') return 'tunnel_valve';
+  if (kind === 'collector_shoe_bogie') return 'tunnel_shoe';
+  if (kind === 'track_obstacle') return 'tunnel_obstacle';
+  return null;
+}
+
+function mapInteractableToTunnelKind(id: TunnelInteractableId): TunnelInterventionKind {
+  if (id === 'tunnel_valve') return 'brake_valve_car3';
+  if (id === 'tunnel_shoe') return 'collector_shoe_bogie';
+  return 'track_obstacle';
+}
+
+function mapSomKindToInteractable(kind: StationDutyTaskKind | null): SomInteractableId | null {
+  if (kind === 'escalator_reset') return 'som_escalator';
+  if (kind === 'sos_phone') return 'som_sos';
+  if (kind === 'unattended_luggage') return 'som_luggage';
+  if (kind === 'aed_psd_check') return 'som_aed';
+  return null;
+}
+
+function mapInteractableToSomKind(id: SomInteractableId): StationDutyTaskKind {
+  if (id === 'som_escalator') return 'escalator_reset';
+  if (id === 'som_sos') return 'sos_phone';
+  if (id === 'som_luggage') return 'unattended_luggage';
+  return 'aed_psd_check';
 }
 
 export function buildWalkAroundContext(state: ISimulationState, sys: ISimulationSystems): IWalkAroundContext {
@@ -24,6 +64,11 @@ export function buildWalkAroundContext(state: ISimulationState, sys: ISimulation
   const depotEnabled = state.depotHallStart || (state.gameMode === 'full_shift' && state.line.hasSurfaceStart);
   const depotZone = computeDepotZoneState(posM, state.kinematics.speedKmh, state.alignment.hasSurfaceStart, depotEnabled);
   const turnaround = sys.turnaround.getState(posM);
+  const tunnelInt = sys.tunnelIntervention.getState();
+  const somDuty = sys.stationDuty.getState();
+  const brakeSecured =
+    state.kinematics.speedKmh <= 0.35 &&
+    (state.kinematics.serviceBrake >= 0.05 || state.kinematics.emergencyBrake || state.leverTarget <= 0.01);
   return {
     phase: state.phase,
     gameMode: state.gameMode,
@@ -33,11 +78,20 @@ export function buildWalkAroundContext(state: ISimulationState, sys: ISimulation
     hasSurfaceStart: state.alignment.hasSurfaceStart,
     inDepotArea: depotZone.inHall || depotZone.inTurnout || depotZone.inWashZone,
     distanceToStationM: nearestDistM,
-    platformSide: getStationPlatformSide(nearest),
+    platformSide: somDuty.active ? somDuty.platformSide : getStationPlatformSide(nearest),
     doorState: state.doorState,
     turnaroundPhase: turnaround.phase,
     turnaroundStep1Secured: turnaround.procedure?.step1Complete ?? true,
     coldDarkEnabled: sys.coldDark.getState().enabled,
+    parkingBrakeSecured: brakeSecured,
+    tunnelInterventionActive: tunnelInt.active,
+    tunnelTargetId: mapTunnelKindToInteractable(tunnelInt.kind),
+    tunnelTargetLocalX: tunnelInt.targetLocalX,
+    tunnelTargetLocalZ: tunnelInt.targetLocalZ,
+    tunnelVestEquipped: tunnelInt.vestEquipped,
+    somTargetId: somDuty.active ? mapSomKindToInteractable(somDuty.activeTaskKind) : null,
+    somTargetLocalX: somDuty.targetLocalX,
+    somTargetLocalZ: somDuty.targetLocalZ,
   };
 }
 
@@ -48,6 +102,9 @@ export function isWaitingAtRedSignal(state: ISimulationState, sys: ISimulationSy
 }
 
 export function executeToggleWalkAround(state: ISimulationState, sys: ISimulationSystems): boolean {
+  if (state.gameMode === 'station_duty') {
+    return true;
+  }
   const ctx = buildWalkAroundContext(state, sys);
   const current = sys.walkAround.getState(ctx);
   if (current.active) {
@@ -57,11 +114,30 @@ export function executeToggleWalkAround(state: ISimulationState, sys: ISimulatio
   }
   const entered = sys.walkAround.enter(ctx);
   if (!entered) {
-    sys.feedback.push('Tryb pieszy [C] dostępny na postoju (0 km/h) w STP Kabaty, na stacji lub torze odstawczym', 0, 'warning');
+    sys.feedback.push('Tryb pieszy [C] dostępny na postoju (0 km/h) z zabezpieczonym hamulcem', 0, 'warning');
     return false;
   }
-  sys.feedback.push('Tryb Pieszy FPP aktywny — WSAD ruch, mysz rozglądanie, [E] interakcja, [C] powrót', 0, 'neutral');
+  const nextState = sys.walkAround.getState(ctx);
+  if (nextState.location === 'tunnel') {
+    sys.feedback.push(
+      'Wyjście na kładkę ewakuacyjną w tunelu — włącz latarkę [F], WSAD ruch, [E] interakcja, [C] powrót do kabiny',
+      0,
+      'neutral',
+    );
+  } else {
+    sys.feedback.push('Tryb Pieszy FPP aktywny — WSAD ruch, [F] latarka, [E] interakcja, [C] powrót', 0, 'neutral');
+  }
   return true;
+}
+
+export function executeToggleFlashlight(state: ISimulationState, sys: ISimulationSystems): boolean {
+  const ctx = buildWalkAroundContext(state, sys);
+  const current = sys.walkAround.getState(ctx);
+  if (!current.active) return false;
+  const nowOn = sys.walkAround.toggleFlashlight();
+  state.pendingFlashlightClick = true;
+  sys.feedback.push(nowOn ? 'Latarka FPP: WŁĄCZONA [F]' : 'Latarka FPP: WYŁĄCZONA [F]', 0, 'neutral');
+  return nowOn;
 }
 
 export function executeWalkAroundInteract(
@@ -69,6 +145,26 @@ export function executeWalkAroundInteract(
 ): IWalkInteractOutcome {
   const ctx = buildWalkAroundContext(state, sys);
   const outcome = sys.walkAround.interact(ctx, explicitTarget);
+  if (outcome.action === 'tunnel_repair' && outcome.tunnelTargetId) {
+    const res = sys.tunnelIntervention.performFieldRepair(mapInteractableToTunnelKind(outcome.tunnelTargetId));
+    if (res.accepted) {
+      state.score += res.bonusPoints;
+      state.pendingInspectionChime = true;
+      if (res.feedbackPl) sys.feedback.push(res.feedbackPl, res.bonusPoints, 'success');
+    }
+    return outcome;
+  }
+  if (outcome.action === 'som_interact' && outcome.somTargetId) {
+    const res = sys.stationDuty.interactWithTask(mapInteractableToSomKind(outcome.somTargetId));
+    if (res.accepted) {
+      state.score += res.scoreDelta;
+      state.pendingSomTaskChime = true;
+      if (res.feedbackPl) sys.feedback.push(res.feedbackPl, res.scoreDelta, 'success');
+    } else if (res.feedbackPl) {
+      sys.feedback.push(res.feedbackPl, 0, 'warning');
+    }
+    return outcome;
+  }
   if (outcome.action === 'inspected') {
     if (outcome.bonusPoints) state.score += outcome.bonusPoints;
     state.pendingInspectionChime = true;
@@ -111,6 +207,27 @@ export function executeTransmitCabRadio(
     const ackRes = sys.radio.step(state.stationIndex, state.kinematics.positionM, state.kinematics.speedKmh, true, 0);
     if (ackRes.acknowledgedNow) state.score += ackRes.bonusPoints;
   }
+  if (actionId === 'ch1_report_tunnel_exit' || actionId === 'ch2_report_tunnel_exit') {
+    const tRes = sys.tunnelIntervention.reportExitToDispatcher();
+    if (tRes.accepted) {
+      state.score += tRes.bonusPoints;
+      if (tRes.feedbackPl) sys.feedback.push(tRes.feedbackPl, tRes.bonusPoints, 'success');
+      return true;
+    }
+  }
+  if (actionId === 'som_report_luggage_occ') {
+    const sRes = sys.stationDuty.reportLuggageToOcc();
+    if (sRes.accepted) {
+      state.score += sRes.scoreDelta;
+      state.pendingSomTaskChime = true;
+      if (sRes.feedbackPl) sys.feedback.push(sRes.feedbackPl, sRes.scoreDelta, 'success');
+      return true;
+    }
+    if (sRes.feedbackPl) {
+      sys.feedback.push(sRes.feedbackPl, 0, 'warning');
+      return true;
+    }
+  }
   if (actionId === 'ch1_confirm_dispatch' || actionId === 'ch2_confirm_dispatch') {
     const ord = sys.liveDispatcher.getState();
     if (ord.active && !ord.confirmed) {
@@ -136,11 +253,17 @@ export function stepWalkAroundAndRadio(
   sys.cabRadio.step(dtSec, isWaitingAtRedSignal(state, sys));
   const radioSquelchClick = state.pendingRadioSquelch;
   const inspectionCheckChime = state.pendingInspectionChime;
+  const flashlightToggleClick = state.pendingFlashlightClick;
+  const somTaskChime = state.pendingSomTaskChime;
   state.pendingRadioSquelch = false;
   state.pendingInspectionChime = false;
+  state.pendingFlashlightClick = false;
+  state.pendingSomTaskChime = false;
   return {
     footstepSurface: walkStep.footstepTriggered ? walkStep.surfaceType : null,
     radioSquelchClick,
     inspectionCheckChime,
+    flashlightToggleClick,
+    somTaskChime,
   };
 }

@@ -2,6 +2,7 @@ import type { IDailyShiftStreakState } from '../../domain/careerBackupService';
 import type { IDailyShiftAssignment } from '../../domain/dailyShiftSystem';
 import type { GameModeId } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
+import { DailyContractsQuickTile } from './DailyContractsQuickTile';
 import { LineAndVariantSection } from './LineAndVariantSection';
 import { TitlePlayConditionsRow } from './TitlePlayConditionsRow';
 import type { ITitleOverlayProps } from './titleTypes';
@@ -69,7 +70,7 @@ function resolveStartButtonLabel(props: ITitleOverlayProps, badge: string, tr: (
   return tr(`ROZPOCZNIJ SŁUŻBĘ (${badge})`, `START DUTY (${badge})`);
 }
 
-export function TitlePlayTab(props: ITitleOverlayProps) {
+export function TitlePlayTab(props: ITitleOverlayProps & { readonly onOpenCareerContracts?: () => void }) {
   const { tr } = useI18n();
   const badge = props.activeLine.badgeCode ?? props.activeLine.id;
   const ctaLabel = resolveStartButtonLabel(props, badge, tr);
@@ -107,6 +108,12 @@ export function TitlePlayTab(props: ITitleOverlayProps) {
         onSelectStartupMode={props.onSelectStartupMode}
         onToggleLiveWarsawClock={props.onToggleLiveWarsawClock}
         onSetDynamicTimeRate={props.onSetDynamicTimeRate}
+      />
+      <DailyContractsQuickTile
+        state={props.dailyContractsState}
+        items={props.dailyContractItems}
+        onQuickSetup={props.onApplyDailyContractQuickSetup}
+        onOpenCareerContracts={props.onOpenCareerContracts}
       />
       <button type="button" data-start="true" onClick={(e) => { e.currentTarget.blur(); if (props.dailyShiftActive) { props.onStartDailyShift(); } else { props.onStart(); } }} className="w-full py-3 rounded-lg bg-[#f5c71a] hover:bg-amber-300 active:bg-amber-500 text-slate-950 font-display font-bold text-base tracking-wide shadow-xl transition-colors cursor-pointer">
         {ctaLabel}

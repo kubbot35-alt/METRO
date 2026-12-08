@@ -117,24 +117,38 @@ export function CabRadioPanel({ snapshot, onSelectChannel, onTransmit, onClose }
       })()}
 
       <div className="p-2 space-y-1.5">
-        {actions.map((act) => (
-          <button
-            key={act.id}
-            type="button"
-            data-testid={`cab-radio-tx-${act.id}`}
-            onClick={() => onTransmit(act.id)}
-            className="w-full text-left px-2.5 py-2 rounded-lg border border-slate-700/90 bg-[#101c2e] hover:border-cyan-400/80 hover:bg-[#15253d] cursor-pointer transition-colors"
-          >
-            <div className="text-[11px] font-bold text-slate-100 leading-snug">
-              {tr(act.labelPl, act.labelEn)}
-            </div>
-            {(act.effectBadgePl || act.effectBadgeEn) && (
-              <div className="text-[10px] text-cyan-200/85 leading-tight mt-0.5">
-                {tr(act.effectBadgePl ?? '', act.effectBadgeEn ?? '')}
+        {actions.map((act) => {
+          const isUrgentTunnel =
+            Boolean(snapshot.tunnelIntervention?.active && !snapshot.tunnelIntervention.dispatchReported) &&
+            (act.id === 'ch1_report_tunnel_exit' || act.id === 'ch2_report_tunnel_exit');
+          const isUrgentSom =
+            snapshot.stationDuty?.activeTaskKind === 'unattended_luggage' &&
+            snapshot.stationDuty.taskStage === 'perimeter_set' &&
+            act.id === 'som_report_luggage_occ';
+          const urgent = isUrgentTunnel || isUrgentSom;
+          return (
+            <button
+              key={act.id}
+              type="button"
+              data-testid={`cab-radio-tx-${act.id}`}
+              onClick={() => onTransmit(act.id)}
+              className={`w-full text-left px-2.5 py-2 rounded-lg border cursor-pointer transition-colors ${
+                urgent
+                  ? 'border-amber-400 bg-amber-950/55 hover:bg-amber-900/65'
+                  : 'border-slate-700/90 bg-[#101c2e] hover:border-cyan-400/80 hover:bg-[#15253d]'
+              }`}
+            >
+              <div className={`text-[11px] font-bold leading-snug ${urgent ? 'text-amber-100' : 'text-slate-100'}`}>
+                {tr(act.labelPl, act.labelEn)}
               </div>
-            )}
-          </button>
-        ))}
+              {(act.effectBadgePl || act.effectBadgeEn) && (
+                <div className={`text-[10px] leading-tight mt-0.5 ${urgent ? 'text-amber-200' : 'text-cyan-200/85'}`}>
+                  {tr(act.effectBadgePl ?? '', act.effectBadgeEn ?? '')}
+                </div>
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {lastTx && (

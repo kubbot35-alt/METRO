@@ -66,7 +66,8 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const deadZoneGapCut = dz.activeZone !== null && state.kinematics.speedKmh > 6;
     const mcbTractionCut = !sys.equipmentCabinet.isTractionAllowed();
     const mcbCompressorCut = !sys.equipmentCabinet.isCompressorAllowed();
-    const powerCut = sys.technicalEvents.getPowerOutageState().active || coldDarkLocked || dz.breakerTripped || deadZoneGapCut || mcbTractionCut;
+    const tunnelFaultCut = sys.tunnelIntervention.blocksTraction();
+    const powerCut = sys.technicalEvents.getPowerOutageState().active || coldDarkLocked || dz.breakerTripped || deadZoneGapCut || mcbTractionCut || tunnelFaultCut;
     const compressorPenalty = mcbCompressorCut ? 0.65 : 1.0;
     const traction = powerCut ? 0
       : (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip * compressorPenalty;

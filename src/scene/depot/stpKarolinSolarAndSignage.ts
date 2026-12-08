@@ -5,6 +5,7 @@ import type { DepotId } from '../../domain/types';
 export interface IDepotHallVariantController {
   setDepotId(depotId: DepotId): void;
   getDepotId(): DepotId;
+  setMuseumOpenBay?(open: boolean): void;
 }
 
 export function createHallSignTexture(
@@ -61,11 +62,14 @@ export function addStpKarolinSolarAndSignage(
   );
   disposables.push(kabatyTex, karolinTex);
 
-  const interiorBanner = buildInteriorWallBanner(root, surfY, kabatyTex, karolinTex, disposables);
+  const bannerGroup = new THREE.Group();
+  root.add(bannerGroup);
+  const interiorBanner = buildInteriorWallBanner(bannerGroup, surfY, kabatyTex, karolinTex, disposables);
   const solarGroup = buildRooftopPhotovoltaicArrays(root, surfY, disposables);
   addInteriorPvInverterStation(solarGroup, surfY, maxAniso, disposables);
 
   let currentId: DepotId = initialDepotId;
+  let openBayActive = false;
   const applyVariant = (depotId: DepotId): void => {
     if (currentId === depotId && signMat.map === (depotId === 'stp_karolin' ? karolinTex : kabatyTex)) {
       return;
@@ -83,13 +87,18 @@ export function addStpKarolinSolarAndSignage(
       hangarSignMat.emissiveMap = activeTex;
       hangarSignMat.needsUpdate = true;
     }
-    solarGroup.visible = true;
+    solarGroup.visible = !openBayActive;
   };
   applyVariant(initialDepotId);
 
   return {
     setDepotId: applyVariant,
     getDepotId: () => currentId,
+    setMuseumOpenBay: (open: boolean) => {
+      openBayActive = open;
+      bannerGroup.visible = !open;
+      solarGroup.visible = !open;
+    },
   };
 }
 

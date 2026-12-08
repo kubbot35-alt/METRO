@@ -168,6 +168,7 @@ export class KeyboardInputController implements IInputController {
     if (document.body.dataset.walkAround === '1' && !isModalOpen) {
       if (!event.repeat && (event.code === 'KeyC' || event.code === 'Escape')) { this.callbacks?.onWalkAroundExit?.(); return; }
       if (!event.repeat && event.code === 'KeyE') { this.callbacks?.onWalkAroundInteract?.(); return; }
+      if (!event.repeat && event.code === 'KeyF') { this.callbacks?.onFlashlightToggle?.(); return; }
       if (!event.repeat && event.code === 'KeyR' && !event.shiftKey) { this.callbacks?.onCabRadioToggle?.(); return; }
       this.heldKeys.add(event.code);
       return;

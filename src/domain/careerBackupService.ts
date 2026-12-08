@@ -50,6 +50,7 @@ export interface ICareerBackupPayload {
   readonly customLiveries?: CustomLiveryStore;
   readonly fleetMaintenance?: FleetMaintenanceStore;
   readonly weeklyRoster?: IWeeklyRosterState; readonly cabDecor?: ICabDecorConfig;
+  readonly dailyContracts?: import('./dailyContractsSystem').IDailyContractsState;
 }
 
 export interface ICareerImportSummary {

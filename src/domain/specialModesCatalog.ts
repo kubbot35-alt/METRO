@@ -1,4 +1,5 @@
 export type SpecialModeCardId =
+  | 'station_duty'
   | 'museum_night'
   | 'rescue_vistula_m2'
   | 'homologation_test'
@@ -24,6 +25,16 @@ export interface ISpecialModeCardSpec {
 }
 
 const RAW_CARDS: ReadonlyArray<Omit<ISpecialModeCardSpec, 'ctaPl' | 'ctaEn'>> = [
+  {
+    id: 'station_duty',
+    accentHex: '#0ea5e9',
+    badgePl: 'SOM · PATROL FPP · M1 / M2 / M3',
+    badgeEn: 'SOM · FPP PATROL · M1 / M2 / M3',
+    titlePl: 'Dyżurny Stacji / Patrol SOM (FPP)',
+    titleEn: 'Station Duty Officer / SOM Patrol (FPP)',
+    descPl: 'Zejdź na wybraną stację M1/M2/M3 w widoku FPP z latarką [F] i radiem [R]: restartuj schody, odbieraj SOS, zabezpieczaj bagaż z wstrzymaniem ruchu OCC i sprawdzaj AED/PSD.',
+    descEn: 'Patrol any M1/M2/M3 station in FPP with flashlight [F] & radio [R]: restart escalators, answer SOS calls, secure unattended luggage with OCC bypass & inspect AED/PSD.',
+  },
   {
     id: 'museum_night',
     accentHex: '#a855f7',

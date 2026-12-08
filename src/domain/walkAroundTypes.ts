@@ -1,9 +1,17 @@
 import type { DoorSide, DoorState, GameModeId, GamePhase, TrainModelId, TurnaroundPhase } from './types';
 
-export type WalkAroundLocation = 'depot' | 'station' | 'siding';
+export type WalkAroundLocation = 'depot' | 'station' | 'siding' | 'tunnel' | 'som_station';
 export type WalkSurfaceType = 'concrete' | 'granite' | 'car_floor';
 export type InspectionPointId = 'coupler' | 'shoe' | 'lights_glass';
-export type WalkInteractableId = InspectionPointId | 'front_cab' | 'rear_cab' | 'service_board';
+export type TunnelInteractableId = 'tunnel_valve' | 'tunnel_shoe' | 'tunnel_obstacle';
+export type SomInteractableId = 'som_escalator' | 'som_sos' | 'som_luggage' | 'som_aed';
+export type WalkInteractableId =
+  | InspectionPointId
+  | TunnelInteractableId
+  | SomInteractableId
+  | 'front_cab'
+  | 'rear_cab'
+  | 'service_board';
 
 export interface IInspectionCheckpoint {
   readonly id: InspectionPointId;
@@ -41,6 +49,15 @@ export interface IWalkAroundContext {
   readonly turnaroundPhase: TurnaroundPhase;
   readonly turnaroundStep1Secured?: boolean;
   readonly coldDarkEnabled: boolean;
+  readonly parkingBrakeSecured?: boolean;
+  readonly tunnelInterventionActive?: boolean;
+  readonly tunnelTargetId?: TunnelInteractableId | null;
+  readonly tunnelTargetLocalX?: number;
+  readonly tunnelTargetLocalZ?: number;
+  readonly tunnelVestEquipped?: boolean;
+  readonly somTargetId?: SomInteractableId | null;
+  readonly somTargetLocalX?: number;
+  readonly somTargetLocalZ?: number;
 }
 
 export interface IWalkAroundState {
@@ -67,6 +84,9 @@ export interface IWalkAroundState {
   readonly nearbyInteractable: WalkInteractableId | null;
   readonly canBoardFrontCab: boolean;
   readonly canBoardRearCab: boolean;
+  readonly flashlightOn: boolean;
+  readonly thirdRailBlocked: boolean;
+  readonly vestEquipped: boolean;
 }
 
 export interface IWalkAroundStepResult {
@@ -75,8 +95,17 @@ export interface IWalkAroundStepResult {
 }
 
 export interface IWalkInteractOutcome {
-  readonly action: 'none' | 'inspected' | 'board_front_cab' | 'board_rear_cab' | 'service_board';
+  readonly action:
+    | 'none'
+    | 'inspected'
+    | 'board_front_cab'
+    | 'board_rear_cab'
+    | 'service_board'
+    | 'tunnel_repair'
+    | 'som_interact';
   readonly checkpointId?: InspectionPointId;
+  readonly tunnelTargetId?: TunnelInteractableId;
+  readonly somTargetId?: SomInteractableId;
   readonly allCompletedNow?: boolean;
   readonly feedbackPl?: string;
   readonly bonusPoints?: number;
@@ -86,7 +115,9 @@ export interface IWalkAroundController {
   reset(): void;
   canEnter(ctx: IWalkAroundContext): boolean;
   enter(ctx: IWalkAroundContext): boolean;
+  forceEnterSomStation(platformSide: DoorSide): void;
   exit(): boolean;
+  toggleFlashlight(): boolean;
   step(move: IWalkAroundMoveInput, ctx: IWalkAroundContext, dtSec: number): IWalkAroundStepResult;
   interact(ctx: IWalkAroundContext, explicitTarget?: WalkInteractableId): IWalkInteractOutcome;
   inspectPoint(id: InspectionPointId, ctx: IWalkAroundContext): IWalkInteractOutcome;

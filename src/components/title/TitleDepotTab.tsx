@@ -34,6 +34,7 @@ interface ITitleDepotTabProps {
   readonly onOpenLiveryStudio: (slotId?: CustomLiverySlotId) => void;
   readonly onPerformFleetService: () => void;
   readonly onUpdateCabDecor: (patch: Partial<ICabDecorConfig>) => void;
+  readonly onEnterMuseumMode?: () => void;
 }
 
 function DepotSpecTile({ label, value }: { readonly label: string; readonly value: string }) {
@@ -118,7 +119,7 @@ export function TitleDepotTab({
   selectedModelId, selectedLiveryId, currentRankId, driverXp, licensedTrains, selectedGameMode,
   customLiveries, maintenanceRecord, cabDecor, weeklyRosterState, activeDepotId = 'stp_kabaty',
   onSelectDepotPreview, onSelectModel, onSelectLivery,
-  onOpenLiveryStudio, onPerformFleetService, onUpdateCabDecor,
+  onOpenLiveryStudio, onPerformFleetService, onUpdateCabDecor, onEnterMuseumMode,
 }: ITitleDepotTabProps) {
   const { lang, tr } = useI18n();
   const activeTrain = TRAIN_CATALOG.find((t) => t.id === selectedModelId) ?? TRAIN_CATALOG[0];
@@ -158,6 +159,25 @@ export function TitleDepotTab({
             </div>
           )}
         </div>
+        {onEnterMuseumMode && (
+          <div className="grid grid-cols-2 gap-1.5 mt-2.5" role="tablist">
+            <button
+              type="button"
+              aria-selected="true"
+              className="px-2.5 py-1.5 rounded-lg border border-[#f5c71a] bg-[#f5c71a]/15 text-[#f5c71a] text-[11px] font-display font-bold text-center"
+            >
+              {tr('Tabor i Serwis', 'Fleet & Service')}
+            </button>
+            <button
+              type="button"
+              data-testid="depot-open-museum-btn"
+              onClick={onEnterMuseumMode}
+              className="px-2.5 py-1.5 rounded-lg border border-cyan-400/75 bg-cyan-950/60 hover:bg-cyan-500 hover:text-slate-950 text-cyan-200 text-[11px] font-display font-bold text-center transition-colors cursor-pointer"
+            >
+              {tr('Muzeum & Przekrój 3D (X-Ray)', 'Museum & 3D X-Ray')}
+            </button>
+          </div>
+        )}
       </div>
       <div className="grid grid-cols-1 gap-1.5">
         {TRAIN_CATALOG.map((spec) => {

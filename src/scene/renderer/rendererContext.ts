@@ -31,6 +31,13 @@ import type { ITunnelEffectsRig } from '../tunnelEffectsBuilder';
 import type { ITurnaroundSidingRig } from '../turnaroundSidingBuilder';
 import type { IWalkAroundVisualsRig } from '../walkAroundVisuals';
 import type { WalkInteractableId } from '../../domain/walkAroundTypes';
+import {
+  createInitialMuseumState,
+  type IMuseumShowroomState,
+  type MuseumHotspotId,
+} from '../../domain/museumXrayCatalog';
+import type { ITrainXrayCutawayRig } from '../depot/trainXrayCutawayBuilder';
+import type { IStationDutyPropsRig } from '../station/stationDutyPropsBuilder';
 import type { ISceneResources } from '../types';
 import type { IScenePostProcessing } from './scenePostProcessing';
 import { disposeTrailingTrainRenderRig, type ITrailingTrainRenderRig } from './trailingTrainSync';
@@ -52,6 +59,8 @@ export interface ISceneRendererContext {
   oncomingLightTarget: THREE.Object3D | null;
   leadingLight: THREE.SpotLight | null;
   leadingLightTarget: THREE.Object3D | null;
+  fppFlashlight: THREE.SpotLight | null;
+  fppFlashlightTarget: THREE.Object3D | null;
   cabFillLight: THREE.PointLight | null;
   cabRig: ICabRig | null;
   playerTrainRig: ITrainConsistRig | null;
@@ -72,18 +81,26 @@ export interface ISceneRendererContext {
   museumFlashRig: IMuseumFlashSpritesRig | null;
   turnaroundSidingRig: ITurnaroundSidingRig | null;
   walkAroundRig: IWalkAroundVisualsRig | null;
+  museumXrayRig: ITrainXrayCutawayRig | null;
+  stationDutyPropsRig: IStationDutyPropsRig | null;
   adTexturePool: IAdTexturePool | null;
   liveMirrorSystem: ILiveMirrorSystem | null;
   interiorSideBlend: number;
   freeLookYawRad: number;
   freeLookPitchRad: number;
   titleOrbitSec: number;
+  museumState: IMuseumShowroomState;
+  museumCamPos: THREE.Vector3;
+  museumLookTarget: THREE.Vector3;
+  museumCamInitialized: boolean;
   lastSeatSpotSig: string | null;
   onCctvMonitorClick: ((side: DoorSide) => void) | null;
   onCabControlHover: ((tooltip: ICabHoverTooltip | null) => void) | null;
   onCabControlClick: ((controlId: CabControlId) => void) | null;
   onMcbBreakerClick: ((id: import('../../domain/equipmentCabinetSystem').McbCircuitId) => void) | null;
   onWalkAroundInteract: ((id: WalkInteractableId) => void) | null;
+  onMuseumHotspotSelect: ((id: MuseumHotspotId) => void) | null;
+  onMuseumOrbitDelta: ((yawDelta: number, pitchDelta: number, zoomDelta: number) => void) | null;
   cabinetViewBlend: number;
   pipOpen: boolean;
   pipChannel: CctvPreviewChannel;
@@ -117,13 +134,15 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     isSoftwareGl,
     renderer: null, scene: null, camera: null, headlight: null, headlightTarget: null,
     hemiLight: null, sunLight: null, stationLightA: null, stationLightB: null,
-    signalLight: null, oncomingLight: null, oncomingLightTarget: null, leadingLight: null, leadingLightTarget: null, cabFillLight: null, cabRig: null,
+    signalLight: null, oncomingLight: null, oncomingLightTarget: null, leadingLight: null, leadingLightTarget: null, fppFlashlight: null, fppFlashlightTarget: null, cabFillLight: null, cabRig: null,
     playerTrainRig: null, passengerInteriorRig: null, oncomingTrainRig: null, leadingTrainRig: null, trailingTrain: null,
     semaphoreRig: null, passengerRig: null, trackworkRig: null, surfaceDepotRig: null,
     tunnelRig: null, stationsRig: null, rainRig: null, tunnelEffectsRig: null,
-    nightCrewRig: null, handoverNpcRig: null, museumFlashRig: null, turnaroundSidingRig: null, walkAroundRig: null, adTexturePool: null, liveMirrorSystem: null,
-    interiorSideBlend: 1, freeLookYawRad: 0, freeLookPitchRad: 0, titleOrbitSec: 0, lastSeatSpotSig: null,
-    onCctvMonitorClick: null, onCabControlHover: null, onCabControlClick: null, onMcbBreakerClick: null, onWalkAroundInteract: null, cabinetViewBlend: 0, pipOpen: false, pipChannel: 'auto',
+    nightCrewRig: null, handoverNpcRig: null, museumFlashRig: null, turnaroundSidingRig: null, walkAroundRig: null, museumXrayRig: null, stationDutyPropsRig: null, adTexturePool: null, liveMirrorSystem: null,
+    interiorSideBlend: 1, freeLookYawRad: 0, freeLookPitchRad: 0, titleOrbitSec: 0,
+    museumState: createInitialMuseumState(), museumCamPos: new THREE.Vector3(), museumLookTarget: new THREE.Vector3(), museumCamInitialized: false,
+    lastSeatSpotSig: null,
+    onCctvMonitorClick: null, onCabControlHover: null, onCabControlClick: null, onMcbBreakerClick: null, onWalkAroundInteract: null, onMuseumHotspotSelect: null, onMuseumOrbitDelta: null, cabinetViewBlend: 0, pipOpen: false, pipChannel: 'auto',
     pipCanvas: null, freeCamPose: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
     settings: DEFAULT_GAME_SETTINGS, passengerDensity: 1.0, fogDensityScale: 1.0,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS),
@@ -162,6 +181,8 @@ export function disposeAllRendererResources(ctx: ISceneRendererContext): void {
   ctx.trailingTrain = null;
   ctx.trackworkRig?.dispose();
   ctx.walkAroundRig?.dispose();
+  ctx.museumXrayRig?.dispose();
+  ctx.stationDutyPropsRig?.dispose();
   ctx.cabRig?.dispose();
   ctx.postProcessing?.dispose();
   ctx.postProcessing = null;

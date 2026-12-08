@@ -18,6 +18,7 @@ import { NightServiceWorkBanner } from '../hud/NightServiceWorkBanner';
 import { PassengerHudOverlay } from '../hud/PassengerHudOverlay';
 import { PsdAndEquipmentCabinetHudBar } from '../hud/PsdAndEquipmentCabinetHudBar';
 import { RescueTowingHudBanner } from '../hud/RescueTowingHudBanner';
+import { StationDutyHudOverlay } from '../hud/StationDutyHudOverlay';
 import { StoryScenarioHudTracker } from '../hud/StoryScenarioHudTracker';
 import { TrainspottingHudOverlay } from '../hud/TrainspottingHudOverlay';
 import { WalkAroundHudOverlay } from '../hud/WalkAroundHudOverlay';
@@ -88,6 +89,41 @@ function FullShiftStageBanner({ fullShift }: { readonly fullShift: IFullShiftSta
   );
 }
 
+function TunnelInterventionCabBanner({
+  game,
+}: {
+  readonly game: IMetroGameController;
+}) {
+  const { tr } = useI18n();
+  const ti = game.snapshot.tunnelIntervention;
+  if (!ti?.active || game.snapshot.walkAround?.active) return null;
+  return (
+    <div
+      data-testid="tunnel-intervention-cab-banner"
+      className="fixed top-[102px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto rounded-lg border-2 border-amber-400 bg-[#181207]/96 px-3 py-2 shadow-2xl flex flex-wrap items-center gap-2 text-xs max-w-[92vw]"
+    >
+      <span className="font-mono-tabular font-bold text-amber-300">
+        {tr('AWARIA W TUNELU:', 'TUNNEL FAULT:')}
+      </span>
+      <span className="font-display font-bold text-slate-100">{tr(ti.titlePl, ti.titleEn)}</span>
+      <button
+        type="button"
+        onClick={game.toggleCabRadio}
+        className="px-2 py-0.5 rounded bg-cyan-600 hover:bg-cyan-500 text-white text-[10.5px] font-mono-tabular font-bold cursor-pointer"
+      >
+        {ti.dispatchReported ? tr('✓ OCC powiadomione', '✓ OCC notified') : tr('[R] Radio OCC', '[R] OCC Radio')}
+      </button>
+      <button
+        type="button"
+        onClick={game.toggleWalkAround}
+        className="px-2 py-0.5 rounded bg-amber-400 hover:bg-amber-300 text-slate-950 text-[10.5px] font-mono-tabular font-bold cursor-pointer"
+      >
+        {tr('[C] Kładka ewakuacyjna', '[C] Evacuation Walkway')}
+      </button>
+    </div>
+  );
+}
+
 function ActiveOverlaysAndControls({ game }: { readonly game: IMetroGameController }) {
   const { snapshot } = game;
   return (
@@ -126,6 +162,7 @@ function FullDriveHud({ game }: { readonly game: IMetroGameController }) {
       <FullShiftStageBanner fullShift={snapshot.fullShift} />
       <DepotZoneBanner depotZone={snapshot.depotZone} depotId={snapshot.line.depotId} />
       <PowerOutageBanner powerOutage={snapshot.powerOutage} />
+      <TunnelInterventionCabBanner game={game} />
       <DeadZoneAndPhotocellBanner snapshot={snapshot} onCloseWsBreaker={game.closeWsBreaker} onOpenCabRadio={game.toggleCabRadio} />
       <PsdAndEquipmentCabinetHudBar snapshot={snapshot} onToggleCabinetView={game.toggleCabinetView} onToggleMcbBreaker={game.toggleMcbBreaker} />
       <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
@@ -226,10 +263,24 @@ export function PlayingHudLayer({ game }: { readonly game: IMetroGameController 
     );
   }
   if (snapshot.gameMode === 'trainspotting') return <TrainspottingHudOverlay snapshot={snapshot} muted={game.muted} onSelectSpot={game.selectTrainspottingSpot} onWalkStep={game.stepTrainspottingWalk} onEnterPhotoMode={game.enterPhotoMode} onToggleMute={game.toggleMute} onReturnToTitle={game.returnToTitle} />;
+  if (snapshot.gameMode === 'station_duty' && !game.freeCamState.active) {
+    return (
+      <>
+        <StationDutyHudOverlay
+          snapshot={snapshot}
+          onInteract={game.interactWalkAround}
+          onToggleFlashlight={game.toggleFlashlight}
+          onToggleRadio={game.toggleCabRadio}
+          onReturnToTitle={game.returnToTitle}
+        />
+        {game.cabRadioOpen && snapshot.phase === 'playing' && <CabRadioPanel snapshot={snapshot} onSelectChannel={game.selectCabRadioChannel} onTransmit={game.transmitCabRadio} onClose={game.closeCabRadio} />}
+      </>
+    );
+  }
   if (snapshot.walkAround?.active && !game.freeCamState.active) {
     return (
       <>
-        <WalkAroundHudOverlay snapshot={snapshot} onExitWalkAround={game.exitWalkAround} onInteract={game.interactWalkAround} onToggleRadio={game.toggleCabRadio} />
+        <WalkAroundHudOverlay snapshot={snapshot} onExitWalkAround={game.exitWalkAround} onInteract={game.interactWalkAround} onToggleFlashlight={game.toggleFlashlight} onToggleRadio={game.toggleCabRadio} />
         {game.cabRadioOpen && snapshot.phase === 'playing' && <CabRadioPanel snapshot={snapshot} onSelectChannel={game.selectCabRadioChannel} onTransmit={game.transmitCabRadio} onClose={game.closeCabRadio} />}
       </>
     );

@@ -6,9 +6,12 @@ export type CabRadioActionId =
   | 'ch1_request_departure'
   | 'ch1_report_fault'
   | 'ch1_confirm_dispatch'
+  | 'ch1_report_tunnel_exit'
   | 'ch2_request_departure'
   | 'ch2_report_fault'
   | 'ch2_confirm_dispatch'
+  | 'ch2_report_tunnel_exit'
+  | 'som_report_luggage_occ'
   | 'ch3_report_wash'
   | 'ch3_report_depot_return'
   | 'ch4_pa_stand_clear'
@@ -96,6 +99,24 @@ export const CAB_RADIO_ACTIONS: readonly ICabRadioActionSpec[] = [
     replyEn: 'M1 Control: Copy, have a safe shift.',
   },
   {
+    id: 'ch1_report_tunnel_exit', channel: 1,
+    labelPl: 'Zgłoś wyjście na kładkę w tunelu (BHP + kamizelka)', labelEn: 'Report tunnel walkway exit (PPE vest)',
+    txTextPl: 'Centrala OCC, skład zatrzymany na hamulcu — zgłaszam wyjście w kamizelce na kładkę ewakuacyjną w celu usunięcia usterki.',
+    txTextEn: 'OCC Control, train braked and secured — requesting clearance to step onto the tunnel walkway in PPE vest.',
+    replyPl: 'Centrala OCC: Zgoda na wyjście prawą kładką ewakuacyjną! Nie zbliżaj się do 3. szyny 750V po lewej.',
+    replyEn: 'OCC Control: Cleared onto right-side evacuation walkway! Stay clear of the 750V 3rd rail on the left.',
+    effectBadgePl: 'Kamizelka BHP + zgoda', effectBadgeEn: 'PPE Vest + Clearance',
+  },
+  {
+    id: 'som_report_luggage_occ', channel: 1,
+    labelPl: 'SOM → OCC: Pozostawiony bagaż (przejazd bez zatrzymania)', labelEn: 'SOM → OCC: Unattended luggage (non-stop bypass)',
+    txTextPl: 'Centrala OCC, tu Dyżurny Stacji SOM! Wyznaczyłem strefę wokół bagażu bez opieki — wnoszę o przejazd pociągów bez zatrzymania.',
+    txTextEn: 'OCC Control, Station Duty SOM! Perimeter set around unattended luggage — requesting non-stop train bypass.',
+    replyPl: 'Centrala OCC: Przyjęto! Pociągi skierowane na przejazd bez zatrzymania — patrol pirotechniczny SOM w drodze.',
+    replyEn: 'OCC Control: Copy! Trains ordered to bypass platform non-stop — SOM response patrol en route.',
+    effectBadgePl: 'Wstrzymanie postoju AI', effectBadgeEn: 'AI Non-Stop Bypass',
+  },
+  {
     id: 'ch2_request_departure', channel: 2,
     labelPl: 'Prośba o wyjazd (linia M2 / łącznica)', labelEn: 'Request M2 / connector clearance',
     txTextPl: 'Dyspozytor M2, pociąg gotowy — proszę o wolną drogę na tor główny M2.',
@@ -118,6 +139,15 @@ export const CAB_RADIO_ACTIONS: readonly ICabRadioActionSpec[] = [
     txTextEn: 'M2 Control, order received and confirmed.',
     replyPl: 'Centrala M2: Przyjęto, koniec łączności.',
     replyEn: 'M2 Control: Confirmed, out.',
+  },
+  {
+    id: 'ch2_report_tunnel_exit', channel: 2,
+    labelPl: 'Zgłoś wyjście na kładkę w tunelu M2/M3 (BHP)', labelEn: 'Report M2/M3 tunnel walkway exit (PPE)',
+    txTextPl: 'Centrala M2/M3, skład zabezpieczony — zgłaszam wyjście na kładkę ewakuacyjną z latarką w celu inspekcji.',
+    txTextEn: 'M2/M3 Control, train secured — reporting tunnel evacuation walkway exit with flashlight for field inspection.',
+    replyPl: 'Centrala M2/M3: Zgoda, sąsiedni ruch ostrzeżony! Zachowaj bezpieczny odstęp od 3. szyny 750V.',
+    replyEn: 'M2/M3 Control: Cleared, adjacent traffic alerted! Keep safe clearance from the 750V 3rd rail.',
+    effectBadgePl: 'Kamizelka BHP + zgoda', effectBadgeEn: 'PPE Vest + Clearance',
   },
   {
     id: 'ch3_report_wash', channel: 3,

@@ -234,6 +234,8 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       hermeticGates: sys.hermeticGates.getSnapshot(),
       museumNightActive: state.line.id === 'MUSEUM_NIGHT' || (state.gameMode === 'challenge' && state.challengeId === 'museum_night'),
       wtpLive: buildEnrichedWtpSnapshot(state, sys, state.wtpLiveSnapshot),
+      tunnelIntervention: sys.tunnelIntervention.getState(),
+      stationDuty: sys.stationDuty.getState(),
     };
     return {
       ...partialSnap,

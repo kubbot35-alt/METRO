@@ -39,6 +39,8 @@ export class WalkAroundSystem implements IWalkAroundController {
   private lastStepIndex = 0;
   private isMoving = false;
   private inInteriorCorridor = false;
+  private flashlightOn = false;
+  private thirdRailBlocked = false;
   private checkpoints: IInspectionCheckpoint[] = [...buildInitialCheckpoints(-1)];
 
   public reset(): void {
@@ -49,6 +51,7 @@ export class WalkAroundSystem implements IWalkAroundController {
     this.baseYawRad = 0; this.yawRad = 0; this.pitchRad = 0;
     this.bobPhase = 0; this.lastStepIndex = 0;
     this.isMoving = false; this.inInteriorCorridor = false;
+    this.flashlightOn = false; this.thirdRailBlocked = false;
     this.checkpoints = [...buildInitialCheckpoints(-1)];
   }
 
@@ -59,16 +62,29 @@ export class WalkAroundSystem implements IWalkAroundController {
   public enter(ctx: IWalkAroundContext): boolean {
     const loc = resolveWalkLocation(ctx);
     if (!loc) return false;
+    if (loc === 'som_station') {
+      this.forceEnterSomStation(ctx.platformSide);
+      return true;
+    }
     const sideSign = ctx.platformSide === 'right' ? 1 : -1;
     this.active = true;
     this.location = loc;
     this.platformSide = ctx.platformSide;
     this.inInteriorCorridor = false;
-    this.localX = sideSign * (loc === 'depot' ? 2.65 : 2.85);
-    this.localZ = loc === 'depot' ? 5.6 : 4.2;
-    this.baseYawRad = sideSign > 0 ? 2.74 : -2.74;
-    this.yawRad = this.baseYawRad;
-    this.pitchRad = -0.04;
+    this.thirdRailBlocked = false;
+    if (loc === 'tunnel') {
+      this.localX = 2.28;
+      this.localZ = -1.4;
+      this.baseYawRad = Math.PI * 0.92;
+      this.yawRad = this.baseYawRad;
+      this.pitchRad = -0.05;
+    } else {
+      this.localX = sideSign * (loc === 'depot' ? 2.65 : 2.85);
+      this.localZ = loc === 'depot' ? 5.6 : 4.2;
+      this.baseYawRad = sideSign > 0 ? 2.74 : -2.74;
+      this.yawRad = this.baseYawRad;
+      this.pitchRad = -0.04;
+    }
     this.bobPhase = 0;
     this.lastStepIndex = 0;
     this.isMoving = false;
@@ -78,12 +94,40 @@ export class WalkAroundSystem implements IWalkAroundController {
     return true;
   }
 
+  public forceEnterSomStation(platformSide: DoorSide): void {
+    const sideSign = platformSide === 'right' ? 1 : -1;
+    this.active = true;
+    this.location = 'som_station';
+    this.platformSide = platformSide;
+    this.inInteriorCorridor = false;
+    this.thirdRailBlocked = false;
+    this.localX = sideSign * 3.35;
+    this.localZ = -48.0;
+    this.baseYawRad = sideSign > 0 ? -0.04 : 0.04;
+    this.yawRad = this.baseYawRad;
+    this.pitchRad = -0.04;
+    this.bobPhase = 0;
+    this.lastStepIndex = 0;
+    this.isMoving = false;
+  }
+
   public exit(): boolean {
     if (!this.active) return false;
     this.active = false;
     this.isMoving = false;
     this.inInteriorCorridor = false;
+    this.flashlightOn = false;
+    this.thirdRailBlocked = false;
     return true;
+  }
+
+  public toggleFlashlight(): boolean {
+    if (!this.active) {
+      this.flashlightOn = false;
+      return false;
+    }
+    this.flashlightOn = !this.flashlightOn;
+    return this.flashlightOn;
   }
 
   public setLookAngles(yawRad: number, pitchRad: number): void {
@@ -95,7 +139,7 @@ export class WalkAroundSystem implements IWalkAroundController {
   public step(move: IWalkAroundMoveInput, ctx: IWalkAroundContext, dtSec: number): IWalkAroundStepResult {
     const surfaceType = this.resolveSurfaceType();
     if (!this.active) return { footstepTriggered: false, surfaceType };
-    if (ctx.speedKmh > 0.35 || ctx.phase !== 'playing') {
+    if (ctx.phase !== 'playing' || (this.location !== 'som_station' && ctx.speedKmh > 0.35)) {
       this.exit();
       return { footstepTriggered: false, surfaceType };
     }
@@ -118,6 +162,12 @@ export class WalkAroundSystem implements IWalkAroundController {
     if (!this.active) return { action: 'none' };
     const target = explicitTarget ?? this.findNearbyInteractable(ctx);
     if (!target) return { action: 'none' };
+    if (target === 'tunnel_valve' || target === 'tunnel_shoe' || target === 'tunnel_obstacle') {
+      return { action: 'tunnel_repair', tunnelTargetId: target };
+    }
+    if (target === 'som_escalator' || target === 'som_sos' || target === 'som_luggage' || target === 'som_aed') {
+      return { action: 'som_interact', somTargetId: target };
+    }
     if (target === 'front_cab') {
       this.exit();
       return { action: 'board_front_cab', feedbackPl: 'Powrót do kabiny czołowej' };
@@ -161,18 +211,23 @@ export class WalkAroundSystem implements IWalkAroundController {
     const inspectedCount = this.checkpoints.filter((c) => c.inspected).length;
     const inspectionCompleted = inspectedCount === this.checkpoints.length;
     const nearby = this.active ? this.findNearbyInteractable(ctx) : null;
+    const isSom = this.location === 'som_station';
     return {
       active: this.active, canEnter: this.canEnter(ctx), location: this.location, platformSide: this.platformSide,
       localX: Number(this.localX.toFixed(2)), localZ: Number(this.localZ.toFixed(2)),
       eyeY: WALK_EYE_HEIGHT_M, yawRad: this.yawRad, pitchRad: this.pitchRad,
       bobPhase: this.bobPhase, bobOffsetY: this.isMoving ? Math.sin(this.bobPhase * 2) * 0.038 : 0,
       isMoving: this.isMoving, inInteriorCorridor: this.inInteriorCorridor,
-      canUseInteriorCorridor: supportsInteriorWalk(ctx.trainModelId), surfaceType: this.resolveSurfaceType(),
+      canUseInteriorCorridor: !isSom && this.location !== 'tunnel' && supportsInteriorWalk(ctx.trainModelId),
+      surfaceType: this.resolveSurfaceType(),
       checkpoints: this.checkpoints, inspectedCount, totalCheckpoints: this.checkpoints.length,
       inspectionCompleted, inspectionXpBonusPct: inspectionCompleted && ctx.coldDarkEnabled ? INSPECTION_XP_BONUS_PCT : 0,
       nearbyInteractable: nearby,
-      canBoardFrontCab: this.active && Math.hypot(this.localX, this.localZ + 1.5) <= 4.2,
-      canBoardRearCab: this.active && ctx.turnaroundPhase === 'ready_to_switch' && ctx.turnaroundStep1Secured !== false && Math.abs(this.localZ + 116.0) <= 5.5,
+      canBoardFrontCab: this.active && !isSom && Math.hypot(this.localX, this.localZ + 1.5) <= 4.4,
+      canBoardRearCab: this.active && !isSom && ctx.turnaroundPhase === 'ready_to_switch' && ctx.turnaroundStep1Secured !== false && Math.abs(this.localZ + 116.0) <= 5.5,
+      flashlightOn: this.active && this.flashlightOn,
+      thirdRailBlocked: this.active && this.location === 'tunnel' && this.thirdRailBlocked,
+      vestEquipped: Boolean(ctx.tunnelVestEquipped),
     };
   }
 
@@ -183,15 +238,38 @@ export class WalkAroundSystem implements IWalkAroundController {
     const dx = (-Math.sin(this.yawRad) * fNorm + Math.cos(this.yawRad) * sNorm) * speed * dt;
     const dz = (Math.cos(this.yawRad) * fNorm + Math.sin(this.yawRad) * sNorm) * speed * dt;
     const sideSign = this.platformSide === 'right' ? 1 : -1;
-    const clamped = clampWalkLocalPosition(this.localX + dx, this.localZ + dz, this.location, sideSign, supportsInteriorWalk(ctx.trainModelId), this.inInteriorCorridor);
+    const clamped = clampWalkLocalPosition(
+      this.localX + dx,
+      this.localZ + dz,
+      this.location,
+      sideSign,
+      this.location !== 'tunnel' && this.location !== 'som_station' && supportsInteriorWalk(ctx.trainModelId),
+      this.inInteriorCorridor,
+    );
     const moved = Math.hypot(clamped.x - this.localX, clamped.z - this.localZ);
     this.localX = clamped.x;
     this.localZ = clamped.z;
     this.inInteriorCorridor = clamped.interior;
+    this.thirdRailBlocked = clamped.thirdRailBlocked;
     return moved;
   }
 
   private findNearbyInteractable(ctx: IWalkAroundContext): WalkInteractableId | null {
+    if (this.location === 'som_station') {
+      if (ctx.somTargetId && typeof ctx.somTargetLocalX === 'number' && typeof ctx.somTargetLocalZ === 'number') {
+        if (Math.hypot(this.localX - ctx.somTargetLocalX, this.localZ - ctx.somTargetLocalZ) <= 3.8) {
+          return ctx.somTargetId;
+        }
+      }
+      return null;
+    }
+    if (this.location === 'tunnel' && ctx.tunnelInterventionActive && ctx.tunnelTargetId) {
+      const tx = ctx.tunnelTargetLocalX ?? 1.56;
+      const tz = ctx.tunnelTargetLocalZ ?? -44.2;
+      if (Math.hypot(this.localX - tx, this.localZ - tz) <= 4.1) {
+        return ctx.tunnelTargetId;
+      }
+    }
     if (this.location === 'depot') {
       if (Math.hypot(this.localX + 3.65, this.localZ - 4.2) <= 3.1) return 'service_board';
       for (const cp of this.checkpoints) {
@@ -199,12 +277,12 @@ export class WalkAroundSystem implements IWalkAroundController {
       }
     }
     if (ctx.turnaroundPhase === 'ready_to_switch' && Math.abs(this.localZ + 116.0) <= 5.5) return 'rear_cab';
-    if (Math.hypot(this.localX, this.localZ + 1.5) <= 4.2) return 'front_cab';
+    if (Math.hypot(this.localX, this.localZ + 1.5) <= 4.4) return 'front_cab';
     return null;
   }
 
   private resolveSurfaceType(): WalkSurfaceType {
     if (this.inInteriorCorridor) return 'car_floor';
-    return this.location === 'station' ? 'granite' : 'concrete';
+    return this.location === 'station' || this.location === 'som_station' ? 'granite' : 'concrete';
   }
 }

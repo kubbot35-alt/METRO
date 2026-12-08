@@ -1,7 +1,8 @@
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import type { ISimulationSnapshot } from '../domain/types';
-import type { InspectionPointId } from '../domain/walkAroundTypes';
+import type { InspectionPointId, TunnelInteractableId } from '../domain/walkAroundTypes';
 
 export interface IWalkAroundVisualsRig {
   readonly group: THREE.Group;
@@ -26,9 +27,9 @@ export function buildWalkAroundVisualsRig(scene: THREE.Scene): IWalkAroundVisual
   scene.add(group);
   const ringGeo = new THREE.TorusGeometry(0.28, 0.032, 10, 24);
   const coreGeo = new THREE.OctahedronGeometry(0.13, 0);
-  const hitGeo = new THREE.SphereGeometry(0.62, 10, 10);
+  const hitGeo = new THREE.SphereGeometry(0.72, 10, 10);
   const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
-  const doorHitGeo = new THREE.BoxGeometry(1.1, 2.2, 1.8);
+  const doorHitGeo = new THREE.CylinderGeometry(0.82, 0.82, 2.2, 12);
   disposables.push(ringGeo, coreGeo, hitGeo, hitMat, doorHitGeo);
 
   const ids: readonly InspectionPointId[] = ['coupler', 'shoe', 'lights_glass'];
@@ -44,6 +45,37 @@ export function buildWalkAroundVisualsRig(scene: THREE.Scene): IWalkAroundVisual
     return { id, root, ringMat, coreMat, hitMesh };
   });
 
+  // Sculpted non-BoxGeometry Tunnel Intervention Prop Rig (red brake valve / collector lever / track obstacle)
+  const tunnelPropRoot = new THREE.Group();
+  tunnelPropRoot.visible = false;
+  const valveWheelGeo = new THREE.TorusGeometry(0.22, 0.036, 10, 22);
+  const valveStemGeo = new THREE.CylinderGeometry(0.045, 0.055, 0.34, 14);
+  valveStemGeo.rotateZ(Math.PI / 2);
+  const obstacleGeo = new RoundedBoxGeometry(0.58, 0.38, 0.42, 3, 0.08);
+  const redAlertMat = new THREE.MeshStandardMaterial({
+    color: 0xef4444,
+    emissive: 0xdc2626,
+    emissiveIntensity: 0.82,
+    roughness: 0.3,
+    metalness: 0.55,
+  });
+  const amberAlertMat = new THREE.MeshStandardMaterial({
+    color: 0xf59e0b,
+    emissive: 0xd97706,
+    emissiveIntensity: 0.75,
+    roughness: 0.32,
+  });
+  const tunnelValveMesh = new THREE.Mesh(valveWheelGeo, redAlertMat);
+  const tunnelStemMesh = new THREE.Mesh(valveStemGeo, amberAlertMat);
+  const tunnelObstacleMesh = new THREE.Mesh(obstacleGeo, amberAlertMat);
+  const tunnelRingMesh = new THREE.Mesh(ringGeo, redAlertMat);
+  tunnelRingMesh.position.y = 0.45;
+  const tunnelHitMesh = new THREE.Mesh(hitGeo, hitMat);
+  tunnelHitMesh.userData.walkInteractableId = 'tunnel_valve' as TunnelInteractableId;
+  tunnelPropRoot.add(tunnelValveMesh, tunnelStemMesh, tunnelObstacleMesh, tunnelRingMesh, tunnelHitMesh);
+  group.add(tunnelPropRoot);
+  disposables.push(valveWheelGeo, valveStemGeo, obstacleGeo, redAlertMat, amberAlertMat);
+
   const frontCabHit = new THREE.Mesh(doorHitGeo, hitMat);
   frontCabHit.userData.walkInteractableId = 'front_cab';
   const rearCabHit = new THREE.Mesh(doorHitGeo, hitMat);
@@ -52,7 +84,13 @@ export function buildWalkAroundVisualsRig(scene: THREE.Scene): IWalkAroundVisual
   serviceBoardHit.userData.walkInteractableId = 'service_board';
   group.add(frontCabHit, rearCabHit, serviceBoardHit);
 
-  const interactiveMeshes: readonly THREE.Mesh[] = [...markers.map((m) => m.hitMesh), frontCabHit, rearCabHit, serviceBoardHit];
+  const interactiveMeshes: readonly THREE.Mesh[] = [
+    ...markers.map((m) => m.hitMesh),
+    tunnelHitMesh,
+    frontCabHit,
+    rearCabHit,
+    serviceBoardHit,
+  ];
   let clock = 0;
 
   return {
@@ -60,12 +98,12 @@ export function buildWalkAroundVisualsRig(scene: THREE.Scene): IWalkAroundVisual
     interactiveMeshes,
     update(snapshot: ISimulationSnapshot, alignment: TrackAlignment, dtSec: number): void {
       const wa = snapshot.walkAround;
-      const show = Boolean(wa?.active);
+      const show = Boolean(wa?.active && wa.location !== 'som_station');
       group.visible = show;
       if (!show || !wa) return;
       clock += Math.max(0.01, Math.min(dtSec, 0.05));
       const posM = snapshot.kinematics.positionM;
-      const sideSign = wa.platformSide === 'right' ? 1 : -1;
+      const sideSign = wa.location === 'tunnel' ? 1 : wa.platformSide === 'right' ? 1 : -1;
       const fPt = alignment.toWorldPoint(posM - 1.5, sideSign * 1.65, 1.7, false);
       frontCabHit.position.set(fPt.x, fPt.y, fPt.z);
       const rPt = alignment.toWorldPoint(posM - 116.0, sideSign * 1.65, 1.7, false);
@@ -73,6 +111,28 @@ export function buildWalkAroundVisualsRig(scene: THREE.Scene): IWalkAroundVisual
       const sbPt = alignment.toWorldPoint(posM + 4.2, -3.65, 1.58, false);
       serviceBoardHit.position.set(sbPt.x, sbPt.y, sbPt.z);
       serviceBoardHit.visible = wa.location === 'depot';
+
+      // Tunnel intervention prop positioning
+      const ti = snapshot.tunnelIntervention;
+      const showTunnelProp = Boolean(ti?.active && wa.location === 'tunnel');
+      tunnelPropRoot.visible = showTunnelProp;
+      if (showTunnelProp && ti) {
+        const pt = alignment.toWorldPoint(posM + ti.targetLocalZ, ti.targetLocalX, ti.targetHeightY, false);
+        tunnelPropRoot.position.set(pt.x, pt.y, pt.z);
+        tunnelRingMesh.rotation.y = clock * 2.6;
+        tunnelRingMesh.position.y = 0.45 + Math.sin(clock * 4.5) * 0.08;
+        const isObstacle = ti.kind === 'track_obstacle';
+        tunnelValveMesh.visible = !isObstacle;
+        tunnelStemMesh.visible = !isObstacle;
+        tunnelObstacleMesh.visible = isObstacle;
+        tunnelHitMesh.userData.walkInteractableId =
+          ti.kind === 'brake_valve_car3'
+            ? 'tunnel_valve'
+            : ti.kind === 'collector_shoe_bogie'
+              ? 'tunnel_shoe'
+              : 'tunnel_obstacle';
+      }
+
       const showCheckpoints = wa.location === 'depot';
       markers.forEach((m, idx) => {
         const cp = wa.checkpoints.find((c) => c.id === m.id);

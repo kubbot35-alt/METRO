@@ -47,7 +47,7 @@ export type RouteDirection = 'normal' | 'reverse';
 
 export type TrackAlignmentIntensity = 'flat' | 'moderate' | 'curvy';
 
-export type GameModeId = 'duty' | 'full_shift' | 'sandbox' | 'challenge' | 'academy' | 'passenger' | 'trainspotting' | 'dispatcher' | 'exam';
+export type GameModeId = 'duty' | 'full_shift' | 'sandbox' | 'challenge' | 'academy' | 'passenger' | 'trainspotting' | 'dispatcher' | 'exam' | 'station_duty';
 
 export type LanguageId = 'pl' | 'en';
 

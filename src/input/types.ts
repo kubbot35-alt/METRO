@@ -15,6 +15,7 @@ export interface IInputActionCallbacks {
   readonly onWalkAroundOrCzuwak?: () => void;
   readonly onWalkAroundInteract?: () => void;
   readonly onWalkAroundExit?: () => void;
+  readonly onFlashlightToggle?: () => void;
   readonly onDispatchMapToggle?: () => void;
   readonly onSwitchCabRequested?: () => void;
   readonly onColdDarkStep?: (step: ColdDarkStepId) => void;

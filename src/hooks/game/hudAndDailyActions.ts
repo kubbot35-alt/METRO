@@ -19,6 +19,7 @@ export interface IHudAndDailyDeps {
   readonly startAcademy: () => void;
   readonly startPassengerAto: () => void;
   readonly openLineBuilder: () => void;
+  readonly startStationDutyPatrol?: () => void;
 }
 
 function showHudToast(deps: IHudAndDailyDeps, mode: HudVisibilityMode): void {
@@ -112,6 +113,17 @@ export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
       deps.syncNow();
     },
     launchSpecialMode: (id: SpecialModeCardId): void => {
+      if (id === 'station_duty') {
+        if (deps.startStationDutyPatrol) {
+          deps.startStationDutyPatrol();
+          return;
+        }
+        deps.refs.dailyShiftActiveRef.current = false;
+        deps.setDailyShiftActive(false);
+        deps.refs.sim.current.setGameMode('station_duty');
+        deps.startGame();
+        return;
+      }
       if (
         id === 'museum_night' ||
         id === 'rescue_vistula_m2' ||

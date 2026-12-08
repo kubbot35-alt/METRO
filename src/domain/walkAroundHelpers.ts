@@ -32,12 +32,19 @@ export function buildInitialCheckpoints(sideSign: number): readonly IInspectionC
   ];
 }
 
+export const TUNNEL_WALKWAY_MIN_X = 1.86;
+export const TUNNEL_WALKWAY_MAX_X = 2.78;
+export const TUNNEL_WALKWAY_FLOOR_Y = 0.78;
+
 export function resolveWalkLocation(ctx: IWalkAroundContext): WalkAroundLocation | null {
-  if (ctx.phase !== 'playing' || ctx.speedKmh > 0.35) return null;
+  if (ctx.phase !== 'playing') return null;
+  if (ctx.gameMode === 'station_duty') return 'som_station';
+  if (ctx.speedKmh > 0.35) return null;
   if (ctx.gameMode === 'passenger' || ctx.gameMode === 'trainspotting' || ctx.gameMode === 'dispatcher') return null;
   if (ctx.turnaroundPhase !== 'inactive') return 'siding';
   if (ctx.inDepotArea || (ctx.hasSurfaceStart && ctx.positionM <= 62)) return 'depot';
   if (Math.abs(ctx.distanceToStationM) <= 68) return 'station';
+  if (ctx.parkingBrakeSecured !== false) return 'tunnel';
   return null;
 }
 
@@ -46,16 +53,39 @@ export function supportsInteriorWalk(modelId: TrainModelId): boolean {
 }
 
 export function clampWalkLocalPosition(
-  x: number, z: number, loc: WalkAroundLocation, sideSign: number, canInterior: boolean, inInterior: boolean,
-): { readonly x: number; readonly z: number; readonly interior: boolean } {
+  x: number,
+  z: number,
+  loc: WalkAroundLocation,
+  sideSign: number,
+  canInterior: boolean,
+  inInterior: boolean,
+): { readonly x: number; readonly z: number; readonly interior: boolean; readonly thirdRailBlocked: boolean } {
+  if (loc === 'tunnel') {
+    const cz = Math.max(-122.0, Math.min(14.0, z));
+    const thirdRailBlocked = x < TUNNEL_WALKWAY_MIN_X;
+    const cx = Math.max(TUNNEL_WALKWAY_MIN_X, Math.min(TUNNEL_WALKWAY_MAX_X, x));
+    return { x: cx, z: cz, interior: false, thirdRailBlocked };
+  }
+  if (loc === 'som_station') {
+    const cz = Math.max(-104.0, Math.min(2.0, z));
+    const minX = sideSign > 0 ? 2.05 : -5.95;
+    const maxX = sideSign > 0 ? 5.95 : -2.05;
+    const cx = Math.max(minX, Math.min(maxX, x));
+    return { x: cx, z: cz, interior: false, thirdRailBlocked: false };
+  }
   const minZ = loc === 'depot' ? -121.5 : loc === 'siding' ? -120.5 : -119.5;
   const maxZ = loc === 'depot' ? 8.5 : loc === 'siding' ? 5.2 : 6.2;
   const cz = Math.max(minZ, Math.min(maxZ, z));
   if (canInterior && inInterior) {
     const insideZ = Math.max(TRAIN_REAR_Z + 1.4, Math.min(-1.2, cz));
     const exitDoor = Math.abs(x) > CORRIDOR_HALF_W + 0.32 && insideZ < -1.5 && insideZ > -115;
-    if (exitDoor) return { x: sideSign * 2.15, z: insideZ, interior: false };
-    return { x: Math.max(-CORRIDOR_HALF_W, Math.min(CORRIDOR_HALF_W, x)), z: insideZ, interior: true };
+    if (exitDoor) return { x: sideSign * 2.15, z: insideZ, interior: false, thirdRailBlocked: false };
+    return {
+      x: Math.max(-CORRIDOR_HALF_W, Math.min(CORRIDOR_HALF_W, x)),
+      z: insideZ,
+      interior: true,
+      thirdRailBlocked: false,
+    };
   }
   const minX = loc === 'depot' ? -5.0 : sideSign > 0 ? 1.82 : -5.8;
   const maxX = loc === 'depot' ? 5.0 : sideSign > 0 ? 5.8 : -1.82;
@@ -63,9 +93,14 @@ export function clampWalkLocalPosition(
   const insideHullZ = cz <= TRAIN_FRONT_Z && cz >= TRAIN_REAR_Z;
   if (insideHullZ && Math.abs(cx) < TRAIN_HALF_W + 0.24) {
     if (canInterior && cz < -2.2 && cz > -114.5 && Math.abs(cx) < TRAIN_HALF_W) {
-      return { x: Math.max(-CORRIDOR_HALF_W, Math.min(CORRIDOR_HALF_W, cx)), z: cz, interior: true };
+      return {
+        x: Math.max(-CORRIDOR_HALF_W, Math.min(CORRIDOR_HALF_W, cx)),
+        z: cz,
+        interior: true,
+        thirdRailBlocked: false,
+      };
     }
     cx = cx >= 0 ? Math.max(TRAIN_HALF_W + 0.26, cx) : Math.min(-(TRAIN_HALF_W + 0.26), cx);
   }
-  return { x: cx, z: cz, interior: false };
+  return { x: cx, z: cz, interior: false, thirdRailBlocked: false };
 }

@@ -113,6 +113,9 @@ export interface IMetroSimulation {
   triggerHermeticGateTest?(): boolean;
   forceTriggerPhotocellBlockage?(carNumber?: number): number;
   setWtpLiveSnapshot?(snapshot: import('../wtp/wtpTypes').IWtpLiveSnapshot): void;
+  toggleFlashlight?(): boolean;
+  forceTriggerTunnelIntervention?(kind?: import('../tunnelInterventionSystem').TunnelInterventionKind): boolean;
+  setStationDutyStation?(stationIndex: number): void;
   start(): void;
   pause(): void;
   resume(): void;

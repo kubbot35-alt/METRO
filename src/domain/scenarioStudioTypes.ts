@@ -8,7 +8,8 @@ export type ScenarioEventKind =
   | 'tsr_30'
   | 'tcms_fault'
   | 'siding_diversion'
-  | 'hermetic_gate_test';
+  | 'hermetic_gate_test'
+  | 'tunnel_field_repair';
 
 export type ScenarioTrafficDensity = 'low' | 'normal' | 'high';
 export type ScenarioPassengerLoadPreset = 'light' | 'normal' | 'rush';
@@ -105,6 +106,14 @@ export const SCENARIO_EVENT_CATALOG: readonly IScenarioEventCatalogEntry[] = [
     shortPl: 'Wrota Hermet.',
     shortEn: 'Hermetic Gate',
     badgeClass: 'bg-amber-500/25 text-amber-200 border-amber-400/50',
+  },
+  {
+    kind: 'tunnel_field_repair',
+    labelPl: 'Interwencja na kładce w tunelu (latarka FPP)',
+    labelEn: 'Tunnel Walkway Field Repair (FPP Flashlight)',
+    shortPl: 'Awaria w tunelu',
+    shortEn: 'Tunnel Repair',
+    badgeClass: 'bg-rose-500/25 text-rose-200 border-rose-400/50',
   },
 ];
 

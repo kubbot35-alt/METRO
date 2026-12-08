@@ -51,6 +51,9 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
   readonly handle3dCabControlClick: (controlId: CabControlId) => void;
   readonly toggleMcbBreaker: (id: import('../../domain/equipmentCabinetSystem').McbCircuitId) => void;
   readonly triggerColdDarkStep: (step: ColdDarkStepId) => void;
+  readonly toggleFlashlight?: () => void;
+  readonly selectMuseumHotspot?: (id: import('../../domain/museumXrayCatalog').MuseumHotspotId) => void;
+  readonly orbitMuseumByDelta?: (yawDelta: number, pitchDelta: number, zoomDelta: number) => void;
 }
 
 function createDynamicRunnerCallbacks(refs: IGameRuntimeRefs, cbRef: RefObject<IEngineMountCallbacks>): IFrameRunnerCallbacks {
@@ -72,6 +75,7 @@ function createDynamicRunnerCallbacks(refs: IGameRuntimeRefs, cbRef: RefObject<I
     setLastTachographRecord: (v) => cbRef.current.setLastTachographRecord?.(v),
     setReplayState: (v) => cbRef.current.setReplayState?.(v),
     setFreeCamState: (v) => cbRef.current.setFreeCamState?.(v),
+    reloadDailyContractsFromStorage: () => cbRef.current.reloadDailyContractsFromStorage?.(),
     handlePauseToggle: () => invokePauseToggle(refs, cbRef.current),
   };
 }

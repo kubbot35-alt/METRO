@@ -1,5 +1,10 @@
 import { CAB_DECOR_STORAGE_KEY } from './cabDecorStorage';
 import { sanitizeCabDecorConfig, type ICabDecorConfig } from './cabDecorTypes';
+import {
+  DAILY_CONTRACTS_STORAGE_KEY,
+  sanitizeDailyContractsState,
+  type IDailyContractsState,
+} from './dailyContractsSystem';
 import type { IKeyValueStorage } from './persistence/jsonStorageRepository';
 import { sanitizeWeeklyRosterState, WEEKLY_ROSTER_STORAGE_KEY } from './weeklyRosterSystem';
 import type { IWeeklyRosterState } from './weeklyRosterTypes';
@@ -7,6 +12,7 @@ import type { IWeeklyRosterState } from './weeklyRosterTypes';
 export interface ICareerBackupExtras {
   readonly weeklyRoster: IWeeklyRosterState;
   readonly cabDecor: ICabDecorConfig;
+  readonly dailyContracts: IDailyContractsState;
 }
 
 function readJson<T>(storage: IKeyValueStorage | null, key: string, fallback: T): T {
@@ -32,6 +38,7 @@ export function loadCareerBackupExtras(storage: IKeyValueStorage | null): ICaree
   return {
     weeklyRoster: sanitizeWeeklyRosterState(readJson(storage, WEEKLY_ROSTER_STORAGE_KEY, null)),
     cabDecor: sanitizeCabDecorConfig(readJson(storage, CAB_DECOR_STORAGE_KEY, null)),
+    dailyContracts: sanitizeDailyContractsState(readJson(storage, DAILY_CONTRACTS_STORAGE_KEY, null)),
   };
 }
 
@@ -44,5 +51,8 @@ export function importCareerBackupExtras(
   }
   if (rawObj.cabDecor && typeof rawObj.cabDecor === 'object') {
     writeJson(storage, CAB_DECOR_STORAGE_KEY, sanitizeCabDecorConfig(rawObj.cabDecor));
+  }
+  if (rawObj.dailyContracts && typeof rawObj.dailyContracts === 'object') {
+    writeJson(storage, DAILY_CONTRACTS_STORAGE_KEY, sanitizeDailyContractsState(rawObj.dailyContracts));
   }
 }

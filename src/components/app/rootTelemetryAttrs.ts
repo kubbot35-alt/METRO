@@ -144,6 +144,14 @@ function buildColdDarkAttrs(game: IMetroGameController): Record<string, string |
     'data-wtp-headway-sec': game.wtpSnapshot.headwaysByLine[game.snapshot.line.id === 'M2' ? 'M2' : game.snapshot.line.id === 'M3' ? 'M3' : 'M1']?.headwaySec ?? 0,
     'data-wtp-alerts-count': game.wtpSnapshot.alerts.length,
     'data-wtp-effect-active': game.snapshot.wtpLive?.activeGameplayEffect.active ? '1' : '0',
+    'data-flashlight-on': game.snapshot.walkAround?.flashlightOn ? '1' : '0',
+    'data-tunnel-walk': game.snapshot.walkAround?.active && game.snapshot.walkAround.location === 'tunnel' ? '1' : '0',
+    'data-tunnel-intervention': game.snapshot.tunnelIntervention?.active ? (game.snapshot.tunnelIntervention.kind ?? 'active') : 'none',
+    'data-museum-active': game.museumState.active ? '1' : '0',
+    'data-museum-xray': game.museumState.xRayMode ? '1' : '0',
+    'data-som-active': game.snapshot.stationDuty?.active ? '1' : '0',
+    'data-som-tasks': game.snapshot.stationDuty?.tasksCompletedCount ?? 0,
+    'data-daily-streak': game.dailyContractsState.streakDays,
   };
 }
 

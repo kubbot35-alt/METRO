@@ -5,6 +5,7 @@ import type { IAchievementService } from '../../domain/achievements';
 import type { ICabDecorStorageService } from '../../domain/cabDecorTypes';
 import type { ICustomLineService } from '../../domain/customLines';
 import type { ICustomLiveryStorageService } from '../../domain/customLiveryTypes';
+import type { DailyContractsService } from '../../domain/dailyContractsSystem';
 import type { IDailyShiftService } from '../../domain/dailyShiftSystem';
 import type { IDriverProfileService } from '../../domain/driverProfile';
 import type { DynamicTimeRate } from '../../domain/dynamicCycleSystem';
@@ -47,6 +48,7 @@ export interface IGameServiceBag {
   readonly weeklyRoster: IWeeklyRosterService;
   readonly cabDecor: ICabDecorStorageService;
   readonly wtpLive: IWtpLiveService;
+  readonly dailyContracts: DailyContractsService;
 }
 
 export interface IGameRuntimeRefs {

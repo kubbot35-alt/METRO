@@ -17,6 +17,8 @@ import { captureFilteredScreenshotPng, pickCctvMonitorAtPointer } from './render
 import { SceneWorldBuilder, type ISceneWorldBuilder } from './renderer/sceneWorldBuilder';
 import { applyGraphicsQualityToRenderer, attachCanvasResizeObserver, createMetroScene, createMetroWebGlRenderer, detectSoftwareWebGl, scheduleSoftwareGlFrame, setupSceneEnvironment } from './renderer/webGlLifecycle';
 import type { WalkInteractableId } from '../domain/walkAroundTypes';
+import type { IMuseumShowroomState, MuseumHotspotId } from '../domain/museumXrayCatalog';
+import { pickMuseumHotspotAtPointer } from './renderer/museumShowroomCamera';
 import { pickWalkAroundInteractableAtPointer } from './renderer/sceneWalkAroundHelper';
 import type { IMetroSceneRenderer, IPhotoAnchorPose } from './types';
 
@@ -30,6 +32,10 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   private readonly pointerNdc = new THREE.Vector2();
   private readonly cabRaycaster: ICabDeskRaycaster;
   private readonly freeLook: IFreeLookController;
+  private museumDragPointerId: number | null = null;
+  private museumDragLastX = 0;
+  private museumDragLastY = 0;
+  private museumDragDistPx = 0;
 
   public constructor(
     motion: ICabMotionController = new MetroCabMotionController(),
@@ -59,7 +65,9 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     container.appendChild(this.ctx.renderer.domElement);
     this.ctx.renderer.domElement.addEventListener('pointerdown', this.handleCanvasPointerDown);
     this.ctx.renderer.domElement.addEventListener('pointermove', this.handleCanvasPointerMove);
+    this.ctx.renderer.domElement.addEventListener('pointerup', this.handleCanvasPointerUp);
     this.ctx.renderer.domElement.addEventListener('pointerleave', this.handleCanvasPointerLeave);
+    this.ctx.renderer.domElement.addEventListener('wheel', this.handleCanvasWheel, { passive: false });
     this.freeLook.attach(this.ctx.renderer.domElement);
     setupSceneEnvironment(this.ctx, this.ctx.renderer, this.ctx.scene);
     this.world.setupLights(this.ctx, this.ctx.scene, this.atmosphere);
@@ -93,6 +101,18 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public setOnCabControlClick(callback: ((controlId: CabControlId) => void) | null): void { this.ctx.onCabControlClick = callback; }
   public setOnMcbBreakerClick(callback: ((id: import('../domain/equipmentCabinetSystem').McbCircuitId) => void) | null): void { this.ctx.onMcbBreakerClick = callback; }
   public setOnWalkAroundInteract(callback: ((id: WalkInteractableId) => void) | null): void { this.ctx.onWalkAroundInteract = callback; }
+  public setMuseumShowroomState(state: IMuseumShowroomState): void {
+    const wasActive = this.ctx.museumState.active;
+    this.ctx.museumState = state;
+    if (!state.active || !state.xRayMode) {
+      this.ctx.museumXrayRig?.restoreTrainSkin();
+    }
+    if (wasActive && !state.active) {
+      this.ctx.museumCamInitialized = false;
+    }
+  }
+  public setOnMuseumHotspotSelect(callback: ((id: MuseumHotspotId) => void) | null): void { this.ctx.onMuseumHotspotSelect = callback; }
+  public setOnMuseumOrbitDelta(callback: ((yawDelta: number, pitchDelta: number, zoomDelta: number) => void) | null): void { this.ctx.onMuseumOrbitDelta = callback; }
   public getFreeLookAngles(): { readonly yawRad: number; readonly pitchRad: number } { return { yawRad: this.ctx.freeLookYawRad, pitchRad: this.ctx.freeLookPitchRad }; }
   public addExternalFreeLookDelta(yawDeltaRad: number, pitchDeltaRad: number): void { this.freeLook.addExternalDelta?.(yawDeltaRad, pitchDeltaRad); }
   public cycleTimetablePage(): void { this.ctx.cabRig?.cycleTimetablePage?.(); }
@@ -177,7 +197,9 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     const dom = this.ctx.renderer?.domElement;
     dom?.removeEventListener('pointerdown', this.handleCanvasPointerDown);
     dom?.removeEventListener('pointermove', this.handleCanvasPointerMove);
+    dom?.removeEventListener('pointerup', this.handleCanvasPointerUp);
     dom?.removeEventListener('pointerleave', this.handleCanvasPointerLeave);
+    dom?.removeEventListener('wheel', this.handleCanvasWheel);
     this.freeLook.detach();
     this.ctx.detachResizeListeners?.();
     this.ctx.detachResizeListeners = null;
@@ -202,16 +224,52 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   }
 
   private readonly handleCanvasPointerDown = (event: PointerEvent): void => {
+    if (this.ctx.museumState.active && this.ctx.lastSnapshot?.phase === 'title') {
+      this.museumDragPointerId = event.pointerId;
+      this.museumDragLastX = event.clientX;
+      this.museumDragLastY = event.clientY;
+      this.museumDragDistPx = 0;
+      return;
+    }
     if (pickWalkAroundInteractableAtPointer(this.ctx, event, this.raycaster, this.pointerNdc)) return;
     if (this.cabRaycaster.handlePointerDown(this.ctx, event)) return;
     pickCctvMonitorAtPointer(this.ctx, event, this.raycaster, this.pointerNdc);
   };
 
   private readonly handleCanvasPointerMove = (event: PointerEvent): void => {
+    if (this.ctx.museumState.active && this.ctx.lastSnapshot?.phase === 'title') {
+      if (this.museumDragPointerId === event.pointerId) {
+        const dx = event.clientX - this.museumDragLastX;
+        const dy = event.clientY - this.museumDragLastY;
+        this.museumDragLastX = event.clientX;
+        this.museumDragLastY = event.clientY;
+        this.museumDragDistPx += Math.hypot(dx, dy);
+        this.ctx.onMuseumOrbitDelta?.(-dx * 0.008, dy * 0.006, 0);
+      }
+      return;
+    }
     this.cabRaycaster.handlePointerMove(this.ctx, event);
   };
 
+  private readonly handleCanvasPointerUp = (event: PointerEvent): void => {
+    if (this.museumDragPointerId === event.pointerId) {
+      const wasClick = this.museumDragDistPx < 7;
+      this.museumDragPointerId = null;
+      if (wasClick && this.ctx.museumState.active && this.ctx.lastSnapshot?.phase === 'title') {
+        pickMuseumHotspotAtPointer(this.ctx, event, this.raycaster, this.pointerNdc);
+      }
+    }
+  };
+
   private readonly handleCanvasPointerLeave = (): void => {
+    this.museumDragPointerId = null;
     this.cabRaycaster.clearHover(this.ctx);
+  };
+
+  private readonly handleCanvasWheel = (event: WheelEvent): void => {
+    if (this.ctx.museumState.active && this.ctx.lastSnapshot?.phase === 'title') {
+      event.preventDefault();
+      this.ctx.onMuseumOrbitDelta?.(0, 0, Math.sign(event.deltaY) * 1.15);
+    }
   };
 }

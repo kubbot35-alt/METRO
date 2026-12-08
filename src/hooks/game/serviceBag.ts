@@ -2,6 +2,7 @@ import { AchievementService } from '../../domain/achievements';
 import { CabDecorStorageService } from '../../domain/cabDecorStorage';
 import { CustomLineStorageService } from '../../domain/customLines';
 import { CustomLiveryStorageService } from '../../domain/customLiveryStorage';
+import { DailyContractsService } from '../../domain/dailyContractsSystem';
 import { DailyShiftService } from '../../domain/dailyShiftSystem';
 import { DriverProfileService, getRankForXp } from '../../domain/driverProfile';
 import { GhostRecordStorageService } from '../../domain/ghostDelta';
@@ -36,6 +37,7 @@ export function createGameServiceBag(): IGameServiceBag {
     weeklyRoster: new WeeklyRosterService(),
     cabDecor: new CabDecorStorageService(),
     wtpLive: new WtpLiveService(),
+    dailyContracts: new DailyContractsService(),
   };
 }
 

@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { getRankProgress } from '../domain/driverProfile';
-import { TitleCareerTab } from './title/TitleCareerTab';
+import { MuseumShowroomOverlay } from './title/MuseumShowroomOverlay';
+import { TitleCareerTab, type CareerSubTabId } from './title/TitleCareerTab';
 import { TitleDepotTab } from './title/TitleDepotTab';
 import { TitleNavSidebar } from './title/TitleNavSidebar';
 import { TitlePlayTab } from './title/TitlePlayTab';
@@ -8,12 +9,20 @@ import { TitleSettingsTab } from './title/TitleSettingsTab';
 import { TitleSpecialModesTab } from './title/TitleSpecialModesTab';
 import type { ITitleOverlayProps, MainMenuTabId } from './title/titleTypes';
 
-function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: ITitleOverlayProps): ReactNode {
+function renderSecondaryTab(
+  activeTab: Exclude<MainMenuTabId, 'play'>,
+  props: ITitleOverlayProps,
+  careerSubTab: CareerSubTabId,
+  onSelectCareerSubTab: (tab: CareerSubTabId) => void,
+): ReactNode {
   if (activeTab === 'special') {
     return (
       <TitleSpecialModesTab
         activeLine={props.activeLine} driverProfile={props.driverProfile} selectedGameMode={props.selectedGameMode}
         selectedChallengeId={props.selectedChallengeId} trainspottingSpotIndex={props.trainspottingSpotIndex}
+        somSelectedLineId={props.somSelectedLineId} somSelectedStationIndex={props.somSelectedStationIndex}
+        onSelectSomLine={props.onSelectSomLine} onSelectSomStationIndex={props.onSelectSomStationIndex}
+        onStartStationDutyPatrol={props.onStartStationDutyPatrol}
         onStartLicenseExam={props.onStartLicenseExam} onStartStoryScenario={props.onStartStoryScenario}
         onStartCustomScenario={props.onStartCustomScenario}
         onLaunchSpecialMode={props.onLaunchSpecialMode}
@@ -39,13 +48,19 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
         onOpenLiveryStudio={props.onOpenLiveryStudio}
         onPerformFleetService={() => props.onPerformFleetService(props.selectedModelId)}
         onUpdateCabDecor={props.onUpdateCabDecor}
+        onEnterMuseumMode={props.onEnterMuseumMode}
       />
     );
   }
   if (activeTab === 'career') {
     return (
       <TitleCareerTab
+        activeSubTab={careerSubTab}
+        onSelectSubTab={onSelectCareerSubTab}
         driverProfile={props.driverProfile} dailyShiftState={props.dailyShiftState}
+        dailyContractsState={props.dailyContractsState}
+        dailyContractItems={props.dailyContractItems}
+        onApplyDailyContractQuickSetup={props.onApplyDailyContractQuickSetup}
         weeklyRosterState={props.weeklyRosterState}
         achievementCatalog={props.achievementCatalog} unlockedAchievements={props.unlockedAchievements}
         leaderboard={props.leaderboard} lastTachographRecord={props.lastTachographRecord}
@@ -72,7 +87,29 @@ function renderSecondaryTab(activeTab: Exclude<MainMenuTabId, 'play'>, props: IT
 
 export function TitleOverlay(props: ITitleOverlayProps) {
   const [activeTab, setActiveTab] = useState<MainMenuTabId>('play');
+  const [careerSubTab, setCareerSubTab] = useState<CareerSubTabId>('overview');
+
   if (props.liveryStudioOpen) return null;
+  if (props.museumState.active) {
+    return (
+      <MuseumShowroomOverlay
+        museumState={props.museumState}
+        selectedModelId={props.selectedModelId}
+        onSelectModel={props.onSelectModel}
+        onToggleXray={props.onToggleMuseumXray}
+        onSelectHotspot={props.onSelectMuseumHotspot}
+        onSelectTimelineEvent={props.onSelectMuseumTimelineEvent}
+        onResetCamera={props.onResetMuseumCamera}
+        onExitMuseum={props.onExitMuseumMode}
+      />
+    );
+  }
+
+  const openCareerContracts = (): void => {
+    setCareerSubTab('contracts');
+    setActiveTab('career');
+  };
+
   return (
     <div className="fixed inset-0 z-20 pointer-events-none bg-gradient-to-r from-[#05080f]/82 via-[#05080f]/35 to-transparent p-3 sm:p-5 flex flex-col lg:flex-row gap-3 lg:gap-5 overflow-hidden">
       <div className="pointer-events-auto lg:h-full flex flex-col shrink-0">
@@ -80,7 +117,11 @@ export function TitleOverlay(props: ITitleOverlayProps) {
       </div>
       <div className="flex-1 min-w-0 min-h-0 overflow-y-auto metro-scroll pb-16 lg:pb-2 flex items-start justify-start">
         <div className="pointer-events-auto w-full my-auto">
-          {activeTab === 'play' ? <TitlePlayTab {...props} /> : renderSecondaryTab(activeTab, props)}
+          {activeTab === 'play' ? (
+            <TitlePlayTab {...props} onOpenCareerContracts={openCareerContracts} />
+          ) : (
+            renderSecondaryTab(activeTab, props, careerSubTab, setCareerSubTab)
+          )}
         </div>
       </div>
     </div>

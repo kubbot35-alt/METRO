@@ -129,6 +129,8 @@ export interface IAudioEvents {
   readonly psdAlarmBeep?: boolean;
   readonly hermeticGateHydraulicsPulse?: boolean;
   readonly pneumaticCouplerHiss?: boolean;
+  readonly flashlightToggleClick?: boolean;
+  readonly somTaskChime?: boolean;
 }
 
 export interface ISimulationSnapshot {
@@ -238,4 +240,6 @@ export interface ISimulationSnapshot {
   readonly hermeticGates?: import('../hermeticGatesSystem').IHermeticGatesSnapshot;
   readonly museumNightActive?: boolean;
   readonly wtpLive?: import('../wtp/wtpTypes').IWtpLiveSnapshot;
+  readonly tunnelIntervention?: import('../tunnelInterventionSystem').ITunnelInterventionState;
+  readonly stationDuty?: import('../stationDutySystem').IStationDutyState;
 }

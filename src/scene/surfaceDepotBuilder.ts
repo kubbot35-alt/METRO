@@ -23,6 +23,7 @@ export interface ISurfaceDepotRig {
   updateWash?(dtSec: number, washSprayActive: boolean, depotVisible: boolean): void;
   setDepotId?(depotId: DepotId): void;
   getDepotId?(): DepotId;
+  setMuseumOpenBay?(open: boolean): void;
   dispose(): void;
 }
 
@@ -62,6 +63,7 @@ export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment,
     },
     setDepotId: (depotId) => hallVariant.setDepotId(depotId),
     getDepotId: () => hallVariant.getDepotId(),
+    setMuseumOpenBay: (open) => hallVariant.setMuseumOpenBay?.(open),
     dispose: () => { scene.remove(root); disposables.forEach((d) => d.dispose()); },
   };
 }

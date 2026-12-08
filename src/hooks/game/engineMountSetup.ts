@@ -39,6 +39,8 @@ export function configureRendererAndAudio(
   renderer.setOnCabControlClick?.((controlId) => cbRef.current.handle3dCabControlClick(controlId));
   renderer.setOnMcbBreakerClick?.((id) => cbRef.current.toggleMcbBreaker(id));
   renderer.setOnWalkAroundInteract?.((id) => cbRef.current.interactWalkAround(id));
+  renderer.setOnMuseumHotspotSelect?.((id) => cbRef.current.selectMuseumHotspot?.(id));
+  renderer.setOnMuseumOrbitDelta?.((yaw, pitch, zoom) => cbRef.current.orbitMuseumByDelta?.(yaw, pitch, zoom));
   renderer.setCctvPreviewState?.(refs.cctvPreviewOpenRef.current, refs.cctvChannelRef.current, refs.cctvCanvasRef.current);
   audio.setAudioSettings?.(s.masterVolume, s.trainVolume, s.voiceVolume, s.alertsVolume);
   renderer.mount(container);
@@ -86,6 +88,7 @@ export function attachKeyboard(
     onWalkAroundOrCzuwak: () => cbRef.current.handleWalkAroundOrCzuwakKey(),
     onWalkAroundInteract: () => cbRef.current.interactWalkAround(),
     onWalkAroundExit: () => cbRef.current.exitWalkAround(),
+    onFlashlightToggle: () => cbRef.current.toggleFlashlight?.(),
     onDispatchMapToggle: () => cbRef.current.toggleDispatchMap(),
     onSwitchCabRequested: () => {
       const snap = refs.sim.current.getSnapshot();

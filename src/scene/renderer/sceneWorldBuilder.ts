@@ -25,6 +25,8 @@ import { buildMetroTunnel } from '../tunnelBuilder';
 import { buildTunnelEffectsRig } from '../tunnelEffectsBuilder';
 import { buildTurnaroundSidingRig } from '../turnaroundSidingBuilder';
 import { buildWalkAroundVisualsRig } from '../walkAroundVisuals';
+import { buildTrainXrayCutawayRig } from '../depot/trainXrayCutawayBuilder';
+import { buildStationDutyPropsRig } from '../station/stationDutyPropsBuilder';
 import { enforceSceneTexturesCrisp } from '../shared/textureSharpness';
 import { disposeLineWorldRigs, type ISceneRendererContext } from './rendererContext';
 import type { ISceneAtmosphereController } from './sceneAtmosphereController';
@@ -60,11 +62,16 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     ctx.leadingLightTarget = new THREE.Object3D();
     ctx.leadingLight = new THREE.SpotLight(0xfff3d4, 0, 165, Math.PI / 3.5, 0.62, 1.25);
     ctx.leadingLight.target = ctx.leadingLightTarget;
+    ctx.fppFlashlightTarget = new THREE.Object3D();
+    ctx.fppFlashlight = new THREE.SpotLight(0xfffbeb, 0, 36, Math.PI * 0.24, 0.44, 1.35);
+    ctx.fppFlashlight.castShadow = false;
+    ctx.fppFlashlight.target = ctx.fppFlashlightTarget;
     atmosphere.updateStationLights(ctx, LINE_M1_STATIONS[0]);
     scene.add(
       ctx.hemiLight, ctx.sunLight, ctx.headlightTarget, ctx.headlight,
       ctx.stationLightA, ctx.stationLightB, ctx.signalLight,
       ctx.oncomingLightTarget, ctx.oncomingLight, ctx.leadingLightTarget, ctx.leadingLight,
+      ctx.fppFlashlightTarget, ctx.fppFlashlight,
     );
   }
 
@@ -115,6 +122,7 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     const modelSig = `${snapshot.trainModel.id}|${v.liveryId ?? 'default'}|${v.bodyHex}|${v.stripeHex}|${v.roofHex}|${v.paintFinish ?? 'std'}|${v.customFleetNumber ?? ''}|${v.customSideText ?? ''}|${Math.round((v.dirtRatio ?? 0) * 20)}`;
     if (ctx.appliedModelSignature !== modelSig) {
       ctx.appliedModelSignature = modelSig;
+      ctx.museumXrayRig?.restoreTrainSkin();
       ctx.playerTrainRig?.setTheme(v);
       ctx.cabRig?.setTheme(v.theme);
       if (ctx.headlight) {
@@ -158,6 +166,8 @@ export class SceneWorldBuilder implements ISceneWorldBuilder {
     ctx.passengerRig = buildStationPassengers(scene, ctx.alignment, LINE_M1_STATIONS);
     ctx.trackworkRig = buildTrackworkRig(scene, ctx.maxAniso);
     ctx.walkAroundRig = buildWalkAroundVisualsRig(scene);
+    ctx.museumXrayRig = buildTrainXrayCutawayRig(scene);
+    ctx.stationDutyPropsRig = buildStationDutyPropsRig(scene);
     const initialSignals = SEMAPHORE_DISTANCES_M.map((distanceM, idx) => ({ id: idx + 1, distanceM, aspect: 'green' as const, violated: false, waitRemainingSec: null }));
     ctx.semaphoreRig = buildTunnelSemaphores(scene, ctx.alignment, initialSignals);
   }

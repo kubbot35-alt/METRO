@@ -16,6 +16,7 @@ import { useReplayAndDroneController } from './game/useReplayAndDroneController'
 import { useRosterAndDecorController } from './game/useRosterAndDecorController';
 import { useViewportAndTouch } from './game/useViewportAndTouch';
 import { useWtpLiveController } from './game/useWtpLiveController';
+import { useDailyContractsAndMuseumController } from './game/useDailyContractsAndMuseumController';
 
 export type { IGamepadToastState, IMetroGameController };
 
@@ -61,11 +62,13 @@ function buildMountCallbacks(
   replay: ReturnType<typeof useReplayAndDroneController>,
   session: ReturnType<typeof createSessionLifecycleActions>,
   gameplay: ReturnType<typeof createGameplayQuickActions>,
+  contractsMuseum: ReturnType<typeof useDailyContractsAndMuseumController>,
   cycleHudMode: () => void,
   onPreloaderStage: (stageIndex: number, done: boolean) => void,
 ): IEngineMountCallbacks {
   return {
     ...buildSetterCallbacks(state, photo.setPhotoState, replay),
+    reloadDailyContractsFromStorage: contractsMuseum.reloadDailyContractsFromStorage,
     onPreloaderStage,
     startGame: session.startGame, cycleHudMode, toggleHelp: session.toggleHelp,
     togglePhotoMode: photo.togglePhotoMode, toggleFreeCam: replay.toggleFreeCam, exitFreeCam: replay.exitFreeCam,
@@ -74,6 +77,9 @@ function buildMountCallbacks(
     togglePaPanel: cctvPa.togglePaPanel, toggleCabRadioFromKey: radioWalk.toggleCabRadioFromKey,
     closeCabRadio: radioWalk.closeCabRadio, handleWalkAroundOrCzuwakKey: radioWalk.handleWalkAroundOrCzuwakKey,
     exitWalkAround: radioWalk.exitWalkAround, interactWalkAround: radioWalk.interactWalkAround,
+    toggleFlashlight: contractsMuseum.toggleFlashlight,
+    selectMuseumHotspot: contractsMuseum.selectMuseumHotspot,
+    orbitMuseumByDelta: contractsMuseum.orbitMuseumByDelta,
     toggleDispatchMap: cctvPa.toggleDispatchMap,
     closeDispatchMap: cctvPa.closeDispatchMap, toggleTcmsPanel: cctvPa.toggleTcmsPanel,
     closeTcmsPanel: cctvPa.closeTcmsPanel, triggerCabSwitch: session.triggerCabSwitch,
@@ -137,15 +143,39 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
       const decor = state.refs.services.cabDecor.load();
       state.setCabDecor(decor);
       state.refs.renderer.current?.setCabDecorConfig?.(decor);
+      contractsMuseumRef.current?.reloadDailyContractsFromStorage();
     },
   });
   const session = useMemo(
     () => createSessionLifecycleActions({ ...state, syncNow, ...cctvPa, setSettingsOpen: modals.setSettingsOpen }),
     [cctvPa, modals.setSettingsOpen, state, syncNow],
   );
+  const contractsMuseum = useDailyContractsAndMuseumController({
+    refs: state.refs,
+    snapshot: state.snapshot,
+    syncNow,
+    setDriverProfile: state.setDriverProfile,
+    setDailyShiftActive: state.setDailyShiftActive,
+    applyRouteVariant: gameplay.applyRouteVariant,
+    selectTrainModel: gameplay.selectTrainModel,
+    startGame: session.startGame,
+  });
+  const contractsMuseumRef = useRef(contractsMuseum);
+  contractsMuseumRef.current = contractsMuseum;
   const hudAndDaily = useMemo(
-    () => createHudAndDailyActions({ ...state, syncNow, updateSettings: modals.updateSettings, applyRouteVariant: gameplay.applyRouteVariant, selectTrainModel: gameplay.selectTrainModel, startGame: session.startGame, startAcademy: session.startAcademy, startPassengerAto: session.startPassengerAto, openLineBuilder: modals.openLineBuilder }),
-    [gameplay.applyRouteVariant, gameplay.selectTrainModel, modals.openLineBuilder, modals.updateSettings, session.startAcademy, session.startGame, session.startPassengerAto, state, syncNow],
+    () => createHudAndDailyActions({
+      ...state,
+      syncNow,
+      updateSettings: modals.updateSettings,
+      applyRouteVariant: gameplay.applyRouteVariant,
+      selectTrainModel: gameplay.selectTrainModel,
+      startGame: session.startGame,
+      startAcademy: session.startAcademy,
+      startPassengerAto: session.startPassengerAto,
+      openLineBuilder: modals.openLineBuilder,
+      startStationDutyPatrol: contractsMuseum.startStationDutyPatrol,
+    }),
+    [contractsMuseum.startStationDutyPatrol, gameplay.applyRouteVariant, gameplay.selectTrainModel, modals.openLineBuilder, modals.updateSettings, session.startAcademy, session.startGame, session.startPassengerAto, state, syncNow],
   );
   const rosterDecor = useRosterAndDecorController({
     refs: state.refs, syncNow, cabDecor: state.cabDecor, setCabDecor: state.setCabDecor,
@@ -164,7 +194,7 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
     }
   }, []);
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
-  mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, hudAndDaily.cycleHudMode, handlePreloaderStage);
+  mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, contractsMuseum, hudAndDaily.cycleHudMode, handlePreloaderStage);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
-  return { ...buildTelemetrySnapshotFields(state, viewport, replay), preloaderStage, preloaderVisible, ...wtpLive, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
+  return { ...buildTelemetrySnapshotFields(state, viewport, replay), preloaderStage, preloaderVisible, ...wtpLive, ...contractsMuseum, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }
