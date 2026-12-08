@@ -172,6 +172,8 @@ function stepAchievementToastTimer(refs: IGameRuntimeRefs, cb: IFrameRunnerCallb
   }
 }
 
+let lastCustomPaAnnouncementId = -1;
+
 export function syncAudioAndSpeechEffects(refs: IGameRuntimeRefs, snap: ISimulationSnapshot, events: IAudioEvents): void {
   const audio = refs.audio.current;
   const speech = refs.speech.current;
@@ -183,17 +185,24 @@ export function syncAudioAndSpeechEffects(refs: IGameRuntimeRefs, snap: ISimulat
   if (s.voiceAnnouncerEnabled === false) {
     return;
   }
-  const radioVol = s.masterVolume * (s.alertsVolume ?? s.voiceVolume);
+  const paRadioBusVol = s.masterVolume * (s.paRadioVolume ?? s.voiceVolume);
   const cabTx = snap.cabRadio?.lastTransmission ?? null;
   if (events.radioDispatchTriggered && snap.radio.active) {
     const loc = localizeRadioDispatch(s.language, snap.radio);
-    speech.announce(10000 + snap.radio.messageId, loc.spokenText, audio.isMuted(), radioVol, s.language);
+    speech.announce(10000 + snap.radio.messageId, loc.spokenText, audio.isMuted(), paRadioBusVol, s.language);
   } else if (cabTx && cabTx.channel !== 4) {
     const spoken = s.language === 'en' ? cabTx.replyEn : cabTx.replyPl;
-    speech.announce(20000 + cabTx.id, spoken, audio.isMuted(), radioVol, s.language);
+    speech.announce(20000 + cabTx.id, spoken, audio.isMuted(), paRadioBusVol, s.language);
   } else if (snap.announcement) {
+    if (snap.announcement.id !== lastCustomPaAnnouncementId) {
+      const stationName = snap.currentStation.station.name;
+      if (audio.playStationPaIfCustom?.(stationName)) {
+        lastCustomPaAnnouncementId = snap.announcement.id;
+        return;
+      }
+    }
     const loc = localizeAnnouncement(s.language, snap.announcement);
     const spoken = loc?.spokenText ?? snap.announcement.spokenText ?? snap.announcement.text;
-    speech.announce(snap.announcement.id, spoken, audio.isMuted(), s.masterVolume * s.voiceVolume, s.language);
+    speech.announce(snap.announcement.id, spoken, audio.isMuted(), paRadioBusVol, s.language);
   }
 }

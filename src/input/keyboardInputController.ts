@@ -84,6 +84,7 @@ export class KeyboardInputController implements IInputController {
       coupleConsistPressed: !isolated && this.queuedActions.has('coupleConsist'),
       toggleCabinetViewPressed: !isolated && this.queuedActions.has('cabinetView'),
       toggleCouplerCameraPressed: !isolated && this.queuedActions.has('couplerCamera'),
+      toggleRailfanCameraPressed: !isolated && this.queuedActions.has('railfanCamera'),
       sanderActive: !isolated && (this.heldKeys.has(b.sander) || this.virtualSanderActive || pulseActive),
       manualLeverAxis: isolated ? null : this.virtualLeverAxis,
       hornActive: !isolated && (this.heldKeys.has(b.horn) || this.virtualHornActive),
@@ -153,6 +154,7 @@ export class KeyboardInputController implements IInputController {
     else if (!event.repeat && event.code === 'Space') { event.preventDefault(); this.callbacks?.onReplayTogglePlay?.(); }
     else if (!event.repeat && event.code === 'ArrowLeft') { event.preventDefault(); this.callbacks?.onReplaySeekStep?.(-1); }
     else if (!event.repeat && event.code === 'ArrowRight') { event.preventDefault(); this.callbacks?.onReplaySeekStep?.(1); }
+    else if (!event.repeat && event.code === 'Digit9') { event.preventDefault(); this.callbacks?.onReplayRailfanPreset?.(); }
     return true;
   }
 

@@ -83,12 +83,16 @@ export class Seria81CabInterior extends BaseCabInterior {
 
   private updatePneumaticGaugesAndValve(snapshot: ISimulationSnapshot, safeDt: number): void {
     const paxBrake = snapshot.emergencyProcedure?.passengerBrakeActive === true;
+    const pneu = snapshot.pneumatics;
     const coldBar = snapshot.coldDark.enabled && !snapshot.coldDark.brakeTestDone
-      ? snapshot.coldDark.brakePipeBar : 5.2 - snapshot.kinematics.serviceBrake * 2.2;
-    const targetBar = paxBrake ? snapshot.emergencyProcedure.brakePipeBar : snapshot.kinematics.emergencyBrake ? 0.5 : coldBar;
+      ? snapshot.coldDark.brakePipeBar
+      : (pneu?.brakePipeBar ?? (5.0 - snapshot.kinematics.serviceBrake * 1.65));
+    const targetBar = paxBrake ? snapshot.emergencyProcedure.brakePipeBar : coldBar;
     this.smoothedPressureBar = THREE.MathUtils.damp(this.smoothedPressureBar, targetBar, 6, safeDt);
     this.pressureNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedPressureBar / 8);
-    const brakeLoad = snapshot.kinematics.emergencyBrake || paxBrake ? 4.2 : Math.max(0, snapshot.kinematics.serviceBrake) * 3.4;
+    const brakeLoad = pneu
+      ? pneu.brakeCylinderBar
+      : (snapshot.kinematics.emergencyBrake || paxBrake ? 3.8 : Math.max(0, snapshot.kinematics.serviceBrake) * 3.4);
     this.smoothedCylinderBar = THREE.MathUtils.damp(this.smoothedCylinderBar, brakeLoad, 7, safeDt);
     this.cylinderNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedCylinderBar / 8);
     const valveYaw = snapshot.kinematics.emergencyBrake || paxBrake ? -0.68 : -0.45 * snapshot.kinematics.serviceBrake;

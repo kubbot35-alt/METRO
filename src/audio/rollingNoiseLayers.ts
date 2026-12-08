@@ -1,4 +1,6 @@
+import { computeTunnelAeroNoiseProfile } from '../domain/audio4PhysicsMath';
 import type { ISimulationSnapshot } from '../domain/types';
+import type { IPrebuiltNoiseBuffers } from './audio4DspChains';
 
 export interface ISeria81CompressorNodes {
   readonly oscLow: OscillatorNode;
@@ -13,13 +15,16 @@ export interface INoiseLayerNodes {
   readonly gain: GainNode;
 }
 
-function createLoopingWhiteNoiseSource(ctx: AudioContext, durationSec = 2.0): AudioBufferSourceNode {
-  const frameCount = Math.floor(ctx.sampleRate * durationSec);
-  const buffer = ctx.createBuffer(1, frameCount, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  for (let i = 0; i < frameCount; i += 1) {
-    data[i] = Math.random() * 2 - 1;
-  }
+export interface IDualTunnelAeroNodes {
+  readonly pinkSource: AudioBufferSourceNode;
+  readonly pinkFilter: BiquadFilterNode;
+  readonly pinkGain: GainNode;
+  readonly brownSource: AudioBufferSourceNode;
+  readonly brownFilter: BiquadFilterNode;
+  readonly brownGain: GainNode;
+}
+
+function createLoopingBufferSource(ctx: AudioContext, buffer: AudioBuffer): AudioBufferSourceNode {
   const source = ctx.createBufferSource();
   source.buffer = buffer;
   source.loop = true;
@@ -35,7 +40,7 @@ export function buildSeria81CompressorLayer(ctx: AudioContext, destination: Audi
   oscPulse.frequency.value = 92;
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
-  filter.frequency.value = 180;
+  filter.frequency.value = 185;
   const gain = ctx.createGain();
   gain.gain.value = 0;
   oscLow.connect(filter);
@@ -48,22 +53,30 @@ export function buildSeria81CompressorLayer(ctx: AudioContext, destination: Audi
 }
 
 export function updateSeria81Compressor(nodes: ISeria81CompressorNodes, snapshot: ISimulationSnapshot, now: number): void {
-  const powered = snapshot.coldDark.thirdRail750vOn && !snapshot.powerOutage?.active;
-  const isRetro = snapshot.trainModel.id === 'seria81' && powered;
-  const atStandstill = snapshot.kinematics.speedKmh < 2.5;
-  const cycleOn = atStandstill ? (Math.sin(now * 0.45) > -0.35 ? 1.0 : 0.32) : 0.45;
-  const pulse = 0.74 + 0.26 * Math.sin(now * 19.5);
-  const targetGain = isRetro ? (atStandstill ? 0.044 : 0.022) * cycleOn * pulse : 0;
-  nodes.oscLow.frequency.setTargetAtTime(44 + Math.sin(now * 6.5) * 1.8, now, 0.08);
-  nodes.gain.gain.setTargetAtTime(targetGain, now, 0.12);
+  const pneu = snapshot.pneumatics;
+  if (!pneu || !pneu.compressorActive) {
+    nodes.gain.gain.setTargetAtTime(0, now, 0.11);
+    return;
+  }
+  const isPiston = pneu.compressorType === 'piston';
+  const pistonPulse = isPiston ? (0.62 + 0.38 * Math.sin(now * 26.5)) : 0.92;
+  const baseGain = isPiston ? 0.082 : 0.028;
+  nodes.oscLow.frequency.setTargetAtTime(isPiston ? 42 + Math.sin(now * 8.5) * 2.4 : 68, now, 0.06);
+  nodes.oscPulse.frequency.setTargetAtTime(isPiston ? 84 : 136, now, 0.06);
+  nodes.filter.frequency.setTargetAtTime(isPiston ? 230 : 150, now, 0.08);
+  nodes.gain.gain.setTargetAtTime(baseGain * pistonPulse, now, 0.08);
 }
 
-export function buildRollingNoiseLayer(ctx: AudioContext, destination: AudioNode): INoiseLayerNodes {
-  const source = createLoopingWhiteNoiseSource(ctx, 2.2);
+export function buildRollingNoiseLayer(
+  ctx: AudioContext,
+  destination: AudioNode,
+  buffers: IPrebuiltNoiseBuffers,
+): INoiseLayerNodes {
+  const source = createLoopingBufferSource(ctx, buffers.brown);
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.value = 160;
-  filter.Q.value = 1.2;
+  filter.Q.value = 1.15;
   const gain = ctx.createGain();
   gain.gain.value = 0;
   source.connect(filter);
@@ -75,41 +88,68 @@ export function buildRollingNoiseLayer(ctx: AudioContext, destination: AudioNode
 
 export function updateRollingNoise(nodes: INoiseLayerNodes, snapshot: ISimulationSnapshot, now: number): void {
   const speedRatio = Math.min(1, snapshot.kinematics.speedKmh / 90);
-  const bogieBoost = snapshot.cameraMode === 'bogie' ? 1.5 : snapshot.cameraMode === 'exterior' ? 1.2 : 1.0;
+  const camBoost = snapshot.cameraMode === 'bogie' ? 1.55 : snapshot.cameraMode === 'railfan' ? 1.45 : snapshot.cameraMode === 'exterior' ? 1.25 : 1.0;
   const outdoor = snapshot.trackProfile.outdoorBlend;
   const freq = 95 + speedRatio * 340 + (1 - outdoor) * 45;
-  const vol = Math.pow(speedRatio, 1.15) * 0.145 * bogieBoost * snapshot.trainModel.audio.gainScale;
+  const vol = Math.pow(speedRatio, 1.15) * 0.14 * camBoost * snapshot.trainModel.audio.gainScale;
   nodes.filter.frequency.setTargetAtTime(freq, now, 0.08);
   nodes.gain.gain.setTargetAtTime(vol, now, 0.08);
 }
 
-export function buildTunnelAirRushLayer(ctx: AudioContext, destination: AudioNode): INoiseLayerNodes {
-  const source = createLoopingWhiteNoiseSource(ctx, 2.0);
-  const filter = ctx.createBiquadFilter();
-  filter.type = 'bandpass';
-  filter.frequency.value = 420;
-  filter.Q.value = 0.9;
-  const gain = ctx.createGain();
-  gain.gain.value = 0;
-  source.connect(filter);
-  filter.connect(gain);
-  gain.connect(destination);
-  source.start();
-  return { source, filter, gain };
+export function buildTunnelAirRushLayer(
+  ctx: AudioContext,
+  destination: AudioNode,
+  buffers: IPrebuiltNoiseBuffers,
+): IDualTunnelAeroNodes {
+  const pinkSource = createLoopingBufferSource(ctx, buffers.pink);
+  const pinkFilter = ctx.createBiquadFilter();
+  pinkFilter.type = 'bandpass';
+  pinkFilter.frequency.value = 420;
+  pinkFilter.Q.value = 0.85;
+  const pinkGain = ctx.createGain();
+  pinkGain.gain.value = 0;
+  pinkSource.connect(pinkFilter);
+  pinkFilter.connect(pinkGain);
+  pinkGain.connect(destination);
+  pinkSource.start();
+
+  const brownSource = createLoopingBufferSource(ctx, buffers.brown);
+  const brownFilter = ctx.createBiquadFilter();
+  brownFilter.type = 'lowpass';
+  brownFilter.frequency.value = 240;
+  const brownGain = ctx.createGain();
+  brownGain.gain.value = 0;
+  brownSource.connect(brownFilter);
+  brownFilter.connect(brownGain);
+  brownGain.connect(destination);
+  brownSource.start();
+
+  return { pinkSource, pinkFilter, pinkGain, brownSource, brownFilter, brownGain };
 }
 
-export function updateTunnelAirRush(nodes: INoiseLayerNodes, snapshot: ISimulationSnapshot, now: number): void {
-  const speedRatio = Math.min(1, snapshot.kinematics.speedKmh / 90);
+export function updateTunnelAirRush(
+  nodes: IDualTunnelAeroNodes,
+  snapshot: ISimulationSnapshot,
+  now: number,
+  customTunnelActive = false,
+): void {
+  const inStation = Math.abs(snapshot.currentStation.distanceToTargetM) < 72;
+  const aero = computeTunnelAeroNoiseProfile(snapshot.kinematics.speedKmh, snapshot.trackProfile.outdoorBlend, inStation);
+  const scale = customTunnelActive ? 0.35 : 1.0;
   const sanderOn = snapshot.weather.sanderActive;
-  const airVol = speedRatio > 0.1 ? Math.pow((speedRatio - 0.1) / 0.9, 1.45) * 0.085 : 0;
-  const sanderHissVol = sanderOn ? 0.072 : 0;
-  const targetFreq = sanderOn ? 1560 : 240 + speedRatio * 660;
-  nodes.filter.frequency.setTargetAtTime(targetFreq, now, 0.06);
-  nodes.gain.gain.setTargetAtTime(airVol + sanderHissVol, now, 0.06);
+  const sanderVol = sanderOn ? 0.075 : 0;
+  nodes.pinkFilter.frequency.setTargetAtTime(sanderOn ? 1620 : aero.pinkFilterHz, now, 0.07);
+  nodes.pinkGain.gain.setTargetAtTime(aero.pinkGain * scale + sanderVol, now, 0.07);
+  nodes.brownFilter.frequency.setTargetAtTime(aero.brownFilterHz, now, 0.07);
+  nodes.brownGain.gain.setTargetAtTime(aero.brownGain * scale, now, 0.07);
 }
 
-export function buildRainNoiseLayer(ctx: AudioContext, destination: AudioNode): INoiseLayerNodes {
-  const source = createLoopingWhiteNoiseSource(ctx, 2.4);
+export function buildRainNoiseLayer(
+  ctx: AudioContext,
+  destination: AudioNode,
+  buffers: IPrebuiltNoiseBuffers,
+): INoiseLayerNodes {
+  const source = createLoopingBufferSource(ctx, buffers.pink);
   const filter = ctx.createBiquadFilter();
   filter.type = 'bandpass';
   filter.frequency.value = 1150;

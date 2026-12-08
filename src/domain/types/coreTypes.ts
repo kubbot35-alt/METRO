@@ -32,7 +32,7 @@ export type StoryScenarioId = 'winter_morning_m1' | 'power_fault_node' | 'last_n
 
 export type ScenarioMedal = 'none' | 'bronze' | 'silver' | 'gold';
 
-export type CameraMode = 'cab' | 'mirror' | 'exterior' | 'interior' | 'bogie' | 'station' | 'cinematic';
+export type CameraMode = 'cab' | 'mirror' | 'exterior' | 'interior' | 'bogie' | 'station' | 'cinematic' | 'railfan';
 
 export type CctvPreviewChannel = 'auto' | 'left' | 'right' | 'interior';
 
@@ -183,6 +183,10 @@ export interface IGameSettings {
   readonly trainVolume: number;
   readonly voiceVolume: number;
   readonly alertsVolume: number;
+  readonly propulsionVolume?: number;
+  readonly trackEnvVolume?: number;
+  readonly pneumaticsCabVolume?: number;
+  readonly paRadioVolume?: number;
   readonly voiceAnnouncerEnabled?: boolean;
   readonly graphicsQuality: GraphicsQualityId;
   readonly resolutionScale?: ResolutionScaleId;

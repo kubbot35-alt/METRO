@@ -9,6 +9,7 @@ interface ISettingsModalProps extends IWtpSettingsProps {
   readonly gamepadStatus: IGamepadStatus;
   readonly onUpdate: (partial: Partial<IGameSettings>) => void;
   readonly onReset: () => void;
+  readonly onOpenSoundpackStudio?: () => void;
   readonly onClose: () => void;
 }
 
@@ -17,6 +18,7 @@ export function SettingsModal({
   gamepadStatus,
   onUpdate,
   onReset,
+  onOpenSoundpackStudio,
   onClose,
   wtpConfig,
   wtpSnapshot,
@@ -42,6 +44,7 @@ export function SettingsModal({
         gamepadStatus={gamepadStatus}
         onUpdate={onUpdate}
         onReset={onReset}
+        onOpenSoundpackStudio={onOpenSoundpackStudio}
         wtpConfig={wtpConfig}
         wtpSnapshot={wtpSnapshot}
         wtpTesting={wtpTesting}

@@ -51,6 +51,7 @@ import {
   executeToggleEmergencyTunnelLights,
   executeTriggerPassengerIntercomCall,
 } from './simulation/depotEvacPassengerStepHelper';
+import { executeToggleRailfanCamera } from './simulation/pneumaticsAndRailfanHelper';
 import type { IWalkAroundMoveInput, WalkInteractableId } from './walkAroundTypes';
 import type { ITachographRecorder } from './tachographSystem';
 import type { TcmsFaultKind } from './tcmsSystem';
@@ -237,6 +238,9 @@ export class MetroSimulationEngine implements IMetroSimulation {
   }
   public toggleCouplerCamera(): boolean {
     return executeToggleCouplerCamera(this.ctx.state, this.ctx.sys);
+  }
+  public toggleRailfanCamera(): boolean {
+    return executeToggleRailfanCamera(this.ctx.state, this.ctx.sys);
   }
   public triggerHermeticGateTest(): boolean {
     return executeTriggerHermeticGateTest(this.ctx.state, this.ctx.sys);

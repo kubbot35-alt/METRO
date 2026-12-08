@@ -36,6 +36,7 @@ export interface IMetroGameState {
   readonly muted: boolean;
   readonly helpOpen: boolean;
   readonly settingsOpen: boolean;
+  readonly soundpackStudioOpen: boolean;
   readonly achievementsOpen: boolean;
   readonly profileOpen: boolean;
   readonly customLines: readonly ICustomLineDraft[];
@@ -134,6 +135,8 @@ export interface IMetroGameActions {
   openLineBuilder: (editDraft?: ICustomLineDraft) => void; closeLineBuilder: () => void;
   saveCustomLine: (draft: ICustomLineDraft) => void; deleteCustomLine: (id: string) => void;
   openSettings: () => void; closeSettings: () => void; updateSettings: (partial: Partial<IGameSettings>) => void;
+  openSoundpackStudio: () => void; closeSoundpackStudio: () => void;
+  refreshSoundpackAudio: () => Promise<void>; previewSoundpackSlot: (slotKey: string) => Promise<boolean>;
   setLanguage: (language: LanguageId) => void; resetSettings: () => void;
   startGame: () => void; startAcademy: () => void; startPassengerAto: () => void;
   setHudMode: (mode: HudVisibilityMode) => void; cycleHudMode: () => void;

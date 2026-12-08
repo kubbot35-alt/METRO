@@ -54,6 +54,8 @@ import { StationDutySystem } from '../stationDutySystem';
 import { DepotLatheAndWashSystem } from '../depotLatheAndWashSystem';
 import { PassengerIntercomAndEvacuationSystem } from '../passengerIntercomAndEvacuationSystem';
 import { PassengerFreeRoamSystem } from '../passengerFreeRoamSystem';
+import { PneumaticBrakeSystem } from '../pneumaticBrakeSystem';
+import { RailfanCameraDirector } from '../railfanCameraDirector';
 import type {
   AtoStatus, CameraMode, ChallengeId, DoorSide, DoorState, ExamId, GameModeId, GamePhase,
   IScoringEvaluator, ISpeedLimitZone, IStationSpec, ITrainPhysicsModel, TrainLiveryId,
@@ -117,6 +119,8 @@ export function buildDefaultSystems(
     depotLatheWash: overrides.depotLatheWash ?? new DepotLatheAndWashSystem(),
     intercomEvac: overrides.intercomEvac ?? new PassengerIntercomAndEvacuationSystem(),
     passengerFreeRoam: overrides.passengerFreeRoam ?? new PassengerFreeRoamSystem(),
+    pneumatics: overrides.pneumatics ?? new PneumaticBrakeSystem(),
+    railfanCamera: overrides.railfanCamera ?? new RailfanCameraDirector(),
   };
 }
 
@@ -254,4 +258,6 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.depotLatheWash.reset(isDepotShunting ? 62 : storedWheelPct);
   sys.intercomEvac.reset();
   sys.passengerFreeRoam.reset('onboard_seated');
+  sys.pneumatics.reset(state.trainModel.id);
+  sys.railfanCamera.deactivate();
 }

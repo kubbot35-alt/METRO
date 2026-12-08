@@ -43,6 +43,7 @@ export function configureRendererAndAudio(
   renderer.setOnMuseumOrbitDelta?.((yaw, pitch, zoom) => cbRef.current.orbitMuseumByDelta?.(yaw, pitch, zoom));
   renderer.setCctvPreviewState?.(refs.cctvPreviewOpenRef.current, refs.cctvChannelRef.current, refs.cctvCanvasRef.current);
   audio.setAudioSettings?.(s.masterVolume, s.trainVolume, s.voiceVolume, s.alertsVolume);
+  audio.setAudio4MixerSettings?.(s);
   renderer.mount(container);
   renderer.setCabDecorConfig?.(refs.services.cabDecor.load());
   const initialSnap = refs.sim.current.getSnapshot();
@@ -82,6 +83,8 @@ export function attachKeyboard(
     onReplayToggle: () => cbRef.current.toggleReplay(),
     onReplayTogglePlay: () => cbRef.current.toggleReplayPlay(),
     onReplaySeekStep: (dir) => cbRef.current.stepReplaySeek(dir),
+    onReplayRailfanPreset: () => cbRef.current.setReplayCameraPreset?.('railfan'),
+    onRailfanCameraToggle: () => cbRef.current.toggleRailfanCamera?.(),
     onCctvPreviewToggle: () => cbRef.current.toggleCctvPreview(),
     onPaPanelToggle: () => cbRef.current.togglePaPanel(),
     onCabRadioToggle: () => cbRef.current.toggleCabRadioFromKey(),

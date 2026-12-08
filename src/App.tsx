@@ -61,6 +61,7 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       onSelectSomLine={game.selectSomLine}
       onSelectSomStationIndex={game.selectSomStationIndex}
       onStartStationDutyPatrol={game.startStationDutyPatrol}
+      onOpenSoundpackStudio={game.openSoundpackStudio}
       onToggleHelp={game.toggleHelp} onStart={game.startGame}
     />
   );

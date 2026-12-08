@@ -18,6 +18,7 @@ const CAMERAS: readonly { readonly id: ReplayCameraPreset; readonly pl: string; 
   { id: 'station', pl: 'Stacja', en: 'Station' },
   { id: 'exterior', pl: 'Zewnętrzna', en: 'Exterior' },
   { id: 'cinematic', pl: 'Kinowa', en: 'Cinematic' },
+  { id: 'railfan', pl: 'Railfan [9]', en: 'Railfan [9]' },
 ];
 
 function ReplayTopHeader({

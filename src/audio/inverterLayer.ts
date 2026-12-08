@@ -1,12 +1,14 @@
-import { computeIgbtHarmonicProfile, computeSeria81DcMotorProfile } from '../domain/audioSynthesisMath';
+import { computeAudio4PropulsionSignature } from '../domain/audio4PhysicsMath';
 import type { ISimulationSnapshot, TrainModelId } from '../domain/types';
 
 export interface IInverterNodes {
   oscMain: OscillatorNode;
   oscHarm: OscillatorNode;
-  oscCarrier: OscillatorNode;
+  oscHarm3: OscillatorNode;
+  oscGearBass: OscillatorNode;
   harmGain: GainNode;
-  carrierGain: GainNode;
+  harm3Gain: GainNode;
+  gearBassGain: GainNode;
   oscRegenWhine: OscillatorNode;
   regenWhineGain: GainNode;
   filter: BiquadFilterNode;
@@ -14,103 +16,110 @@ export interface IInverterNodes {
   lastModelId: TrainModelId | null;
 }
 
-function createInverterOscillators(ctx: AudioContext) {
+function createPropulsionOscillators(ctx: AudioContext) {
   const oscMain = ctx.createOscillator();
   oscMain.type = 'triangle';
-  oscMain.frequency.value = 90;
+  oscMain.frequency.value = 120;
   const oscHarm = ctx.createOscillator();
   oscHarm.type = 'sine';
-  oscHarm.frequency.value = 225;
-  const oscCarrier = ctx.createOscillator();
-  oscCarrier.type = 'sine';
-  oscCarrier.frequency.value = 960;
+  oscHarm.frequency.value = 240;
+  const oscHarm3 = ctx.createOscillator();
+  oscHarm3.type = 'sine';
+  oscHarm3.frequency.value = 360;
+  const oscGearBass = ctx.createOscillator();
+  oscGearBass.type = 'triangle';
+  oscGearBass.frequency.value = 54;
   const oscRegenWhine = ctx.createOscillator();
   oscRegenWhine.type = 'sine';
-  oscRegenWhine.frequency.value = 1480;
-  return { oscMain, oscHarm, oscCarrier, oscRegenWhine };
+  oscRegenWhine.frequency.value = 1120;
+  return { oscMain, oscHarm, oscHarm3, oscGearBass, oscRegenWhine };
 }
 
 export function buildInverterLayer(ctx: AudioContext, destination: AudioNode): IInverterNodes {
   const filter = ctx.createBiquadFilter();
-  filter.type = 'lowpass';
-  filter.frequency.value = 600;
+  filter.type = 'bandpass';
+  filter.frequency.value = 620;
   filter.Q.value = 1.6;
   const gain = ctx.createGain();
   gain.gain.value = 0;
   const harmGain = ctx.createGain();
-  harmGain.gain.value = 0.28;
-  const carrierGain = ctx.createGain();
-  carrierGain.gain.value = 0;
+  harmGain.gain.value = 0.5;
+  const harm3Gain = ctx.createGain();
+  harm3Gain.gain.value = 0.3;
+  const gearBassGain = ctx.createGain();
+  gearBassGain.gain.value = 0;
   const regenWhineGain = ctx.createGain();
   regenWhineGain.gain.value = 0;
-  const { oscMain, oscHarm, oscCarrier, oscRegenWhine } = createInverterOscillators(ctx);
-  oscMain.connect(filter);
-  oscHarm.connect(harmGain);
+  const osc = createPropulsionOscillators(ctx);
+  osc.oscMain.connect(filter);
+  osc.oscHarm.connect(harmGain);
   harmGain.connect(filter);
-  oscCarrier.connect(carrierGain);
-  carrierGain.connect(filter);
+  osc.oscHarm3.connect(harm3Gain);
+  harm3Gain.connect(filter);
   filter.connect(gain);
   gain.connect(destination);
-  oscRegenWhine.connect(regenWhineGain);
+  osc.oscGearBass.connect(gearBassGain);
+  gearBassGain.connect(destination);
+  osc.oscRegenWhine.connect(regenWhineGain);
   regenWhineGain.connect(destination);
-  oscMain.start();
-  oscHarm.start();
-  oscCarrier.start();
-  oscRegenWhine.start();
-  return { oscMain, oscHarm, oscCarrier, harmGain, carrierGain, oscRegenWhine, regenWhineGain, filter, gain, lastModelId: null };
+  osc.oscMain.start();
+  osc.oscHarm.start();
+  osc.oscHarm3.start();
+  osc.oscGearBass.start();
+  osc.oscRegenWhine.start();
+  return {
+    ...osc,
+    harmGain,
+    harm3Gain,
+    gearBassGain,
+    regenWhineGain,
+    filter,
+    gain,
+    lastModelId: null,
+  };
 }
 
-function updateSeria81Motor(nodes: IInverterNodes, snapshot: ISimulationSnapshot, now: number): void {
-  const { speedKmh, throttle, serviceBrake } = snapshot.kinematics;
-  const profile = computeSeria81DcMotorProfile(speedKmh, throttle, serviceBrake);
-  const scale = snapshot.trainModel.audio.gainScale;
-  nodes.oscMain.frequency.setTargetAtTime(profile.rumbleHz, now, 0.065);
-  nodes.oscHarm.frequency.setTargetAtTime(profile.overtoneHz, now, 0.065);
-  nodes.harmGain.gain.setTargetAtTime(0.42, now, 0.08);
-  nodes.carrierGain.gain.setTargetAtTime(0, now, 0.05);
-  nodes.filter.frequency.setTargetAtTime(profile.filterCutoffHz, now, 0.075);
-  nodes.gain.gain.setTargetAtTime(profile.growlGain * scale, now, 0.07);
-  nodes.regenWhineGain.gain.setTargetAtTime(0, now, 0.05);
-}
-
-function updateIgbtPropulsion(nodes: IInverterNodes, snapshot: ISimulationSnapshot, now: number): void {
-  const { speedKmh, throttle, serviceBrake } = snapshot.kinematics;
-  const igbt = computeIgbtHarmonicProfile(snapshot.trainModel.id, speedKmh, throttle, serviceBrake);
-  const scale = snapshot.trainModel.audio.gainScale;
-  const totalGain = Math.min(0.16, (igbt.fundamentalGain + igbt.harmonicGain * 0.45) * scale);
-  nodes.oscMain.frequency.setTargetAtTime(igbt.fundamentalHz, now, 0.045);
-  nodes.oscHarm.frequency.setTargetAtTime(igbt.harmonicHz, now, 0.025);
-  nodes.oscCarrier.frequency.setTargetAtTime(igbt.carrierHz, now, 0.03);
-  nodes.harmGain.gain.setTargetAtTime(igbt.harmonicGain > 0 ? Math.min(0.65, igbt.harmonicGain * 6.2) : 0.14, now, 0.04);
-  nodes.carrierGain.gain.setTargetAtTime(igbt.carrierGain * 4.2, now, 0.045);
-  nodes.filter.frequency.setTargetAtTime(igbt.filterCutoffHz, now, 0.07);
-  nodes.gain.gain.setTargetAtTime(totalGain, now, 0.055);
-  const speedRatio = Math.min(1, speedKmh / 85);
-  const whineHz = snapshot.trainModel.id === 'varsovia'
-    ? 1120 + speedRatio * 740
-    : snapshot.trainModel.id === 'alstom'
-      ? 640 + speedRatio * 680
-      : 880 + speedRatio * 560;
-  nodes.oscRegenWhine.frequency.setTargetAtTime(whineHz, now, 0.055);
-  nodes.regenWhineGain.gain.setTargetAtTime(igbt.regenSingingGain * scale, now, 0.055);
-}
-
-export function updateInverter(nodes: IInverterNodes, snapshot: ISimulationSnapshot, now: number): void {
+export function updateInverter(
+  nodes: IInverterNodes,
+  snapshot: ISimulationSnapshot,
+  now: number,
+  dopplerRatio = 1,
+  customLoopActive = false,
+): void {
   const modelId = snapshot.trainModel.id;
   if (nodes.lastModelId !== modelId) {
-    nodes.oscMain.type = snapshot.trainModel.audio.waveMain;
-    nodes.oscHarm.type = snapshot.trainModel.audio.waveHarm;
+    nodes.oscMain.type = modelId === 'seria81' ? 'sawtooth' : snapshot.trainModel.audio.waveMain;
+    nodes.oscHarm.type = modelId === 'seria81' ? 'sawtooth' : snapshot.trainModel.audio.waveHarm;
+    nodes.oscHarm3.type = modelId === 'seria81' ? 'triangle' : 'sine';
+    nodes.filter.type = modelId === 'alstom' ? 'bandpass' : 'lowpass';
     nodes.lastModelId = modelId;
   }
   const has750v = snapshot.coldDark.thirdRail750vOn && !snapshot.powerOutage?.active;
-  if (!has750v) {
-    nodes.oscMain.frequency.setTargetAtTime(48, now, 0.14);
-    nodes.oscHarm.frequency.setTargetAtTime(96, now, 0.14);
-    nodes.gain.gain.setTargetAtTime(0, now, 0.08);
-    nodes.carrierGain.gain.setTargetAtTime(0, now, 0.06);
+  if (!has750v || customLoopActive) {
+    nodes.gain.gain.setTargetAtTime(0, now, 0.07);
+    nodes.gearBassGain.gain.setTargetAtTime(0, now, 0.07);
     nodes.regenWhineGain.gain.setTargetAtTime(0, now, 0.05);
     return;
   }
-  if (modelId === 'seria81') updateSeria81Motor(nodes, snapshot, now);
-  else updateIgbtPropulsion(nodes, snapshot, now);
+  const { speedKmh, throttle, serviceBrake } = snapshot.kinematics;
+  const sig = computeAudio4PropulsionSignature(
+    modelId,
+    speedKmh,
+    throttle,
+    serviceBrake,
+    snapshot.ecoDriving.currentPowerKw,
+  );
+  const d = Math.max(0.75, Math.min(1.28, dopplerRatio));
+  nodes.oscMain.frequency.setTargetAtTime(sig.fundamentalHz * d, now, 0.04);
+  nodes.oscHarm.frequency.setTargetAtTime(sig.harmonic2Hz * d, now, 0.035);
+  nodes.oscHarm3.frequency.setTargetAtTime(sig.harmonic3Hz * d, now, 0.035);
+  nodes.oscGearBass.frequency.setTargetAtTime(sig.gearBassHz * d, now, 0.05);
+  nodes.filter.frequency.setTargetAtTime(sig.filterCutoffHz, now, 0.06);
+  nodes.filter.Q.setTargetAtTime(sig.filterQ, now, 0.06);
+  nodes.gain.gain.setTargetAtTime(sig.fundamentalGain, now, 0.05);
+  nodes.harmGain.gain.setTargetAtTime(sig.fundamentalGain > 0 ? sig.harmonic2Gain / Math.max(0.01, sig.fundamentalGain) : 0, now, 0.05);
+  nodes.harm3Gain.gain.setTargetAtTime(sig.fundamentalGain > 0 ? sig.harmonic3Gain / Math.max(0.01, sig.fundamentalGain) : 0, now, 0.05);
+  nodes.gearBassGain.gain.setTargetAtTime(sig.gearBassGain, now, 0.055);
+  nodes.oscRegenWhine.frequency.setTargetAtTime((820 + speedKmh * 10.5) * d, now, 0.05);
+  nodes.regenWhineGain.gain.setTargetAtTime(sig.regenHumGain, now, 0.055);
 }

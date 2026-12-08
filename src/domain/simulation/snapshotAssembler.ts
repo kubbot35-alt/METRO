@@ -181,12 +181,10 @@ export class SnapshotAssembler implements ISnapshotAssembler {
     const trafficDispatcher = sys.trafficDispatcher.getState();
     const emergencyProcedure = sys.emergencyProcedures.getState();
     const rawTcms = sys.tcms.getState();
-    const compressorOff = !sys.equipmentCabinet.isCompressorAllowed();
+    const pneuState = sys.pneumatics.getState();
     const tcms = emergencyProcedure.passengerBrakeActive
-      ? { ...rawTcms, mainPipePressureBar: emergencyProcedure.brakePipeBar }
-      : compressorOff
-        ? { ...rawTcms, mainPipePressureBar: Math.min(rawTcms.mainPipePressureBar, 3.3) }
-        : rawTcms;
+      ? { ...rawTcms, mainPipePressureBar: emergencyProcedure.brakePipeBar, motorCurrentA: (rawTcms.motorCurrentA ?? 0) + pneuState.compressorCurrentA }
+      : { ...rawTcms, mainPipePressureBar: pneuState.brakePipeBar, motorCurrentA: (rawTcms.motorCurrentA ?? 0) + pneuState.compressorCurrentA };
     const trackProfile = buildTrackProfileSnapshot(state, sys, posM);
     const passengerLoad = computePassengerLoadState({
       passengersCarried: state.passengersCarried, stationIndex: state.stationIndex,
@@ -243,6 +241,8 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       passengerIntercom: sys.intercomEvac.getIntercomState(),
       tunnelEvacuation: sys.intercomEvac.getEvacuationState(),
       passengerFreeRoam: sys.passengerFreeRoam.getState(),
+      pneumatics: pneuState,
+      railfanCamera: sys.railfanCamera.getState(),
     };
     return {
       ...partialSnap,

@@ -9,6 +9,8 @@ export interface IInputActionCallbacks {
   readonly onReplayToggle?: () => void;
   readonly onReplayTogglePlay?: () => void;
   readonly onReplaySeekStep?: (dir: -1 | 1) => void;
+  readonly onReplayRailfanPreset?: () => void;
+  readonly onRailfanCameraToggle?: () => void;
   readonly onCctvPreviewToggle?: () => void;
   readonly onPaPanelToggle?: () => void;
   readonly onCabRadioToggle?: () => void;

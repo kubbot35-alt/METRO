@@ -20,6 +20,8 @@ export interface ISceneCameraController {
 }
 
 const _tmpEuler = new THREE.Euler(0, 0, 0, 'YXZ');
+const _railfanSmoothedLook = new THREE.Vector3();
+let _railfanLookInit = false;
 
 export class SceneCameraController implements ISceneCameraController {
   public updateCameraView(
@@ -51,6 +53,7 @@ export class SceneCameraController implements ISceneCameraController {
       this.applyHandoverPlatformCamera(ctx, snapshot, posM, dtSec);
       return;
     }
+    if (snapshot.cameraMode !== 'railfan') _railfanLookInit = false;
     if (snapshot.cameraMode === 'cab') { this.applyCabCamera(ctx, snapshot, posM, frame, state, dtSec); return; }
     ctx.cabRig.group.visible = false;
     if (snapshot.cameraMode === 'interior') { this.applyInteriorCamera(ctx, snapshot, posM, frame, state, dtSec); return; }
@@ -61,6 +64,7 @@ export class SceneCameraController implements ISceneCameraController {
     else if (snapshot.cameraMode === 'bogie') this.applyBogieCamera(ctx, snapshot, posM, state, dtSec);
     else if (snapshot.cameraMode === 'station') this.applyStationCamera(ctx, snapshot, posM, dtSec);
     else if (snapshot.cameraMode === 'cinematic') this.applyCinematicCamera(ctx, snapshot, posM, dtSec);
+    else if (snapshot.cameraMode === 'railfan') this.applyRailfanCamera(ctx, snapshot, posM, dtSec);
     else this.applyExteriorCamera(ctx, snapshot, posM, dtSec);
   }
 
@@ -208,6 +212,32 @@ export class SceneCameraController implements ISceneCameraController {
     ctx.camera!.position.set(eye.x, eye.y, eye.z);
     ctx.camera!.lookAt(look.x, look.y, look.z);
     this.updateCameraFov(ctx, anchor.fovDeg, dtSec);
+  }
+
+  private applyRailfanCamera(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {
+    const rf = snapshot.railfanCamera;
+    const anchorZ = rf?.active ? rf.anchorZ : posM + 95;
+    const lat = rf?.active ? rf.lateralOffsetM : 3.8;
+    const height = rf?.active ? rf.heightM : 2.25;
+    const eye = ctx.alignment.toWorldPoint(anchorZ, lat, height, false);
+    const consistLen = snapshot.rescueTowing.coupled ? 236 : 118;
+    const passed = posM > anchorZ + 8;
+    const trackDist = passed ? Math.max(posM - consistLen * 0.45, anchorZ - 42) : posM - 4;
+    const desiredLook = ctx.alignment.toWorldPoint(trackDist, 0, 1.95, false);
+    const safeDt = Math.max(dtSec, 0.016);
+    if (!_railfanLookInit || _railfanSmoothedLook.distanceToSquared(desiredLook) > 90000) {
+      _railfanSmoothedLook.set(desiredLook.x, desiredLook.y, desiredLook.z);
+      _railfanLookInit = true;
+    } else {
+      _railfanSmoothedLook.x = THREE.MathUtils.damp(_railfanSmoothedLook.x, desiredLook.x, 5.5, safeDt);
+      _railfanSmoothedLook.y = THREE.MathUtils.damp(_railfanSmoothedLook.y, desiredLook.y, 5.5, safeDt);
+      _railfanSmoothedLook.z = THREE.MathUtils.damp(_railfanSmoothedLook.z, desiredLook.z, 5.5, safeDt);
+    }
+    ctx.camera!.position.set(eye.x, eye.y, eye.z);
+    ctx.camera!.lookAt(_railfanSmoothedLook.x, _railfanSmoothedLook.y, _railfanSmoothedLook.z);
+    const distM = rf?.distanceToTrainM ?? Math.abs(anchorZ - posM);
+    const dynamicFov = THREE.MathUtils.clamp(38 + (1 - Math.min(1, distM / 110)) * 22, 36, 62);
+    this.updateCameraFov(ctx, dynamicFov, safeDt);
   }
 
   private applyExteriorCamera(ctx: ISceneRendererContext, _snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {

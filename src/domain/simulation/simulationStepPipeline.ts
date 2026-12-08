@@ -27,6 +27,7 @@ import { executeToggleCabinetView, stepPsdAndEquipmentCabinet } from './psdAndMc
 import { executeToggleCouplerCamera, stepHandoverAndHermeticSubsystems } from './handoverAndGatesHelper';
 import { stepStationDutySimulation } from './stationDutyStepHelper';
 import { stepDepotEvacPassengerSubsystems } from './depotEvacPassengerStepHelper';
+import { executeToggleRailfanCamera, stepPneumaticsAndRailfan } from './pneumaticsAndRailfanHelper';
 
 export interface ISimulationStepPipeline {
   step(state: ISimulationState, sys: ISimulationSystems, input: IControlInput, dtSec: number): IAudioEvents;
@@ -49,6 +50,9 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     }
     if (input.toggleCouplerCameraPressed) {
       executeToggleCouplerCamera(state, sys);
+    }
+    if (input.toggleRailfanCameraPressed) {
+      executeToggleRailfanCamera(state, sys);
     }
     const paAudioNow = state.pendingPaAudio; const cabSwitchChimeNow = state.pendingCabSwitchChime; const tcmsResolvedNow = state.pendingTcmsResolvedChime; const liveDispatchAckNow = state.pendingLiveDispatchAckChime; const wsCloseClunkNow = state.pendingWsBreakerCloseClunk;
     state.pendingPaAudio = false; state.pendingCabSwitchChime = false; state.pendingTcmsResolvedChime = false; state.pendingLiveDispatchAckChime = false; state.pendingWsBreakerCloseClunk = false;
@@ -167,6 +171,11 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
       depotGateMotorHum: step.depotEvacPax.depotGateMotorHum,
       latheCuttingActive: step.depotEvacPax.latheCuttingActive,
       passengerIntercomRing: step.depotEvacPax.passengerIntercomRing,
+      compressorAirDryerPurge: step.pneuRail.airDryerPurgeNow,
+      pneumaticBrakeReleaseHiss: step.pneuRail.brakeReleaseHissNow,
+      seria81CamshaftClack: step.mech.contactorClick,
+      springBrakeLockClank: step.pneuRail.springBrakeLockChanged,
+      railJointLoudness: step.pneuRail.railJointLoudness,
     };
   }
 
@@ -297,7 +306,8 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     if (sys.ecoDriving.getState().regeneratingActive && state.kinematics.speedKmh > 20) {
       sys.tachograph.recordEvent?.(state.elapsedTimeSec, state.kinematics.positionM, state.kinematics.speedKmh, 'regen_brake', 'Rekuperacja energii', 'Regenerative Braking');
     }
-    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic, liveDispatch, deadZoneStep, sipGongNow, handoverGates, depotEvacPax };
+    const pneuRail = stepPneumaticsAndRailfan(state, sys, doorRes.toggledTo !== null, dt);
+    return { atp, inc, tech, radio, traffic, light, mech, night, doorRes, boardingDone, acad, sop2, headwayRadio, tcms, rescue, cd, em, exam, walkRadio, fleetTurnout, trailingTraffic, liveDispatch, deadZoneStep, sipGongNow, handoverGates, depotEvacPax, pneuRail };
   }
 
   private stepTechnicalAndFullShift(state: ISimulationState, sys: ISimulationSystems, inSiding: boolean, dt: number): ITunnelTechnicalStepResult {

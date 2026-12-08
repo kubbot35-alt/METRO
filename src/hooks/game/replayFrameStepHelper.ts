@@ -1,11 +1,15 @@
 import type { IFreeCamDroneState } from '../../domain/freeCamDroneController';
+import { RailfanCameraDirector } from '../../domain/railfanCameraDirector';
 import { applyReplayFrameToSnapshot, type IReplayPlaybackState } from '../../domain/replayBufferSystem';
+import { createIdleAudioEvents } from '../../domain/simulation/simulationHelpers';
 import type { IPhotoMoveInput, ISimulationSnapshot } from '../../domain/types';
 import type { IGameRuntimeRefs } from './types';
 
 const EMPTY_DRONE_MOVE: IPhotoMoveInput = {
   forward: false, backward: false, left: false, right: false, up: false, down: false, boost: false,
 };
+
+const replayRailfanDirector = new RailfanCameraDirector();
 
 export function stepActiveFreeCamDrone(
   refs: IGameRuntimeRefs,
@@ -33,11 +37,31 @@ export function stepReplayPlaybackFrame(
   setFreeCamState?: (s: IFreeCamDroneState) => void,
   syncHud = false,
 ): void {
-  refs.audio.current?.silence();
   const frame = refs.replaySystem.current.stepPlayback(dt);
   const state = refs.replaySystem.current.getState();
   const baseSnap = refs.sim.current.getSnapshot();
-  const effectiveSnap = frame ? applyReplayFrameToSnapshot(baseSnap, frame, state.cameraPreset) : baseSnap;
+  let effectiveSnap = frame ? applyReplayFrameToSnapshot(baseSnap, frame, state.cameraPreset) : baseSnap;
+  if (state.cameraPreset === 'railfan') {
+    const anchorInput = {
+      trainNoseZ: effectiveSnap.kinematics.positionM,
+      travelDirection: 1 as const,
+      speedMs: effectiveSnap.kinematics.speedMs * state.speedMultiplier,
+      stations: effectiveSnap.stations,
+      consistLengthM: effectiveSnap.rescueTowing.coupled ? 236 : 118,
+    };
+    const rfState = replayRailfanDirector.getState().active
+      ? replayRailfanDirector.update(anchorInput)
+      : replayRailfanDirector.activate(anchorInput);
+    effectiveSnap = { ...effectiveSnap, phase: 'playing', railfanCamera: rfState };
+    if (state.playing) {
+      refs.audio.current?.update(effectiveSnap, createIdleAudioEvents());
+    } else {
+      refs.audio.current?.silence();
+    }
+  } else {
+    if (replayRailfanDirector.getState().active) replayRailfanDirector.deactivate();
+    refs.audio.current?.silence();
+  }
   stepActiveFreeCamDrone(refs, effectiveSnap, dt, setFreeCamState);
   refs.renderer.current?.update(effectiveSnap, dt);
   refs.renderer.current?.render();

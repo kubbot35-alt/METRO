@@ -185,6 +185,7 @@ export const CAMERA_MODE_LABELS: Record<CameraMode, string> = {
   bogie: 'Widok 5: Kamera wózka / torowa',
   station: 'Widok 6: Kamera stacyjna (Peronowa)',
   cinematic: 'Widok 7: Kamera kinowa (Torowa / Peronowa)',
+  railfan: 'Widok 9: Kamera Railfan / Reżyser Powtórek',
 };
 
 export function getNextCameraMode(current: CameraMode): CameraMode {

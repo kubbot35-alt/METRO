@@ -118,6 +118,7 @@ export interface IControlInput {
   readonly coupleConsistPressed?: boolean;
   readonly toggleCabinetViewPressed?: boolean;
   readonly toggleCouplerCameraPressed?: boolean;
+  readonly toggleRailfanCameraPressed?: boolean;
   readonly sanderActive?: boolean;
   readonly manualLeverAxis?: number | null;
   readonly hornActive: boolean;

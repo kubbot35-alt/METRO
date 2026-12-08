@@ -135,6 +135,11 @@ export interface IAudioEvents {
   readonly depotGateMotorHum?: boolean;
   readonly latheCuttingActive?: boolean;
   readonly passengerIntercomRing?: boolean;
+  readonly compressorAirDryerPurge?: boolean;
+  readonly pneumaticBrakeReleaseHiss?: boolean;
+  readonly seria81CamshaftClack?: boolean;
+  readonly springBrakeLockClank?: boolean;
+  readonly railJointLoudness?: number;
 }
 
 export interface ISimulationSnapshot {
@@ -250,4 +255,6 @@ export interface ISimulationSnapshot {
   readonly passengerIntercom?: import('../passengerIntercomAndEvacuationSystem').IPassengerIntercomState;
   readonly tunnelEvacuation?: import('../passengerIntercomAndEvacuationSystem').ITunnelEvacuationState;
   readonly passengerFreeRoam?: import('../passengerFreeRoamSystem').IPassengerFreeRoamState;
+  readonly pneumatics?: import('../pneumaticBrakeSystem').IPneumaticState;
+  readonly railfanCamera?: import('../railfanCameraDirector').IRailfanCameraState;
 }

@@ -14,6 +14,7 @@ interface IProps extends IWtpSettingsProps {
   readonly gamepadStatus: IGamepadStatus;
   readonly onUpdate: (partial: Partial<IGameSettings>) => void;
   readonly onReset: () => void;
+  readonly onOpenSoundpackStudio?: () => void;
 }
 
 const SUB_TABS: ReadonlyArray<{ readonly id: SettingsSubTabId; readonly pl: string; readonly en: string }> = [
@@ -28,6 +29,7 @@ export function SettingsFourTabsPanel({
   gamepadStatus,
   onUpdate,
   onReset,
+  onOpenSoundpackStudio,
   wtpConfig,
   wtpSnapshot,
   wtpTesting,
@@ -58,7 +60,7 @@ export function SettingsFourTabsPanel({
         </button>
       </div>
       {subTab === 'graphics' && <SettingsGraphicsSubTab settings={settings} onUpdate={onUpdate} />}
-      {subTab === 'audio' && <SettingsAudioSection settings={settings} onUpdate={onUpdate} />}
+      {subTab === 'audio' && <SettingsAudioSection settings={settings} onUpdate={onUpdate} onOpenSoundpackStudio={onOpenSoundpackStudio} />}
       {subTab === 'simulation' && (
         <SettingsSimulationSubTab
           settings={settings}

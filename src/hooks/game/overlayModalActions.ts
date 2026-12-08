@@ -44,6 +44,7 @@ export interface IOverlayModalActionDeps {
 
 function applySettingsSideEffects(refs: IGameRuntimeRefs, saved: IGameSettings): void {
   refs.audio.current?.setAudioSettings?.(saved.masterVolume, saved.trainVolume, saved.voiceVolume, saved.alertsVolume);
+  refs.audio.current?.setAudio4MixerSettings?.(saved);
   refs.sim.current.setSop2InterventionEnabled?.(saved.sop2InterventionEnabled);
   refs.sim.current.setCaShpEnabled?.(saved.caShpEnabled !== false);
   refs.sim.current.setOperationalEventsMode?.(saved.operationalEventsMode ?? 'realistic');

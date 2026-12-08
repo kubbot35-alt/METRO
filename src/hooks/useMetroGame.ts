@@ -66,6 +66,7 @@ function buildMountCallbacks(
   contractsMuseum: ReturnType<typeof useDailyContractsAndMuseumController>,
   cycleHudMode: () => void,
   onPreloaderStage: (stageIndex: number, done: boolean) => void,
+  toggleRailfanCamera: () => void,
 ): IEngineMountCallbacks {
   return {
     ...buildSetterCallbacks(state, photo.setPhotoState, replay),
@@ -74,7 +75,7 @@ function buildMountCallbacks(
     startGame: session.startGame, cycleHudMode, toggleHelp: session.toggleHelp,
     togglePhotoMode: photo.togglePhotoMode, toggleFreeCam: replay.toggleFreeCam, exitFreeCam: replay.exitFreeCam,
     toggleReplay: replay.toggleReplay, exitReplay: replay.exitReplay, toggleReplayPlay: replay.toggleReplayPlay,
-    stepReplaySeek: replay.stepReplaySeek, toggleCctvPreview: cctvPa.toggleCctvPreview,
+    stepReplaySeek: replay.stepReplaySeek, setReplayCameraPreset: replay.setReplayCameraPreset, toggleRailfanCamera, toggleCctvPreview: cctvPa.toggleCctvPreview,
     togglePaPanel: cctvPa.togglePaPanel, toggleCabRadioFromKey: radioWalk.toggleCabRadioFromKey,
     closeCabRadio: radioWalk.closeCabRadio, handleWalkAroundOrCzuwakKey: radioWalk.handleWalkAroundOrCzuwakKey,
     exitWalkAround: radioWalk.exitWalkAround, interactWalkAround: radioWalk.interactWalkAround,
@@ -200,8 +201,14 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
       window.setTimeout(() => setPreloaderVisible(false), 180);
     }
   }, []);
+  const toggleRailfanCamera = useCallback((): void => {
+    state.refs.audio.current?.unlock();
+    if (state.refs.sim.current.getSnapshot().phase !== 'playing') return;
+    state.refs.sim.current.toggleRailfanCamera?.();
+    syncNow();
+  }, [state.refs, syncNow]);
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
-  mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, contractsMuseum, hudAndDaily.cycleHudMode, handlePreloaderStage);
+  mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, contractsMuseum, hudAndDaily.cycleHudMode, handlePreloaderStage, toggleRailfanCamera);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
   return { ...buildTelemetrySnapshotFields(state, viewport, replay), preloaderStage, preloaderVisible, ...wtpLive, ...contractsMuseum, ...depotEvacCompanion, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }

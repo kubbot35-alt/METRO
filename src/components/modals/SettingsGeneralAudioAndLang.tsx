@@ -10,6 +10,7 @@ interface ISettingsLanguageSectionProps {
 interface ISettingsAudioSectionProps {
   readonly settings: IGameSettings;
   readonly onUpdate: (partial: Partial<IGameSettings>) => void;
+  readonly onOpenSoundpackStudio?: () => void;
 }
 
 const LANGUAGE_OPTIONS = [
@@ -38,23 +39,39 @@ export function SettingsLanguageSection({ language, onSelectLanguage }: ISetting
   );
 }
 
-export function SettingsAudioSection({ settings, onUpdate }: ISettingsAudioSectionProps) {
+export function SettingsAudioSection({ settings, onUpdate, onOpenSoundpackStudio }: ISettingsAudioSectionProps) {
   const { tr } = useI18n();
   const voiceEnabled = settings.voiceAnnouncerEnabled !== false;
+  const propVol = settings.propulsionVolume ?? settings.trainVolume;
+  const trackVol = settings.trackEnvVolume ?? settings.trainVolume;
+  const pneuVol = settings.pneumaticsCabVolume ?? settings.alertsVolume ?? 0.9;
+  const paVol = settings.paRadioVolume ?? settings.voiceVolume;
   return (
     <section className="rounded-md border border-slate-800 bg-[#0a0d13] p-3.5 space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-mono-tabular uppercase tracking-[0.16em] text-amber-300 font-bold">{tr('1. Dźwięk i mikser audio (Web Audio API)', '1. Audio & Volume Mixer (Web Audio API)')}</h3>
-        <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/50 text-[9.5px] font-mono-tabular text-emerald-200">{tr('Limiter Anti-Clip aktywny', 'Anti-Clip Limiter Active')}</span>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-xs font-mono-tabular uppercase tracking-[0.16em] text-amber-300 font-bold">{tr('1. Silnik Audio 4.0 · Mikser 4-szynowy (DSP)', '1. Audio 4.0 Engine · 4-Bus DSP Mixer')}</h3>
+        <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/50 text-[9.5px] font-mono-tabular text-emerald-200">{tr('Master Limiter · PA/Radio DSP', 'Master Limiter · PA/Radio DSP')}</span>
       </div>
       <VolumeSliderRow id="setting-master-vol" testId="slider-master-volume" label={tr('Głośność główna (Master)', 'Master Volume')} value={settings.masterVolume} onChange={(v) => onUpdate({ masterVolume: v })} />
-      <VolumeSliderRow id="setting-train-vol" testId="slider-train-volume" label={tr('Silniki i tory (falownik IGBT, stukot szyn, zakręty, pogłos tunelu)', 'Motors & Rails (IGBT inverter, rail joints, flange squeal, tunnel reverb)')} value={settings.trainVolume} onChange={(v) => onUpdate({ trainVolume: v })} />
-      <VolumeSliderRow id="setting-voice-vol" testId="slider-voice-volume" label={tr('Zapowiedzi i Gong (SIP / Interkom PA)', 'Announcements & Chime (SIP / PA Intercom)')} value={settings.voiceVolume} onChange={(v) => onUpdate({ voiceVolume: v })} />
-      <VolumeSliderRow id="setting-alerts-vol" testId="slider-alerts-volume" label={tr('Alarmy i Radio (Czuwak, SOP-2, ATP, syrena, dyspozytor)', 'Alerts & Radio (Czuwak, SOP-2, ATP, horn, dispatch)')} value={settings.alertsVolume ?? 0.9} onChange={(v) => onUpdate({ alertsVolume: v })} />
+      <VolumeSliderRow id="setting-propulsion-vol" testId="slider-propulsion-volume" label={tr('Napęd (Falownik ONIX/IGBT · Silniki DC · Kułakowy)', 'Propulsion (ONIX/IGBT Inverter · DC Motors · Camshaft)')} value={propVol} onChange={(v) => onUpdate({ propulsionVolume: v, trainVolume: v })} />
+      <VolumeSliderRow id="setting-track-env-vol" testId="slider-track-env-volume" label={tr('Tor i Otoczenie (Stukot 2.1 m, Tunel v², Zwrotnice, Deszcz)', 'Track & Environment (2.1m Bogie Clatter, Tunnel v², Rain)')} value={trackVol} onChange={(v) => onUpdate({ trackEnvVolume: v })} />
+      <VolumeSliderRow id="setting-pneumatics-cab-vol" testId="slider-pneumatics-cab-volume" label={tr('Pneumatyka i Kabina (Sprężarka, Osuszacz, Hamulce, Czuwak)', 'Pneumatics & Cab (Compressor, Air Dryer, Brakes, Alerts)')} value={pneuVol} onChange={(v) => onUpdate({ pneumaticsCabVolume: v, alertsVolume: v })} />
+      <VolumeSliderRow id="setting-pa-radio-vol" testId="slider-pa-radio-volume" label={tr('Zapowiedzi PA i Radio (Głośniki Stacyjne DSP + Lektor)', 'PA Announcements & Radio (Station PA DSP + Voice)')} value={paVol} onChange={(v) => onUpdate({ paRadioVolume: v, voiceVolume: v })} />
+      {onOpenSoundpackStudio && (
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-800/90">
+          <div>
+            <p className="text-xs font-bold text-[#f5c71a]">{tr('Real Soundpack Studio (Własne nagrania MP3 / WAV / OGG)', 'Real Soundpack Studio (Custom MP3 / WAV / OGG)')}</p>
+            <p className="text-[11px] text-slate-400">{tr('Wgrywaj autentyczne dźwięki taboru, zwrotnic i zapowiedzi stacji zapisywane na stałe w IndexedDB.', 'Load authentic rolling stock, turnout & station PA recordings permanently stored in IndexedDB.')}</p>
+          </div>
+          <button type="button" data-testid="open-soundpack-studio-settings-btn" onClick={onOpenSoundpackStudio} className="px-3 py-1.5 rounded-md bg-[#f5c71a] hover:bg-amber-300 text-slate-950 font-display font-bold text-xs cursor-pointer shadow shrink-0">
+            {tr('OTWÓRZ SOUNDPACK STUDIO', 'OPEN SOUNDPACK STUDIO')}
+          </button>
+        </div>
+      )}
       <div className="flex items-center justify-between gap-3 pt-2 border-t border-slate-800/90">
         <div>
           <p className="text-xs font-medium text-slate-200">{tr('Głosowe zapowiedzi (Lektor Wł./Wył.)', 'Voice Announcements (TTS Announcer On/Off)')}</p>
-          <p className="text-[11px] text-slate-400">{tr('Lektor SIP (Web Speech API) po gongu: następna stacja, przesiadka na Świętokrzyskiej i ostrzeżenie przy zamykaniu drzwi', 'SIP voice announcer (Web Speech API) after chime: next station, Świętokrzyska transfer, and door closing warning')}</p>
+          <p className="text-[11px] text-slate-400">{tr('Lektor SIP (Web Speech API) po gongu — automatycznie zastępowany przez własne nagranie stacji w Soundpack Studio', 'SIP voice announcer after chime — automatically overridden by custom station recordings in Soundpack Studio')}</p>
         </div>
         <ToggleSwitchButton checked={voiceEnabled} ariaLabel={tr('Głosowe zapowiedzi (Lektor Wł./Wył.)', 'Voice Announcements (TTS Announcer On/Off)')} testId="toggle-voice-announcer" onLabel={tr('WŁ.', 'ON')} offLabel={tr('WYŁ.', 'OFF')} onToggle={() => onUpdate({ voiceAnnouncerEnabled: !voiceEnabled })} />
       </div>

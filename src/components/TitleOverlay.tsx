@@ -49,6 +49,7 @@ function renderSecondaryTab(
         onPerformFleetService={() => props.onPerformFleetService(props.selectedModelId)}
         onUpdateCabDecor={props.onUpdateCabDecor}
         onEnterMuseumMode={props.onEnterMuseumMode}
+        onOpenSoundpackStudio={props.onOpenSoundpackStudio}
       />
     );
   }
@@ -76,6 +77,7 @@ function renderSecondaryTab(
       gamepadStatus={props.gamepadStatus}
       onUpdateSettings={props.onUpdateSettings}
       onResetSettings={props.onResetSettings}
+      onOpenSoundpackStudio={props.onOpenSoundpackStudio}
       wtpConfig={props.wtpConfig}
       wtpSnapshot={props.wtpSnapshot}
       wtpTesting={props.wtpTesting}

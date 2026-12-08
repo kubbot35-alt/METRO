@@ -50,7 +50,8 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const paxBrakeLocked = sys.emergencyProcedures.getState().passengerBrakeActive;
     const caShpLocked = sys.tcms.getState().activeFault === 'ca_shp_lockout';
     const handoverLocked = sys.crewHandover.isTractionLocked();
-    const coldDarkLocked = !sys.coldDark.getState().tractionUnlocked || paxBrakeLocked || caShpLocked || handoverLocked;
+    const springBrakeLocked = sys.pneumatics.getState().springBrakeLocked;
+    const coldDarkLocked = !sys.coldDark.getState().tractionUnlocked || paxBrakeLocked || caShpLocked || handoverLocked || springBrakeLocked;
     const forceBrake = state.atpActive || sop2Intervening || paxBrakeLocked || (caShpLocked && state.kinematics.speedKmh > STOPPED_SPEED_KMH);
     const effectiveInput: IControlInput = forceBrake
       ? { ...input, forceEmergencyBrake: true }
@@ -68,7 +69,7 @@ export class ControlStepCoordinator implements IControlStepCoordinator {
     const mcbCompressorCut = !sys.equipmentCabinet.isCompressorAllowed();
     const tunnelFaultCut = sys.tunnelIntervention.blocksTraction();
     const powerCut = sys.technicalEvents.getPowerOutageState().active || coldDarkLocked || dz.breakerTripped || deadZoneGapCut || mcbTractionCut || tunnelFaultCut;
-    const compressorPenalty = mcbCompressorCut ? 0.65 : 1.0;
+    const compressorPenalty = mcbCompressorCut ? 0.85 : 1.0;
     const traction = powerCut ? 0
       : (getActiveChallenge(state)?.tractionMultiplier ?? 1.0) * sys.tcms.getState().tractionLimitMultiplier * weatherTractionGrip * compressorPenalty;
     const prevBrakeThermal = sys.brakeThermal.getState();

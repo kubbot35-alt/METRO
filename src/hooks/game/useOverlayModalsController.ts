@@ -38,11 +38,16 @@ export interface IOverlayModalsDeps {
 
 export interface IOverlayModalsState {
   readonly settingsOpen: boolean;
+  readonly soundpackStudioOpen: boolean;
   readonly achievementsOpen: boolean;
   readonly profileOpen: boolean;
   readonly lineBuilderDraft: ICustomLineDraft | null;
   readonly lineBuilderEditing: boolean;
   setSettingsOpen: (open: boolean) => void;
+  openSoundpackStudio: () => void;
+  closeSoundpackStudio: () => void;
+  refreshSoundpackAudio: () => Promise<void>;
+  previewSoundpackSlot: (slotKey: string) => Promise<boolean>;
   openAchievements: () => void;
   closeAchievements: () => void;
   openProfile: () => void;
@@ -63,16 +68,31 @@ export interface IOverlayModalsState {
 
 export function useOverlayModalsController(deps: IOverlayModalsDeps): IOverlayModalsState {
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
+  const [soundpackStudioOpen, setSoundpackStudioOpen] = useState<boolean>(false);
   const [achievementsOpen, setAchievementsOpen] = useState<boolean>(false);
   const [profileOpen, setProfileOpen] = useState<boolean>(false);
   const [lineBuilderDraft, setLineBuilderDraft] = useState<ICustomLineDraft | null>(null);
   const [lineBuilderEditing, setLineBuilderEditing] = useState<boolean>(false);
   useEffect(() => {
-    const open = deps.helpOpen || achievementsOpen || settingsOpen || profileOpen || lineBuilderDraft !== null;
+    const open = deps.helpOpen || achievementsOpen || settingsOpen || soundpackStudioOpen || profileOpen || lineBuilderDraft !== null;
     document.body.dataset.modalOpen = open ? '1' : '0';
-  }, [deps.helpOpen, achievementsOpen, settingsOpen, profileOpen, lineBuilderDraft]);
+  }, [deps.helpOpen, achievementsOpen, settingsOpen, soundpackStudioOpen, profileOpen, lineBuilderDraft]);
   const actions = useMemo(() => createOverlayModalActions({
     ...deps, setSettingsOpen, setAchievementsOpen, setProfileOpen, setLineBuilderDraft, setLineBuilderEditing,
   }), [deps]);
-  return { settingsOpen, achievementsOpen, profileOpen, lineBuilderDraft, lineBuilderEditing, setSettingsOpen, ...actions };
+  const soundpackActions = useMemo(() => ({
+    openSoundpackStudio: (): void => setSoundpackStudioOpen(true),
+    closeSoundpackStudio: (): void => setSoundpackStudioOpen(false),
+    refreshSoundpackAudio: async (): Promise<void> => {
+      await deps.refs.audio.current?.refreshSoundpack?.();
+    },
+    previewSoundpackSlot: async (slotKey: string): Promise<boolean> => {
+      deps.refs.audio.current?.unlock();
+      return (await deps.refs.audio.current?.previewSoundpackSlot?.(slotKey)) ?? false;
+    },
+  }), [deps.refs]);
+  return {
+    settingsOpen, soundpackStudioOpen, achievementsOpen, profileOpen, lineBuilderDraft, lineBuilderEditing,
+    setSettingsOpen, ...soundpackActions, ...actions,
+  };
 }

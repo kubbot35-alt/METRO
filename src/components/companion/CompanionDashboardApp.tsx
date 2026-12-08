@@ -38,6 +38,10 @@ const DEFAULT_PACKET: ICompanionTelemetryPacket = {
   nextSignalDistM: 420,
   lineVoltageV: 750,
   mainPipePressureBar: 5.0,
+  mainReservoirBar: 9.2,
+  brakeCylinderBar: 1.8,
+  compressorActive: false,
+  springBrakeLocked: false,
   wsBreakerTripped: false,
   wheelConditionPct: 100,
   activeFaultTitlePl: 'Systemy w normie',
@@ -280,6 +284,49 @@ export function CompanionDashboardApp({
                 {tr('Reset usterki TCMS', 'Reset TCMS Fault')}
               </button>
             </div>
+          </div>
+
+          <div
+            data-testid="companion-pneumatics-strip"
+            className={`rounded-lg border p-3 font-mono-tabular ${
+              packet.springBrakeLocked
+                ? 'border-rose-500 bg-rose-950/60'
+                : 'border-cyan-500/40 bg-[#0d1626]'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span className="text-[10.5px] font-bold uppercase text-cyan-300">
+                {tr('PNEUMATYKA 3-OBWODOWA', '3-CIRCUIT PNEUMATICS')}
+              </span>
+              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${packet.compressorActive ? 'bg-amber-400 text-slate-950' : 'bg-emerald-500/20 text-emerald-300'}`}>
+                {packet.compressorActive ? tr('SPRĘŻARKA: PRACA', 'COMPRESSOR: ON') : tr('SPRĘŻARKA: CZUWANIE', 'COMPRESSOR: IDLE')}
+              </span>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-xs">
+              <div>
+                <span className="block text-[9.5px] text-slate-400">{tr('ZBIORNIK GŁ.', 'MAIN RES.')}</span>
+                <span data-testid="companion-reservoir-bar" className="font-bold text-emerald-300">
+                  {(packet.mainReservoirBar ?? 9.2).toFixed(1)} bar
+                </span>
+              </div>
+              <div>
+                <span className="block text-[9.5px] text-slate-400">{tr('PRZEWÓD GŁ.', 'BRAKE PIPE')}</span>
+                <span data-testid="companion-pipe-bar" className="font-bold text-cyan-300">
+                  {packet.mainPipePressureBar.toFixed(1)} bar
+                </span>
+              </div>
+              <div>
+                <span className="block text-[9.5px] text-slate-400">{tr('CYLINDRY', 'CYLINDERS')}</span>
+                <span data-testid="companion-cyl-bar" className="font-bold text-amber-200">
+                  {(packet.brakeCylinderBar ?? 0).toFixed(1)} bar
+                </span>
+              </div>
+            </div>
+            {packet.springBrakeLocked && (
+              <div className="mt-2 rounded bg-rose-600/35 border border-rose-400 px-2 py-1 text-[10.5px] font-bold text-rose-100">
+                {tr('⚠ HAMULEC SPRĘŻYNOWY ZABLOKOWANY — Załącz MCB-3 [7]', '⚠ SPRING PARKING BRAKE LOCKED — Enable MCB-3 [7]')}
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">

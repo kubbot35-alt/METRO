@@ -5,7 +5,7 @@ export const REPLAY_SAMPLE_INTERVAL_SEC = 0.1;
 export const REPLAY_MAX_FRAMES = 305;
 
 export type ReplaySpeedMultiplier = 0.25 | 0.5 | 1;
-export type ReplayCameraPreset = 'cab' | 'station' | 'exterior' | 'cinematic';
+export type ReplayCameraPreset = 'cab' | 'station' | 'exterior' | 'cinematic' | 'railfan';
 
 export interface IReplayFrame {
   readonly timeSec: number;

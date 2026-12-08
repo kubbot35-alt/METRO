@@ -39,6 +39,10 @@ export interface ICompanionTelemetryPacket {
   readonly nextSignalDistM: number | null;
   readonly lineVoltageV: number;
   readonly mainPipePressureBar: number;
+  readonly mainReservoirBar?: number;
+  readonly brakeCylinderBar?: number;
+  readonly compressorActive?: boolean;
+  readonly springBrakeLocked?: boolean;
   readonly wsBreakerTripped: boolean;
   readonly wheelConditionPct: number;
   readonly activeFaultTitlePl: string;
@@ -128,7 +132,11 @@ export function buildCompanionTelemetryPacket(snapshot: ISimulationSnapshot, now
     nextSignalAspect: snapshot.nextSignal?.signal.aspect ?? 'green',
     nextSignalDistM: snapshot.nextSignal ? Math.round(snapshot.nextSignal.distanceAheadM) : null,
     lineVoltageV: snapshot.tcms.lineVoltageV,
-    mainPipePressureBar: snapshot.tcms.mainPipePressureBar,
+    mainPipePressureBar: snapshot.pneumatics?.brakePipeBar ?? snapshot.tcms.mainPipePressureBar,
+    mainReservoirBar: snapshot.pneumatics?.mainReservoirBar ?? 9.2,
+    brakeCylinderBar: snapshot.pneumatics?.brakeCylinderBar ?? 0,
+    compressorActive: Boolean(snapshot.pneumatics?.compressorActive),
+    springBrakeLocked: Boolean(snapshot.pneumatics?.springBrakeLocked),
     wsBreakerTripped: Boolean(snapshot.tcms.wsBreakerTripped),
     wheelConditionPct: snapshot.depotLatheWash?.wheelConditionPct ?? 96,
     activeFaultTitlePl: snapshot.tcms.faultTitlePl,

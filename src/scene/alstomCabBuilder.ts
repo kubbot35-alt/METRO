@@ -60,9 +60,7 @@ export class AlstomCabInterior extends BaseCabInterior {
     const paxBrake = snapshot.emergencyProcedure?.passengerBrakeActive === true;
     const targetBar = paxBrake
       ? snapshot.emergencyProcedure.brakePipeBar
-      : snapshot.kinematics.emergencyBrake
-        ? 0.6
-        : 5.2 - snapshot.kinematics.serviceBrake * 2.1;
+      : (snapshot.pneumatics?.brakePipeBar ?? (snapshot.kinematics.emergencyBrake ? 0.4 : 5.0 - snapshot.kinematics.serviceBrake * 1.65));
     this.smoothedPressureBar = THREE.MathUtils.damp(this.smoothedPressureBar, targetBar, 6.5, safeDt);
     this.pressureNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedPressureBar / 8);
 

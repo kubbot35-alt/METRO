@@ -10,6 +10,7 @@ import { PhotoModeOverlay } from '../PhotoModeOverlay';
 import { SettingsModal } from '../SettingsModal';
 import { StatusModal } from '../StatusModal';
 import { LiveryStudioModal } from '../title/LiveryStudioModal';
+import { SoundpackStudioModal } from '../modals/SoundpackStudioModal';
 
 function GamePhaseModals({ game }: { readonly game: IMetroGameController }) {
   const { snapshot } = game;
@@ -68,12 +69,21 @@ export function ModalsAndToastsLayer({ game }: { readonly game: IMetroGameContro
           gamepadStatus={game.gamepadStatus}
           onUpdate={game.updateSettings}
           onReset={game.resetSettings}
+          onOpenSoundpackStudio={game.openSoundpackStudio}
           onClose={game.closeSettings}
           wtpConfig={game.wtpConfig}
           wtpSnapshot={game.wtpSnapshot}
           wtpTesting={game.wtpTesting}
           onUpdateWtpConfig={game.updateWtpConfig}
           onTestWtpConnection={game.testWtpConnection}
+        />
+      )}
+      {game.soundpackStudioOpen && (
+        <SoundpackStudioModal
+          initialModelId={game.snapshot.trainModel.id}
+          onSoundpackChanged={game.refreshSoundpackAudio}
+          onPreviewSlot={game.previewSoundpackSlot}
+          onClose={game.closeSoundpackStudio}
         />
       )}
       {!game.photoModeActive && <AchievementToast toast={game.achievementToast} />}

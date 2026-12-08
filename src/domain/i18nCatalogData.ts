@@ -203,6 +203,7 @@ export const CAMERA_LABEL_EN: Record<CameraMode, string> = {
   bogie: 'Camera 5: Bogie / Track Cam',
   station: 'Camera 6: Station Platform Cam',
   cinematic: 'Camera 7: Cinematic Trackside Cam',
+  railfan: 'Camera 9: Railfan / Replay Director Cam',
 };
 
 export const ACADEMY_STEP_EN: Record<

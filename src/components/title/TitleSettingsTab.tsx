@@ -8,6 +8,7 @@ interface ITitleSettingsTabProps extends IWtpSettingsProps {
   readonly gamepadStatus: IGamepadStatus;
   readonly onUpdateSettings: (partial: Partial<IGameSettings>) => void;
   readonly onResetSettings: () => void;
+  readonly onOpenSoundpackStudio?: () => void;
 }
 
 export function TitleSettingsTab({
@@ -15,6 +16,7 @@ export function TitleSettingsTab({
   gamepadStatus,
   onUpdateSettings,
   onResetSettings,
+  onOpenSoundpackStudio,
   wtpConfig,
   wtpSnapshot,
   wtpTesting,
@@ -33,6 +35,7 @@ export function TitleSettingsTab({
         gamepadStatus={gamepadStatus}
         onUpdate={onUpdateSettings}
         onReset={onResetSettings}
+        onOpenSoundpackStudio={onOpenSoundpackStudio}
         wtpConfig={wtpConfig}
         wtpSnapshot={wtpSnapshot}
         wtpTesting={wtpTesting}

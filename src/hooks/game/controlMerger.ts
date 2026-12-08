@@ -47,6 +47,7 @@ function stripOneShotControls(control: IControlInput): IControlInput {
     coupleConsistPressed: false,
     toggleCabinetViewPressed: false,
     toggleCouplerCameraPressed: false,
+    toggleRailfanCameraPressed: false,
     acknowledgeCzuwakPressed: false,
     acknowledgeRadioPressed: false,
     cycleCameraPressed: false,
@@ -60,6 +61,8 @@ function mergeAudioEvents(a: IAudioEvents, b: IAudioEvents): IAudioEvents {
       merged[key] = a[key] ?? b[key];
     } else if (key === 'brakeSquealIntensity') {
       merged[key] = Math.max(a.brakeSquealIntensity ?? 0, b.brakeSquealIntensity ?? 0);
+    } else if (key === 'railJointLoudness') {
+      merged[key] = Math.max(a.railJointLoudness ?? 0, b.railJointLoudness ?? 0);
     } else {
       merged[key] = Boolean(a[key]) || Boolean(b[key]);
     }

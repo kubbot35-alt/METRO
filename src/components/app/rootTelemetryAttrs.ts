@@ -152,6 +152,11 @@ function buildColdDarkAttrs(game: IMetroGameController): Record<string, string |
     'data-som-active': game.snapshot.stationDuty?.active ? '1' : '0',
     'data-som-tasks': game.snapshot.stationDuty?.tasksCompletedCount ?? 0,
     'data-daily-streak': game.dailyContractsState.streakDays,
+    'data-railfan-active': game.snapshot.railfanCamera?.active ? '1' : '0',
+    'data-reservoir-bar': (game.snapshot.pneumatics?.mainReservoirBar ?? 9.2).toFixed(1),
+    'data-brake-cyl-bar': (game.snapshot.pneumatics?.brakeCylinderBar ?? 0).toFixed(1),
+    'data-spring-brake-locked': game.snapshot.pneumatics?.springBrakeLocked ? '1' : '0',
+    'data-soundpack-studio': game.soundpackStudioOpen ? '1' : '0',
   };
 }
 

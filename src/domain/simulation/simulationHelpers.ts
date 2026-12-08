@@ -19,7 +19,7 @@ import type { ISimulationState, ISimulationSystems } from './simulationState';
 export const STOPPED_SPEED_KMH = 0.25;
 export const OVERSPEED_TOLERANCE_KMH = 2.0;
 export const OVERSPEED_INTERVAL_SEC = 2.0;
-export const RAIL_JOINT_SPACING_M = 24;
+export const RAIL_JOINT_SPACING_M = 25;
 
 export function getActiveChallenge(state: ISimulationState): IChallengeSpec | null {
   return state.gameMode === 'challenge' ? getChallengeSpec(state.challengeId) : null;

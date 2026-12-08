@@ -110,6 +110,7 @@ export interface IMetroSimulation {
   signHandoverLogbook?(): boolean;
   toggleTcmsCarIsolation?(carNumber: number, kind: import('../tcmsSystem').TcmsCarIsolationKind): boolean;
   toggleCouplerCamera?(): boolean;
+  toggleRailfanCamera?(): boolean;
   triggerHermeticGateTest?(): boolean;
   forceTriggerPhotocellBlockage?(carNumber?: number): number;
   setWtpLiveSnapshot?(snapshot: import('../wtp/wtpTypes').IWtpLiveSnapshot): void;

@@ -100,6 +100,8 @@ export interface ISimulationSystems {
   readonly depotLatheWash: import('../depotLatheAndWashSystem').IDepotLatheAndWashController;
   readonly intercomEvac: import('../passengerIntercomAndEvacuationSystem').PassengerIntercomAndEvacuationSystem;
   readonly passengerFreeRoam: import('../passengerFreeRoamSystem').PassengerFreeRoamSystem;
+  readonly pneumatics: import('../pneumaticBrakeSystem').IPneumaticBrakeController;
+  readonly railfanCamera: import('../railfanCameraDirector').IRailfanCameraDirector;
 }
 
 export interface ISimulationState {

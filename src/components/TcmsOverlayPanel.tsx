@@ -6,6 +6,7 @@ import { useI18n } from '../i18n/LanguageContext';
 import { TcmsAdhesionAndNightStrip } from './TcmsAdhesionAndNightStrip';
 import { TcmsEmergencyBrakeSection } from './TcmsEmergencyBrakeSection';
 import { TcmsWsBreakerStrip } from './TcmsWsBreakerStrip';
+import { TcmsPneumaticsStrip } from './modals/TcmsPneumaticsStrip';
 
 interface ITcmsOverlayPanelProps {
   readonly snapshot: ISimulationSnapshot;
@@ -383,6 +384,7 @@ export function TcmsOverlayPanel({
           </button>
         </div>
         <TcmsTopTelemetryGauges tcms={snapshot.tcms} load={snapshot.passengerLoad} theme={theme} />
+        <TcmsPneumaticsStrip pneumatics={snapshot.pneumatics} />
         <div
           data-testid="tcms-wheel-and-intercom-strip"
           className="rounded border border-slate-700 bg-[#0d1522] px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 font-mono-tabular text-xs"

@@ -25,6 +25,8 @@ export interface IEngineMountCallbacks extends Omit<IFrameRunnerCallbacks, 'hand
   readonly exitReplay: () => void;
   readonly toggleReplayPlay: () => void;
   readonly stepReplaySeek: (dir: -1 | 1) => void;
+  readonly setReplayCameraPreset?: (preset: import('../../domain/replayBufferTypes').ReplayCameraPreset) => void;
+  readonly toggleRailfanCamera?: () => void;
   readonly toggleCctvPreview: () => void;
   readonly togglePaPanel: () => void;
   readonly toggleCabRadioFromKey: () => void;
