@@ -1,3 +1,9 @@
+export * from './tramRouteTypes';
+export * from './line9Catalog';
+export * from './line17Catalog';
+export * from './line9SplineMath';
+export * from './sbSignalSystem';
+
 export interface ITramRouteDraft {
   readonly lineNumber: string;
   readonly corridorPl: string;
@@ -9,23 +15,16 @@ export interface ITramRouteDraft {
 export const PLANNED_TRAM_ROUTES: readonly ITramRouteDraft[] = [
   {
     lineNumber: '9',
-    corridorPl: 'P+R Al. Krakowska ↔ Gocławek (Aleje Jerozolimskie · Most Poniatowskiego)',
-    corridorEn: 'P+R Al. Krakowska ↔ Gocławek (Al. Jerozolimskie · Poniatowski Bridge)',
-    lengthKm: 18.4,
-    stopsCount: 34,
+    corridorPl: 'Pl. Narutowicza (Pętla) ↔ Al. Jerozolimskie ↔ Most Poniatowskiego ↔ Wiatraczna (Pętla)',
+    corridorEn: 'Narutowicz Sq. (Loop) ↔ Al. Jerozolimskie ↔ Poniatowski Bridge ↔ Wiatraczna (Loop)',
+    lengthKm: 3.2,
+    stopsCount: 9,
   },
   {
     lineNumber: '17',
-    corridorPl: 'Winnica ↔ PKP Służewiec (Al. Jana Pawła II · Mokotów)',
-    corridorEn: 'Winnica ↔ PKP Służewiec (Jana Pawła II Ave · Mokotów)',
-    lengthKm: 23.1,
-    stopsCount: 41,
-  },
-  {
-    lineNumber: '33',
-    corridorPl: 'Metro Młociny ↔ Kielecka (Broniewskiego · Al. Niepodległości)',
-    corridorEn: 'Metro Młociny ↔ Kielecka (Broniewskiego · Niepodległości Ave)',
-    lengthKm: 15.6,
-    stopsCount: 28,
+    corridorPl: 'PKP Służewiec / Zajezdnia R-3 Mokotów ↔ Wołoska ↔ Pole Mokotowskie ↔ Dw. Centralny ↔ Rondo ONZ',
+    corridorEn: 'Służewiec / R-3 Mokotów Depot ↔ Wołoska ↔ Pole Mokotowskie ↔ Central Station ↔ Rondo ONZ',
+    lengthKm: 3.1,
+    stopsCount: 8,
   },
 ];

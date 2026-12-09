@@ -1,0 +1,70 @@
+import type { IBusDriverCardReport } from './busPhysicsTypes';
+
+export interface IBusScoringInput {
+  readonly curbDistanceSamplesM: readonly number[];
+  readonly punctualStopsCount: number;
+  readonly stopsServedCount: number;
+  readonly kneelingAndRampBonusCount: number;
+  readonly trafficLightViolations: number;
+  readonly onDemandMistakes: number;
+  readonly blinkerMergeBonuses: number;
+  readonly ecoRegenKwh: number;
+  readonly finalSocPct: number;
+  readonly distanceKm: number;
+}
+
+export function buildBusDriverCardReport(
+  input: IBusScoringInput,
+): IBusDriverCardReport {
+  const avgCurbM =
+    input.curbDistanceSamplesM.length > 0
+      ? input.curbDistanceSamplesM.reduce((a, b) => a + b, 0) / input.curbDistanceSamplesM.length
+      : 0.35;
+
+  const punctualityPct =
+    input.stopsServedCount > 0
+      ? Math.min(100, Math.round((input.punctualStopsCount / input.stopsServedCount) * 100))
+      : 100;
+
+  const baseScore = 1000;
+  const curbBonus = avgCurbM <= 0.5 ? 180 : Math.max(0, Math.round(140 - avgCurbM * 55));
+  const kneelBonus = input.kneelingAndRampBonusCount * 60;
+  const blinkerBonus = input.blinkerMergeBonuses * 35;
+  const regenBonus = Math.min(160, Math.round(input.ecoRegenKwh * 45));
+  const redLightPenalty = input.trafficLightViolations * 240;
+  const nzPenalty = input.onDemandMistakes * 150;
+
+  const totalScore = Math.max(
+    100,
+    baseScore + curbBonus + kneelBonus + blinkerBonus + regenBonus - redLightPenalty - nzPenalty,
+  );
+
+  const grade: IBusDriverCardReport['grade'] =
+    totalScore >= 1220 && input.trafficLightViolations === 0
+      ? 'S'
+      : totalScore >= 1020
+        ? 'A'
+        : totalScore >= 820
+          ? 'B'
+          : totalScore >= 620
+            ? 'C'
+            : 'D';
+
+  const xpEarned = Math.max(100, Math.round(totalScore * 0.26 + input.stopsServedCount * 22));
+
+  return {
+    totalScore,
+    grade,
+    xpEarned,
+    punctualityPct,
+    curbPrecisionAvgM: Number(avgCurbM.toFixed(2)),
+    kneelingAndRampBonusCount: input.kneelingAndRampBonusCount,
+    trafficLightViolations: input.trafficLightViolations,
+    onDemandMistakes: input.onDemandMistakes,
+    blinkerMergeBonuses: input.blinkerMergeBonuses,
+    ecoRegenKwh: Number(input.ecoRegenKwh.toFixed(2)),
+    finalSocPct: Number(input.finalSocPct.toFixed(1)),
+    distanceKm: Number(input.distanceKm.toFixed(2)),
+    stopsServed: input.stopsServedCount,
+  };
+}

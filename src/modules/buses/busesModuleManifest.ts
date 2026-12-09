@@ -11,15 +11,17 @@ export const BUSES_MODULE_METADATA: ITransportModuleMetadata = {
   code: 'MZA · WTP',
   titlePl: 'Autobusy MZA / WTP',
   titleEn: 'MZA / WTP Buses',
-  subtitlePl: 'Moduł autobusowy w architekturze WTP: Solaris Urbino 12 Electric i przegubowy Solaris Urbino 18.',
-  subtitleEn: 'Modular MZA/WTP bus simulator architecture: Solaris Urbino 12 Electric & articulated Solaris Urbino 18.',
-  statusLabelPl: 'WKRÓTCE – ETAP 3',
-  statusLabelEn: 'COMING SOON – STAGE 3',
-  status: 'planned',
-  version: '0.2.0-skeleton',
-  plannedVehicles: ['Solaris Urbino 12 Electric', 'Solaris Urbino 18 Electric', 'Solaris Urbino 18 CNG'],
-  routeSummaryPl: 'Linie 175 · 180 · 523 · Zajezdnia MZA R-1 Woronicza',
-  routeSummaryEn: 'Lines 175 · 180 · 523 · MZA R-1 Woronicza Depot',
+  subtitlePl:
+    '2 grywalne autobusy (Solaris Urbino 12 Electric #5842 z ładowarką 450 kW + 18-metrowy przegubowy Solaris Urbino 18 Diesel #8832 z automatem ZF), 2 trasy (Linia 175 Lotnisko ↔ Pl. Piłsudskiego + Linia 179 Ursynów ↔ Kabaty) oraz Zajezdnia R-1 Woronicza.',
+  subtitleEn:
+    '2 playable buses (Solaris Urbino 12 Electric #5842 with 450 kW charger + 18m articulated Solaris Urbino 18 Diesel #8832 with ZF automatic), 2 routes (Line 175 Airport ↔ Piłsudski Sq. + Line 179 Ursynów ↔ Kabaty) & R-1 Woronicza Depot.',
+  statusLabelPl: 'v1.4 AKTYWNE (2 POJAZDY · 2 LINIE + R-1)',
+  statusLabelEn: 'v1.4 ACTIVE (2 BUSES · 2 LINES + R-1)',
+  status: 'active',
+  version: '1.4.0',
+  plannedVehicles: ['Solaris Urbino 12 Electric (#5842)', 'Solaris Urbino 18 Diesel (#8832)'],
+  routeSummaryPl: '2 Pojazdy · 2 Linie (Linia 175 + Linia 179) · Zajezdnia R-1 Woronicza',
+  routeSummaryEn: '2 Buses · 2 Lines (Line 175 + Line 179) · R-1 Woronicza Depot',
   accentHex: '#38bdf8',
 };
 

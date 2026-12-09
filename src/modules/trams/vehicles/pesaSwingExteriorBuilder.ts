@@ -1,0 +1,314 @@
+import * as THREE from 'three';
+import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
+import {
+  createLedDestinationTexture,
+  createPesaWtpLiveryTexture,
+  createRoundedPanelGeometry,
+  createSparkSpriteTexture,
+  registerTramVram,
+} from './tramVehicleAssets';
+
+export interface IPesaSwingExteriorRig {
+  readonly root: THREE.Group;
+  update(snapshot: ITramSimulationSnapshot, elapsedSec: number): void;
+}
+
+function buildSculptedPantograph(metalMat: THREE.Material, redMat: THREE.Material): {
+  readonly group: THREE.Group;
+  readonly lowerArm: THREE.Mesh;
+  readonly upperArm: THREE.Mesh;
+  readonly collectorHead: THREE.Mesh;
+  readonly arcSprite: THREE.Sprite;
+} {
+  const group = new THREE.Group();
+  const baseGeo = createRoundedPanelGeometry(0.95, 0.14, 1.1, 0.04, 0.015);
+  const baseMesh = new THREE.Mesh(baseGeo, redMat);
+  group.add(baseMesh);
+
+  const armGeo = registerTramVram(new THREE.CylinderGeometry(0.032, 0.038, 1.35, 10), 'geometry', 'panto-arm');
+  const lowerArm = new THREE.Mesh(armGeo, redMat);
+  lowerArm.position.set(0, 0.45, -0.2);
+  lowerArm.rotation.x = 0.65;
+  group.add(lowerArm);
+
+  const upperArm = new THREE.Mesh(armGeo, metalMat);
+  upperArm.position.set(0, 1.05, -0.05);
+  upperArm.rotation.x = -0.58;
+  group.add(upperArm);
+
+  const headGeo = createRoundedPanelGeometry(1.45, 0.07, 0.22, 0.02, 0.01);
+  const collectorHead = new THREE.Mesh(headGeo, metalMat);
+  collectorHead.position.set(0, 1.52, 0);
+  group.add(collectorHead);
+
+  const sparkMat = registerTramVram(
+    new THREE.SpriteMaterial({
+      map: createSparkSpriteTexture(),
+      color: 0x7dd3fc,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+    'material',
+    'arc-sprite-mat',
+  );
+  const arcSprite = new THREE.Sprite(sparkMat);
+  arcSprite.scale.set(1.25, 1.25, 1);
+  arcSprite.position.set(0, 1.58, 0);
+  group.add(arcSprite);
+
+  return { group, lowerArm, upperArm, collectorHead, arcSprite };
+}
+
+interface ICarbodyPalette {
+  readonly yellowMat: THREE.Material;
+  readonly redMat: THREE.Material;
+  readonly windowBandMat: THREE.Material;
+  readonly roofMat: THREE.Material;
+  readonly glassMat: THREE.Material;
+  readonly ledMat: THREE.Material;
+  readonly doorMat: THREE.Material;
+  readonly sidePlateMat: THREE.Material;
+}
+
+function buildSectionCarbody(
+  sectionIdx: number,
+  pal: ICarbodyPalette,
+): { readonly sectionGroup: THREE.Group; readonly doorMeshes: THREE.Mesh[] } {
+  const sectionGroup = new THREE.Group();
+  const isEndFront = sectionIdx === 0;
+  const isEndRear = sectionIdx === 4;
+  const len = isEndFront || isEndRear ? 6.0 : 5.35;
+
+  // Sculpted horizontal WTP Warsaw livery bands (Red bottom, Yellow middle belt, Panoramic dark windows, Yellow crown, Anthracite roof)
+  const redBand = new THREE.Mesh(createRoundedPanelGeometry(2.38, 0.78, len, 0.14, 0.04), pal.redMat);
+  redBand.position.set(0, 0.86, 0);
+  const yellowBelt = new THREE.Mesh(createRoundedPanelGeometry(2.4, 0.34, len + 0.04, 0.08, 0.025), pal.yellowMat);
+  yellowBelt.position.set(0, 1.38, 0);
+  const windowBand = new THREE.Mesh(createRoundedPanelGeometry(2.36, 0.96, len - 0.06, 0.12, 0.03), pal.windowBandMat);
+  windowBand.position.set(0, 2.01, 0);
+  const yellowCrown = new THREE.Mesh(createRoundedPanelGeometry(2.34, 0.28, len, 0.1, 0.03), pal.yellowMat);
+  yellowCrown.position.set(0, 2.61, 0);
+  const roofShroud = new THREE.Mesh(createRoundedPanelGeometry(2.12, 0.28, len - 0.25, 0.08, 0.03), pal.roofMat);
+  roofShroud.position.set(0, 2.92, 0);
+  sectionGroup.add(redBand, yellowBelt, windowBand, yellowCrown, roofShroud);
+
+  const plateGeo = registerTramVram(new THREE.PlaneGeometry(2.4, 0.55), 'geometry', 'side-plate');
+  for (const side of [-1, 1] as const) {
+    const plate = new THREE.Mesh(plateGeo, pal.sidePlateMat);
+    plate.position.set(side * 1.205, 1.05, 0);
+    plate.rotation.y = side === 1 ? Math.PI * 0.5 : -Math.PI * 0.5;
+    sectionGroup.add(plate);
+  }
+
+  const doorMeshes: THREE.Mesh[] = [];
+  const doorGeo = createRoundedPanelGeometry(0.08, 1.96, 1.24, 0.03, 0.01);
+  for (const side of [-1, 1] as const) {
+    const door = new THREE.Mesh(doorGeo, pal.doorMat);
+    door.position.set(side * 1.19, 1.45, 0);
+    sectionGroup.add(door);
+    if (side === 1) doorMeshes.push(door);
+  }
+
+  if (isEndFront || isEndRear) {
+    const noseSign = isEndFront ? -1 : 1;
+    const noseBumper = new THREE.Mesh(createRoundedPanelGeometry(2.28, 0.85, 1.1, 0.28, 0.06), pal.redMat);
+    noseBumper.position.set(0, 0.88, noseSign * (len * 0.5 + 0.38));
+    const noseBelt = new THREE.Mesh(createRoundedPanelGeometry(2.24, 0.42, 0.92, 0.22, 0.05), pal.yellowMat);
+    noseBelt.position.set(0, 1.42, noseSign * (len * 0.5 + 0.34));
+    const windshield = new THREE.Mesh(createRoundedPanelGeometry(2.04, 1.18, 0.05, 0.12, 0.01), pal.glassMat);
+    windshield.position.set(0, 2.08, noseSign * (len * 0.5 + 0.62));
+    windshield.rotation.x = noseSign * -0.22;
+    const ledBoard = new THREE.Mesh(createRoundedPanelGeometry(1.38, 0.28, 0.12, 0.03, 0.01), pal.ledMat);
+    ledBoard.position.set(0, 2.74, noseSign * (len * 0.5 + 0.44));
+    sectionGroup.add(noseBumper, noseBelt, windshield, ledBoard);
+  }
+
+  return { sectionGroup, doorMeshes };
+}
+
+export function createPesaSwingExteriorRig(maxAnisotropy = 4): IPesaSwingExteriorRig {
+  const root = new THREE.Group();
+  const liveryTex = createPesaWtpLiveryTexture(maxAnisotropy);
+  const palette: ICarbodyPalette = {
+    yellowMat: registerTramVram(
+      new THREE.MeshStandardMaterial({ color: 0xf5c71a, roughness: 0.32, metalness: 0.18 }),
+      'material',
+      'pesa-yellow',
+    ),
+    redMat: registerTramVram(
+      new THREE.MeshStandardMaterial({ color: 0xd61f2c, roughness: 0.36, metalness: 0.2 }),
+      'material',
+      'pesa-red',
+    ),
+    windowBandMat: registerTramVram(
+      new THREE.MeshStandardMaterial({ color: 0x0b111d, roughness: 0.15, metalness: 0.55 }),
+      'material',
+      'pesa-winband',
+    ),
+    roofMat: registerTramVram(
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.65, metalness: 0.25 }),
+      'material',
+      'pesa-roof',
+    ),
+    doorMat: registerTramVram(
+      new THREE.MeshStandardMaterial({ color: 0x090d15, roughness: 0.25, metalness: 0.35 }),
+      'material',
+      'pesa-door',
+    ),
+    glassMat: registerTramVram(
+      new THREE.MeshStandardMaterial({
+        color: 0xdbeafe,
+        transparent: true,
+        opacity: 0.11,
+        roughness: 0.08,
+        metalness: 0.04,
+        envMapIntensity: 0.07,
+        depthWrite: false,
+      }),
+      'material',
+      'pesa-windshield',
+    ),
+    ledMat: registerTramVram(
+      new THREE.MeshStandardMaterial({
+        map: createLedDestinationTexture('9  WIATRACZNA'),
+        emissive: new THREE.Color(0xf59e0b),
+        emissiveIntensity: 0.85,
+        roughness: 0.25,
+      }),
+      'material',
+      'pesa-led',
+    ),
+    sidePlateMat: registerTramVram(
+      new THREE.MeshStandardMaterial({ map: liveryTex, roughness: 0.35, metalness: 0.15 }),
+      'material',
+      'pesa-plate',
+    ),
+  };
+
+  const darkMetalMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.5, metalness: 0.65 }),
+    'material',
+    'pesa-metal',
+  );
+  const bellowsMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85, metalness: 0.08 }),
+    'material',
+    'pesa-bellows',
+  );
+  const blinkerLeftMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0 }),
+    'material',
+    'blinker-l',
+  );
+  const blinkerRightMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xf59e0b, emissiveIntensity: 0 }),
+    'material',
+    'blinker-r',
+  );
+
+  const sectionGroups: THREE.Group[] = [];
+  const allRightDoors: THREE.Mesh[] = [];
+  const bellowsMeshes: THREE.Mesh[] = [];
+  const wheelGeo = registerTramVram(new THREE.CylinderGeometry(0.33, 0.33, 0.14, 16), 'geometry', 'tram-wheel');
+  wheelGeo.rotateZ(Math.PI * 0.5);
+  const bellowsGeo = createRoundedPanelGeometry(2.18, 2.28, 0.88, 0.16, 0.04);
+
+  for (let i = 0; i < 5; i += 1) {
+    const { sectionGroup, doorMeshes } = buildSectionCarbody(i, palette);
+    allRightDoors.push(...doorMeshes);
+    if (i === 0 || i === 2 || i === 4) {
+      const bogie = new THREE.Group();
+      for (const zOff of [-0.9, 0.9]) {
+        for (const xOff of [-0.72, 0.72]) {
+          const w = new THREE.Mesh(wheelGeo, darkMetalMat);
+          w.position.set(xOff, 0.33, zOff);
+          bogie.add(w);
+        }
+      }
+      sectionGroup.add(bogie);
+    }
+    if (i === 0) {
+      const indGeo = registerTramVram(new THREE.SphereGeometry(0.08, 10, 10), 'geometry', 'blinker-bulb');
+      const leftBlinker = new THREE.Mesh(indGeo, blinkerLeftMat);
+      leftBlinker.position.set(-1.02, 0.95, -3.55);
+      const rightBlinker = new THREE.Mesh(indGeo, blinkerRightMat);
+      rightBlinker.position.set(1.02, 0.95, -3.55);
+      sectionGroup.add(leftBlinker, rightBlinker);
+    }
+    root.add(sectionGroup);
+    sectionGroups.push(sectionGroup);
+
+    if (i < 4) {
+      const bellows = new THREE.Mesh(bellowsGeo, bellowsMat);
+      root.add(bellows);
+      bellowsMeshes.push(bellows);
+    }
+  }
+
+  const panto = buildSculptedPantograph(darkMetalMat, palette.redMat);
+  panto.group.position.set(0, 3.08, 0);
+  sectionGroups[1].add(panto.group);
+
+  const trackSparkMat = registerTramVram(
+    new THREE.SpriteMaterial({
+      map: createSparkSpriteTexture(),
+      color: 0xfbbf24,
+      transparent: true,
+      opacity: 0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+    'material',
+    'track-spark-mat',
+  );
+  const trackSparkSprite = new THREE.Sprite(trackSparkMat);
+  trackSparkSprite.scale.set(1.8, 0.75, 1);
+  trackSparkSprite.position.set(0, 0.25, 0);
+  sectionGroups[0].add(trackSparkSprite);
+
+  return {
+    root,
+    update(snapshot: ITramSimulationSnapshot, elapsedSec: number): void {
+      const poses = snapshot.articulatedSections;
+      // Hide section 0 solid exterior shell when inside the 3D cab so the cab windshield has an unobstructed forward view
+      sectionGroups[0].visible = snapshot.phase === 'title' || snapshot.cameraMode !== 'cab';
+
+      for (let i = 0; i < poses.length; i += 1) {
+        const pose = poses[i];
+        const grp = sectionGroups[i];
+        grp.position.set(pose.x, pose.y, pose.z);
+        grp.rotation.set(pose.pitchRad, pose.yawRad, 0, 'YXZ');
+      }
+      for (let i = 0; i < bellowsMeshes.length; i += 1) {
+        const a = poses[i];
+        const b = poses[i + 1];
+        const bel = bellowsMeshes[i];
+        bel.position.set((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + 1.58, (a.z + b.z) * 0.5);
+        bel.rotation.set((a.pitchRad + b.pitchRad) * 0.5, (a.yawRad + b.yawRad) * 0.5, 0, 'YXZ');
+      }
+
+      const openSlideZ = snapshot.doorOpenRatio * 0.64;
+      const openOutX = snapshot.doorOpenRatio > 0.02 ? 0.09 : 0;
+      for (const door of allRightDoors) {
+        door.position.x = 1.19 + openOutX;
+        door.position.z = openSlideZ;
+      }
+
+      const liftRatio = Math.max(0, Math.min(1, (snapshot.pantographHeightM - 3.68) / 1.72));
+      panto.lowerArm.rotation.x = 1.25 - liftRatio * 0.65;
+      panto.upperArm.rotation.x = -1.2 + liftRatio * 0.62;
+      panto.collectorHead.position.y = 0.55 + liftRatio * 1.18;
+      (panto.arcSprite.material as THREE.SpriteMaterial).opacity = snapshot.arcFlashIntensity;
+
+      trackSparkMat.opacity = snapshot.trackBrakeActive && snapshot.speedKmh > 2 ? 0.9 : 0;
+
+      const blinkOn = Math.floor(elapsedSec * 3.2) % 2 === 0;
+      blinkerLeftMat.emissiveIntensity =
+        (snapshot.turnSignal === 'left' || snapshot.turnSignal === 'hazard') && blinkOn ? 2.2 : 0;
+      blinkerRightMat.emissiveIntensity =
+        (snapshot.turnSignal === 'right' || snapshot.turnSignal === 'hazard') && blinkOn ? 2.2 : 0;
+    },
+  };
+}

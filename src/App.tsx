@@ -65,8 +65,8 @@ export default function App() {
     setHubProfile(defaultHubSaveManager.syncFromActiveStorage());
   }, []);
 
-  const handleLaunchModule = useCallback((moduleId: TransportModuleId, launchQuickM1 = false): void => {
-    setQuickDriveM1(moduleId === 'metro' && launchQuickM1);
+  const handleLaunchModule = useCallback((moduleId: TransportModuleId, launchQuick = false): void => {
+    setQuickDriveM1(launchQuick);
     setActiveView(moduleId);
   }, []);
 
@@ -110,13 +110,19 @@ export default function App() {
 
           {activeView === 'trams' && (
             <Suspense fallback={<ModuleLoadingFallback language={language} />}>
-              <LazyTramsModule onReturnToHub={handleReturnToHub} />
+              <LazyTramsModule
+                initialQuickDriveLine9={quickDriveM1}
+                onReturnToHub={handleReturnToHub}
+              />
             </Suspense>
           )}
 
           {activeView === 'buses' && (
             <Suspense fallback={<ModuleLoadingFallback language={language} />}>
-              <LazyBusesModule onReturnToHub={handleReturnToHub} />
+              <LazyBusesModule
+                initialQuickDriveLine175={quickDriveM1}
+                onReturnToHub={handleReturnToHub}
+              />
             </Suspense>
           )}
 

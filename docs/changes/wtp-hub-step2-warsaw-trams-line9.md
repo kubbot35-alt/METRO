@@ -1,0 +1,11 @@
+# WTP Hub – Krok 2: Moduł „Tramwaje Warszawskie” (Linia 9 + Pesa 120Na Swing + Miasto 3D + Sygnalizacja SB + Ruch Drogowy AI)
+
+## 1. Zakres i Izolacja Architektoniczna (Zero Regresji Metra v1.0)
+- **100% Izolacja Modułu Metra (`src/modules/metro/`):** Żaden plik symulatora Metra Warszawskiego v1.0 nie został zmodyfikowany ani usunięty.
+- **Rozdział Domeny od Widoku (Clean Architecture / SOLID):**
+  - `src/modules/trams/routes/` – czysta matematyka 3D spline'u Linii 9 (`3200 m`), profil wysokościowy wjazdu na skarpę i Most Poniatowskiego, katalog 9 przystanków WTP, 4 izolatorów sekcyjnych 600V, 5 sygnalizatorów tramwajowych SB oraz 4 zwrotnic.
+  - `src/modules/trams/physics/` – silnik fizyki 600V DC IGBT z rekuperacją (`kWh`), wyłącznikiem szybkim WS, poślizgiem kół na deszczu/liściach, piasecznicą, elektromagnetycznym hamulcem szynowym (`3.15 m/s²`), kinematyką 5 członów przegubowych, ruchem drogowym AI reagującym na dzwonek tramwajowy oraz kalkulatorem Karty Motorniczego (`ITramDriverCardReport`).
+  - `src/modules/trams/vehicles/` – rzeźbiony model 3D **Pesa 120Na „Swing” (#3148)** (5 członów, 4 harmonijki przegubów, 3 wózki, animowany połówkowy pantograf 600V ze spawem elektrycznym `THREE.Sprite`, drzwi odskokowo-przesuwne) oraz w 100% klikalna kabina 3D z krystalicznie czystą szybą czołową (`opacity: 0.08`, `envMapIntensity: 0.06`), zadajnikiem jazdy/hamowania i terminalem TCMS.
+  - `src/modules/trams/scene/` – korytarz miejski 3D Warszawy (torowisko zielone z rozchodnikiem, szyny rowkowe w asfalcie, pętle nawrotne Pl. Narutowicza i Wiatraczna, sieć trakcyjna 600V DC na `InstancedMesh` z `frustumCulled = false`, Pałac Kultury i Nauki, Palma na Rondzie de Gaulle'a, Most Poniatowskiego z kamiennymi wieżycami nad animowaną Wisłą oraz Stadion Narodowy PGE Narodowy).
+  - `src/modules/trams/audio/` – syntezator Tram Audio 4.0 (metaliczny dzwonek warszawski w trybie pojedynczym i ciągłym, falownik IGBT Pesa Swing, pisk kół na łukach pętli, stukot na krzyżownicach, zapowiedzi głosowe PA przystanków PL/EN).
+  - `src/modules/trams/ui/` – ekran tytułowy nad żywą sceną 3D, kompaktowy HUD ze zwijanym dolnym pulpitem motorniczego (`[H]`), menu pauzy oraz Karta Motorniczego zapisująca globalne XP w `HubSaveManager`.

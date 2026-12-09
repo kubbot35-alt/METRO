@@ -4,7 +4,7 @@ import { useI18n, type IHubSaveProfile, type ITransportModuleMetadata } from '..
 export interface IHubModuleCardProps {
   readonly metadata: ITransportModuleMetadata;
   readonly profile: IHubSaveProfile;
-  readonly onLaunch: (quickDriveM1?: boolean) => void;
+  readonly onLaunch: (quickDrive?: boolean) => void;
 }
 
 function ModuleVehicleGlyph({ id }: { readonly id: ITransportModuleMetadata['id'] }): ReactNode {
@@ -33,67 +33,88 @@ function ModuleVehicleGlyph({ id }: { readonly id: ITransportModuleMetadata['id'
   );
 }
 
-function MetroLiveMetricsRow({ profile }: { readonly profile: IHubSaveProfile }) {
+function ModuleLiveMetricsRow({
+  id,
+  profile,
+}: {
+  readonly id: ITransportModuleMetadata['id'];
+  readonly profile: IHubSaveProfile;
+}) {
   const { tr } = useI18n();
-  const m = profile.metro;
+  if (id === 'metro') {
+    const m = profile.metro;
+    return (
+      <dl className="grid grid-cols-3 gap-3 border-y border-slate-800/80 py-3">
+        <div>
+          <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">{tr('Dystans', 'Distance')}</dt>
+          <dd className="mt-0.5 font-mono-tabular text-sm font-bold text-slate-100">{m.totalDistanceKm.toFixed(1)} km</dd>
+        </div>
+        <div>
+          <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">{tr('Licencje', 'Licenses')}</dt>
+          <dd className="mt-0.5 font-mono-tabular text-sm font-bold text-slate-100">{m.licensesCount} / 4</dd>
+        </div>
+        <div>
+          <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">{tr('Seria dnia', 'Daily Streak')}</dt>
+          <dd className="mt-0.5 font-mono-tabular text-sm font-bold text-[#f5c71a]">{m.dailyStreakDays} {tr('dni', 'd')}</dd>
+        </div>
+      </dl>
+    );
+  }
+  const data = id === 'trams' ? profile.trams : profile.buses;
+  const fleetLabel = id === 'trams' ? tr('Flota TW', 'TW Fleet') : tr('Flota MZA', 'MZA Fleet');
+  const fleetCountValue =
+    id === 'trams'
+      ? `${Math.max(2, profile.trams.unlockedTrams.length)} / 2`
+      : `${Math.max(2, profile.buses.unlockedBuses.length)} / 2`;
+  const xpLabel = id === 'trams' ? tr('PD Tramwaje', 'Trams XP') : tr('PD Autobusy', 'Buses XP');
   return (
     <dl className="grid grid-cols-3 gap-3 border-y border-slate-800/80 py-3">
       <div>
-        <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">
-          {tr('Dystans', 'Distance')}
-        </dt>
-        <dd className="mt-0.5 font-mono-tabular text-sm font-bold text-slate-100">
-          {m.totalDistanceKm.toFixed(1)} km
-        </dd>
+        <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">{tr('Dystans', 'Distance')}</dt>
+        <dd className="mt-0.5 font-mono-tabular text-sm font-bold text-slate-100">{data.totalDistanceKm.toFixed(1)} km</dd>
       </div>
       <div>
-        <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">
-          {tr('Licencje', 'Licenses')}
-        </dt>
-        <dd className="mt-0.5 font-mono-tabular text-sm font-bold text-slate-100">
-          {m.licensesCount} / 4
-        </dd>
+        <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">{fleetLabel}</dt>
+        <dd className="mt-0.5 font-mono-tabular text-sm font-bold text-slate-100">{fleetCountValue}</dd>
       </div>
       <div>
-        <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">
-          {tr('Seria dnia', 'Daily Streak')}
-        </dt>
-        <dd className="mt-0.5 font-mono-tabular text-sm font-bold text-[#f5c71a]">
-          {m.dailyStreakDays} {tr('dni', 'd')}
-        </dd>
+        <dt className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">{xpLabel}</dt>
+        <dd className="mt-0.5 font-mono-tabular text-sm font-bold text-[#f5c71a]">{data.xp} XP</dd>
       </div>
     </dl>
-  );
-}
-
-function PlannedModuleReadinessRow({ metadata }: { readonly metadata: ITransportModuleMetadata }) {
-  const { tr } = useI18n();
-  return (
-    <div className="border-y border-slate-800/80 py-3 space-y-1">
-      <p className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">
-        {tr('Planowana flota WTP', 'Planned WTP Fleet')}
-      </p>
-      <p className="text-xs text-slate-200 font-medium leading-relaxed">
-        {metadata.plannedVehicles.join(' · ')}
-      </p>
-    </div>
   );
 }
 
 export function HubModuleCard({ metadata, profile, onLaunch }: IHubModuleCardProps) {
   const { tr } = useI18n();
   const isMetro = metadata.id === 'metro';
-  const statusColor = isMetro
-    ? 'text-emerald-400'
-    : metadata.id === 'trams'
-      ? 'text-amber-300'
-      : 'text-sky-300';
+  const isTrams = metadata.id === 'trams';
+  const isActive = metadata.status === 'active';
+  const statusColor = isActive ? 'text-emerald-400' : 'text-sky-300';
+
+  const primaryLabel = isMetro
+    ? tr('URUCHOM METRO', 'LAUNCH METRO')
+    : isTrams
+      ? tr('URUCHOM TRAMWAJE', 'LAUNCH TRAMS')
+      : tr('URUCHOM AUTOBUSY', 'LAUNCH BUSES');
+
+  const quickTestId = isMetro
+    ? 'hub-quick-m1-btn'
+    : isTrams
+      ? 'hub-quick-line9-btn'
+      : 'hub-quick-line175-btn';
+
+  const quickLabel = isMetro
+    ? tr('SZYBKA JAZDA M1 (Škoda Varsovia)', 'QUICK DRIVE M1 (Škoda Varsovia)')
+    : isTrams
+      ? tr('SZYBKA JAZDA LINIA 9 (Pesa Swing)', 'QUICK DRIVE LINE 9 (Pesa Swing)')
+      : tr('SZYBKA JAZDA LINIA 175 (Solaris Electric)', 'QUICK DRIVE LINE 175 (Solaris Electric)');
 
   return (
     <article
       data-testid={`hub-card-${metadata.id}`}
       className={`rounded-xl border bg-[#0b101b] p-5 flex flex-col justify-between gap-4 transition-colors ${
-        isMetro ? 'border-[#f5c71a]/45 hover:border-[#f5c71a]/80' : 'border-slate-800 hover:border-slate-600'
+        isActive ? 'border-[#f5c71a]/45 hover:border-[#f5c71a]/80' : 'border-slate-800 hover:border-slate-600'
       }`}
     >
       <div className="space-y-4">
@@ -120,11 +141,7 @@ export function HubModuleCard({ metadata, profile, onLaunch }: IHubModuleCardPro
           {tr(metadata.subtitlePl, metadata.subtitleEn)}
         </p>
 
-        {isMetro ? (
-          <MetroLiveMetricsRow profile={profile} />
-        ) : (
-          <PlannedModuleReadinessRow metadata={metadata} />
-        )}
+        <ModuleLiveMetricsRow id={metadata.id} profile={profile} />
 
         <p className="text-[11px] font-mono-tabular text-slate-400">
           {tr(metadata.routeSummaryPl, metadata.routeSummaryEn)}
@@ -132,37 +149,22 @@ export function HubModuleCard({ metadata, profile, onLaunch }: IHubModuleCardPro
       </div>
 
       <div className="space-y-2 pt-1">
-        {isMetro ? (
-          <>
-            <button
-              type="button"
-              data-testid="hub-launch-metro-btn"
-              onClick={() => onLaunch(false)}
-              className="w-full py-2.5 px-4 rounded-lg bg-[#f5c71a] hover:bg-amber-300 active:bg-amber-400 text-slate-950 font-display font-bold text-sm uppercase tracking-wide cursor-pointer transition-colors"
-            >
-              {tr('URUCHOM METRO', 'LAUNCH METRO')}
-            </button>
-            <button
-              type="button"
-              data-testid="hub-quick-m1-btn"
-              onClick={() => onLaunch(true)}
-              className="w-full py-2 px-4 rounded-lg border border-slate-700 bg-slate-900/90 hover:border-[#f5c71a]/70 hover:text-[#f5c71a] text-slate-200 font-mono-tabular font-bold text-xs uppercase tracking-wide cursor-pointer transition-colors"
-            >
-              {tr('SZYBKA JAZDA M1 (Škoda Varsovia)', 'QUICK DRIVE M1 (Škoda Varsovia)')}
-            </button>
-          </>
-        ) : (
-          <button
-            type="button"
-            data-testid={`hub-launch-${metadata.id}-btn`}
-            onClick={() => onLaunch(false)}
-            className="w-full py-2.5 px-4 rounded-lg border border-slate-700 bg-slate-900/90 hover:border-slate-500 text-slate-100 font-display font-bold text-xs sm:text-sm uppercase tracking-wide cursor-pointer transition-colors"
-          >
-            {metadata.id === 'trams'
-              ? tr('PODGLĄD MODUŁU (ETAP 2)', 'OPEN MODULE PREVIEW (STAGE 2)')
-              : tr('PODGLĄD MODUŁU (ETAP 3)', 'OPEN MODULE PREVIEW (STAGE 3)')}
-          </button>
-        )}
+        <button
+          type="button"
+          data-testid={`hub-launch-${metadata.id}-btn`}
+          onClick={() => onLaunch(false)}
+          className="w-full py-2.5 px-4 rounded-lg bg-[#f5c71a] hover:bg-amber-300 active:bg-amber-400 text-slate-950 font-display font-bold text-sm uppercase tracking-wide cursor-pointer transition-colors"
+        >
+          {primaryLabel}
+        </button>
+        <button
+          type="button"
+          data-testid={quickTestId}
+          onClick={() => onLaunch(true)}
+          className="w-full py-2 px-4 rounded-lg border border-slate-700 bg-slate-900/90 hover:border-[#f5c71a]/70 hover:text-[#f5c71a] text-slate-200 font-mono-tabular font-bold text-xs uppercase tracking-wide cursor-pointer transition-colors"
+        >
+          {quickLabel}
+        </button>
       </div>
     </article>
   );

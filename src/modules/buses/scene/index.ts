@@ -1,11 +1,16 @@
+export * from './roadAndBuspasBuilder';
+export * from './busStopsAndLandmarksBuilder';
+export * from './busSignalsAndTrafficRig';
+export * from './busSceneRenderer';
+
 export interface IBusSceneDescriptor {
-  readonly depotId: 'woronicza' | 'ostrobramska' | 'stalowa' | 'kleszczowa';
-  readonly busLanePriorityEnabled: boolean;
-  readonly chargerGantryVoltageV: 750;
+  readonly depotId: string;
+  readonly toneMappingExposure: number;
+  readonly maxWindshieldEnvMapIntensity: number;
 }
 
 export const DEFAULT_BUS_SCENE_DESCRIPTOR: IBusSceneDescriptor = {
-  depotId: 'woronicza',
-  busLanePriorityEnabled: true,
-  chargerGantryVoltageV: 750,
+  depotId: 'mza_r1_woronicza',
+  toneMappingExposure: 0.72,
+  maxWindshieldEnvMapIntensity: 0.08,
 };

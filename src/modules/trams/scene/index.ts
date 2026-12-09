@@ -1,11 +1,18 @@
-export interface ITramSceneDescriptor {
-  readonly depotId: 'mokotow' | 'wola' | 'praga' | 'zoliborz' | 'annopol';
-  readonly catenaryVoltageV: 600;
-  readonly trackGaugeMm: 1435;
+export * from './trackAndCatenaryBuilder';
+export * from './stopsAndLandmarksBuilder';
+export * from './signalsAndTrafficRig';
+export * from './tramSceneRenderer';
+
+export interface ITramSceneLightingPreset {
+  readonly toneMappingExposure: number;
+  readonly maxWindshieldEnvMapIntensity: number;
+  readonly maxWindshieldOpacity: number;
+  readonly dynamicSky24h: boolean;
 }
 
-export const DEFAULT_TRAM_SCENE_DESCRIPTOR: ITramSceneDescriptor = {
-  depotId: 'mokotow',
-  catenaryVoltageV: 600,
-  trackGaugeMm: 1435,
+export const TRAM_SCENE_LIGHTING_PRESET: ITramSceneLightingPreset = {
+  toneMappingExposure: 0.72,
+  maxWindshieldEnvMapIntensity: 0.08,
+  maxWindshieldOpacity: 0.12,
+  dynamicSky24h: true,
 };

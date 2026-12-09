@@ -136,17 +136,27 @@ test('SharedAudioBus silences and disposes registered audio endpoints without le
   assert.equal(disposed, 1);
 });
 
-test('Trams and Buses modules strictly import zero files from Metro module or Three.js', () => {
+test('Trams and Buses modules strictly import zero files from Metro module, and domain layers remain pure TypeScript', () => {
   const tramsDir = path.resolve(process.cwd(), 'src/modules/trams');
   const busesDir = path.resolve(process.cwd(), 'src/modules/buses');
   const files = [...collectTsFiles(tramsDir), ...collectTsFiles(busesDir)];
-  assert.ok(files.length >= 14, 'Expected full folder skeletons for trams and buses');
+  assert.ok(files.length >= 14, 'Expected full module directories for trams and buses');
 
   for (const file of files) {
     const content = fs.readFileSync(file, 'utf8');
     assert.equal(/modules\/metro/.test(content), false, `Forbidden Metro import in ${file}`);
-    assert.equal(/from ['"]three['"]/.test(content), false, `Forbidden Three.js import in ${file}`);
     assert.equal(/\.\.\/\.\.\/(scene|models|audio|hooks|game|engine)\//.test(content), false, `Forbidden direct Metro engine import in ${file}`);
+  }
+
+  const pureDomainFiles = [
+    ...collectTsFiles(path.join(tramsDir, 'routes')),
+    ...collectTsFiles(path.join(tramsDir, 'physics')),
+    ...collectTsFiles(path.join(busesDir, 'routes')),
+    ...collectTsFiles(path.join(busesDir, 'physics')),
+  ];
+  for (const file of pureDomainFiles) {
+    const content = fs.readFileSync(file, 'utf8');
+    assert.equal(/from ['"]three['"]/.test(content), false, `Forbidden Three.js import in pure domain file ${file}`);
   }
 });
 
@@ -154,9 +164,10 @@ test('All three ITransportModule manifests expose valid metadata and cleanup hoo
   const manifests = [METRO_MODULE_MANIFEST, TRAMS_MODULE_MANIFEST, BUSES_MODULE_MANIFEST];
   assert.deepEqual(manifests.map((m) => m.id), ['metro', 'trams', 'buses']);
   assert.equal(METRO_MODULE_MANIFEST.metadata.status, 'active');
-  assert.equal(TRAMS_MODULE_MANIFEST.metadata.status, 'planned');
-  assert.equal(BUSES_MODULE_MANIFEST.metadata.status, 'planned');
+  assert.equal(TRAMS_MODULE_MANIFEST.metadata.status, 'active');
+  assert.equal(BUSES_MODULE_MANIFEST.metadata.status, 'active');
   for (const manifest of manifests) {
     assert.doesNotThrow(() => manifest.cleanup());
   }
 });
+

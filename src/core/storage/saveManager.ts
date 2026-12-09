@@ -49,22 +49,24 @@ function sanitizeStringArray(raw: unknown): readonly string[] {
 function sanitizeTramsSection(raw: unknown): ITramsSaveSection {
   if (!raw || typeof raw !== 'object') return { ...EMPTY_TRAMS_SECTION };
   const obj = raw as Record<string, unknown>;
+  const trams = sanitizeStringArray(obj.unlockedTrams);
   return {
     xp: Math.round(safeNonNeg(obj.xp)),
     totalDistanceKm: Number(safeNonNeg(obj.totalDistanceKm).toFixed(2)),
     completedCourses: Math.round(safeNonNeg(obj.completedCourses)),
-    unlockedTrams: sanitizeStringArray(obj.unlockedTrams),
+    unlockedTrams: trams.length >= 2 ? trams : EMPTY_TRAMS_SECTION.unlockedTrams,
   };
 }
 
 function sanitizeBusesSection(raw: unknown): IBusesSaveSection {
   if (!raw || typeof raw !== 'object') return { ...EMPTY_BUSES_SECTION };
   const obj = raw as Record<string, unknown>;
+  const buses = sanitizeStringArray(obj.unlockedBuses);
   return {
     xp: Math.round(safeNonNeg(obj.xp)),
     totalDistanceKm: Number(safeNonNeg(obj.totalDistanceKm).toFixed(2)),
     completedCourses: Math.round(safeNonNeg(obj.completedCourses)),
-    unlockedBuses: sanitizeStringArray(obj.unlockedBuses),
+    unlockedBuses: buses.length >= 2 ? buses : EMPTY_BUSES_SECTION.unlockedBuses,
   };
 }
 

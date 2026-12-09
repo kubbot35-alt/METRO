@@ -1,3 +1,9 @@
+export * from './busPhysicsTypes';
+export * from './busKinematicsAndBattery';
+export * from './busAiTrafficAndOnDemand';
+export * from './busScoringAndCard';
+export * from './busSimulationEngine';
+
 export interface IBusPhysicsProfile {
   readonly maxServiceSpeedKmh: number;
   readonly retarderStages: number;

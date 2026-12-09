@@ -1,0 +1,287 @@
+import React from 'react';
+import type { LanguageId } from '../../../core';
+import type {
+  ITramSimulationSnapshot,
+  TramTimeOfDay,
+  TramWeatherMode,
+} from '../physics/tramPhysicsTypes';
+import type { TramLineId, TramStartMode, TramVehicleId } from '../routes/tramRouteTypes';
+
+export interface ITramTitleOverlayProps {
+  readonly snapshot: ITramSimulationSnapshot;
+  readonly locale: LanguageId;
+  readonly onStartService: () => void;
+  readonly onSelectVehicle: (vehicleId: TramVehicleId) => void;
+  readonly onSelectLine: (lineId: TramLineId) => void;
+  readonly onSelectStartMode: (startMode: TramStartMode) => void;
+  readonly onSelectWeather: (weather: TramWeatherMode) => void;
+  readonly onSelectTimeOfDay: (timeOfDay: TramTimeOfDay) => void;
+  readonly onReturnToHub: () => void;
+}
+
+export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
+  snapshot,
+  locale,
+  onStartService,
+  onSelectVehicle,
+  onSelectLine,
+  onSelectStartMode,
+  onSelectWeather,
+  onSelectTimeOfDay,
+  onReturnToHub,
+}) => {
+  const isEn = locale === 'en';
+  const is105Na = snapshot.selectedVehicle === 'konstal_105na';
+  const isLine17 = snapshot.selectedLine === '17';
+
+  return (
+    <div
+      className="absolute inset-0 z-20 flex flex-col justify-between p-5 pointer-events-none select-none"
+      style={{
+        background:
+          'radial-gradient(circle at 50% 42%, rgba(10,14,23,0.06) 0%, rgba(7,10,17,0.46) 100%)',
+      }}
+    >
+      {/* Top Bar: WTP Emblem & Return to Hub */}
+      <div className="flex items-center justify-between pointer-events-auto">
+        <div className="flex items-center gap-3 bg-slate-950/90 border border-amber-400/40 rounded-xl px-4 py-2.5 shadow-xl">
+          <svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true">
+            <rect x="2" y="4" width="36" height="32" rx="7" fill="#f5c71a" stroke="#d61f2c" strokeWidth="2.5" />
+            <rect x="2" y="27" width="36" height="9" rx="3" fill="#d61f2c" />
+            <text x="20" y="23" textAnchor="middle" fill="#0b0f17" fontWeight="900" fontSize="17" fontFamily="JetBrains Mono, monospace">
+              {snapshot.selectedLine}
+            </text>
+          </svg>
+          <div>
+            <div className="text-[11px] font-mono uppercase tracking-widest text-amber-400">
+              WTP WARSZAWA · TRAMWAJE WARSZAWSKIE · 2 SKŁADY · 2 LINIE + R-3 MOKOTÓW
+            </div>
+            <div className="text-sm font-bold text-slate-100">
+              {isLine17
+                ? isEn
+                  ? 'Line 17: PKP Służewiec / R-3 Mokotów ↔ Wołoska ↔ Pole Mokotowskie ↔ Central Station ↔ Rondo ONZ'
+                  : 'Linia 17: PKP Służewiec / R-3 Mokotów ↔ Wołoska ↔ Pole Mokotowskie ↔ Dw. Centralny ↔ Rondo ONZ'
+                : isEn
+                  ? 'Line 9: Narutowicz Sq. (Loop) ↔ Poniatowski Bridge ↔ Wiatraczna (Loop)'
+                  : 'Linia 9: Pl. Narutowicza (Pętla) ↔ Most Poniatowskiego ↔ Wiatraczna (Pętla)'}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onReturnToHub}
+          className="px-4 py-2.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-slate-700 text-slate-200 text-xs font-mono uppercase tracking-wider transition cursor-pointer"
+        >
+          {isEn ? '← Return to WTP Hub' : '← Wróć do Hubu WTP'}
+        </button>
+      </div>
+
+      {/* Center Hero Title & Configurator Card */}
+      <div className="max-w-3xl mx-auto w-full bg-slate-950/90 border border-amber-400/35 rounded-2xl p-5 shadow-2xl pointer-events-auto">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+          <span className="px-2.5 py-1 rounded bg-amber-400 text-slate-950 font-mono font-bold text-xs uppercase tracking-wider">
+            {is105Na ? 'KONSTAL 105Na „STOPIĄTKA” #1252+1251' : 'PESA 120Na „SWING” #3148'}
+          </span>
+          <span className="text-xs font-mono text-slate-400">
+            {is105Na
+              ? '600V DC ROZRUSZNIK OPOROWO-STYCZNIKOWY · 2 WAGONY · PRZETWORNICA WIROWA'
+              : '600V DC IGBT · 5 CZŁONÓW · 100% NISKOPODŁOGOWY'}
+          </span>
+        </div>
+
+        <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mb-1.5">
+          {isLine17
+            ? isEn
+              ? 'LINE 17 & DEPOT R-3 MOKOTÓW (SŁUŻEWIEC – WOŁOSKA – RONDO ONZ)'
+              : 'LINIA 17 & ZAJEZDNIA R-3 MOKOTÓW (SŁUŻEWIEC – WOŁOSKA – RONDO ONZ)'
+            : isEn
+              ? 'LINE 9 CORRIDOR (AL. JEROZOLIMSKIE & PONIATOWSKI BRIDGE)'
+              : 'LINIA 9: ALEJE JEROZOLIMSKIE & MOST PONIATOWSKIEGO'}
+        </h1>
+        <p className="text-xs text-slate-300 leading-relaxed mb-4">
+          {isEn
+            ? 'Configure your tram fleet, route, and start mode: drive the modern 5-section Pesa 120Na Swing or the legendary 2-car Konstal 105Na with stepped resistor contactors and 4-leaf folding doors. Start directly on the loop or perform a Cold & Dark morning pull-out from R-3 Mokotów Depot.'
+            : 'Skonfiguruj skład, linię i tryb startu: poprowadź nowoczesną 5-członową Pesę 120Na Swing lub kultowy dwuwagonowy skład Konstal 105Na z rozruchem oporowo-stycznikowym i 4-skrzydłowymi harmonijkowymi drzwiami. Rozpocznij od razu na pętli lub wykonaj poranny wyjazd Cold & Dark z Zajezdni R-3 Mokotów.'}
+        </p>
+
+        {/* Fleet, Route & Start Mode Configurator */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+            <div className="text-[10px] font-mono uppercase text-amber-400 mb-1.5">
+              {isEn ? '1. Select Tram Consist' : '1. Wybierz Skład Tramwajowy'}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                data-testid="select-tram-swing"
+                onClick={() => onSelectVehicle('pesa_120na_swing')}
+                className={`py-1.5 px-2.5 rounded-lg text-left text-xs font-mono transition cursor-pointer ${
+                  snapshot.selectedVehicle === 'pesa_120na_swing'
+                    ? 'bg-amber-400 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                Pesa 120Na Swing (#3148)
+              </button>
+              <button
+                type="button"
+                data-testid="select-tram-105na"
+                onClick={() => onSelectVehicle('konstal_105na')}
+                className={`py-1.5 px-2.5 rounded-lg text-left text-xs font-mono transition cursor-pointer ${
+                  snapshot.selectedVehicle === 'konstal_105na'
+                    ? 'bg-amber-400 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                Konstal 105Na (#1252+1251)
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+            <div className="text-[10px] font-mono uppercase text-amber-400 mb-1.5">
+              {isEn ? '2. Select WTP Line' : '2. Wybierz Linię WTP'}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                data-testid="select-line-9"
+                onClick={() => onSelectLine('9')}
+                className={`py-1.5 px-2.5 rounded-lg text-left text-xs font-mono transition cursor-pointer ${
+                  snapshot.selectedLine === '9'
+                    ? 'bg-amber-400 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {isEn ? 'Line 9: Narutowicza ↔ Wiatraczna' : 'Linia 9: Pl. Narutowicza ↔ Wiatraczna'}
+              </button>
+              <button
+                type="button"
+                data-testid="select-line-17"
+                onClick={() => onSelectLine('17')}
+                className={`py-1.5 px-2.5 rounded-lg text-left text-xs font-mono transition cursor-pointer ${
+                  snapshot.selectedLine === '17'
+                    ? 'bg-amber-400 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {isEn ? 'Line 17: Służewiec / R-3 ↔ Rondo ONZ' : 'Linia 17: Służewiec / R-3 ↔ Rondo ONZ'}
+              </button>
+            </div>
+          </div>
+
+          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+            <div className="text-[10px] font-mono uppercase text-amber-400 mb-1.5">
+              {isEn ? '3. Start Mode & Depot' : '3. Tryb Startu i Zajezdnia'}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <button
+                type="button"
+                data-testid="select-start-loop"
+                onClick={() => onSelectStartMode('loop_quick')}
+                className={`py-1.5 px-2.5 rounded-lg text-left text-xs font-mono transition cursor-pointer ${
+                  snapshot.startMode === 'loop_quick'
+                    ? 'bg-amber-400 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {isEn ? 'Quick Start on Loop (Ready)' : 'Szybki Start na Pętli (Gotowy)'}
+              </button>
+              <button
+                type="button"
+                data-testid="select-start-depot-r3"
+                onClick={() => onSelectStartMode('depot_r3_cold_dark')}
+                className={`py-1.5 px-2.5 rounded-lg text-left text-xs font-mono transition cursor-pointer ${
+                  snapshot.startMode === 'depot_r3_cold_dark'
+                    ? 'bg-amber-400 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {isEn ? 'R-3 Mokotów Pull-Out (Cold & Dark)' : 'Wyjazd z Zajezdni R-3 (Cold & Dark)'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Weather & Time of Day Selectors */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+            <div className="text-[10px] font-mono uppercase text-slate-400 mb-1.5">
+              {isEn ? 'Weather & Rail Adhesion' : 'Warunki pogodowe i przyczepność szyn'}
+            </div>
+            <div className="flex gap-1.5">
+              {(
+                [
+                  ['clear', isEn ? 'Clear' : 'Pogodnie'],
+                  ['rain', isEn ? 'Rain (Wet)' : 'Deszcz (Ślisko)'],
+                  ['autumn_leaves', isEn ? 'Autumn Leaves' : 'Jesienne liście'],
+                ] as const
+              ).map(([mode, label]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onSelectWeather(mode)}
+                  className={`flex-1 py-1 px-2 rounded-lg text-xs font-mono transition cursor-pointer ${
+                    snapshot.weather === mode
+                      ? 'bg-amber-400 text-slate-950 font-bold'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+            <div className="text-[10px] font-mono uppercase text-slate-400 mb-1.5">
+              {isEn ? 'Time of Day (24h Sky)' : 'Pora dnia (Niebo 24h)'}
+            </div>
+            <div className="flex gap-1.5">
+              {(
+                [
+                  ['morning', isEn ? 'Morning' : 'Poranek'],
+                  ['noon', isEn ? 'Noon' : 'Południe'],
+                  ['sunset', isEn ? 'Sunset' : 'Zachód'],
+                  ['night', isEn ? 'Night' : 'Noc'],
+                ] as const
+              ).map(([tod, label]) => (
+                <button
+                  key={tod}
+                  type="button"
+                  onClick={() => onSelectTimeOfDay(tod)}
+                  className={`flex-1 py-1 px-2 rounded-lg text-xs font-mono transition cursor-pointer ${
+                    snapshot.timeOfDay === tod
+                      ? 'bg-amber-400 text-slate-950 font-bold'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          data-start="true"
+          onClick={onStartService}
+          className="w-full py-3 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide uppercase shadow-lg transition cursor-pointer"
+        >
+          {isEn
+            ? `▶ START TRAM DUTY – LINE ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : 'PESA 120Na SWING'})`
+            : `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : 'PESA 120Na SWING'})`}
+        </button>
+      </div>
+
+      {/* Flat Bottom Control Reference Bar */}
+      <div className="max-w-4xl mx-auto w-full bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-2 text-center text-xs font-mono text-slate-300 pointer-events-auto">
+        {isEn
+          ? '[W/S] Traction/Brake · [Space/B] Bell · [D] Doors · [Z] Turnout · [P] Pantograph 600V · [G] Fast Breaker / Depot Gate · [X] Sand · [1-4/C] Cameras'
+          : '[W/S] Zadajnik jazdy/hamowania · [Spacja/B] Dzwonek · [D] Drzwi · [Z] Zwrotnica · [P] Pantograf 600V · [G] Wyłącznik WS / Brama R-3 · [X] Piasek · [1-4/C] Kamery'}
+      </div>
+    </div>
+  );
+};

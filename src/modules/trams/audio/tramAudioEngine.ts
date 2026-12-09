@@ -1,0 +1,241 @@
+import {
+  cancelBrowserSpeechSynthesis,
+  sharedAudioBus,
+  tryPlayHubSoundpackOneShot,
+  type LanguageId,
+} from '../../../core';
+import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
+
+export interface ITramAudioEngine {
+  update(snapshot: ITramSimulationSnapshot, locale: LanguageId): void;
+  triggerManualBellTap(): void;
+  setMuted(muted: boolean): void;
+  isMuted(): boolean;
+  dispose(): void;
+}
+
+export function createTramAudioEngine(): ITramAudioEngine {
+  let ctx: AudioContext | null = null;
+  let masterGain: GainNode | null = null;
+  let igbtOsc: OscillatorNode | null = null;
+  let igbtGain: GainNode | null = null;
+  let converterOsc: OscillatorNode | null = null;
+  let converterGain: GainNode | null = null;
+  let squealOsc: OscillatorNode | null = null;
+  let squealGain: GainNode | null = null;
+  let muted = false;
+  let lastBellClapperMs = 0;
+  let lastPaId = 0;
+
+  function silenceAll(): void {
+    if (igbtGain && ctx) igbtGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    if (converterGain && ctx) converterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    if (squealGain && ctx) squealGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    cancelBrowserSpeechSynthesis();
+  }
+
+  function ensureContext(): AudioContext | null {
+    if (muted) return null;
+    if (!ctx && typeof window !== 'undefined') {
+      const AudioCtor =
+        window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtor) return null;
+      ctx = new AudioCtor();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0.28;
+      masterGain.connect(ctx.destination);
+
+      igbtOsc = ctx.createOscillator();
+      igbtOsc.type = 'sawtooth';
+      igbtOsc.frequency.value = 180;
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'bandpass';
+      filter.frequency.value = 420;
+      igbtGain = ctx.createGain();
+      igbtGain.gain.value = 0;
+      igbtOsc.connect(filter);
+      filter.connect(igbtGain);
+      igbtGain.connect(masterGain);
+      igbtOsc.start();
+
+      // Konstal 105Na under-floor rotary converter (przetwornica wirowa) hum
+      converterOsc = ctx.createOscillator();
+      converterOsc.type = 'triangle';
+      converterOsc.frequency.value = 112;
+      converterGain = ctx.createGain();
+      converterGain.gain.value = 0;
+      converterOsc.connect(converterGain);
+      converterGain.connect(masterGain);
+      converterOsc.start();
+
+      squealOsc = ctx.createOscillator();
+      squealOsc.type = 'sine';
+      squealOsc.frequency.value = 2680;
+      squealGain = ctx.createGain();
+      squealGain.gain.value = 0;
+      squealOsc.connect(squealGain);
+      squealGain.connect(masterGain);
+      squealOsc.start();
+
+      sharedAudioBus.registerActiveEndpoint('trams', {
+        silence: silenceAll,
+        dispose: () => {
+          silenceAll();
+          if (ctx) {
+            void ctx.close().catch(() => undefined);
+            ctx = null;
+          }
+        },
+      });
+    }
+    if (ctx && ctx.state === 'suspended') {
+      void ctx.resume().catch(() => undefined);
+    }
+    return ctx;
+  }
+
+  function playMetallicBellStrike(intensity = 1): void {
+    const audio = ensureContext();
+    if (!audio || !masterGain) return;
+    const now = audio.currentTime;
+    for (const freq of [1365, 2840, 4190]) {
+      const osc = audio.createOscillator();
+      const g = audio.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      g.gain.setValueAtTime(0.16 * intensity, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.35);
+    }
+  }
+
+  function playContactorClack(): void {
+    const audio = ensureContext();
+    if (!audio || !masterGain) return;
+    void tryPlayHubSoundpackOneShot(audio, masterGain, 'tram:konstal_105na:contactor_clack').then((played) => {
+      if (played || !audio || !masterGain) return;
+      const now = audio.currentTime;
+      const osc = audio.createOscillator();
+      const g = audio.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(68, now + 0.045);
+      g.gain.setValueAtTime(0.22, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.055);
+    });
+  }
+
+  function play105NaDoorBuzzerAndAccordion(): void {
+    const audio = ensureContext();
+    if (!audio || !masterGain) return;
+    void tryPlayHubSoundpackOneShot(audio, masterGain, 'tram:konstal_105na:door_buzzer').then((played) => {
+      if (played || !audio || !masterGain) return;
+      const now = audio.currentTime;
+      const osc = audio.createOscillator();
+      const g = audio.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(880, now);
+      g.gain.setValueAtTime(0.18, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.5);
+    });
+  }
+
+  function playFrogClatter(): void {
+    const audio = ensureContext();
+    if (!audio || !masterGain) return;
+    const now = audio.currentTime;
+    for (const offset of [0, 0.09]) {
+      const osc = audio.createOscillator();
+      const g = audio.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(115, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(48, now + offset + 0.07);
+      g.gain.setValueAtTime(0.22, now + offset);
+      g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.08);
+      osc.connect(g);
+      g.connect(masterGain);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.085);
+    }
+  }
+
+  function speakPaAnnouncement(text: string, locale: LanguageId): void {
+    if (muted || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = locale === 'en' ? 'en-US' : 'pl-PL';
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Optional in headless browsers
+    }
+  }
+
+  return {
+    update(snapshot: ITramSimulationSnapshot, locale: LanguageId): void {
+      if (muted || snapshot.phase !== 'playing') {
+        silenceAll();
+        return;
+      }
+      const audio = ensureContext();
+      const ev = snapshot.audioEvents;
+      const nowMs = performance.now();
+
+      if (ev.bellPulse) {
+        playMetallicBellStrike(1.0);
+        lastBellClapperMs = nowMs;
+      } else if (ev.bellContinuous && nowMs - lastBellClapperMs > 78) {
+        playMetallicBellStrike(0.75);
+        lastBellClapperMs = nowMs;
+      }
+      if (ev.contactorClackPulse) playContactorClack();
+      if (ev.doorBuzzerPulse) play105NaDoorBuzzerAndAccordion();
+      if (ev.frogClatterPulse) playFrogClatter();
+      if (ev.paAnnouncementId !== lastPaId) {
+        lastPaId = ev.paAnnouncementId;
+        const msg = locale === 'en' ? ev.paAnnouncementTextEn : ev.paAnnouncementTextPl;
+        if (msg) speakPaAnnouncement(msg, locale);
+      }
+
+      if (audio && igbtOsc && igbtGain && converterGain && squealGain) {
+        const is105 = snapshot.selectedVehicle === 'konstal_105na';
+        const currentRatio = Math.min(1, Math.abs(snapshot.tractionCurrentA) / 550);
+        const speedRatio = Math.min(1, snapshot.speedKmh / 65);
+        const targetFreq = is105
+          ? 110 + speedRatio * 520
+          : 165 + speedRatio * 390 + (snapshot.tractionCurrentA < 0 ? 65 : 0);
+        const targetGain = snapshot.speedKmh > 0.6 ? currentRatio * (is105 ? 0.11 : 0.085) + speedRatio * 0.035 : 0;
+        igbtOsc.frequency.setTargetAtTime(targetFreq, audio.currentTime, 0.05);
+        igbtGain.gain.setTargetAtTime(targetGain, audio.currentTime, 0.05);
+        converterGain.gain.setTargetAtTime(ev.converterHumActive ? 0.032 : 0, audio.currentTime, 0.08);
+        squealGain.gain.setTargetAtTime(ev.flangeSquealLevel * (is105 ? 0.095 : 0.075), audio.currentTime, 0.06);
+      }
+    },
+    triggerManualBellTap: () => playMetallicBellStrike(1.0),
+    setMuted(nextMuted: boolean): void {
+      muted = nextMuted;
+      if (ctx && masterGain) masterGain.gain.setValueAtTime(muted ? 0 : 0.28, ctx.currentTime);
+    },
+    isMuted: () => muted,
+    dispose(): void {
+      sharedAudioBus.unregisterActiveEndpoint('trams');
+      silenceAll();
+      if (ctx) {
+        void ctx.close().catch(() => undefined);
+        ctx = null;
+      }
+    },
+  };
+}

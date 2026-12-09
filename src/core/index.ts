@@ -3,6 +3,7 @@ export * from './storage/hubSaveTypes';
 export * from './storage/saveManager';
 export * from './assets/assetRegistry';
 export * from './audio/audioBus';
+export * from './audio/hubSoundpackSlots';
 export * from './wtp/wtpLiveFacade';
 export * from './components/ErrorBoundary';
 export * from './components/PerformanceMonitorOverlay';
