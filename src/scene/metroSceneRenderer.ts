@@ -21,6 +21,8 @@ import type { WalkInteractableId } from '../domain/walkAroundTypes';
 import type { IMuseumShowroomState, MuseumHotspotId } from '../domain/museumXrayCatalog';
 import { pickMuseumHotspotAtPointer } from './renderer/museumShowroomCamera';
 import { pickWalkAroundInteractableAtPointer } from './renderer/sceneWalkAroundHelper';
+import { coreAssetRegistry } from '../core/assets/assetRegistry';
+import { sharedAssetRegistry } from './shared/assetRegistry';
 import type { IMetroSceneRenderer, IPhotoAnchorPose } from './types';
 
 export class MetroSceneRenderer implements IMetroSceneRenderer {
@@ -83,6 +85,8 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     });
     attachCanvasResizeObserver(this.ctx, container, () => this.render());
     this.ctx.scene.updateMatrixWorld(true);
+    coreAssetRegistry.register('metro', 'metro:shared-asset-pool', { dispose: () => sharedAssetRegistry.disposeAll() }, 'texture');
+    coreAssetRegistry.register('metro', 'metro:webgl-renderer', { dispose: () => this.ctx.renderer?.renderLists?.dispose() }, 'renderTarget');
   }
 
   public applySettings(settings: IGameSettings): void {
@@ -214,11 +218,21 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.ctx.detachResizeListeners = null;
     this.ctx.resizeObserver?.disconnect();
     disposeAllRendererResources(this.ctx);
+    coreAssetRegistry.unregister('metro:shared-asset-pool');
+    coreAssetRegistry.unregister('metro:webgl-renderer');
     if (this.ctx.renderer && this.ctx.container && this.ctx.renderer.domElement.parentElement === this.ctx.container) {
       this.ctx.container.removeChild(this.ctx.renderer.domElement);
     }
-    this.ctx.renderer?.dispose();
+    const rendererToDispose = this.ctx.renderer;
     this.ctx.renderer = null;
+    if (rendererToDispose) {
+      rendererToDispose.dispose();
+      try {
+        rendererToDispose.getContext().getExtension('WEBGL_lose_context')?.loseContext();
+      } catch {
+        // Context may already be lost
+      }
+    }
   }
 
   private syncFreeLookState(snapshot: ISimulationSnapshot, dtSec: number): void {

@@ -7,6 +7,8 @@ import type { WalkInteractableId } from '../../domain/walkAroundTypes';
 import { BrowserGamepadController } from '../../input/gamepadController';
 import { KeyboardInputController } from '../../input/keyboardInputController';
 import { MetroSceneRenderer } from '../../scene/metroSceneRenderer';
+import { cancelBrowserSpeechSynthesis, sharedAudioBus } from '../../core/audio/audioBus';
+import { safeExitPointerLock } from '../../input/pointerLockGuard';
 import { attachGamepad, attachKeyboard, configureRendererAndAudio, invokePauseToggle } from './engineMountSetup';
 import { SimulationFrameRunner, type IFrameRunnerCallbacks } from './simulationFrameRunner';
 import type { IGamepadToastState, IGameRuntimeRefs } from './types';
@@ -140,6 +142,7 @@ function attachEngineSubsystems(
   let rafId = 0;
   let timerId = 0;
   const { renderer, audio, speech, input, gamepad } = createAndStoreSubsystems(refs);
+  sharedAudioBus.registerActiveEndpoint('metro-audio', audio);
   cbRef.current.onPreloaderStage?.(0, false);
   rafId = window.requestAnimationFrame(() => {
     if (disposed) return;
@@ -171,7 +174,15 @@ function attachEngineSubsystems(
     stopLoop?.();
     if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
     if (refs.hudToastTimerRef.current !== null) window.clearTimeout(refs.hudToastTimerRef.current);
+    safeExitPointerLock();
+    cancelBrowserSpeechSynthesis();
+    sharedAudioBus.unregisterActiveEndpoint('metro-audio');
     gamepad.detach(); input.detach(); speech.dispose(); audio.dispose(); renderer.dispose();
+    (refs.renderer as { current: MetroSceneRenderer | null }).current = null;
+    (refs.audio as { current: MetroAudioEngine | null }).current = null;
+    (refs.speech as { current: WebSpeechAnnouncer | null }).current = null;
+    (refs.input as { current: KeyboardInputController | null }).current = null;
+    (refs.gamepad as { current: BrowserGamepadController | null }).current = null;
   };
 }
 

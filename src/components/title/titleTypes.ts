@@ -129,6 +129,7 @@ export interface ITitleOverlayProps {
   readonly onOpenSoundpackStudio?: () => void;
   readonly onStartQuickDriveVarsoviaM1: () => void;
   readonly onStartAcademy: () => void;
+  readonly onReturnToHub?: () => void;
   readonly onToggleHelp: () => void;
   readonly onStart: () => void;
 }

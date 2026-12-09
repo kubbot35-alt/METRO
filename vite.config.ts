@@ -53,9 +53,6 @@ export default defineConfig(() => {
             ) {
               return 'react';
             }
-            if (id.includes('/src/game/') || id.includes('/src/engine/')) return 'game-core';
-            if (id.includes('/src/components/title/')) return 'ui-menu';
-            if (id.includes('/src/components/')) return 'ui-hud';
             return undefined;
           },
         },

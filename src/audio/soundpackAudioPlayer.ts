@@ -185,6 +185,7 @@ export class SoundpackAudioPlayer implements ISoundpackAudioPlayer {
     if (this.propulsionLoop) { this.stopHandle(this.propulsionLoop); this.propulsionLoop = null; }
     if (this.tunnelLoop) { this.stopHandle(this.tunnelLoop); this.tunnelLoop = null; }
     this.decoded.clear();
+    this.ctx = null;
   }
 
   private playBufferOneShot(key: string, destination: AudioNode | null, playbackRate: number): boolean {

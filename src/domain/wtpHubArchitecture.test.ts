@@ -1,0 +1,162 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import {
+  CoreAssetRegistry,
+  HUB_PROFILE_STORAGE_KEY,
+  HUB_SAVE_VERSION,
+  HubSaveManager,
+  SharedAudioBus,
+} from '../core';
+import {
+  ACHIEVEMENTS_STORAGE_KEY,
+  DAILY_SHIFT_STORAGE_KEY,
+  exportCareerBackupJson,
+} from './careerBackupService';
+import { DRIVER_PROFILE_STORAGE_KEY } from './driverProfile';
+import { SETTINGS_STORAGE_KEY } from './settingsService';
+import { BUSES_MODULE_MANIFEST } from '../modules/buses/busesModuleManifest';
+import { METRO_MODULE_MANIFEST } from '../modules/metro/metroModuleManifest';
+import { TRAMS_MODULE_MANIFEST } from '../modules/trams/tramsModuleManifest';
+
+class MemoryStorage {
+  private readonly store = new Map<string, string>();
+  public getItem(key: string): string | null { return this.store.get(key) ?? null; }
+  public setItem(key: string, value: string): void { this.store.set(key, value); }
+  public removeItem(key: string): void { this.store.delete(key); }
+}
+
+function collectTsFiles(dir: string): string[] {
+  const results: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) results.push(...collectTsFiles(full));
+    else if (entry.name.endsWith('.ts') || entry.name.endsWith('.tsx')) results.push(full);
+  }
+  return results;
+}
+
+test('HubSaveManager migrates legacy Metro v1.0 saves non-destructively to 2.0.0-hub', () => {
+  const storage = new MemoryStorage();
+  storage.setItem(DRIVER_PROFILE_STORAGE_KEY, JSON.stringify({
+    saveVersion: '1.0.0',
+    totalDistanceKm: 128.4,
+    totalPassengers: 4200,
+    completedCourses: 14,
+    totalDriveTimeSec: 16400,
+    highestGrade: 'S',
+    punctualArrivals: 92,
+    totalArrivals: 100,
+    xp: 2850,
+    licensedTrains: ['seria81', 'inspiro', 'varsovia'],
+  }));
+  storage.setItem(ACHIEVEMENTS_STORAGE_KEY, JSON.stringify([{ id: 'first_station_stop', unlockedAtIso: '2026-01-01T10:00:00Z' }]));
+  storage.setItem(DAILY_SHIFT_STORAGE_KEY, JSON.stringify({ streakDays: 5, lastCompletedDateIso: '2026-12-08' }));
+  storage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify({ language: 'en', graphicsQuality: 'high' }));
+
+  const manager = new HubSaveManager(storage);
+  const migrated = manager.loadHubProfile();
+
+  assert.equal(migrated.saveVersion, HUB_SAVE_VERSION);
+  assert.equal(migrated.migratedFromVersion, '1.0.0');
+  assert.equal(migrated.totalXp, 2850);
+  assert.equal(migrated.metro.totalDistanceKm, 128.4);
+  assert.equal(migrated.metro.licensesCount, 3);
+  assert.equal(migrated.metro.achievementsCount, 1);
+  assert.equal(migrated.metro.dailyStreakDays, 5);
+  assert.ok(storage.getItem(HUB_PROFILE_STORAGE_KEY) !== null);
+  assert.ok(storage.getItem(DRIVER_PROFILE_STORAGE_KEY) !== null);
+
+  const afterTrams = manager.recordModuleXp('trams', 400, 12.5);
+  assert.equal(afterTrams.totalXp, 3250);
+  assert.equal(afterTrams.trams.xp, 400);
+  assert.equal(afterTrams.trams.totalDistanceKm, 12.5);
+});
+
+test('HubSaveManager exports and imports both 2.0.0-hub and legacy Metro v1.0 JSON backups', () => {
+  const sourceStorage = new MemoryStorage();
+  sourceStorage.setItem(DRIVER_PROFILE_STORAGE_KEY, JSON.stringify({ xp: 1500, totalDistanceKm: 42.2, completedCourses: 6, licensedTrains: ['varsovia'] }));
+  const sourceMgr = new HubSaveManager(sourceStorage);
+  sourceMgr.setDriverName('Jan Kowalski');
+  sourceMgr.recordModuleXp('buses', 300, 18.0);
+  const v2Json = sourceMgr.exportHubProfileJson();
+
+  const targetStorage = new MemoryStorage();
+  const targetMgr = new HubSaveManager(targetStorage);
+  const v2Res = targetMgr.importHubProfileJson(v2Json);
+  assert.equal(v2Res.ok, true);
+  if (v2Res.ok) {
+    assert.equal(v2Res.importedFormat, 'hub-v2');
+    assert.equal(v2Res.profile.driverName, 'Jan Kowalski');
+    assert.equal(v2Res.profile.totalXp, 1800);
+    assert.equal(v2Res.profile.buses.xp, 300);
+  }
+
+  const legacyJson = exportCareerBackupJson(sourceStorage);
+  const legacyTarget = new HubSaveManager(new MemoryStorage());
+  const legacyRes = legacyTarget.importHubProfileJson(legacyJson);
+  assert.equal(legacyRes.ok, true);
+  if (legacyRes.ok) {
+    assert.equal(legacyRes.importedFormat, 'metro-v1');
+    assert.equal(legacyRes.profile.metro.xp, 1500);
+  }
+});
+
+test('CoreAssetRegistry disposes 100% of resources cleanly across 5 consecutive Metro mount/unmount cycles', () => {
+  const registry = new CoreAssetRegistry();
+  let disposeCalls = 0;
+  for (let cycle = 0; cycle < 5; cycle += 1) {
+    registry.register('metro', `geo-${cycle}`, { dispose: () => { disposeCalls += 1; } }, 'geometry');
+    registry.register('metro', `mat-${cycle}`, { dispose: () => { disposeCalls += 1; } }, 'material');
+    registry.register('metro', `tex-${cycle}`, { dispose: () => { disposeCalls += 1; } }, 'texture');
+    registry.register('metro', `rt-${cycle}`, { dispose: () => { disposeCalls += 1; } }, 'renderTarget');
+    assert.equal(registry.getStats().trackedCount, 4);
+
+    const disposedNow = registry.disposeModule('metro');
+    assert.equal(disposedNow, 4);
+    assert.equal(registry.getStats().trackedCount, 0);
+  }
+  assert.equal(disposeCalls, 20);
+  assert.equal(registry.getStats().totalDisposed, 20);
+});
+
+test('SharedAudioBus silences and disposes registered audio endpoints without leaks', () => {
+  const bus = new SharedAudioBus();
+  let silenced = 0;
+  let disposed = 0;
+  bus.registerActiveEndpoint('metro-audio', {
+    silence: () => { silenced += 1; },
+    dispose: () => { disposed += 1; },
+  });
+  assert.equal(bus.getActiveEndpointCount(), 1);
+  bus.stopAllAudioAndSpeech();
+  assert.equal(bus.getActiveEndpointCount(), 0);
+  assert.equal(silenced, 1);
+  assert.equal(disposed, 1);
+});
+
+test('Trams and Buses modules strictly import zero files from Metro module or Three.js', () => {
+  const tramsDir = path.resolve(process.cwd(), 'src/modules/trams');
+  const busesDir = path.resolve(process.cwd(), 'src/modules/buses');
+  const files = [...collectTsFiles(tramsDir), ...collectTsFiles(busesDir)];
+  assert.ok(files.length >= 14, 'Expected full folder skeletons for trams and buses');
+
+  for (const file of files) {
+    const content = fs.readFileSync(file, 'utf8');
+    assert.equal(/modules\/metro/.test(content), false, `Forbidden Metro import in ${file}`);
+    assert.equal(/from ['"]three['"]/.test(content), false, `Forbidden Three.js import in ${file}`);
+    assert.equal(/\.\.\/\.\.\/(scene|models|audio|hooks|game|engine)\//.test(content), false, `Forbidden direct Metro engine import in ${file}`);
+  }
+});
+
+test('All three ITransportModule manifests expose valid metadata and cleanup hooks', () => {
+  const manifests = [METRO_MODULE_MANIFEST, TRAMS_MODULE_MANIFEST, BUSES_MODULE_MANIFEST];
+  assert.deepEqual(manifests.map((m) => m.id), ['metro', 'trams', 'buses']);
+  assert.equal(METRO_MODULE_MANIFEST.metadata.status, 'active');
+  assert.equal(TRAMS_MODULE_MANIFEST.metadata.status, 'planned');
+  assert.equal(BUSES_MODULE_MANIFEST.metadata.status, 'planned');
+  for (const manifest of manifests) {
+    assert.doesNotThrow(() => manifest.cleanup());
+  }
+});

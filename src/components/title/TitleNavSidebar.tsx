@@ -11,6 +11,7 @@ interface ISidebarProps {
   readonly gamepadStatus: IGamepadStatus;
   readonly onSelectTab: (tab: MainMenuTabId) => void;
   readonly onToggleHelp: () => void;
+  readonly onReturnToHub?: () => void;
 }
 
 const MENU_TABS: ReadonlyArray<{ readonly id: MainMenuTabId; readonly pl: string; readonly en: string; readonly shortPl: string; readonly shortEn: string }> = [
@@ -66,7 +67,7 @@ function LanguageAndHelpRow({ onToggleHelp }: { readonly onToggleHelp: () => voi
   );
 }
 
-export function TitleNavSidebar({ activeTab, driverProfile, gamepadStatus, onSelectTab, onToggleHelp }: ISidebarProps) {
+export function TitleNavSidebar({ activeTab, driverProfile, gamepadStatus, onSelectTab, onToggleHelp, onReturnToHub }: ISidebarProps) {
   const { lang, tr } = useI18n();
   const progress = getRankProgress(driverProfile.xp);
   const rankTitle = getLocalizedRank(lang, progress.currentRank.id, progress.currentRank).title;
@@ -75,6 +76,16 @@ export function TitleNavSidebar({ activeTab, driverProfile, gamepadStatus, onSel
       <aside className="hidden lg:flex flex-col justify-between w-[236px] shrink-0 metro-glass-panel rounded-xl p-3.5 shadow-2xl h-full max-h-full overflow-y-auto metro-scroll">
         <div className="space-y-4">
           <MetroBrandBadge />
+          {onReturnToHub && (
+            <button
+              type="button"
+              data-testid="return-to-wtp-hub-btn"
+              onClick={onReturnToHub}
+              className="w-full px-3 py-2 rounded-lg border border-[#f5c71a]/45 bg-[#f5c71a]/10 hover:bg-[#f5c71a]/20 text-left text-[11px] font-mono-tabular font-bold uppercase tracking-wide text-[#f5c71a] transition-colors cursor-pointer whitespace-nowrap truncate"
+            >
+              {tr('← WRÓĆ DO HUBU WTP', '← RETURN TO WTP HUB')}
+            </button>
+          )}
           <div className="rounded-lg bg-slate-900/70 border border-slate-800 px-3 py-2">
             <p className="text-[10px] font-mono-tabular uppercase tracking-wider text-slate-400">{rankTitle}</p>
             <div className="flex items-center justify-between text-xs font-mono-tabular mt-0.5">
@@ -102,7 +113,19 @@ export function TitleNavSidebar({ activeTab, driverProfile, gamepadStatus, onSel
         </div>
       </aside>
       <header className="lg:hidden flex items-center justify-between gap-2 metro-glass-panel rounded-xl px-3 py-2 shrink-0">
-        <MetroBrandBadge />
+        <div className="flex items-center gap-2 min-w-0">
+          {onReturnToHub && (
+            <button
+              type="button"
+              data-testid="mobile-return-to-wtp-hub-btn"
+              onClick={onReturnToHub}
+              className="px-2 py-1.5 rounded-md border border-[#f5c71a]/50 bg-[#f5c71a]/10 text-[10px] font-mono-tabular font-bold text-[#f5c71a] whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              {tr('← HUB', '← HUB')}
+            </button>
+          )}
+          <MetroBrandBadge />
+        </div>
         <div className="shrink-0"><LanguageAndHelpRow onToggleHelp={onToggleHelp} /></div>
       </header>
       <nav aria-label={tr('Nawigacja mobilna', 'Mobile navigation')} className="lg:hidden fixed bottom-2 inset-x-2 z-30 metro-glass-panel rounded-xl p-1 grid grid-cols-5 gap-1 shadow-2xl">

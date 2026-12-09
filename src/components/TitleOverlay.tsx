@@ -124,7 +124,7 @@ export function TitleOverlay(props: ITitleOverlayProps) {
   return (
     <div className="fixed inset-0 z-20 pointer-events-none bg-gradient-to-r from-[#05080f]/82 via-[#05080f]/35 to-transparent p-3 sm:p-5 flex flex-col lg:flex-row gap-3 lg:gap-5 overflow-hidden">
       <div className="pointer-events-auto lg:h-full flex flex-col shrink-0">
-        <TitleNavSidebar activeTab={activeTab} driverProfile={props.driverProfile} gamepadStatus={props.gamepadStatus} onSelectTab={setActiveTab} onToggleHelp={props.onToggleHelp} />
+        <TitleNavSidebar activeTab={activeTab} driverProfile={props.driverProfile} gamepadStatus={props.gamepadStatus} onSelectTab={setActiveTab} onToggleHelp={props.onToggleHelp} onReturnToHub={props.onReturnToHub} />
       </div>
       <div className="flex-1 min-w-0 min-h-0 overflow-y-auto metro-scroll pb-20 lg:pb-3 flex items-start justify-start">
         <div className="pointer-events-auto w-full py-0.5">

@@ -1,107 +1,128 @@
-import { useRef } from 'react';
-import { ModalsAndToastsLayer, PlayingHudLayer, buildRootTelemetryAttributes } from './ui/app';
-import { FpsCounterBadge } from './components/FpsCounterBadge';
-import { PortraitHintBanner } from './components/PortraitHintBanner';
-import { TitleOverlay } from './components/TitleOverlay';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import { AaaPreloaderOverlay } from './components/AaaPreloaderOverlay';
-import { CompanionDashboardApp } from './components/companion/CompanionDashboardApp';
-import { buildPhotoCssFilter } from './ui/presentation';
-import { useMetroGame, type IMetroGameController } from './ui/hooks';
-import { LanguageProvider } from './ui/i18n';
+import {
+  defaultHubSaveManager,
+  ErrorBoundary,
+  LanguageProvider,
+  PerformanceMonitorOverlay,
+  SettingsStorageService,
+  type IHubSaveProfile,
+  type LanguageId,
+  type TransportModuleId,
+} from './core';
+import type { HubActiveView } from './hub/hubTypes';
+import { WtpHubScreen } from './hub/WtpHubScreen';
 
-function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
-  const { snapshot } = game;
-  if (snapshot.phase !== 'title') return null;
+const LazyMetroModule = lazy(() => import('./modules/metro/MetroModule'));
+const LazyTramsModule = lazy(() => import('./modules/trams/TramsModule'));
+const LazyBusesModule = lazy(() => import('./modules/buses/BusesModule'));
+const LazyCompanionDashboardApp = lazy(() =>
+  import('./components/companion/CompanionDashboardApp').then((m) => ({
+    default: m.CompanionDashboardApp,
+  })),
+);
+
+function ModuleLoadingFallback({ language }: { readonly language: LanguageId }) {
   return (
-    <TitleOverlay
-      activeLine={snapshot.line} baseLineSpec={game.baseLineSpec} routeDirection={game.routeDirection} startStationIndex={game.startStationIndex}
-      depotHallStart={snapshot.depotZone.depotHallStartEnabled} trainspottingSpotIndex={snapshot.trainspotting.spotIndex}
-      customLines={game.customLines} driverProfile={game.driverProfile} gamepadStatus={game.gamepadStatus} settings={game.settings}
-      selectedModelId={snapshot.trainModel.id} selectedLiveryId={game.selectedLiveryId} selectedTimeOfDayId={snapshot.timeOfDay.id}
-      selectedWeatherMode={snapshot.weather.mode} selectedGameMode={snapshot.gameMode} selectedChallengeId={snapshot.challenge?.id ?? 'inverter_fault'}
-      coldDarkStart={snapshot.coldDark.enabled} startupMode={snapshot.startupMode ?? (snapshot.coldDark.enabled ? 'cold_dark' : 'quick')}
-      liveWarsawClock={Boolean(snapshot.liveWarsawClock)} liveWarsawClockLabel={snapshot.liveWarsawClockSpec?.clockLabel ?? null}
-      leaderboard={game.leaderboard}
-      achievementCatalog={game.achievementCatalog} unlockedAchievements={game.unlockedAchievements}
-      dailyShiftAssignment={game.dailyShiftAssignment} dailyShiftState={game.dailyShiftState} dailyShiftActive={game.dailyShiftActive}
-      lastTachographRecord={game.lastTachographRecord} customLiveries={game.customLiveries}
-      fleetMaintenanceStore={snapshot.fleetMaintenance ? { ...game.fleetMaintenanceStore, [snapshot.fleetMaintenance.activeTrain.trainModelId]: snapshot.fleetMaintenance.activeTrain } : game.fleetMaintenanceStore}
-      liveryStudioOpen={game.liveryStudioOpen}
-      dynamicTimeRate={game.dynamicTimeRate} weeklyRosterState={game.weeklyRosterState} cabDecor={game.cabDecor}
-      onSelectLine={game.selectMetroLine} onSelectRouteDirection={game.selectRouteDirection} onSelectStartStation={game.selectStartStation}
-      onToggleDepotHallStart={game.setDepotHallStart} onSelectTrainspottingSpot={game.selectTrainspottingSpot}
-      onOpenLineBuilder={() => game.openLineBuilder()} onEditCustomLine={(draft) => game.openLineBuilder(draft)} onDeleteCustomLine={game.deleteCustomLine}
-      onSelectModel={game.selectTrainModel} onSelectLivery={game.selectTrainLivery}
-      onOpenLiveryStudio={game.openLiveryStudio} onPerformFleetService={game.performFleetTechnicalService}
-      onSelectTimeOfDay={game.selectTimeOfDay}
-      onSelectWeatherMode={game.selectWeatherMode} onSelectGameMode={game.selectGameMode} onSelectChallenge={game.selectChallenge}
-      onSelectDailyShift={game.selectDailyShiftMode} onStartDailyShift={game.startDailyShift} onStartLicenseExam={game.startLicenseExam} onStartStoryScenario={game.startStoryScenario} onStartCustomScenario={game.startCustomScenario} onLaunchSpecialMode={game.launchSpecialMode}
-      onToggleColdDarkStart={game.setColdDarkStart} onSelectStartupMode={game.setStartupMode}
-      onToggleLiveWarsawClock={game.setLiveWarsawClock} onResetCareer={game.resetDriverProfile}
-      onExportCareerSave={game.exportCareerSave} onImportCareerSave={game.importCareerSave}
-      onUpdateSettings={game.updateSettings} onResetSettings={game.resetSettings} onSetLanguage={game.setLanguage}
-      onSetDynamicTimeRate={game.setDynamicTimeRate} onUpdateCabDecor={game.updateCabDecor}
-      onStartRosterDayShift={game.startRosterDayShift} onResetWeeklyRoster={game.resetWeeklyRoster}
-      wtpConfig={game.wtpConfig} wtpSnapshot={game.wtpSnapshot} wtpTesting={game.wtpTesting}
-      onUpdateWtpConfig={game.updateWtpConfig} onToggleWtpLive={game.toggleWtpLiveEnabled} onTestWtpConnection={game.testWtpConnection}
-      museumState={game.museumState}
-      onEnterMuseumMode={game.enterMuseumMode}
-      onExitMuseumMode={game.exitMuseumMode}
-      onToggleMuseumXray={game.toggleMuseumXray}
-      onSelectMuseumHotspot={game.selectMuseumHotspot}
-      onSelectMuseumTimelineEvent={game.selectMuseumTimelineEvent}
-      onResetMuseumCamera={game.resetMuseumCamera}
-      dailyContractsState={game.dailyContractsState}
-      dailyContractItems={game.dailyContractItems}
-      onApplyDailyContractQuickSetup={game.applyDailyContractQuickSetup}
-      somSelectedLineId={game.somSelectedLineId}
-      somSelectedStationIndex={game.somSelectedStationIndex}
-      onSelectSomLine={game.selectSomLine}
-      onSelectSomStationIndex={game.selectSomStationIndex}
-      onStartStationDutyPatrol={game.startStationDutyPatrol}
-      onOpenSoundpackStudio={game.openSoundpackStudio}
-      onStartQuickDriveVarsoviaM1={game.startQuickDriveVarsoviaM1}
-      onStartAcademy={game.startAcademy}
-      onToggleHelp={game.toggleHelp} onStart={game.startGame}
-    />
+    <div
+      data-testid="module-lazy-fallback"
+      className="flex h-full w-full items-center justify-center bg-[#060911] text-slate-200 font-mono-tabular text-xs uppercase tracking-[0.2em]"
+    >
+      {language === 'en' ? 'Loading WTP Module...' : 'Ładowanie modułu WTP...'}
+    </div>
   );
 }
 
-function MainSimulatorApp() {
-  const mountRef = useRef<HTMLDivElement | null>(null);
-  const game = useMetroGame(mountRef);
-  const canvasStyle = game.photoModeActive
-    ? { filter: buildPhotoCssFilter(game.photoState.filter, game.photoState.exposureEv ?? 0) }
-    : undefined;
-  return (
-    <LanguageProvider language={game.settings.language} onSetLanguage={game.setLanguage}>
-      <main className="relative w-full h-full overflow-hidden bg-[#06080d]" data-testid="metro-simulator-root" {...buildRootTelemetryAttributes(game)}>
-        <div ref={mountRef} data-testid="three-canvas-mount" className="absolute inset-0 w-full h-full" style={canvasStyle} />
-        {game.settings.showFps && !game.photoModeActive && <FpsCounterBadge fps={game.fps} quality={game.settings.graphicsQuality} />}
-        <TitleScreenLayer game={game} />
-        {game.showPortraitHint && game.snapshot.phase !== 'title' && !game.photoModeActive && <PortraitHintBanner onDismiss={game.dismissPortraitHint} />}
-        <PlayingHudLayer game={game} />
-        <ModalsAndToastsLayer game={game} />
-        {game.companionPreviewOpen && (
-          <CompanionDashboardApp
-            fallbackSnapshot={game.snapshot}
-            initialLanguage={game.settings.language}
-            isModalPreview
-            onCloseModal={game.closeCompanionPreview}
-          />
-        )}
-        <AaaPreloaderOverlay visible={game.preloaderVisible} stageIndex={game.preloaderStage} language={game.settings.language} />
-      </main>
-    </LanguageProvider>
-  );
+function resolveInitialView(): HubActiveView {
+  if (typeof window === 'undefined') return 'hub';
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('autostart') === '1' || params.get('module') === 'metro') return 'metro';
+  if (params.get('module') === 'trams') return 'trams';
+  if (params.get('module') === 'buses') return 'buses';
+  return 'hub';
 }
 
 export default function App() {
   const isCompanionUrl =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('mode') === 'companion';
+
+  const [activeView, setActiveView] = useState<HubActiveView>(resolveInitialView);
+  const [quickDriveM1, setQuickDriveM1] = useState<boolean>(false);
+  const [language, setLanguageState] = useState<LanguageId>(() => new SettingsStorageService().load().language);
+  const [hubProfile, setHubProfile] = useState<IHubSaveProfile>(() => defaultHubSaveManager.loadHubProfile());
+
+  const handleSetLanguage = useCallback((next: LanguageId): void => {
+    setLanguageState(next);
+    const svc = new SettingsStorageService();
+    const current = svc.load();
+    if (current.language !== next) {
+      svc.save({ ...current, language: next });
+    }
+  }, []);
+
+  const handleSyncHubProfile = useCallback((): void => {
+    setHubProfile(defaultHubSaveManager.syncFromActiveStorage());
+  }, []);
+
+  const handleLaunchModule = useCallback((moduleId: TransportModuleId, launchQuickM1 = false): void => {
+    setQuickDriveM1(moduleId === 'metro' && launchQuickM1);
+    setActiveView(moduleId);
+  }, []);
+
+  const handleReturnToHub = useCallback((): void => {
+    setQuickDriveM1(false);
+    setHubProfile(defaultHubSaveManager.syncFromActiveStorage());
+    setActiveView('hub');
+  }, []);
+
   if (isCompanionUrl) {
-    return <CompanionDashboardApp />;
+    return (
+      <Suspense fallback={<ModuleLoadingFallback language={language} />}>
+        <LazyCompanionDashboardApp />
+      </Suspense>
+    );
   }
-  return <MainSimulatorApp />;
+
+  return (
+    <LanguageProvider language={language} onSetLanguage={handleSetLanguage}>
+      <ErrorBoundary>
+        <div className="relative w-full h-full overflow-hidden bg-[#060911]" data-testid="wtp-app-shell" data-active-view={activeView}>
+          {activeView === 'hub' && (
+            <WtpHubScreen
+              profile={hubProfile}
+              onProfileChange={setHubProfile}
+              onLanguageChange={setLanguageState}
+              onLaunchModule={handleLaunchModule}
+            />
+          )}
+
+          {activeView === 'metro' && (
+            <Suspense fallback={<AaaPreloaderOverlay visible stageIndex={0} language={language} />}>
+              <LazyMetroModule
+                initialQuickDriveM1={quickDriveM1}
+                onReturnToHub={handleReturnToHub}
+                onLanguageSync={setLanguageState}
+                onHubProfileSync={handleSyncHubProfile}
+              />
+            </Suspense>
+          )}
+
+          {activeView === 'trams' && (
+            <Suspense fallback={<ModuleLoadingFallback language={language} />}>
+              <LazyTramsModule onReturnToHub={handleReturnToHub} />
+            </Suspense>
+          )}
+
+          {activeView === 'buses' && (
+            <Suspense fallback={<ModuleLoadingFallback language={language} />}>
+              <LazyBusesModule onReturnToHub={handleReturnToHub} />
+            </Suspense>
+          )}
+
+          <PerformanceMonitorOverlay activeScope={activeView} />
+        </div>
+      </ErrorBoundary>
+    </LanguageProvider>
+  );
 }
