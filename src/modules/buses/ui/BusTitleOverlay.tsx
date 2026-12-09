@@ -1,4 +1,10 @@
-import { useI18n } from '../../../core';
+import {
+  OsmGeoJsonImporterWidget,
+  SurfaceLiveryStudioWidget,
+  useI18n,
+  type ISurfaceVehicleLiveryConfig,
+  type SurfaceEventFrequency,
+} from '../../../core';
 import type { BusTimeOfDay, BusWeatherMode, IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 import {
   getBusRouteCatalog,
@@ -9,26 +15,32 @@ import {
 
 export interface IBusTitleOverlayProps {
   readonly snapshot: IBusSimulationSnapshot;
+  readonly liveryConfig: ISurfaceVehicleLiveryConfig;
+  readonly onLiveryConfigUpdated: (next: ISurfaceVehicleLiveryConfig) => void;
   readonly onSelectVehicle: (vehicleId: BusVehicleId) => void;
   readonly onSelectLine: (lineId: BusLineId) => void;
   readonly onSelectStartMode: (startMode: BusStartMode) => void;
   readonly onSelectWeather: (weather: BusWeatherMode) => void;
   readonly onSelectTimeOfDay: (tod: BusTimeOfDay) => void;
+  readonly onSelectEventFrequency: (freq: SurfaceEventFrequency) => void;
   readonly onStartShift: () => void;
   readonly onReturnToHub: () => void;
 }
 
 export function BusTitleOverlay({
   snapshot,
+  liveryConfig,
+  onLiveryConfigUpdated,
   onSelectVehicle,
   onSelectLine,
   onSelectStartMode,
   onSelectWeather,
   onSelectTimeOfDay,
+  onSelectEventFrequency,
   onStartShift,
   onReturnToHub,
 }: IBusTitleOverlayProps) {
-  const { tr } = useI18n();
+  const { lang, tr } = useI18n();
   const isUrbino18 = snapshot.selectedVehicle === 'solaris_urbino_18_diesel';
   const isLine179 = snapshot.selectedLine === '179';
   const stops = getBusRouteCatalog(snapshot.selectedLine).stops;
@@ -82,7 +94,7 @@ export function BusTitleOverlay({
         </button>
       </header>
 
-      <section className="pointer-events-auto mx-auto w-full max-w-3xl space-y-3 rounded-xl border border-slate-700/90 bg-[#080c15]/95 p-4 sm:p-5">
+      <section className="pointer-events-auto mx-auto w-full max-w-3xl space-y-2.5 rounded-xl border border-slate-700/90 bg-[#080c15]/95 p-4 sm:p-5">
         <div className="space-y-1">
           <p className="font-mono-tabular text-[11px] font-bold uppercase tracking-[0.18em] text-sky-400">
             {tr(
@@ -198,20 +210,33 @@ export function BusTitleOverlay({
               >
                 {tr('Zajezdnia R-1 Woronicza (Cold & Dark)', 'R-1 Woronicza Pull-Out (Cold & Dark)')}
               </button>
+              <button
+                type="button"
+                data-testid="select-bus-start-24h"
+                onClick={() => onSelectStartMode('continuous_24h')}
+                className={`cursor-pointer rounded px-2.5 py-1.5 text-left font-mono-tabular text-[11px] font-bold ${
+                  snapshot.startMode === 'continuous_24h'
+                    ? 'bg-[#f5c71a] text-slate-950'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {tr('Ciągła Służba 24h (Tam i z powrotem)', 'Endless 24h Shift (There & Back)')}
+              </button>
             </div>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 border-y border-slate-800 py-2.5 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 border-y border-slate-800 py-2 text-xs">
           <div>
             <span className="block font-mono-tabular text-[10px] uppercase text-slate-400">
               {tr('Warunki pogodowe', 'Weather Conditions')}
             </span>
-            <div className="mt-1 flex gap-1.5">
-              {(['clear', 'rain'] as const).map((w) => (
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {(['clear', 'rain', 'winter_ice'] as const).map((w) => (
                 <button
                   key={w}
                   type="button"
+                  data-testid={`bus-weather-${w}`}
                   onClick={() => onSelectWeather(w)}
                   className={`cursor-pointer rounded px-2.5 py-1 font-mono-tabular text-[11px] font-bold uppercase ${
                     snapshot.weather === w
@@ -219,7 +244,11 @@ export function BusTitleOverlay({
                       : 'border border-slate-700 bg-slate-900 text-slate-300'
                   }`}
                 >
-                  {w === 'clear' ? tr('Pogodnie', 'Clear') : tr('Deszcz', 'Rain')}
+                  {w === 'clear'
+                    ? tr('Pogodnie', 'Clear')
+                    : w === 'rain'
+                      ? tr('Deszcz', 'Rain')
+                      : tr('Zima / Gołoledź', 'Winter Ice')}
                 </button>
               ))}
             </div>
@@ -252,6 +281,47 @@ export function BusTitleOverlay({
               ))}
             </div>
           </div>
+
+          <div>
+            <span className="block font-mono-tabular text-[10px] uppercase text-slate-400">
+              {tr('Zdarzenia Miejskie ZTM', 'ZTM City Events')}
+            </span>
+            <div className="mt-1 flex flex-wrap gap-1">
+              {(
+                [
+                  ['off', tr('Wył.', 'Off')],
+                  ['realistic', tr('Realistyczne', 'Realistic')],
+                  ['frequent', tr('Częste', 'Frequent')],
+                ] as const
+              ).map(([freq, label]) => (
+                <button
+                  key={freq}
+                  type="button"
+                  data-testid={`bus-events-${freq}`}
+                  onClick={() => onSelectEventFrequency(freq)}
+                  className={`cursor-pointer rounded px-2 py-1 font-mono-tabular text-[10px] font-bold uppercase ${
+                    snapshot.eventFrequency === freq
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'border border-slate-700 bg-slate-900 text-slate-300'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+          <SurfaceLiveryStudioWidget
+            locale={lang}
+            vehicleId={snapshot.selectedVehicle}
+            config={liveryConfig}
+            onConfigUpdated={onLiveryConfigUpdated}
+          />
+          <OsmGeoJsonImporterWidget
+            corridorId={snapshot.selectedLine === '179' ? 'line_179' : 'line_175'}
+          />
         </div>
 
         <button
@@ -262,8 +332,8 @@ export function BusTitleOverlay({
           className="w-full cursor-pointer rounded-lg bg-[#f5c71a] px-5 py-3 font-display text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-950 hover:bg-amber-300 transition-colors"
         >
           {tr(
-            `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${isUrbino18 ? 'SOLARIS URBINO 18 DIESEL' : 'SOLARIS URBINO 12 ELECTRIC'})`,
-            `▶ START SHIFT – LINE ${snapshot.selectedLine} (${isUrbino18 ? 'SOLARIS URBINO 18 DIESEL' : 'SOLARIS URBINO 12 ELECTRIC'})`,
+            `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${isUrbino18 ? 'SOLARIS URBINO 18 DIESEL' : 'SOLARIS URBINO 12 ELECTRIC'} ${liveryConfig.fleetNumber})`,
+            `▶ START SHIFT – LINE ${snapshot.selectedLine} (${isUrbino18 ? 'SOLARIS URBINO 18 DIESEL' : 'SOLARIS URBINO 12 ELECTRIC'} ${liveryConfig.fleetNumber})`,
           )}
         </button>
       </section>

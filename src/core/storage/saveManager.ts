@@ -7,6 +7,21 @@ import { getRankForXp } from '../../domain/driverProfile';
 import type { IKeyValueStorage } from '../../game/persistence/jsonStorageRepository';
 import { SettingsStorageService } from '../../domain/settingsService';
 import {
+  resolveWarsawDateKey,
+  type IDailyMultimodalState,
+  type MultimodalBadgeId,
+} from '../career/multimodalCareer';
+import type { TransportModuleId } from '../contracts/transportModule';
+import {
+  DEFAULT_SURFACE_LIVERIES,
+  resolveLiveryPresetColors,
+  sanitizeSurfaceFleetNumber,
+  sanitizeSurfaceLiveriesMap,
+  type ISurfaceVehicleLiveryConfig,
+  type SurfaceLiveryPresetId,
+  type SurfaceVehicleId,
+} from '../livery/surfaceFleetLivery';
+import {
   EMPTY_BUSES_SECTION,
   EMPTY_TRAMS_SECTION,
   HUB_PROFILE_STORAGE_KEY,
@@ -14,6 +29,7 @@ import {
   type IBusesSaveSection,
   type IHubBackupImportResult,
   type IHubBackupPayload,
+  type IHubCourseCompletionMeta,
   type IHubSaveProfile,
   type IMetroSaveSection,
   type ITramsSaveSection,
@@ -21,9 +37,24 @@ import {
 
 export interface ISaveManager {
   loadHubProfile(): IHubSaveProfile;
-  syncFromActiveStorage(): IHubSaveProfile;
+  syncFromActiveStorage(now?: Date): IHubSaveProfile;
   setDriverName(name: string): IHubSaveProfile;
-  recordModuleXp(moduleId: 'trams' | 'buses', xpDelta: number, distanceKmDelta?: number): IHubSaveProfile;
+  recordModuleXp(
+    moduleId: 'trams' | 'buses',
+    xpDelta: number,
+    distanceKmDelta?: number,
+    meta?: IHubCourseCompletionMeta,
+  ): IHubSaveProfile;
+  updateSurfaceVehicleLivery(
+    vehicleId: SurfaceVehicleId,
+    patch: {
+      readonly fleetNumber?: string;
+      readonly presetId?: SurfaceLiveryPresetId;
+      readonly primaryHex?: string;
+      readonly secondaryHex?: string;
+    },
+  ): IHubSaveProfile;
+  completeDailyContractModule(moduleId: TransportModuleId, now?: Date): IHubSaveProfile;
   exportHubProfileJson(now?: Date): string;
   importHubProfileJson(rawJson: string): IHubBackupImportResult;
 }
@@ -43,7 +74,9 @@ function safeNonNeg(value: unknown): number {
 
 function sanitizeStringArray(raw: unknown): readonly string[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+  return Array.from(
+    new Set(raw.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)),
+  );
 }
 
 function sanitizeTramsSection(raw: unknown): ITramsSaveSection {
@@ -55,6 +88,8 @@ function sanitizeTramsSection(raw: unknown): ITramsSaveSection {
     totalDistanceKm: Number(safeNonNeg(obj.totalDistanceKm).toFixed(2)),
     completedCourses: Math.round(safeNonNeg(obj.completedCourses)),
     unlockedTrams: trams.length >= 2 ? trams : EMPTY_TRAMS_SECTION.unlockedTrams,
+    bestEndlessHalfTrips: Math.round(safeNonNeg(obj.bestEndlessHalfTrips)),
+    bestEndlessMultiplier: Math.max(1.0, Number(safeNonNeg(obj.bestEndlessMultiplier || 1.0).toFixed(2))),
   };
 }
 
@@ -67,6 +102,8 @@ function sanitizeBusesSection(raw: unknown): IBusesSaveSection {
     totalDistanceKm: Number(safeNonNeg(obj.totalDistanceKm).toFixed(2)),
     completedCourses: Math.round(safeNonNeg(obj.completedCourses)),
     unlockedBuses: buses.length >= 2 ? buses : EMPTY_BUSES_SECTION.unlockedBuses,
+    bestEndlessHalfTrips: Math.round(safeNonNeg(obj.bestEndlessHalfTrips)),
+    bestEndlessMultiplier: Math.max(1.0, Number(safeNonNeg(obj.bestEndlessMultiplier || 1.0).toFixed(2))),
   };
 }
 
@@ -81,6 +118,71 @@ function buildMetroSectionFromBackup(backup: ICareerBackupPayload): IMetroSaveSe
     dailyStreakDays: backup.dailyShift.streakDays,
     driverProfile: dp,
   };
+}
+
+function sanitizeDailyContractsState(raw: unknown, now: Date): IDailyMultimodalState {
+  const dateKey = resolveWarsawDateKey(now);
+  if (!raw || typeof raw !== 'object') {
+    return { dateKeyWarsaw: dateKey, completedModules: [], bonusClaimed: false, multimodalStreakDays: 0 };
+  }
+  const obj = raw as Record<string, unknown>;
+  const prevDate = typeof obj.dateKeyWarsaw === 'string' ? obj.dateKeyWarsaw : dateKey;
+  const streak = Math.round(safeNonNeg(obj.multimodalStreakDays));
+  if (prevDate !== dateKey) {
+    return { dateKeyWarsaw: dateKey, completedModules: [], bonusClaimed: false, multimodalStreakDays: streak };
+  }
+  const mods = sanitizeStringArray(obj.completedModules).filter(
+    (m): m is TransportModuleId => m === 'metro' || m === 'trams' || m === 'buses',
+  );
+  return {
+    dateKeyWarsaw: dateKey,
+    completedModules: mods,
+    bonusClaimed: Boolean(obj.bonusClaimed),
+    multimodalStreakDays: streak,
+  };
+}
+
+function evaluateUnlockedBadges(
+  metro: IMetroSaveSection,
+  trams: ITramsSaveSection,
+  buses: IBusesSaveSection,
+  drivenVehicles: readonly string[],
+  coldDarkDepots: readonly string[],
+  flawlessRunsCount: number,
+  storedBadges: readonly string[],
+): readonly MultimodalBadgeId[] {
+  const set = new Set<MultimodalBadgeId>();
+  for (const b of storedBadges) {
+    if (
+      b === 'master_rails_and_asphalt' ||
+      b === 'prl_classic_and_modern' ||
+      b === 'flawless_service' ||
+      b === 'king_of_depots'
+    ) {
+      set.add(b);
+    }
+  }
+  if (metro.completedCourses > 0 && trams.completedCourses > 0 && buses.completedCourses > 0) {
+    set.add('master_rails_and_asphalt');
+  }
+  const has81 =
+    drivenVehicles.includes('seria81') ||
+    drivenVehicles.includes('series81') ||
+    (metro.driverProfile.licensedTrains ?? []).includes('seria81');
+  if (has81 && drivenVehicles.includes('konstal_105na') && drivenVehicles.includes('solaris_urbino_18_diesel')) {
+    set.add('prl_classic_and_modern');
+  }
+  if (flawlessRunsCount > 0 || metro.achievementsCount >= 3) {
+    set.add('flawless_service');
+  }
+  if (
+    coldDarkDepots.includes('stp_metro') &&
+    coldDarkDepots.includes('r3_mokotow') &&
+    coldDarkDepots.includes('r1_woronicza')
+  ) {
+    set.add('king_of_depots');
+  }
+  return Array.from(set);
 }
 
 function readRawStoredHub(storage: IKeyValueStorage | null): Record<string, unknown> | null {
@@ -106,16 +208,48 @@ function writeStoredHub(storage: IKeyValueStorage | null, profile: IHubSaveProfi
   }
 }
 
-function composeHubProfile(
-  metro: IMetroSaveSection,
-  trams: ITramsSaveSection,
-  buses: IBusesSaveSection,
-  driverName: string,
-  migratedFromVersion: string | null,
-  now: Date,
-): IHubSaveProfile {
+interface IComposeHubArgs {
+  readonly metro: IMetroSaveSection;
+  readonly trams: ITramsSaveSection;
+  readonly buses: IBusesSaveSection;
+  readonly driverName: string;
+  readonly migratedFromVersion: string | null;
+  readonly dailyContractsState: IDailyMultimodalState;
+  readonly surfaceLiveries: Readonly<Record<SurfaceVehicleId, ISurfaceVehicleLiveryConfig>>;
+  readonly drivenVehicles: readonly string[];
+  readonly coldDarkDepotsCompleted: readonly string[];
+  readonly flawlessRunsCount: number;
+  readonly storedBadges: readonly string[];
+  readonly now: Date;
+}
+
+function composeHubProfile(args: IComposeHubArgs): IHubSaveProfile {
+  const {
+    metro,
+    trams,
+    buses,
+    driverName,
+    migratedFromVersion,
+    dailyContractsState,
+    surfaceLiveries,
+    drivenVehicles,
+    coldDarkDepotsCompleted,
+    flawlessRunsCount,
+    storedBadges,
+    now,
+  } = args;
   const totalXp = metro.xp + trams.xp + buses.xp;
   const rank = getRankForXp(totalXp);
+  const isMasterDispatcherUnlocked = metro.xp > 0 && trams.xp > 0 && buses.xp > 0;
+  const multimodalBadges = evaluateUnlockedBadges(
+    metro,
+    trams,
+    buses,
+    drivenVehicles,
+    coldDarkDepotsCompleted,
+    flawlessRunsCount,
+    storedBadges,
+  );
   return {
     saveVersion: HUB_SAVE_VERSION,
     migratedFromVersion,
@@ -123,6 +257,13 @@ function composeHubProfile(
     driverName: driverName.trim().slice(0, 32) || 'Kierowca WTP',
     totalXp,
     globalRankId: rank.id,
+    isMasterDispatcherUnlocked,
+    multimodalBadges,
+    dailyContractsState,
+    surfaceLiveries,
+    drivenVehicles,
+    coldDarkDepotsCompleted,
+    flawlessRunsCount,
     metro,
     trams,
     buses,
@@ -147,40 +288,204 @@ export class HubSaveManager implements ISaveManager {
     const tramsSection = sanitizeTramsSection(existing?.trams);
     const busesSection = sanitizeBusesSection(existing?.buses);
     const prevName = typeof existing?.driverName === 'string' ? existing.driverName : 'Kierowca WTP';
-    const hasLegacyMetro = metroSection.xp > 0 || metroSection.completedCourses > 0 || metroSection.achievementsCount > 0;
+    const hasLegacyMetro =
+      metroSection.xp > 0 || metroSection.completedCourses > 0 || metroSection.achievementsCount > 0;
     const migratedFrom = existing
-      ? (typeof existing.migratedFromVersion === 'string' ? existing.migratedFromVersion : null)
-      : (hasLegacyMetro ? metroBackup.saveVersion : null);
-    const profile = composeHubProfile(metroSection, tramsSection, busesSection, prevName, migratedFrom, now);
+      ? typeof existing.migratedFromVersion === 'string'
+        ? existing.migratedFromVersion
+        : null
+      : hasLegacyMetro
+        ? metroBackup.saveVersion
+        : null;
+    const dailyState = sanitizeDailyContractsState(existing?.dailyContractsState, now);
+    const syncedDaily =
+      metroSection.completedCourses > 0 && !dailyState.completedModules.includes('metro')
+        ? { ...dailyState, completedModules: [...dailyState.completedModules, 'metro' as const] }
+        : dailyState;
+    const surfaceLiveries = sanitizeSurfaceLiveriesMap(existing?.surfaceLiveries);
+    const drivenVehicles = sanitizeStringArray(existing?.drivenVehicles);
+    const coldDarkDepots = sanitizeStringArray(existing?.coldDarkDepotsCompleted);
+    const mergedDepots =
+      metroSection.completedCourses > 0 && !coldDarkDepots.includes('stp_metro')
+        ? [...coldDarkDepots, 'stp_metro']
+        : coldDarkDepots;
+    const flawlessRunsCount = Math.round(safeNonNeg(existing?.flawlessRunsCount));
+    const storedBadges = sanitizeStringArray(existing?.multimodalBadges);
+
+    const profile = composeHubProfile({
+      metro: metroSection,
+      trams: tramsSection,
+      buses: busesSection,
+      driverName: prevName,
+      migratedFromVersion: migratedFrom,
+      dailyContractsState: syncedDaily,
+      surfaceLiveries,
+      drivenVehicles,
+      coldDarkDepotsCompleted: mergedDepots,
+      flawlessRunsCount,
+      storedBadges,
+      now,
+    });
     writeStoredHub(this.storage, profile);
     return profile;
   }
 
   public setDriverName(name: string): IHubSaveProfile {
-    const current = this.syncFromActiveStorage();
-    const updated = composeHubProfile(
-      current.metro,
-      current.trams,
-      current.buses,
-      name,
-      current.migratedFromVersion,
-      new Date(),
-    );
+    const cur = this.syncFromActiveStorage();
+    const updated = composeHubProfile({
+      ...cur,
+      driverName: name,
+      storedBadges: cur.multimodalBadges,
+      now: new Date(),
+    });
     writeStoredHub(this.storage, updated);
     return updated;
   }
 
-  public recordModuleXp(moduleId: 'trams' | 'buses', xpDelta: number, distanceKmDelta = 0): IHubSaveProfile {
-    const current = this.syncFromActiveStorage();
+  public recordModuleXp(
+    moduleId: 'trams' | 'buses',
+    xpDelta: number,
+    distanceKmDelta = 0,
+    meta?: IHubCourseCompletionMeta,
+  ): IHubSaveProfile {
+    const cur = this.syncFromActiveStorage();
     const safeXp = Math.max(0, Math.round(xpDelta));
     const safeKm = Math.max(0, distanceKmDelta);
-    const nextTrams = moduleId === 'trams'
-      ? { ...current.trams, xp: current.trams.xp + safeXp, totalDistanceKm: Number((current.trams.totalDistanceKm + safeKm).toFixed(2)), completedCourses: current.trams.completedCourses + 1 }
-      : current.trams;
-    const nextBuses = moduleId === 'buses'
-      ? { ...current.buses, xp: current.buses.xp + safeXp, totalDistanceKm: Number((current.buses.totalDistanceKm + safeKm).toFixed(2)), completedCourses: current.buses.completedCourses + 1 }
-      : current.buses;
-    const updated = composeHubProfile(current.metro, nextTrams, nextBuses, current.driverName, current.migratedFromVersion, new Date());
+    const driven = meta?.vehicleId
+      ? Array.from(new Set([...cur.drivenVehicles, meta.vehicleId]))
+      : cur.drivenVehicles;
+    const depots = meta?.coldDarkDepotId
+      ? Array.from(new Set([...cur.coldDarkDepotsCompleted, meta.coldDarkDepotId]))
+      : cur.coldDarkDepotsCompleted;
+    const flawless = cur.flawlessRunsCount + (meta?.flawless95 ? 1 : 0);
+
+    const nextMods = cur.dailyContractsState.completedModules.includes(moduleId)
+      ? cur.dailyContractsState.completedModules
+      : [...cur.dailyContractsState.completedModules, moduleId];
+    const all3Done =
+      nextMods.includes('metro') && nextMods.includes('trams') && nextMods.includes('buses');
+    const claimDoubleBonus = all3Done && !cur.dailyContractsState.bonusClaimed;
+    const bonusXp = claimDoubleBonus ? 500 : 0;
+    const nextDaily: IDailyMultimodalState = {
+      ...cur.dailyContractsState,
+      completedModules: nextMods,
+      bonusClaimed: cur.dailyContractsState.bonusClaimed || claimDoubleBonus,
+      multimodalStreakDays: claimDoubleBonus
+        ? cur.dailyContractsState.multimodalStreakDays + 1
+        : cur.dailyContractsState.multimodalStreakDays,
+    };
+
+    const nextTrams =
+      moduleId === 'trams'
+        ? {
+            ...cur.trams,
+            xp: cur.trams.xp + safeXp + bonusXp,
+            totalDistanceKm: Number((cur.trams.totalDistanceKm + safeKm).toFixed(2)),
+            completedCourses: cur.trams.completedCourses + 1,
+            bestEndlessHalfTrips: Math.max(
+              cur.trams.bestEndlessHalfTrips ?? 0,
+              meta?.endlessHalfTrips ?? 0,
+            ),
+            bestEndlessMultiplier: Math.max(
+              cur.trams.bestEndlessMultiplier ?? 1.0,
+              meta?.endlessMultiplier ?? 1.0,
+            ),
+          }
+        : cur.trams;
+    const nextBuses =
+      moduleId === 'buses'
+        ? {
+            ...cur.buses,
+            xp: cur.buses.xp + safeXp + bonusXp,
+            totalDistanceKm: Number((cur.buses.totalDistanceKm + safeKm).toFixed(2)),
+            completedCourses: cur.buses.completedCourses + 1,
+            bestEndlessHalfTrips: Math.max(
+              cur.buses.bestEndlessHalfTrips ?? 0,
+              meta?.endlessHalfTrips ?? 0,
+            ),
+            bestEndlessMultiplier: Math.max(
+              cur.buses.bestEndlessMultiplier ?? 1.0,
+              meta?.endlessMultiplier ?? 1.0,
+            ),
+          }
+        : cur.buses;
+
+    const updated = composeHubProfile({
+      ...cur,
+      trams: nextTrams,
+      buses: nextBuses,
+      dailyContractsState: nextDaily,
+      drivenVehicles: driven,
+      coldDarkDepotsCompleted: depots,
+      flawlessRunsCount: flawless,
+      storedBadges: cur.multimodalBadges,
+      now: new Date(),
+    });
+    writeStoredHub(this.storage, updated);
+    return updated;
+  }
+
+  public updateSurfaceVehicleLivery(
+    vehicleId: SurfaceVehicleId,
+    patch: {
+      readonly fleetNumber?: string;
+      readonly presetId?: SurfaceLiveryPresetId;
+      readonly primaryHex?: string;
+      readonly secondaryHex?: string;
+    },
+  ): IHubSaveProfile {
+    const cur = this.syncFromActiveStorage();
+    const prevCfg = cur.surfaceLiveries[vehicleId] ?? DEFAULT_SURFACE_LIVERIES[vehicleId];
+    const nextPreset = patch.presetId ?? prevCfg.presetId;
+    const colors = resolveLiveryPresetColors(
+      nextPreset,
+      patch.primaryHex ?? prevCfg.primaryHex,
+      patch.secondaryHex ?? prevCfg.secondaryHex,
+    );
+    const nextCfg: ISurfaceVehicleLiveryConfig = {
+      vehicleId,
+      fleetNumber:
+        patch.fleetNumber !== undefined
+          ? sanitizeSurfaceFleetNumber(patch.fleetNumber, prevCfg.fleetNumber)
+          : prevCfg.fleetNumber,
+      presetId: nextPreset,
+      primaryHex: colors.primaryHex,
+      secondaryHex: colors.secondaryHex,
+    };
+    const updated = composeHubProfile({
+      ...cur,
+      surfaceLiveries: { ...cur.surfaceLiveries, [vehicleId]: nextCfg },
+      storedBadges: cur.multimodalBadges,
+      now: new Date(),
+    });
+    writeStoredHub(this.storage, updated);
+    return updated;
+  }
+
+  public completeDailyContractModule(moduleId: TransportModuleId, now: Date = new Date()): IHubSaveProfile {
+    const cur = this.syncFromActiveStorage(now);
+    if (cur.dailyContractsState.completedModules.includes(moduleId)) return cur;
+    const nextMods = [...cur.dailyContractsState.completedModules, moduleId];
+    const all3Done =
+      nextMods.includes('metro') && nextMods.includes('trams') && nextMods.includes('buses');
+    const claimBonus = all3Done && !cur.dailyContractsState.bonusClaimed;
+    const nextDaily: IDailyMultimodalState = {
+      ...cur.dailyContractsState,
+      completedModules: nextMods,
+      bonusClaimed: cur.dailyContractsState.bonusClaimed || claimBonus,
+      multimodalStreakDays: claimBonus
+        ? cur.dailyContractsState.multimodalStreakDays + 1
+        : cur.dailyContractsState.multimodalStreakDays,
+    };
+    const nextTrams =
+      claimBonus ? { ...cur.trams, xp: cur.trams.xp + 500 } : cur.trams;
+    const updated = composeHubProfile({
+      ...cur,
+      trams: nextTrams,
+      dailyContractsState: nextDaily,
+      storedBadges: cur.multimodalBadges,
+      now,
+    });
     writeStoredHub(this.storage, updated);
     return updated;
   }
@@ -242,15 +547,22 @@ export class HubSaveManager implements ISaveManager {
       settingsSvc.save({ ...settingsSvc.load(), ...(parsed.settings as Record<string, unknown>) });
     }
     const hp = parsed.hubProfile as Record<string, unknown>;
-    const metroBackup = buildCareerBackupPayload(this.storage);
-    const profile = composeHubProfile(
-      buildMetroSectionFromBackup(metroBackup),
-      sanitizeTramsSection(hp.trams),
-      sanitizeBusesSection(hp.buses),
-      typeof hp.driverName === 'string' ? hp.driverName : 'Kierowca WTP',
-      typeof hp.migratedFromVersion === 'string' ? hp.migratedFromVersion : null,
-      new Date(),
-    );
+    const now = new Date();
+    const metroBackup = buildCareerBackupPayload(this.storage, now);
+    const profile = composeHubProfile({
+      metro: buildMetroSectionFromBackup(metroBackup),
+      trams: sanitizeTramsSection(hp.trams),
+      buses: sanitizeBusesSection(hp.buses),
+      driverName: typeof hp.driverName === 'string' ? hp.driverName : 'Kierowca WTP',
+      migratedFromVersion: typeof hp.migratedFromVersion === 'string' ? hp.migratedFromVersion : null,
+      dailyContractsState: sanitizeDailyContractsState(hp.dailyContractsState, now),
+      surfaceLiveries: sanitizeSurfaceLiveriesMap(hp.surfaceLiveries),
+      drivenVehicles: sanitizeStringArray(hp.drivenVehicles),
+      coldDarkDepotsCompleted: sanitizeStringArray(hp.coldDarkDepotsCompleted),
+      flawlessRunsCount: Math.round(safeNonNeg(hp.flawlessRunsCount)),
+      storedBadges: sanitizeStringArray(hp.multimodalBadges),
+      now,
+    });
     writeStoredHub(this.storage, profile);
     return { ok: true, profile, importedFormat: 'hub-v2' };
   }

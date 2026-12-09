@@ -77,8 +77,10 @@ function paintAnalog105NaDialCanvas(ctx: CanvasRenderingContext2D, snap: ITramSi
   ctx.fillText(`HARMONIJKI: ${snap.doorState.toUpperCase()}`, 300, 184);
   ctx.fillStyle = '#e2e8f0';
   ctx.font = '15px "JetBrains Mono", monospace';
-  ctx.fillText(`PRZYST.: ${snap.nextStop.namePl.slice(0, 16)}`, 300, 224);
-  ctx.fillText(`DYSTANS: ${Math.max(0, Math.round(snap.distanceToNextStopM))} m`, 300, 250);
+  ctx.fillText(`PRZYST.: ${snap.nextStop.namePl.slice(0, 16)}`, 300, 218);
+  ctx.fillText(`DYSTANS: ${Math.max(0, Math.round(snap.distanceToNextStopM))} m`, 300, 244);
+  ctx.fillStyle = snap.cabinEnv.cabinTempC >= 18 ? '#34d399' : '#fbbf24';
+  ctx.fillText(`OGRZ.: ${snap.cabinEnv.cabinTempC.toFixed(1)}°C · SZYBA: ${snap.cabinEnv.defoggerOn ? 'ON' : 'OFF'}`, 300, 276);
 }
 
 export function createKonstal105NaExteriorRig(maxAnisotropy = 4) {
@@ -216,7 +218,9 @@ export function createKonstal105NaCabRig() {
     ['ws_breaker_btn', 0.52, -2.42],
     ['turnout_switch', -0.24, -2.42],
     ['sanding_btn', -0.16, -2.42],
-    ['track_brake_mushroom', 0.16, -2.36],
+    ['hvac_toggle', 0.20, -2.42],
+    ['defog_toggle', 0.59, -2.42],
+    ['track_brake_mushroom', 0.12, -2.36],
   ];
   const swGeo = registerTramVram(new THREE.CylinderGeometry(0.022, 0.026, 0.07, 12), 'geometry', '105-hebel');
   for (const [id, x, z] of toggleSpecs) {

@@ -1,4 +1,22 @@
 import {
+  appendRadioLog,
+  computeRushHourProfile,
+  computeShiftMultiplier,
+  createInitialCabinEnvironment,
+  createInitialCityEventState,
+  createInitialEndlessShiftState,
+  dispatchNrPatrolCall,
+  resolveTimeOfDayFromHour,
+  stepCabinEnvironment,
+  stepDynamicEventDirector,
+  triggerDynamicCityEvent,
+  type DynamicCityEventKind,
+  type ICabinEnvironmentState,
+  type IDynamicCityEventState,
+  type IEndlessShiftState,
+  type SurfaceEventFrequency,
+} from '../../../core';
+import {
   evaluateAllRoadSignals,
   evaluateBusProjection,
   findActiveChargerZone,
@@ -37,6 +55,10 @@ import type {
 } from './busPhysicsTypes';
 import { buildBusDriverCardReport } from './busScoringAndCard';
 
+function resolveBaseHour(tod: BusTimeOfDay): number {
+  return tod === 'morning' ? 7.6 : tod === 'noon' ? 13.0 : tod === 'sunset' ? 17.2 : 22.75;
+}
+
 function formatClock(baseHour: number, elapsedSec: number): string {
   const total = Math.floor(baseHour * 3600 + elapsedSec);
   const hh = String(Math.floor(total / 3600) % 24).padStart(2, '0');
@@ -55,6 +77,7 @@ export class BusSimulationEngine {
   private cameraMode: BusCameraMode = 'cab';
   private weather: BusWeatherMode = 'clear';
   private timeOfDay: BusTimeOfDay = 'morning';
+  private eventFrequency: SurfaceEventFrequency = 'realistic';
   private elapsedSec = 0;
   private kinematics: IBusKinematicState = {
     sM: 68,
@@ -65,6 +88,8 @@ export class BusSimulationEngine {
     antiJackknifeActive: false,
     speedKmh: 0,
     accelerationMs2: 0,
+    absActive: false,
+    absPulse: false,
     frontWheelAngleRad: 0,
     steeringWheelDeg: 0,
     wheelRotationRad: 0,
@@ -111,6 +136,7 @@ export class BusSimulationEngine {
   private kneelingHissPending = false;
   private doorBeepPending = false;
   private stopBellPulsePending = false;
+  private radioSquelchPulsePending = false;
   private currentStopIndex = 1;
   private servedStops = new Set<number>([0]);
   private announcedStops = new Set<number>();
@@ -118,6 +144,7 @@ export class BusSimulationEngine {
   private dwellRemainingSec = 0;
   private passengersOnboard = 28;
   private totalPassengersCarried = 28;
+  private totalDistanceTraveledM = 0;
   private curbSamplesM: number[] = [];
   private punctualStopsCount = 1;
   private kneelingAndRampBonuses = 0;
@@ -129,6 +156,9 @@ export class BusSimulationEngine {
   private onDemandRequests = buildOnDemandRequestsMap();
   private aiVehicles: readonly IBusAiVehicleState[] = createInitialBusAiVehicles();
   private aiPedestrians: readonly IBusAiPedestrianState[] = createInitialBusAiPedestrians();
+  private cabinEnv: ICabinEnvironmentState = createInitialCabinEnvironment('clear', 'morning', false);
+  private cityEvents: IDynamicCityEventState = createInitialCityEventState('realistic', '07:36:00');
+  private endlessShift: IEndlessShiftState = createInitialEndlessShiftState(false);
   private statusBannerPl: string | null = null;
   private statusBannerEn: string | null = null;
   private bannerTimerSec = 0;
@@ -149,21 +179,85 @@ export class BusSimulationEngine {
     this.startMode = mode;
   }
 
+  public setEventFrequency(freq: SurfaceEventFrequency): void {
+    this.eventFrequency = freq;
+    this.cityEvents = {
+      ...this.cityEvents,
+      frequency: freq,
+      cooldownSec: freq === 'frequent' ? 12 : 28,
+    };
+  }
+
+  public toggleHvac(): void {
+    const nextOn = !this.cabinEnv.hvacOn;
+    this.cabinEnv = { ...this.cabinEnv, hvacOn: nextOn };
+    this.setBanner(
+      nextOn ? 'Klimatyzacja / ogrzewanie kabiny i przedziału WŁĄCZONE.' : 'Klimatyzacja kabiny WYŁĄCZONA.',
+      nextOn ? 'Cabin & passenger HVAC heating/cooling ON.' : 'Cabin HVAC OFF.',
+    );
+  }
+
+  public toggleDefogger(): void {
+    const nextOn = !this.cabinEnv.defoggerOn;
+    this.cabinEnv = { ...this.cabinEnv, defoggerOn: nextOn };
+    this.setBanner(
+      nextOn ? 'Nadmuch i odparowywanie szyby przedniej WŁĄCZONE.' : 'Odparowywanie szyby WYŁĄCZONE.',
+      nextOn ? 'Windshield thermal defogger blower ON.' : 'Windshield defogger OFF.',
+    );
+  }
+
+  public triggerCityEvent(kind: DynamicCityEventKind): void {
+    const clock = formatClock(resolveBaseHour(this.timeOfDay) + this.endlessShift.clockHourOffset, this.elapsedSec);
+    const spawnS = this.endlessShift.routeDirection === 1 ? this.kinematics.sM : 0;
+    this.cityEvents = triggerDynamicCityEvent(this.cityEvents, kind, spawnS, clock, 'buses', null);
+    this.radioSquelchPulsePending = true;
+    const last = this.cityEvents.radioLogs[this.cityEvents.radioLogs.length - 1];
+    if (last) this.setBanner(last.messagePl, last.messageEn);
+  }
+
+  public callNrPatrolViaRadio(): void {
+    const clock = formatClock(resolveBaseHour(this.timeOfDay) + this.endlessShift.clockHourOffset, this.elapsedSec);
+    this.cityEvents = dispatchNrPatrolCall(this.cityEvents, clock, 'buses');
+    this.radioSquelchPulsePending = true;
+    const last = this.cityEvents.radioLogs[this.cityEvents.radioLogs.length - 1];
+    if (last) this.setBanner(last.messagePl, last.messageEn);
+  }
+
+  public finishEndlessShiftViaRadio(): void {
+    const clock = formatClock(resolveBaseHour(this.timeOfDay) + this.endlessShift.clockHourOffset, this.elapsedSec);
+    this.radioSquelchPulsePending = true;
+    this.endlessShift = { ...this.endlessShift, finishRequestedByRadio: true };
+    this.cityEvents = {
+      ...this.cityEvents,
+      radioLogs: appendRadioLog(
+        this.cityEvents,
+        'ZTM',
+        clock,
+        'Centrala ZTM: Zjazd do zajezdni R-1 Woronicza zatwierdzony. Dziękujemy za służbę!',
+        'ZTM Control: R-1 Woronicza depot pull-in cleared. Thank you for completing your shift!',
+      ),
+    };
+    this.phase = 'gameover';
+  }
+
   public startCourse(opts?: {
     readonly vehicleId?: BusVehicleId;
     readonly lineId?: BusLineId;
     readonly startMode?: BusStartMode;
     readonly weather?: BusWeatherMode;
     readonly timeOfDay?: BusTimeOfDay;
+    readonly eventFrequency?: SurfaceEventFrequency;
   }): void {
     if (opts?.vehicleId) this.selectedVehicle = opts.vehicleId;
     if (opts?.lineId) this.selectedLine = opts.lineId;
     if (opts?.startMode) this.startMode = opts.startMode;
     if (opts?.weather) this.weather = opts.weather;
     if (opts?.timeOfDay) this.timeOfDay = opts.timeOfDay;
+    if (opts?.eventFrequency) this.eventFrequency = opts.eventFrequency;
 
     const catalog = getBusRouteCatalog(this.selectedLine);
     const isColdDark = this.startMode === 'depot_r1_cold_dark';
+    const isContinuous = this.startMode === 'continuous_24h';
     const startSM = isColdDark ? 26 : catalog.stops[0].distanceM;
     const startSample = sampleBusRouteSpline(startSM, this.selectedLine);
 
@@ -181,6 +275,8 @@ export class BusSimulationEngine {
       antiJackknifeActive: false,
       speedKmh: 0,
       accelerationMs2: 0,
+      absActive: false,
+      absPulse: false,
       frontWheelAngleRad: 0,
       steeringWheelDeg: 0,
       wheelRotationRad: 0,
@@ -220,7 +316,7 @@ export class BusSimulationEngine {
       stopBrakeEngaged: false,
     };
     this.turnSignal = 'off';
-    this.wipersOn = this.weather === 'rain';
+    this.wipersOn = this.weather === 'rain' || this.weather === 'winter_ice';
     this.currentStopIndex = isColdDark ? 0 : 1;
     this.servedStops = new Set<number>(isColdDark ? [] : [0]);
     this.announcedStops.clear();
@@ -228,6 +324,7 @@ export class BusSimulationEngine {
     this.dwellRemainingSec = 0;
     this.passengersOnboard = isColdDark ? 0 : this.selectedVehicle === 'solaris_urbino_18_diesel' ? 54 : 32;
     this.totalPassengersCarried = this.passengersOnboard;
+    this.totalDistanceTraveledM = 0;
     this.curbSamplesM = [];
     this.punctualStopsCount = 1;
     this.kneelingAndRampBonuses = 0;
@@ -238,12 +335,21 @@ export class BusSimulationEngine {
     this.blinkerMergeBonuses = 0;
     this.aiVehicles = createInitialBusAiVehicles();
     this.aiPedestrians = createInitialBusAiPedestrians();
+    this.cabinEnv = createInitialCabinEnvironment(this.weather, this.timeOfDay, isColdDark);
+    const bootClock = formatClock(resolveBaseHour(this.timeOfDay), 0);
+    this.cityEvents = createInitialCityEventState(this.eventFrequency, bootClock);
+    this.endlessShift = createInitialEndlessShiftState(isContinuous);
     this.walkAround.active = false;
 
     if (isColdDark) {
       this.setBanner(
         'Zajezdnia MZA R-1 Woronicza (Cold & Dark): Uruchom silnik / zasilanie [G], zatankuj ON, zwolnij hamulec ręczny [Spacja], włącz bieg [D] i wyjedź przez szlaban!',
         'MZA R-1 Woronicza Depot (Cold & Dark): Start engine/power [G], refuel ON diesel, release parking brake [Space], shift to [D] and pull out past the barrier!',
+      );
+    } else if (isContinuous) {
+      this.setBanner(
+        'Ciągła Służba 24h aktywna! Obsługuj półkursy „Tam i z powrotem” — mnożnik PD rośnie do 2.0x. Zakończ w dowolnej chwili przez Radio [R].',
+        'Endless 24h Shift active! Drive outbound & return half-trips — XP multiplier scales up to 2.0x. End anytime via Radio [R].',
       );
     } else if (this.selectedLine === '179') {
       this.triggerPa(
@@ -308,7 +414,7 @@ export class BusSimulationEngine {
       x: smp.x + this.kinematics.lateralOffsetM + 2.2,
       y: smp.y + 1.72,
       z: smp.z + 1.5,
-      yawRad: smp.yawRad,
+      yawRad: this.endlessShift.routeDirection === -1 ? smp.yawRad + Math.PI : smp.yawRad,
       pitchRad: 0,
     };
     this.cameraMode = nextActive ? 'walk' : 'cab';
@@ -487,7 +593,7 @@ export class BusSimulationEngine {
 
   public setWeather(w: BusWeatherMode): void {
     this.weather = w;
-    if (w === 'rain') this.wipersOn = true;
+    if (w === 'rain' || w === 'winter_ice') this.wipersOn = true;
   }
 
   public setTimeOfDay(tod: BusTimeOfDay): void {
@@ -500,6 +606,7 @@ export class BusSimulationEngine {
     this.kneelingHissPending = false;
     this.doorBeepPending = false;
     this.stopBellPulsePending = false;
+    this.radioSquelchPulsePending = false;
 
     if (this.phase !== 'playing') return this.getSnapshot();
 
@@ -512,7 +619,24 @@ export class BusSimulationEngine {
       }
     }
 
+    if (this.endlessShift.layoverRemainingSec > 0) {
+      const rem = Math.max(0, Number((this.endlessShift.layoverRemainingSec - dtSec).toFixed(2)));
+      this.endlessShift = { ...this.endlessShift, layoverRemainingSec: rem };
+      if (rem === 0) {
+        this.setBanner(
+          `Postój na pętli zakończony! Kierunek powrotny (Mnożnik PD: ${this.endlessShift.shiftMultiplier.toFixed(2)}x). Ruszaj [W]!`,
+          `Loop layover complete! Return direction ready (XP Multiplier: ${this.endlessShift.shiftMultiplier.toFixed(2)}x). Depart [W]!`,
+        );
+      }
+    }
+
+    const currentHour = resolveBaseHour(this.timeOfDay) + this.endlessShift.clockHourOffset + this.elapsedSec / 3600;
+    const rushHour = computeRushHourProfile(currentHour);
+    const clockLabel = formatClock(resolveBaseHour(this.timeOfDay) + this.endlessShift.clockHourOffset, this.elapsedSec);
+
     const prevSM = this.kinematics.sM;
+    const prevSpeedMs = this.kinematics.speedKmh / 3.6;
+
     this.kinematics = stepSolarisKinematicsAndBattery({
       prev: this.kinematics,
       vehicleId: this.selectedVehicle,
@@ -528,6 +652,26 @@ export class BusSimulationEngine {
       kneelingActive: this.kneelingActive,
       doors: this.doors,
       weather: this.weather,
+      routeDirection: this.endlessShift.routeDirection,
+      passengerLoadMassRatio: rushHour.passengerLoadMassRatio,
+      hvacPowerDrawKw: this.cabinEnv.hvacPowerDrawKw,
+      dtSec,
+    });
+    this.totalDistanceTraveledM += Math.abs(this.kinematics.sM - prevSM);
+
+    const anyDoorOpen =
+      this.doors.door1Open || this.doors.door2Open || this.doors.door3Open || this.doors.door4Open;
+    const jerk = Math.abs(this.kinematics.speedKmh / 3.6 - prevSpeedMs) / dtSec;
+    const harshJerkActive = jerk > 2.35 && Math.abs(this.kinematics.speedKmh) > 3;
+
+    this.cabinEnv = stepCabinEnvironment({
+      prev: this.cabinEnv,
+      weather: this.weather,
+      timeOfDay: this.timeOfDay,
+      doorsOpen: anyDoorOpen,
+      harshJerkActive,
+      kneelingBonusApplied: this.kneelingActive && anyDoorOpen,
+      powerAvailable: this.engineRunning,
       dtSec,
     });
 
@@ -540,26 +684,46 @@ export class BusSimulationEngine {
 
     // R-1 Woronicza depot exit barrier opens automatically when engine is running and bus approaches gate
     const nearBarrier = this.engineRunning && this.kinematics.sM >= R1_WORONICZA_BARRIER_GATE_M - 36;
-    const targetBarrier = this.startMode === 'loop_quick' || nearBarrier ? 1 : 0;
+    const targetBarrier = this.startMode !== 'depot_r1_cold_dark' || nearBarrier ? 1 : 0;
     this.depotBarrierOpenRatio = Number(
       (this.depotBarrierOpenRatio + (targetBarrier - this.depotBarrierOpenRatio) * Math.min(1, dtSec * 2.2)).toFixed(3),
     );
 
-    this.stepDoorsAndStopService(dtSec);
-    this.stepSignalsAndAiTraffic(prevSM, dtSec);
+    const catalog = getBusRouteCatalog(this.selectedLine);
+    const dirRes = stepDynamicEventDirector({
+      prev: this.cityEvents,
+      mode: 'buses',
+      playerSM: this.endlessShift.routeDirection === 1 ? this.kinematics.sM : 0,
+      playerLateralOffsetM: this.kinematics.lateralOffsetM,
+      speedKmh: this.kinematics.speedKmh,
+      turnSignal: this.turnSignal,
+      maxRouteM: catalog.totalDistanceM,
+      clockLabel,
+      nearestTurnoutIdAhead: null,
+      dtSec,
+    });
+    this.cityEvents = dirRes.state;
+    if (dirRes.bannerPl && dirRes.bannerEn) {
+      this.radioSquelchPulsePending = true;
+      this.setBanner(dirRes.bannerPl, dirRes.bannerEn);
+    }
+
+    this.stepDoorsAndStopService(dtSec, rushHour.passengerDemandMultiplier);
+    this.stepSignalsAndAiTraffic(prevSM, dtSec, rushHour.trafficDensityMultiplier);
     return this.getSnapshot();
   }
 
-  private stepDoorsAndStopService(dtSec: number): void {
+  private stepDoorsAndStopService(dtSec: number, demandMultiplier: number): void {
     const stops = getBusRouteCatalog(this.selectedLine).stops;
+    const dir = this.endlessShift.routeDirection;
     const r1 = this.doors.door1Open ? Math.min(1, this.doors.door1Ratio + dtSec * 1.4) : Math.max(0, this.doors.door1Ratio - dtSec * 1.4);
     const r2 = this.doors.door2Open ? Math.min(1, this.doors.door2Ratio + dtSec * 1.4) : Math.max(0, this.doors.door2Ratio - dtSec * 1.4);
     const r3 = this.doors.door3Open ? Math.min(1, this.doors.door3Ratio + dtSec * 1.4) : Math.max(0, this.doors.door3Ratio - dtSec * 1.4);
     const r4 = this.doors.door4Open ? Math.min(1, this.doors.door4Ratio + dtSec * 1.4) : Math.max(0, this.doors.door4Ratio - dtSec * 1.4);
     this.doors = { ...this.doors, door1Ratio: r1, door2Ratio: r2, door3Ratio: r3, door4Ratio: r4 };
 
-    const targetStop = stops[Math.min(this.currentStopIndex, stops.length - 1)];
-    const distM = targetStop.distanceM - this.kinematics.sM;
+    const targetStop = stops[Math.max(0, Math.min(this.currentStopIndex, stops.length - 1))];
+    const distM = (targetStop.distanceM - this.kinematics.sM) * dir;
 
     if (distM <= 165 && distM > 20 && targetStop.isOnDemand && !this.stopBellNotifiedStops.has(targetStop.index)) {
       this.stopBellNotifiedStops.add(targetStop.index);
@@ -583,7 +747,14 @@ export class BusSimulationEngine {
     if (distM < -16 && !this.servedStops.has(targetStop.index) && !this.penalizedNzStops.has(targetStop.index)) {
       this.penalizedNzStops.add(targetStop.index);
       this.onDemandMistakes += 1;
-      this.currentStopIndex = Math.min(stops.length - 1, this.currentStopIndex + 1);
+      const reachedEnd =
+        (dir === 1 && targetStop.index === stops.length - 1) ||
+        (dir === -1 && targetStop.index === 0);
+      if (reachedEnd && this.endlessShift.enabled) {
+        this.performEndlessTerminalTurnback(stops);
+        return;
+      }
+      this.currentStopIndex = Math.max(0, Math.min(stops.length - 1, this.currentStopIndex + dir));
       this.setBanner(
         `POMINIĘTO PRZYSTANEK (${targetStop.namePl})! Punkty karne na Karcie Kierowcy MZA.`,
         `MISSED STOP (${targetStop.nameEn})! Penalty applied on MZA Driver Card.`,
@@ -591,7 +762,7 @@ export class BusSimulationEngine {
       return;
     }
 
-    const canBoard = Math.abs(distM) <= 8.5 && Math.abs(this.kinematics.speedKmh) < 0.8;
+    const canBoard = Math.abs(distM) <= 9.0 && Math.abs(this.kinematics.speedKmh) < 0.8;
     const anyDoorOpen =
       this.doors.door1Open || this.doors.door2Open || this.doors.door3Open || this.doors.door4Open;
 
@@ -603,6 +774,7 @@ export class BusSimulationEngine {
           this.kinematics.lateralOffsetM,
           this.kinematics.busYawRad,
           this.selectedLine,
+          dir,
         );
         this.curbSamplesM.push(proj.distanceToCurbM);
         this.triggerPa(`Przystanek: ${targetStop.namePl}.`, `Stop: ${targetStop.nameEn}.`);
@@ -615,13 +787,22 @@ export class BusSimulationEngine {
           this.kneelingAndRampBonuses += 1;
         }
         const maxCap = this.selectedVehicle === 'solaris_urbino_18_diesel' ? 135 : 85;
-        this.passengersOnboard = Math.max(12, Math.min(maxCap, this.passengersOnboard + 11));
-        this.totalPassengersCarried += 14;
-        if (targetStop.index === stops.length - 1) {
+        const boardingDelta = Math.round(11 * demandMultiplier);
+        this.passengersOnboard = Math.max(10, Math.min(maxCap, this.passengersOnboard + boardingDelta));
+        this.totalPassengersCarried += Math.max(6, Math.round(14 * demandMultiplier));
+
+        const reachedTerminal =
+          (dir === 1 && targetStop.index === stops.length - 1) ||
+          (dir === -1 && targetStop.index === 0);
+        if (reachedTerminal) {
+          if (this.endlessShift.enabled) {
+            this.performEndlessTerminalTurnback(stops);
+            return;
+          }
           this.phase = 'gameover';
           return;
         }
-        this.currentStopIndex = Math.min(stops.length - 1, this.currentStopIndex + 1);
+        this.currentStopIndex = Math.max(0, Math.min(stops.length - 1, this.currentStopIndex + dir));
         this.setBanner(
           `Wymiana pasażerów zakończona. Zamknij drzwi [D], włącz lewy kierunkowskaz [Q] i ruszaj do: ${stops[this.currentStopIndex].namePl}.`,
           `Boarding complete. Close doors [D], signal left [Q] and depart to: ${stops[this.currentStopIndex].nameEn}.`,
@@ -630,10 +811,61 @@ export class BusSimulationEngine {
     }
   }
 
-  private stepSignalsAndAiTraffic(prevSM: number, dtSec: number): void {
+  private performEndlessTerminalTurnback(stops: ReturnType<typeof getBusRouteCatalog>['stops']): void {
+    const nextDir: 1 | -1 = this.endlessShift.routeDirection === 1 ? -1 : 1;
+    const nextHalfTrips = this.endlessShift.completedHalfTrips + 1;
+    const nextMult = computeShiftMultiplier(nextHalfTrips);
+    const nextClockOffset = this.endlessShift.clockHourOffset + 0.42;
+    const dynamicHour = resolveBaseHour(this.timeOfDay) + nextClockOffset;
+    const nextTod = resolveTimeOfDayFromHour(dynamicHour);
+    this.timeOfDay = nextTod;
+    if (nextHalfTrips % 2 === 0 && this.weather === 'clear') {
+      this.weather = 'winter_ice';
+      this.wipersOn = true;
+    }
+
+    const smp = sampleBusRouteSpline(this.kinematics.sM, this.selectedLine);
+    const alignedYaw = nextDir === -1 ? smp.yawRad + Math.PI : smp.yawRad;
+    this.kinematics = {
+      ...this.kinematics,
+      speedKmh: 0,
+      lateralOffsetM: nextDir === -1 ? -3.0 : 3.05,
+      busYawRad: Number(alignedYaw.toFixed(4)),
+      trailerYawRad: Number(alignedYaw.toFixed(4)),
+      articulationAngleDeg: 0,
+    };
+
+    this.servedStops.clear();
+    this.servedStops.add(nextDir === -1 ? stops.length - 1 : 0);
+    this.announcedStops.clear();
+    this.stopBellNotifiedStops.clear();
+    this.violatedSignals.clear();
+    this.penalizedNzStops.clear();
+    this.currentStopIndex = nextDir === -1 ? Math.max(0, stops.length - 2) : Math.min(stops.length - 1, 1);
+
+    this.endlessShift = {
+      ...this.endlessShift,
+      routeDirection: nextDir,
+      completedHalfTrips: nextHalfTrips,
+      shiftMultiplier: nextMult,
+      layoverRemainingSec: 5.0,
+      clockHourOffset: Number(nextClockOffset.toFixed(2)),
+    };
+
+    const destStop = nextDir === -1 ? stops[0] : stops[stops.length - 1];
+    this.setBanner(
+      `Półkurs #${nextHalfTrips} ukończony! Postój na pętli (5s) → zmiana kierunku: ${destStop.namePl} (Mnożnik ${nextMult.toFixed(2)}x).`,
+      `Half-trip #${nextHalfTrips} completed! Loop layover (5s) → reversing toward: ${destStop.nameEn} (${nextMult.toFixed(2)}x XP).`,
+    );
+  }
+
+  private stepSignalsAndAiTraffic(prevSM: number, dtSec: number, trafficDensityMult: number): void {
     const signals = evaluateAllRoadSignals(this.elapsedSec, this.selectedLine);
+    const dir = this.endlessShift.routeDirection;
     for (const sig of signals) {
-      if (prevSM < sig.spec.distanceM && this.kinematics.sM >= sig.spec.distanceM) {
+      const crossedForward = dir === 1 && prevSM < sig.spec.distanceM && this.kinematics.sM >= sig.spec.distanceM;
+      const crossedReverse = dir === -1 && prevSM > sig.spec.distanceM && this.kinematics.sM <= sig.spec.distanceM;
+      if (crossedForward || crossedReverse) {
         if (sig.phase === 'red' && !sig.s2ArrowActive && !this.violatedSignals.has(sig.spec.id)) {
           this.violatedSignals.add(sig.spec.id);
           this.trafficLightViolations += 1;
@@ -654,6 +886,7 @@ export class BusSimulationEngine {
       signals,
       dtSec,
       this.selectedLine,
+      trafficDensityMult,
     );
     this.aiVehicles = aiStep.vehicles;
     this.aiPedestrians = aiStep.pedestrians;
@@ -680,11 +913,13 @@ export class BusSimulationEngine {
 
   public getSnapshot(): IBusSimulationSnapshot {
     const stops = getBusRouteCatalog(this.selectedLine).stops;
+    const dir = this.endlessShift.routeDirection;
     const projection = evaluateBusProjection(
       this.kinematics.sM,
       this.kinematics.lateralOffsetM,
       this.kinematics.busYawRad,
       this.selectedLine,
+      dir,
     );
     const smp = projection.sample;
     const cosY = Math.cos(smp.yawRad);
@@ -694,12 +929,12 @@ export class BusSimulationEngine {
     const worldZ = Number((smp.z - sinY * this.kinematics.lateralOffsetM).toFixed(2));
     const busRollRad = Number((this.kinematics.kneelingOffsetM * 0.42).toFixed(4));
 
-    const nextStop = stops[Math.min(this.currentStopIndex, stops.length - 1)];
-    const distanceToNextStopM = Number((nextStop.distanceM - this.kinematics.sM).toFixed(1));
-    const canBoardAtStop = Math.abs(distanceToNextStopM) <= 8.5 && Math.abs(this.kinematics.speedKmh) < 0.8;
+    const nextStop = stops[Math.max(0, Math.min(this.currentStopIndex, stops.length - 1))];
+    const distanceToNextStopM = Number(((nextStop.distanceM - this.kinematics.sM) * dir).toFixed(1));
+    const canBoardAtStop = Math.abs(distanceToNextStopM) <= 9.0 && Math.abs(this.kinematics.speedKmh) < 0.8;
     const onDemandState = resolveCurrentOnDemandState(nextStop, distanceToNextStopM, this.onDemandRequests);
     const trafficSignals = evaluateAllRoadSignals(this.elapsedSec, this.selectedLine);
-    const nextTrafficSignal = findNextRoadSignal(this.kinematics.sM, trafficSignals);
+    const nextTrafficSignal = findNextRoadSignal(this.kinematics.sM, trafficSignals, dir);
     const activeChargerZone =
       this.selectedVehicle === 'solaris_urbino_12_electric'
         ? findActiveChargerZone(this.kinematics.sM, this.kinematics.lateralOffsetM, this.selectedLine)
@@ -709,8 +944,8 @@ export class BusSimulationEngine {
         ? findActiveDieselStationZone(this.kinematics.sM, this.kinematics.lateralOffsetM)
         : null;
 
-    const baseHour =
-      this.timeOfDay === 'morning' ? 8.0 : this.timeOfDay === 'noon' ? 13.0 : this.timeOfDay === 'sunset' ? 19.5 : 22.75;
+    const baseHour = resolveBaseHour(this.timeOfDay) + this.endlessShift.clockHourOffset;
+    const rushHour = computeRushHourProfile(baseHour + this.elapsedSec / 3600);
     const cobbleRumbleLevel =
       smp.surfaceType === 'royal_route_cobble' ? Math.min(1, Math.abs(this.kinematics.speedKmh) / 32) : 0;
 
@@ -729,7 +964,13 @@ export class BusSimulationEngine {
               this.selectedVehicle === 'solaris_urbino_18_diesel'
                 ? this.kinematics.dieselFuelPct
                 : this.kinematics.batterySocPct,
-            distanceKm: Math.max(0.1, (this.kinematics.sM - stops[0].distanceM) / 1000),
+            distanceKm: Math.max(0.1, this.totalDistanceTraveledM / 1000),
+            passengerComfortPct: this.cabinEnv.passengerComfortPct,
+            emergencyYieldBonuses: this.cityEvents.emergencyYieldBonuses,
+            emergencyYieldViolations: this.cityEvents.emergencyYieldViolations,
+            nrInterventionsCompleted: this.cityEvents.nrInterventionsCompleted,
+            completedHalfTrips: this.endlessShift.completedHalfTrips,
+            shiftMultiplier: this.endlessShift.shiftMultiplier,
           })
         : null;
 
@@ -754,12 +995,13 @@ export class BusSimulationEngine {
       trailerYawRad: this.kinematics.trailerYawRad,
       articulationAngleDeg: this.kinematics.articulationAngleDeg,
       antiJackknifeActive: this.kinematics.antiJackknifeActive,
-      busPitchRad: smp.pitchRad,
+      busPitchRad: smp.pitchRad * dir,
       busRollRad,
       speedKmh: this.kinematics.speedKmh,
       accelerationMs2: this.kinematics.accelerationMs2,
       throttleInput: this.throttleInput,
       brakeInput: this.brakeInput,
+      absActive: this.kinematics.absActive,
       retarderStage: this.retarderStage,
       steeringWheelDeg: this.kinematics.steeringWheelDeg,
       frontWheelAngleRad: this.kinematics.frontWheelAngleRad,
@@ -824,8 +1066,18 @@ export class BusSimulationEngine {
         paAnnouncementId: this.paId,
         paAnnouncementTextPl: this.paTextPl,
         paAnnouncementTextEn: this.paTextEn,
+        radioSquelchPulse: this.radioSquelchPulsePending,
+        sirenAudioActive: this.cityEvents.activeKind === 'emergency_vehicle',
+        sirenKind: this.cityEvents.emergencyVehicleKind,
+        absPulse: this.kinematics.absPulse,
+        defoggerFanActive: this.cabinEnv.defoggerOn && this.engineRunning,
       },
       driverCard,
+      eventFrequency: this.eventFrequency,
+      cabinEnv: this.cabinEnv,
+      cityEvents: this.cityEvents,
+      endlessShift: this.endlessShift,
+      rushHour,
     };
   }
 }

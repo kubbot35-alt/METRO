@@ -21,6 +21,8 @@ export interface IBusKinematicState {
   readonly antiJackknifeActive: boolean;
   readonly speedKmh: number;
   readonly accelerationMs2: number;
+  readonly absActive: boolean;
+  readonly absPulse: boolean;
   readonly frontWheelAngleRad: number;
   readonly steeringWheelDeg: number;
   readonly wheelRotationRad: number;
@@ -54,6 +56,9 @@ export interface IBusKinematicInput {
   readonly kneelingActive: boolean;
   readonly doors: IBusDoorsState;
   readonly weather: BusWeatherMode;
+  readonly routeDirection?: 1 | -1;
+  readonly passengerLoadMassRatio?: number;
+  readonly hvacPowerDrawKw?: number;
   readonly dtSec: number;
 }
 
@@ -62,6 +67,13 @@ const TRAILER_HITCH_LENGTH_M = 6.4;
 const MAX_FRONT_STEER_RAD = 0.58;
 const BATTERY_CAPACITY_KWH = 320;
 const CRITICAL_JACKKNIFE_DEG = 44;
+
+function wrapAngleRad(rad: number): number {
+  let a = rad;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
 
 export function resolveZfAutomaticGearAndRpm(
   speedKmh: number,
@@ -108,8 +120,9 @@ export function stepArticulatedTrailerKinematics(
     return { articulationAngleDeg: 0, trailerYawRad: busYawRad, antiJackknifeActive: false };
   }
   if (gear === 'R' && speedMs < -0.05) {
-    // Reversing folds the trailer opposite to steering angle
-    const foldRateDeg = (-speedMs / TRAILER_HITCH_LENGTH_M) * (frontWheelAngleRad * 95 + Math.sign(prevArticulationDeg || 1) * 14);
+    const foldRateDeg =
+      (-speedMs / TRAILER_HITCH_LENGTH_M) *
+      (frontWheelAngleRad * 95 + Math.sign(prevArticulationDeg || 1) * 14);
     const rawDeg = prevArticulationDeg + foldRateDeg * dtSec;
     const clampedDeg = Math.max(-47, Math.min(47, rawDeg));
     const antiJackknifeActive = Math.abs(clampedDeg) >= CRITICAL_JACKKNIFE_DEG;
@@ -120,10 +133,12 @@ export function stepArticulatedTrailerKinematics(
       antiJackknifeActive,
     };
   }
-  // Forward tracking: trailer aligns smoothly toward front section with curve & steer lag
   const targetBendDeg = Math.max(
     -42,
-    Math.min(42, (frontWheelAngleRad * 54 + curvature * 620) * Math.min(1, Math.abs(speedMs) / 1.8 + 0.25)),
+    Math.min(
+      42,
+      (frontWheelAngleRad * 54 + curvature * 620) * Math.min(1, Math.abs(speedMs) / 1.8 + 0.25),
+    ),
   );
   const alignRate = Math.min(1, dtSec * (1.8 + Math.abs(speedMs) * 0.45));
   const nextDeg = prevArticulationDeg + (targetBendDeg - prevArticulationDeg) * alignRate;
@@ -139,9 +154,10 @@ export function stepSolarisKinematicsAndBattery(
   input: IBusKinematicInput,
 ): IBusKinematicState {
   const { prev, dtSec, vehicleId, lineId } = input;
+  const dir: 1 | -1 = input.routeDirection ?? 1;
   const isUrbino18 = vehicleId === 'solaris_urbino_18_diesel';
   const maxRouteM = getBusRouteCatalog(lineId).totalDistanceM;
-  const proj = evaluateBusProjection(prev.sM, prev.lateralOffsetM, prev.busYawRad, lineId);
+  const proj = evaluateBusProjection(prev.sM, prev.lateralOffsetM, prev.busYawRad, lineId, dir);
 
   const anyDoorOpen =
     input.doors.door1Open ||
@@ -180,7 +196,18 @@ export function stepSolarisKinematicsAndBattery(
   }
   const steeringWheelDeg = Number(((nextSteerRad / MAX_FRONT_STEER_RAD) * 450).toFixed(1));
 
-  const adhesion = input.weather === 'rain' ? 0.74 : 1.0;
+  const isCobble = proj.sample.surfaceType === 'royal_route_cobble';
+  const adhesion =
+    input.weather === 'winter_ice'
+      ? isCobble
+        ? 0.38
+        : 0.46
+      : input.weather === 'rain'
+        ? isCobble
+          ? 0.62
+          : 0.74
+        : 1.0;
+
   const jackknifeLock = isUrbino18 && input.gear === 'R' && prev.antiJackknifeActive;
   const immobilised =
     !input.engineRunning ||
@@ -192,24 +219,40 @@ export function stepSolarisKinematicsAndBattery(
     dieselRefuelingActive ||
     jackknifeLock;
 
+  const absActive =
+    !immobilised &&
+    input.brake >= 0.45 &&
+    Math.abs(prev.speedKmh) > 6 &&
+    (input.weather === 'winter_ice' ||
+      input.weather === 'rain' ||
+      (isCobble && input.weather !== 'clear'));
+  const absModWave = absActive ? 0.88 + Math.sin(prev.sM * 5.8 + prev.wheelRotationRad * 4) * 0.12 : 1.0;
+  const absPulse = absActive && Math.sin(prev.sM * 5.8 + prev.wheelRotationRad * 4) > 0.72;
+
   let accelMs2 = 0;
-  let powerKw = input.engineRunning ? 8 : 1;
-  const massFactor = isUrbino18 ? 0.84 : 1.0;
+  const hvacKw = input.hvacPowerDrawKw ?? 0;
+  let powerKw = (input.engineRunning ? 8 : 1) + hvacKw;
+  const loadMassPenalty = 1 - Math.max(0, Math.min(1, input.passengerLoadMassRatio ?? 0.4)) * 0.12;
+  const massFactor = (isUrbino18 ? 0.84 : 1.0) * loadMassPenalty;
 
   if (immobilised) {
     accelMs2 = prev.speedKmh > 0.1 ? -3.4 : prev.speedKmh < -0.1 ? 3.4 : 0;
   } else {
     const gearDir = input.gear === 'D' ? 1 : input.gear === 'R' ? -1 : 0;
     const driveAccel = gearDir * input.throttle * 1.48 * massFactor * adhesion;
-    const retarderDecel = input.throttle < 0.05 && Math.abs(prev.speedKmh) > 3 ? input.retarderStage * 0.42 : 0;
-    const serviceBrakeDecel = input.brake * 2.95 * adhesion;
+    const retarderDecel =
+      input.throttle < 0.05 && Math.abs(prev.speedKmh) > 3 ? input.retarderStage * 0.42 : 0;
+    const serviceBrakeDecel = input.brake * 2.95 * adhesion * absModWave;
     const totalBrake = retarderDecel + serviceBrakeDecel;
     accelMs2 = driveAccel - (prev.speedKmh >= 0 ? 1 : -1) * totalBrake;
-    if (input.throttle > 0.02 && gearDir !== 0) powerKw = 14 + input.throttle * (isUrbino18 ? 240 : 195);
-    else if (totalBrake > 0.1 && Math.abs(prev.speedKmh) > 4) powerKw = -Math.min(165, retarderDecel * 68 + serviceBrakeDecel * 35);
+    if (input.throttle > 0.02 && gearDir !== 0) {
+      powerKw = 14 + input.throttle * (isUrbino18 ? 240 : 195) + hvacKw;
+    } else if (totalBrake > 0.1 && Math.abs(prev.speedKmh) > 4) {
+      powerKw = -Math.min(165, retarderDecel * 68 + serviceBrakeDecel * 35) + hvacKw;
+    }
   }
 
-  const gradeDrag = Math.sin(proj.sample.pitchRad) * 9.81;
+  const gradeDrag = Math.sin(proj.sample.pitchRad * dir) * 9.81;
   const rollingDrag = Math.abs(prev.speedKmh) > 0.1 ? (prev.speedKmh >= 0 ? 1 : -1) * 0.11 : 0;
   const netAccel = immobilised ? accelMs2 : accelMs2 - gradeDrag - rollingDrag;
 
@@ -222,21 +265,33 @@ export function stepSolarisKinematicsAndBattery(
   const nextSpeedKmh = Number((nextMs * 3.6).toFixed(2));
   const yawRate = (nextMs / SOLARIS_WHEELBASE_M) * Math.tan(nextSteerRad);
   const rawYaw = prev.busYawRad - yawRate * dtSec;
-  const nextSample = evaluateBusProjection(prev.sM + nextMs * dtSec, prev.lateralOffsetM, rawYaw, lineId).sample;
-  const clampedRelHeading = Math.max(-0.42, Math.min(0.42, rawYaw - nextSample.yawRad));
-  const nextYawRad = nextSample.yawRad + clampedRelHeading;
+  const nextSample = evaluateBusProjection(
+    prev.sM + dir * nextMs * dtSec,
+    prev.lateralOffsetM,
+    rawYaw,
+    lineId,
+    dir,
+  ).sample;
+  const refYaw = dir === -1 ? nextSample.yawRad + Math.PI : nextSample.yawRad;
+  const clampedRelHeading = Math.max(-0.42, Math.min(0.42, wrapAngleRad(rawYaw - refYaw)));
+  const nextYawRad = wrapAngleRad(refYaw + clampedRelHeading);
 
-  const nextSM = Math.max(10, Math.min(maxRouteM - 10, prev.sM + Math.cos(clampedRelHeading) * nextMs * dtSec));
+  const nextSM = Math.max(
+    10,
+    Math.min(maxRouteM - 10, prev.sM + dir * Math.cos(clampedRelHeading) * nextMs * dtSec),
+  );
+  const minLat = dir === -1 ? -(nextSample.curbRightOffsetM + 0.22) : -nextSample.roadWidthM * 0.45;
+  const maxLat = dir === -1 ? nextSample.roadWidthM * 0.45 : nextSample.curbRightOffsetM + 0.18;
   const nextLatM = Math.max(
-    -nextSample.roadWidthM * 0.45,
-    Math.min(nextSample.curbRightOffsetM + 0.18, prev.lateralOffsetM - Math.sin(clampedRelHeading) * nextMs * dtSec),
+    minLat,
+    Math.min(maxLat, prev.lateralOffsetM - dir * Math.sin(clampedRelHeading) * nextMs * dtSec),
   );
 
   const art = stepArticulatedTrailerKinematics(
     prev.articulationAngleDeg,
     nextYawRad,
     nextSteerRad,
-    nextSample.curvature,
+    nextSample.curvature * dir,
     nextMs,
     input.gear,
     isUrbino18,
@@ -244,7 +299,9 @@ export function stepSolarisKinematicsAndBattery(
   );
 
   const cutInFactor = isUrbino18 ? 1.12 : 0.62;
-  const rearAxleCutInM = Number((Math.abs(Math.sin(nextSteerRad)) * cutInFactor + Math.abs(art.articulationAngleDeg) * 0.012).toFixed(2));
+  const rearAxleCutInM = Number(
+    (Math.abs(Math.sin(nextSteerRad)) * cutInFactor + Math.abs(art.articulationAngleDeg) * 0.012).toFixed(2),
+  );
   const wheelRotationRad = (prev.wheelRotationRad + (nextMs / 0.48) * dtSec) % (Math.PI * 2);
 
   const zf = resolveZfAutomaticGearAndRpm(nextSpeedKmh, input.throttle, input.engineRunning, prev.zfGear);
@@ -252,10 +309,12 @@ export function stepSolarisKinematicsAndBattery(
   if (dieselRefuelingActive && dieselZone) {
     nextFuelPct = Math.min(100, nextFuelPct + dieselZone.flowRatePctPerSec * dtSec);
   } else if (isUrbino18 && input.engineRunning) {
-    nextFuelPct = Math.max(4, nextFuelPct - (0.004 + input.throttle * 0.022) * dtSec);
+    nextFuelPct = Math.max(4, nextFuelPct - (0.004 + input.throttle * 0.022 + hvacKw * 0.00025) * dtSec);
   }
   const targetCoolant = input.engineRunning ? 85 : 38;
-  const coolantTempC = Number((prev.coolantTempC + (targetCoolant - prev.coolantTempC) * Math.min(1, dtSec * 0.35)).toFixed(1));
+  const coolantTempC = Number(
+    (prev.coolantTempC + (targetCoolant - prev.coolantTempC) * Math.min(1, dtSec * 0.35)).toFixed(1),
+  );
 
   let nextSoc = prev.batterySocPct;
   let nextRegen = prev.ecoRegenKwh;
@@ -285,6 +344,8 @@ export function stepSolarisKinematicsAndBattery(
     antiJackknifeActive: art.antiJackknifeActive,
     speedKmh: nextSpeedKmh,
     accelerationMs2: Number(netAccel.toFixed(2)),
+    absActive,
+    absPulse,
     frontWheelAngleRad: Number(nextSteerRad.toFixed(4)),
     steeringWheelDeg,
     wheelRotationRad: Number(wheelRotationRad.toFixed(3)),

@@ -120,6 +120,9 @@ export function createDepotR3AndLine17Rig(): IDepotR3AndLine17Rig {
       signBoard.visible = showDepot;
       line17Group.visible = snapshot.selectedLine === '17';
 
+      const isWinter = snapshot.weather === 'winter_ice';
+      foliageMat.color.setHex(isWinter ? 0xe2e8f0 : 0x15803d);
+
       const gateSampleNow = sampleTramRouteSpline(R3_MOKOTOW_DEPOT_GATE_M, snapshot.selectedLine);
       depotGateMesh.position.set(
         gateSampleNow.x,

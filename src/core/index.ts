@@ -1,12 +1,25 @@
 export * from './contracts/transportModule';
+export * from './career/multimodalCareer';
+export * from './livery/surfaceFleetLivery';
 export * from './storage/hubSaveTypes';
 export * from './storage/saveManager';
 export * from './assets/assetRegistry';
 export * from './audio/audioBus';
 export * from './audio/hubSoundpackSlots';
+export * from './audio/liveWarsawAudioSynths';
 export * from './wtp/wtpLiveFacade';
+export * from './telemetry/surfaceCompanionTelemetry';
+export * from './livewarsaw/livingWarsawTypes';
+export * from './livewarsaw/livingWarsawDomain';
+export * from './livewarsaw/winterWeatherFx';
+export * from './input/inputTargetGuard';
 export * from './components/ErrorBoundary';
 export * from './components/PerformanceMonitorOverlay';
+export * from './components/SurfaceControlsHelpModal';
+export * from './components/SurfaceLiveryStudioWidget';
+export * from './components/SurfacePhotoModeOverlay';
+export * from './components/SurfaceZtmRadioModal';
+export * from './map';
 export {
   DEFAULT_GAME_SETTINGS,
   SettingsStorageService,

@@ -1,5 +1,8 @@
 import {
   cancelBrowserSpeechSynthesis,
+  playAbsModulatorPulse,
+  playDopplerSirenPulse,
+  playZtmRadioSquelch,
   sharedAudioBus,
   tryPlayHubSoundpackOneShot,
   type LanguageId,
@@ -9,6 +12,7 @@ import type { IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 export interface IBusAudioEngine {
   update(snapshot: IBusSimulationSnapshot, locale: LanguageId): void;
   triggerManualHorn(): void;
+  triggerRadioSquelch(): void;
   setMuted(muted: boolean): void;
   isMuted(): boolean;
   dispose(): void;
@@ -45,9 +49,14 @@ export function createBusAudioEngine(): IBusAudioEngine {
   let turboGain: GainNode | null = null;
   let cobbleOsc: OscillatorNode | null = null;
   let cobbleGain: GainNode | null = null;
+  let fanOsc: OscillatorNode | null = null;
+  let fanGain: GainNode | null = null;
   let muted = false;
   let lastBlinkerMs = 0;
   let lastReverseBeepMs = 0;
+  let lastSirenMs = 0;
+  let lastAbsMs = 0;
+  let sirenHigh = false;
   let lastPaId = 0;
   let blinkerToggle = false;
 
@@ -55,6 +64,7 @@ export function createBusAudioEngine(): IBusAudioEngine {
     if (inverterGain && ctx) inverterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
     if (turboGain && ctx) turboGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
     if (cobbleGain && ctx) cobbleGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    if (fanGain && ctx) fanGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
     cancelBrowserSpeechSynthesis();
   }
 
@@ -95,6 +105,15 @@ export function createBusAudioEngine(): IBusAudioEngine {
       cobbleOsc.connect(cobbleGain);
       cobbleGain.connect(masterGain);
       cobbleOsc.start();
+
+      fanOsc = ctx.createOscillator();
+      fanOsc.type = 'sine';
+      fanOsc.frequency.value = 315;
+      fanGain = ctx.createGain();
+      fanGain.gain.value = 0;
+      fanOsc.connect(fanGain);
+      fanGain.connect(masterGain);
+      fanOsc.start();
 
       sharedAudioBus.registerActiveEndpoint('buses', {
         silence: silenceAll,
@@ -150,6 +169,20 @@ export function createBusAudioEngine(): IBusAudioEngine {
       const isUrbino18 = snapshot.selectedVehicle === 'solaris_urbino_18_diesel';
 
       if (ev.hornPulse) playTwoToneCityHorn();
+      if (ev.radioSquelchPulse && audio && masterGain) {
+        playZtmRadioSquelch(audio, masterGain);
+      }
+      if (ev.absPulse && nowMs - lastAbsMs > 110 && audio && masterGain) {
+        lastAbsMs = nowMs;
+        playAbsModulatorPulse(audio, masterGain);
+      }
+      if (ev.sirenAudioActive && nowMs - lastSirenMs > 390 && audio && masterGain) {
+        lastSirenMs = nowMs;
+        sirenHigh = !sirenHigh;
+        const deltaS = snapshot.cityEvents.emergencyVehicleSM - snapshot.sM;
+        const doppler = deltaS < 0 ? 1.08 : 0.94;
+        playDopplerSirenPulse(audio, masterGain, ev.sirenKind ?? 'ambulance', sirenHigh, doppler);
+      }
       if (ev.stopRequestBellPulse && audio && masterGain) {
         triggerTone(audio, masterGain, 1174.66, 0.25, 0.16, 'sine', 0);
       }
@@ -187,9 +220,8 @@ export function createBusAudioEngine(): IBusAudioEngine {
         const msg = locale === 'en' ? ev.paAnnouncementTextEn : ev.paAnnouncementTextPl;
         if (msg) speakPa(msg, locale);
       }
-      if (audio && inverterOsc && inverterGain && turboOsc && turboGain && cobbleOsc && cobbleGain) {
+      if (audio && inverterOsc && inverterGain && turboOsc && turboGain && cobbleOsc && cobbleGain && fanGain) {
         if (isUrbino18) {
-          // Euro 6 Diesel idle rumble + revving + turbocharger whistle
           inverterOsc.type = 'sawtooth';
           const rpmNorm = Math.max(0, (snapshot.engineRpm - 600) / 1600);
           const dieselFreq = snapshot.engineRunning ? 54 + rpmNorm * 115 : 30;
@@ -216,9 +248,14 @@ export function createBusAudioEngine(): IBusAudioEngine {
           turboGain.gain.setTargetAtTime(0, audio.currentTime, 0.05);
         }
         cobbleGain.gain.setTargetAtTime(ev.cobbleRumbleLevel * 0.065, audio.currentTime, 0.06);
+        fanGain.gain.setTargetAtTime(ev.defoggerFanActive ? 0.015 : 0, audio.currentTime, 0.08);
       }
     },
     triggerManualHorn: playTwoToneCityHorn,
+    triggerRadioSquelch(): void {
+      const audio = ensureContext();
+      if (audio && masterGain) playZtmRadioSquelch(audio, masterGain);
+    },
     setMuted(nextMuted: boolean): void {
       muted = nextMuted;
       if (ctx && masterGain) masterGain.gain.setValueAtTime(muted ? 0 : 0.28, ctx.currentTime);

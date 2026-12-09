@@ -53,7 +53,16 @@ export function evaluateAllRoadSignals(
 export function findNextRoadSignal(
   sM: number,
   signals: readonly IRoadTrafficSignalState[],
+  routeDirection: 1 | -1 = 1,
 ): IRoadTrafficSignalState | null {
+  if (routeDirection === -1) {
+    for (let i = signals.length - 1; i >= 0; i -= 1) {
+      if (signals[i].spec.distanceM <= sM + 2) {
+        return signals[i];
+      }
+    }
+    return null;
+  }
   for (const sig of signals) {
     if (sig.spec.distanceM >= sM - 2) {
       return sig;

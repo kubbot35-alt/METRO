@@ -1,5 +1,8 @@
 import {
   cancelBrowserSpeechSynthesis,
+  playDopplerSirenPulse,
+  playIronTurnoutScrape,
+  playZtmRadioSquelch,
   sharedAudioBus,
   tryPlayHubSoundpackOneShot,
   type LanguageId,
@@ -9,6 +12,7 @@ import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
 export interface ITramAudioEngine {
   update(snapshot: ITramSimulationSnapshot, locale: LanguageId): void;
   triggerManualBellTap(): void;
+  triggerRadioSquelch(): void;
   setMuted(muted: boolean): void;
   isMuted(): boolean;
   dispose(): void;
@@ -23,14 +27,19 @@ export function createTramAudioEngine(): ITramAudioEngine {
   let converterGain: GainNode | null = null;
   let squealOsc: OscillatorNode | null = null;
   let squealGain: GainNode | null = null;
+  let fanOsc: OscillatorNode | null = null;
+  let fanGain: GainNode | null = null;
   let muted = false;
   let lastBellClapperMs = 0;
+  let lastSirenPulseMs = 0;
+  let sirenHighTone = true;
   let lastPaId = 0;
 
   function silenceAll(): void {
     if (igbtGain && ctx) igbtGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
     if (converterGain && ctx) converterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
     if (squealGain && ctx) squealGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
+    if (fanGain && ctx) fanGain.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
     cancelBrowserSpeechSynthesis();
   }
 
@@ -76,6 +85,16 @@ export function createTramAudioEngine(): ITramAudioEngine {
       squealOsc.connect(squealGain);
       squealGain.connect(masterGain);
       squealOsc.start();
+
+      // Subtle cab defogger blower fan hum
+      fanOsc = ctx.createOscillator();
+      fanOsc.type = 'sine';
+      fanOsc.frequency.value = 148;
+      fanGain = ctx.createGain();
+      fanGain.gain.value = 0;
+      fanOsc.connect(fanGain);
+      fanGain.connect(masterGain);
+      fanOsc.start();
 
       sharedAudioBus.registerActiveEndpoint('trams', {
         silence: silenceAll,
@@ -203,13 +222,23 @@ export function createTramAudioEngine(): ITramAudioEngine {
       if (ev.contactorClackPulse) playContactorClack();
       if (ev.doorBuzzerPulse) play105NaDoorBuzzerAndAccordion();
       if (ev.frogClatterPulse) playFrogClatter();
+      if (ev.radioSquelchPulse && audio && masterGain) playZtmRadioSquelch(audio, masterGain);
+      if (ev.ironScrapePulse && audio && masterGain) playIronTurnoutScrape(audio, masterGain);
+      if (ev.sirenAudioActive && audio && masterGain && nowMs - lastSirenPulseMs > 420) {
+        lastSirenPulseMs = nowMs;
+        sirenHighTone = !sirenHighTone;
+        const dist = snapshot.cityEvents.eventRouteSM - snapshot.positionM;
+        const doppler = dist > 0 ? 1.06 : 0.94;
+        playDopplerSirenPulse(audio, masterGain, ev.sirenKind ?? 'ambulance', sirenHighTone, doppler);
+      }
+
       if (ev.paAnnouncementId !== lastPaId) {
         lastPaId = ev.paAnnouncementId;
         const msg = locale === 'en' ? ev.paAnnouncementTextEn : ev.paAnnouncementTextPl;
         if (msg) speakPaAnnouncement(msg, locale);
       }
 
-      if (audio && igbtOsc && igbtGain && converterGain && squealGain) {
+      if (audio && igbtOsc && igbtGain && converterGain && squealGain && fanGain) {
         const is105 = snapshot.selectedVehicle === 'konstal_105na';
         const currentRatio = Math.min(1, Math.abs(snapshot.tractionCurrentA) / 550);
         const speedRatio = Math.min(1, snapshot.speedKmh / 65);
@@ -221,9 +250,14 @@ export function createTramAudioEngine(): ITramAudioEngine {
         igbtGain.gain.setTargetAtTime(targetGain, audio.currentTime, 0.05);
         converterGain.gain.setTargetAtTime(ev.converterHumActive ? 0.032 : 0, audio.currentTime, 0.08);
         squealGain.gain.setTargetAtTime(ev.flangeSquealLevel * (is105 ? 0.095 : 0.075), audio.currentTime, 0.06);
+        fanGain.gain.setTargetAtTime(ev.defoggerFanActive ? 0.018 : 0, audio.currentTime, 0.08);
       }
     },
     triggerManualBellTap: () => playMetallicBellStrike(1.0),
+    triggerRadioSquelch: () => {
+      const audio = ensureContext();
+      if (audio && masterGain) playZtmRadioSquelch(audio, masterGain);
+    },
     setMuted(nextMuted: boolean): void {
       muted = nextMuted;
       if (ctx && masterGain) masterGain.gain.setValueAtTime(muted ? 0 : 0.28, ctx.currentTime);

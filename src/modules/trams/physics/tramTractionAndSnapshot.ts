@@ -21,6 +21,8 @@ export interface ITramElectricalStepInput {
   readonly ecoEnergyUsedKwh: number;
   readonly ecoRegenKwh: number;
   readonly weather: TramWeatherMode;
+  readonly routeDirection?: 1 | -1;
+  readonly passengerLoadMassRatio?: number;
   readonly dtSec: number;
 }
 
@@ -53,6 +55,8 @@ export function stepTramTractionAndElectrical(
   const catalog = getTramRouteCatalog(inp.lineId);
   const sample = sampleTramRouteSpline(inp.positionM, inp.lineId);
   const inInsulator = isInsideSectionInsulator(inp.positionM, inp.lineId);
+  const dir = inp.routeDirection ?? 1;
+  const loadMassFactor = 1 - Math.max(0, Math.min(1, inp.passengerLoadMassRatio ?? 0.5)) * 0.12;
 
   let wsBreakerTripped = inp.wsBreakerTripped;
   let arcFlashIntensity = inp.arcFlashIntensity;
@@ -83,8 +87,15 @@ export function stepTramTractionAndElectrical(
   const effectiveNotch = is105Na ? contactorNotchStep / 7 : inp.controllerNotch;
 
   const has600v = inp.pantographUp && !wsBreakerTripped && !inInsulator;
-  const baseAdhesion = inp.weather === 'autumn_leaves' ? 0.56 : inp.weather === 'rain' ? 0.72 : 1.0;
-  const adhesion = baseAdhesion - (is105Na ? 0.06 : 0) + (inp.sandingActive ? 0.32 : 0);
+  const baseAdhesion =
+    inp.weather === 'winter_ice'
+      ? 0.42
+      : inp.weather === 'autumn_leaves'
+        ? 0.56
+        : inp.weather === 'rain'
+          ? 0.72
+          : 1.0;
+  const adhesion = baseAdhesion - (is105Na ? 0.06 : 0) + (inp.sandingActive ? 0.34 : 0);
   const wheelSlipActive = Math.abs(effectiveNotch) > Math.min(1, adhesion) + 0.08 && !inp.trackBrakeActive;
 
   let accel = 0;
@@ -92,20 +103,24 @@ export function stepTramTractionAndElectrical(
     accel = is105Na ? -3.35 : -3.15;
   } else if (effectiveNotch > 0 && has600v) {
     const eff = wheelSlipActive ? 0.45 : 1.0;
-    const driveGain = is105Na ? 1.48 : 1.38;
+    const driveGain = (is105Na ? 1.48 : 1.38) * loadMassFactor;
     accel = effectiveNotch * driveGain * eff;
   } else if (effectiveNotch < 0) {
     const eff = wheelSlipActive ? 0.55 : 1.0;
-    const brakeGain = is105Na ? 1.85 : 1.65;
+    const winterGripPenalty = inp.weather === 'winter_ice' && !inp.sandingActive ? 0.72 : 1.0;
+    const brakeGain = (is105Na ? 1.85 : 1.65) * loadMassFactor * winterGripPenalty;
     accel = effectiveNotch * brakeGain * eff;
   }
 
-  const gradeDrag = Math.sin(sample.pitchRad) * 9.81;
+  const gradeDrag = Math.sin(sample.pitchRad * dir) * 9.81;
   const rollingDrag = inp.speedKmh > 0.1 ? 0.09 + inp.speedKmh * inp.speedKmh * 0.00018 : 0;
   const netAccel = accel - gradeDrag - rollingDrag;
 
   let nextSpeedMs = Math.max(0, Math.min(72 / 3.6, inp.speedKmh / 3.6 + netAccel * inp.dtSec));
-  let nextPosM = Math.min(catalog.totalDistanceM, inp.positionM + nextSpeedMs * inp.dtSec);
+  let nextPosM = Math.max(
+    0,
+    Math.min(catalog.totalDistanceM, inp.positionM + dir * nextSpeedMs * inp.dtSec),
+  );
   let depotGateBlockedBanner = false;
 
   if (
@@ -133,7 +148,11 @@ export function stepTramTractionAndElectrical(
     ecoRegenKwh += (Math.abs(powerKw) * regenEff * inp.dtSec) / 3600;
   }
 
-  if (inp.weather === 'rain' && has600v && speedKmh > 18 && Math.sin(nextPosM * 0.37) > 0.96) {
+  // Iced catenary creates frequent crisp electric sparks in winter_ice, moderate sparks in rain
+  if (inp.weather === 'winter_ice' && has600v && speedKmh > 10 && Math.sin(nextPosM * 0.63) > 0.84) {
+    arcFlashIntensity = 1.0;
+    arcSparkPulse = true;
+  } else if (inp.weather === 'rain' && has600v && speedKmh > 18 && Math.sin(nextPosM * 0.37) > 0.96) {
     arcFlashIntensity = 0.85;
     arcSparkPulse = true;
   } else {

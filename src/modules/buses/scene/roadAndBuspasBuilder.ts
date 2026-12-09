@@ -8,7 +8,7 @@ import { createBusRoundedGeometry, registerBusVram } from '../vehicles/busVehicl
 
 export interface IRoadAndBuspasRig {
   readonly group: THREE.Group;
-  setWetness(isRain: boolean): void;
+  setWetness(isRain: boolean, isWinter?: boolean): void;
 }
 
 function createCobbleTexture(): THREE.CanvasTexture {
@@ -65,10 +65,12 @@ export function createRoadAndBuspasRig(): IRoadAndBuspasRig {
 
   const groundGeo = registerBusVram(new THREE.PlaneGeometry(460, 4000), 'geometry', 'bus-city-ground');
   groundGeo.rotateX(-Math.PI * 0.5);
-  const groundMesh = new THREE.Mesh(
-    groundGeo,
-    registerBusVram(new THREE.MeshStandardMaterial({ color: 0x151b24, roughness: 0.92 }), 'material', 'bus-ground-mat'),
+  const groundMat = registerBusVram(
+    new THREE.MeshStandardMaterial({ color: 0x151b24, roughness: 0.92 }),
+    'material',
+    'bus-ground-mat',
   );
+  const groundMesh = new THREE.Mesh(groundGeo, groundMat);
   groundMesh.position.set(0, -0.12, -1800);
   group.add(groundMesh);
 
@@ -187,10 +189,14 @@ export function createRoadAndBuspasRig(): IRoadAndBuspasRig {
 
   return {
     group,
-    setWetness(isRain: boolean): void {
-      asphaltMat.roughness = isRain ? 0.22 : 0.76;
-      asphaltMat.metalness = isRain ? 0.34 : 0.1;
-      cobbleMat.roughness = isRain ? 0.26 : 0.72;
+    setWetness(isRain: boolean, isWinter = false): void {
+      asphaltMat.roughness = isRain || isWinter ? 0.22 : 0.76;
+      asphaltMat.metalness = isRain || isWinter ? 0.34 : 0.1;
+      asphaltMat.color.setHex(isWinter ? 0x64748b : 0x1e2430);
+      cobbleMat.roughness = isRain || isWinter ? 0.26 : 0.72;
+      groundMat.color.setHex(isWinter ? 0xe2e8f0 : 0x151b24);
+      curbMat.color.setHex(isWinter ? 0xcbd5e1 : 0x64748b);
+      crownMat.color.setHex(isWinter ? 0xdbeafe : 0x166534);
     },
   };
 }

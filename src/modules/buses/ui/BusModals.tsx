@@ -26,15 +26,15 @@ export function BusModals({
       >
         <div className="w-full max-w-md space-y-4 rounded-xl border border-slate-700 bg-[#090d16] p-6 text-slate-100">
           <p className="font-mono-tabular text-[11px] font-bold uppercase tracking-widest text-[#f5c71a]">
-            MZA WARSZAWA · LINIA 175 · SOLARIS URBINO 12 ELECTRIC
+            MZA WARSZAWA · LINIA {snapshot.selectedLine} · {snapshot.selectedVehicle === 'solaris_urbino_18_diesel' ? 'SOLARIS URBINO 18' : 'SOLARIS URBINO 12 ELECTRIC'}
           </p>
           <h2 className="font-display text-2xl font-bold">
             {tr('Służba wstrzymana', 'Shift Paused')}
           </h2>
           <p className="text-xs text-slate-300">
             {tr(
-              'Możesz wznowić jazdę, rozpocząć kurs od nowa na pętli Lotnisko Chopina lub wrócić do głównego Hubu WTP.',
-              'Resume driving, restart the course at Chopin Airport loop, or return to the main WTP Hub.',
+              'Możesz wznowić jazdę, rozpocząć kurs od nowa lub wrócić do głównego Hubu WTP.',
+              'Resume driving, restart the shift, or return to the main WTP Hub.',
             )}
           </p>
           <div className="space-y-2 pt-2">
@@ -51,7 +51,7 @@ export function BusModals({
               onClick={onRestartCourse}
               className="w-full cursor-pointer rounded-lg border border-slate-700 bg-slate-900 py-2 font-mono-tabular text-xs font-bold uppercase text-slate-200 hover:border-sky-400"
             >
-              {tr('Restartuj kurs Linii 175', 'Restart Line 175 Course')}
+              {tr(`Restartuj kurs Linii ${snapshot.selectedLine}`, `Restart Line ${snapshot.selectedLine} Course`)}
             </button>
             <button
               type="button"
@@ -84,10 +84,10 @@ export function BusModals({
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <div>
               <p className="font-mono-tabular text-[11px] font-bold uppercase tracking-widest text-[#f5c71a]">
-                {tr('KARTA KIEROWCY MZA · RAPORT Z KURSÓW LINII 175', 'MZA DRIVER CARD · LINE 175 SHIFT REPORT')}
+                {tr(`KARTA KIEROWCY MZA · RAPORT LINII ${snapshot.selectedLine}`, `MZA DRIVER CARD · LINE ${snapshot.selectedLine} REPORT`)}
               </p>
               <h2 className="font-display text-2xl font-extrabold text-slate-50">
-                {tr('Kurs ukończony — Pl. Piłsudskiego', 'Course Completed — Piłsudski Square')}
+                {tr('Służba ukończona', 'Shift Completed')}
               </h2>
             </div>
             <div className="rounded-lg bg-[#f5c71a] px-4 py-2 text-center font-mono-tabular text-2xl font-black text-slate-950">
@@ -124,6 +124,24 @@ export function BusModals({
                 +{card.ecoRegenKwh.toFixed(2)} kWh ({card.finalSocPct.toFixed(0)}%)
               </dd>
             </div>
+            <div className="rounded border border-slate-800 bg-slate-900/80 p-2.5">
+              <dt className="text-[10px] text-slate-400">{tr('Komfort pasażerów', 'Passenger Comfort')}</dt>
+              <dd className="mt-0.5 text-sm font-bold text-cyan-300">{card.passengerComfortPct ?? 97}%</dd>
+            </div>
+            <div className="rounded border border-slate-800 bg-slate-900/80 p-2.5">
+              <dt className="text-[10px] text-slate-400">{tr('Zdarzenia ZTM / NR', 'ZTM / NR Events')}</dt>
+              <dd className="mt-0.5 text-sm font-bold text-amber-300">
+                +{card.emergencyYieldBonuses ?? 0} SIR · +{card.nrInterventionsCompleted ?? 0} NR
+              </dd>
+            </div>
+            {(card.completedHalfTrips ?? 0) > 0 && (
+              <div className="rounded border border-amber-400/40 bg-amber-500/10 p-2.5">
+                <dt className="text-[10px] text-amber-300">{tr('Ciągła Służba 24h', '24h Endless Shift')}</dt>
+                <dd className="mt-0.5 text-sm font-bold text-white">
+                  {card.completedHalfTrips} · {(card.shiftMultiplier ?? 1).toFixed(2)}x XP
+                </dd>
+              </div>
+            )}
           </dl>
 
           <div className="flex flex-wrap gap-2 pt-2">
@@ -132,7 +150,7 @@ export function BusModals({
               onClick={onRestartCourse}
               className="flex-1 cursor-pointer rounded-lg bg-[#f5c71a] py-2.5 font-display text-xs font-extrabold uppercase text-slate-950 hover:bg-amber-300"
             >
-              {tr('Nowy kurs Linii 175', 'New Line 175 Shift')}
+              {tr(`Nowy kurs Linii ${snapshot.selectedLine}`, `New Line ${snapshot.selectedLine} Shift`)}
             </button>
             <button
               type="button"

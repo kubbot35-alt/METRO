@@ -129,6 +129,7 @@ export function createDepotR1AndLine179Rig(): IDepotR1AndLine179Rig {
       line179WorldGroup.visible = snapshot.selectedLine === '179';
       // Rotate exit barrier arm from 0 rad (horizontal closed) to -1.42 rad (vertical open)
       barrierPivot.rotation.z = -snapshot.depotBarrierOpenRatio * 1.42;
+      greenIslandMat.color.setHex(snapshot.weather === 'winter_ice' ? 0xdbeafe : 0x15803d);
     },
   };
 }

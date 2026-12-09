@@ -31,13 +31,19 @@ export function computeArticulatedSectionPoses(
   frontPositionM: number,
   vehicleId: TramVehicleId = 'pesa_120na_swing',
   lineId: TramLineId = '9',
+  routeDirection: 1 | -1 = 1,
 ): readonly ITramArticulatedSectionPose[] {
   const offsets = vehicleId === 'konstal_105na' ? KONSTAL_105NA_CAR_OFFSETS_M : SWING_SECTION_OFFSETS_M;
-  const samples = offsets.map((offset) => sampleTramRouteSpline(Math.max(0, frontPositionM + offset), lineId));
+  const samples = offsets.map((offset) =>
+    sampleTramRouteSpline(Math.max(0, frontPositionM + offset * routeDirection), lineId),
+  );
 
   return samples.map((sample, idx) => {
-    const prevYaw = idx > 0 ? samples[idx - 1].yawRad : sample.yawRad;
-    const hingeAngleRad = Number(wrapAngleRad(sample.yawRad - prevYaw).toFixed(4));
+    const yawRad = routeDirection === -1 ? wrapAngleRad(sample.yawRad + Math.PI) : sample.yawRad;
+    const pitchRad = routeDirection === -1 ? -sample.pitchRad : sample.pitchRad;
+    const prevSample = idx > 0 ? samples[idx - 1] : sample;
+    const prevYaw = routeDirection === -1 ? wrapAngleRad(prevSample.yawRad + Math.PI) : prevSample.yawRad;
+    const hingeAngleRad = Number(wrapAngleRad(yawRad - prevYaw).toFixed(4));
     const sectionIndex = idx as 0 | 1 | 2 | 3 | 4;
     const hasBogie = vehicleId === 'konstal_105na' ? true : SWING_SECTION_HAS_BOGIE[idx];
     return {
@@ -46,8 +52,8 @@ export function computeArticulatedSectionPoses(
       x: sample.x,
       y: sample.y,
       z: sample.z,
-      yawRad: sample.yawRad,
-      pitchRad: sample.pitchRad,
+      yawRad,
+      pitchRad,
       hingeAngleRad,
       hasBogie,
     };

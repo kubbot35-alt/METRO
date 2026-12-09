@@ -141,8 +141,14 @@ export function paintSolarisClusterCanvas(
 
   ctx.fillStyle = '#cbd5e1';
   ctx.fillText(`ECAS: ${snap.airPressureBar} bar ${snap.kneelingActive ? '[PRZYKLĘK -8cm]' : ''}`, 24, 184);
-  ctx.fillStyle = snap.projection.distanceToCurbM <= 0.5 ? '#34d399' : '#fbbf24';
-  ctx.fillText(`Krawężnik: ${snap.projection.distanceToCurbM.toFixed(2)} m`, 315, 184);
+  ctx.fillStyle = snap.absActive ? '#f87171' : snap.projection.distanceToCurbM <= 0.5 ? '#34d399' : '#fbbf24';
+  ctx.fillText(
+    snap.absActive
+      ? '[ABS AKTYWNY!]'
+      : `Krawężnik: ${snap.projection.distanceToCurbM.toFixed(2)} m`,
+    315,
+    184,
+  );
 
   if (snap.antiJackknifeActive) {
     ctx.fillStyle = '#dc2626';
@@ -160,7 +166,7 @@ export function paintSolarisClusterCanvas(
     ctx.fillStyle = '#1e293b';
     ctx.fillRect(18, 204, 476, 54);
     ctx.fillStyle = snap.fastChargingActive || snap.dieselRefuelingActive ? '#34d399' : '#38bdf8';
-    ctx.font = 'bold 17px "JetBrains Mono", monospace';
+    ctx.font = 'bold 16px "JetBrains Mono", monospace';
     ctx.fillText(
       snap.fastChargingActive
         ? 'ŁADOWANIE PANTOGRAFOWE 450 kW AKTYWNE'
@@ -168,8 +174,8 @@ export function paintSolarisClusterCanvas(
           ? 'TANKOWANIE OLEJU NAPĘDOWEGO ON (R-1 WORONICZA)'
           : !snap.engineRunning
             ? 'SILNIK WYŁĄCZONY (COLD & DARK) – NACIŚNIJ [G]'
-            : `Retarder: St.${snap.retarderStage} · Drzwi: ${isUrbino18 ? 'D1-D4' : 'D1-D3'}`,
-      24,
+            : `Klima ${snap.cabinEnv.cabinTempC.toFixed(1)}°C · Komfort ${Math.round(snap.cabinEnv.passengerComfortPct)}% · ${snap.cabinEnv.defoggerOn ? 'Nadmuch ON' : 'Szyba OFF'}`,
+      22,
       238,
     );
   }
@@ -210,5 +216,6 @@ export function paintSolarisENavCanvas(
   ctx.fillStyle = snap.nextStop.isOnDemand ? '#f87171' : '#34d399';
   ctx.fillText(snap.nextStop.isOnDemand ? 'STATUS: NA ŻĄDANIE (NŻ)' : 'STATUS: PRZYSTANEK STAŁY', 16, 190);
   ctx.fillStyle = '#94a3b8';
-  ctx.fillText(`Pasażerowie: ${snap.passengersOnboard}`, 16, 226);
+  const endlessTag = snap.endlessShift.enabled ? ` · 24H #${snap.endlessShift.completedHalfTrips}` : '';
+  ctx.fillText(`Pasażerowie: ${snap.passengersOnboard}${endlessTag}`, 16, 226);
 }

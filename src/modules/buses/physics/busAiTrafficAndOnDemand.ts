@@ -99,6 +99,7 @@ export function stepBusAiTrafficAndPedestrians(
   signals: readonly IRoadTrafficSignalState[],
   dtSec: number,
   lineId: BusLineId = '175',
+  rushDensityMultiplier = 1.0,
 ): {
   readonly vehicles: readonly IBusAiVehicleState[];
   readonly pedestrians: readonly IBusAiPedestrianState[];
@@ -107,9 +108,10 @@ export function stepBusAiTrafficAndPedestrians(
   let blinkerYieldTriggered = false;
   const busPullingOutFromBay = busLateralM > 2.1 && busTurnSignal === 'left';
   const maxRouteM = getBusRouteCatalog(lineId).totalDistanceM;
+  const rushSpeedFactor = rushDensityMultiplier > 1.25 ? 0.72 : rushDensityMultiplier < 0.7 ? 1.18 : 1.0;
 
   const nextVehicles = vehicles.map((veh) => {
-    let targetSpeed = veh.kind === 'mza_bus' ? 36 : 44;
+    let targetSpeed = (veh.kind === 'mza_bus' ? 36 : 44) * rushSpeedFactor;
     let yielded = veh.yieldedToBusBlinker;
 
     if (veh.direction === 1) {

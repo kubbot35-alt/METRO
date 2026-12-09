@@ -4,9 +4,16 @@ import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({mode}) => {
   return {
     base: './',
+    esbuild:
+      mode === 'production'
+        ? {
+            drop: ['debugger'],
+            pure: ['console.log', 'console.info', 'console.debug'],
+          }
+        : undefined,
     plugins: [
       react(),
       tailwindcss(),
@@ -52,6 +59,18 @@ export default defineConfig(() => {
               id.includes('node_modules/scheduler/')
             ) {
               return 'react';
+            }
+            if (id.includes('/src/modules/trams/')) return 'module-trams';
+            if (id.includes('/src/modules/buses/')) return 'module-buses';
+            if (
+              id.includes('/src/modules/metro/') ||
+              id.includes('/src/engine/') ||
+              id.includes('/src/scene/') ||
+              id.includes('/src/models/') ||
+              id.includes('/src/components/hud/') ||
+              id.includes('/src/components/modals/')
+            ) {
+              return 'module-metro';
             }
             return undefined;
           },

@@ -18,6 +18,8 @@ export type TramCabControlId =
   | 'ws_breaker_btn'
   | 'turnout_switch'
   | 'wipers_btn'
+  | 'hvac_toggle'
+  | 'defog_toggle'
   | 'track_brake_mushroom';
 
 export interface ITramCabInteractiveControl {
@@ -181,9 +183,11 @@ export function createPesaSwingCabRig(): IPesaSwingCabRig {
   const wsBtn = createCabControlButton('ws_breaker_btn', 'Załącz Wyłącznik Szybki 600V [G]', 'Reset 600V Fast Breaker [G]', 0x34d399, 0.52, 1.57, -2.50, 0.028);
   const turnoutBtn = createCabControlButton('turnout_switch', 'Przestaw zwrotnicę zdalnie [Z]', 'Remote Turnout Switch [Z]', 0xa78bfa, -0.27, 1.56, -2.48, 0.028);
   const wipersBtn = createCabControlButton('wipers_btn', 'Wycieraczki szyby [V]', 'Windshield Wipers [V]', 0x94a3b8, -0.19, 1.56, -2.48, 0.028);
+  const hvacBtn = createCabControlButton('hvac_toggle', 'Klimatyzacja / Ogrzewanie [O]', 'Cabin HVAC / Heating [O]', 0xf97316, 0.30, 1.57, -2.50, 0.026);
+  const defogBtn = createCabControlButton('defog_toggle', 'Odparowywanie szyb [F]', 'Windshield Defogger [F]', 0x0ea5e9, 0.36, 1.57, -2.50, 0.026);
   const mushroomBtn = createCabControlButton('track_brake_mushroom', 'GRZYBEK HAMULCA SZYNOWEGO (NAGŁY)', 'MAGNETIC TRACK BRAKE MUSHROOM', 0xd61f2c, 0.66, 1.56, -2.40, 0.052, 0.044);
 
-  const buttons = [bellBtn, doorsBtn, permitBtn, turnLBtn, turnRBtn, pantoBtn, sandBtn, wsBtn, turnoutBtn, wipersBtn, mushroomBtn];
+  const buttons = [bellBtn, doorsBtn, permitBtn, turnLBtn, turnRBtn, pantoBtn, sandBtn, wsBtn, turnoutBtn, wipersBtn, hvacBtn, defogBtn, mushroomBtn];
   for (const b of buttons) {
     group.add(b.control.mesh);
     interactiveControls.push(b.control);
@@ -212,6 +216,8 @@ export function createPesaSwingCabRig(): IPesaSwingCabRig {
 
       bellBtn.mat.emissiveIntensity = snapshot.bellActive ? 1.8 : 0.25;
       doorsBtn.mat.emissiveIntensity = snapshot.doorState !== 'closed' ? 1.5 : 0.25;
+      hvacBtn.mat.emissiveIntensity = snapshot.cabinEnv.hvacOn ? 1.6 : 0.2;
+      defogBtn.mat.emissiveIntensity = snapshot.cabinEnv.defoggerOn ? 1.7 : 0.2;
       mushroomBtn.mat.emissiveIntensity = snapshot.trackBrakeActive ? 2.2 : 0.35;
       wsBtn.mat.emissiveIntensity = snapshot.wsBreakerTripped ? (Math.floor(elapsedSec * 4) % 2 === 0 ? 2.0 : 0.2) : 0.3;
 

@@ -42,7 +42,16 @@ export function evaluateAllSbSignals(elapsedSec: number, lineId: TramLineId = '9
 export function findNextSbSignal(
   positionM: number,
   signals: readonly ITramSbSignalState[],
+  routeDirection: 1 | -1 = 1,
 ): ITramSbSignalState | null {
+  if (routeDirection === -1) {
+    for (let i = signals.length - 1; i >= 0; i -= 1) {
+      if (signals[i].spec.distanceM <= positionM + 2) {
+        return signals[i];
+      }
+    }
+    return null;
+  }
   for (const sig of signals) {
     if (sig.spec.distanceM >= positionM - 2) {
       return sig;
@@ -63,10 +72,20 @@ export function toggleNearestTurnoutAhead(
   positionM: number,
   turnouts: readonly ITramTurnoutState[],
   maxRangeM = 180,
+  routeDirection: 1 | -1 = 1,
 ): { readonly updated: readonly ITramTurnoutState[]; readonly toggledId: string | null } {
-  const target = turnouts.find(
-    (t) => t.spec.distanceM >= positionM - 4 && t.spec.distanceM - positionM <= maxRangeM,
-  ) ?? turnouts.find((t) => t.spec.distanceM >= positionM - 4) ?? null;
+  const target =
+    routeDirection === -1
+      ? [...turnouts]
+          .reverse()
+          .find((t) => t.spec.distanceM <= positionM + 4 && positionM - t.spec.distanceM <= maxRangeM) ??
+        [...turnouts].reverse().find((t) => t.spec.distanceM <= positionM + 4) ??
+        null
+      : turnouts.find(
+          (t) => t.spec.distanceM >= positionM - 4 && t.spec.distanceM - positionM <= maxRangeM,
+        ) ??
+        turnouts.find((t) => t.spec.distanceM >= positionM - 4) ??
+        null;
 
   if (!target) {
     return { updated: turnouts, toggledId: null };

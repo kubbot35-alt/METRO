@@ -8,7 +8,7 @@ import { createRoundedPanelGeometry, registerTramVram } from '../vehicles/tramVe
 
 export interface ITrackAndCatenaryRig {
   readonly group: THREE.Group;
-  setWetness(isRain: boolean): void;
+  setWetness(isRain: boolean, isWinter?: boolean): void;
 }
 
 function buildTerminalLoopReturnRibbon(
@@ -203,10 +203,14 @@ export function createTrackAndCatenaryRig(): ITrackAndCatenaryRig {
 
   return {
     group,
-    setWetness(isRain: boolean): void {
-      asphaltMat.roughness = isRain ? 0.22 : 0.78;
-      asphaltMat.metalness = isRain ? 0.35 : 0.1;
-      bridgeDeckMat.roughness = isRain ? 0.25 : 0.65;
+    setWetness(isRain: boolean, isWinter = false): void {
+      asphaltMat.color.setHex(isWinter ? 0x94a3b8 : 0x1e2430);
+      asphaltMat.roughness = isWinter ? 0.36 : isRain ? 0.22 : 0.78;
+      asphaltMat.metalness = isWinter ? 0.25 : isRain ? 0.35 : 0.1;
+      sedumGreenMat.color.setHex(isWinter ? 0xcbd5e1 : 0x2d5a3c);
+      groundMat.color.setHex(isWinter ? 0xdbeafe : 0x161b24);
+      bridgeDeckMat.color.setHex(isWinter ? 0xa5b4fc : 0x3b4252);
+      bridgeDeckMat.roughness = isWinter ? 0.38 : isRain ? 0.25 : 0.65;
     },
   };
 }

@@ -26,7 +26,9 @@ export type BusCabControlId =
   | 'turn_left'
   | 'turn_right'
   | 'hazard_btn'
-  | 'wipers_btn';
+  | 'wipers_btn'
+  | 'hvac_toggle'
+  | 'defog_toggle';
 
 export interface IBusCabInteractiveControl {
   readonly id: BusCabControlId;
@@ -193,6 +195,9 @@ export function createSolarisUrbinoCabRig(): ISolarisUrbinoCabRig {
   rightMirrorMesh.rotation.y = -0.45;
   group.add(leftMirrorMesh, rightMirrorMesh);
 
+  const hvacBtn = makeCabBtn('hvac_toggle', 'Klimatyzacja / Grzanie kabiny [O]', 'Cabin Heating / HVAC [O]', 0xf97316, -0.28, 1.50, -5.14, 0.022);
+  const defogBtn = makeCabBtn('defog_toggle', 'Odparowywanie szyby [F]', 'Windshield Defogger [F]', 0x38bdf8, -0.34, 1.50, -5.14, 0.022);
+
   const btns = [
     makeCabBtn('engine_start_btn', 'Rozrusznik / Zasilanie 24V [G]', 'Starter / 24V Power [G]', 0x22c55e, -0.90, 1.48, -5.12, 0.024),
     makeCabBtn('gear_d', 'Bieg D (Jazda)', 'Drive Gear D', 0x10b981, -0.84, 1.48, -5.12, 0.024),
@@ -211,6 +216,8 @@ export function createSolarisUrbinoCabRig(): ISolarisUrbinoCabRig {
     makeCabBtn('turn_right', 'Kierunkowskaz prawy [E]', 'Right Turn Signal [E]', 0xf59e0b, -0.78, 1.53, -5.18, 0.022),
     makeCabBtn('hazard_btn', 'Światła awaryjne', 'Hazard Warning Lights', 0xdc2626, -0.72, 1.53, -5.18, 0.022),
     makeCabBtn('wipers_btn', 'Wycieraczki [V]', 'Wipers [V]', 0x94a3b8, -0.22, 1.50, -5.14, 0.022),
+    hvacBtn,
+    defogBtn,
   ];
   for (const b of btns) {
     group.add(b.control.mesh);
@@ -231,6 +238,8 @@ export function createSolarisUrbinoCabRig(): ISolarisUrbinoCabRig {
       group.rotation.set(snapshot.busPitchRad, snapshot.busYawRad, -snapshot.busRollRad, 'YXZ');
 
       steeringPivot.rotation.z = -THREE.MathUtils.degToRad(snapshot.steeringWheelDeg);
+      hvacBtn.mat.emissiveIntensity = snapshot.cabinEnv.hvacOn ? 1.8 : 0.15;
+      defogBtn.mat.emissiveIntensity = snapshot.cabinEnv.defoggerOn ? 1.8 : 0.15;
 
       if (snapshot.wipersOn) {
         const sweep = Math.sin(elapsedSec * 4.6) * 0.56;

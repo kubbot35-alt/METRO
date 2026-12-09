@@ -11,6 +11,12 @@ export interface IBusScoringInput {
   readonly ecoRegenKwh: number;
   readonly finalSocPct: number;
   readonly distanceKm: number;
+  readonly passengerComfortPct?: number;
+  readonly emergencyYieldBonuses?: number;
+  readonly emergencyYieldViolations?: number;
+  readonly nrInterventionsCompleted?: number;
+  readonly completedHalfTrips?: number;
+  readonly shiftMultiplier?: number;
 }
 
 export function buildBusDriverCardReport(
@@ -31,16 +37,20 @@ export function buildBusDriverCardReport(
   const kneelBonus = input.kneelingAndRampBonusCount * 60;
   const blinkerBonus = input.blinkerMergeBonuses * 35;
   const regenBonus = Math.min(160, Math.round(input.ecoRegenKwh * 45));
+  const comfortPct = input.passengerComfortPct ?? 97;
+  const comfortBonus = comfortPct >= 88 ? Math.round((comfortPct - 80) * 6) : -Math.round((88 - comfortPct) * 5);
+  const emergencyBonus = (input.emergencyYieldBonuses ?? 0) * 75 - (input.emergencyYieldViolations ?? 0) * 150;
+  const nrBonus = (input.nrInterventionsCompleted ?? 0) * 80;
   const redLightPenalty = input.trafficLightViolations * 240;
   const nzPenalty = input.onDemandMistakes * 150;
 
   const totalScore = Math.max(
     100,
-    baseScore + curbBonus + kneelBonus + blinkerBonus + regenBonus - redLightPenalty - nzPenalty,
+    baseScore + curbBonus + kneelBonus + blinkerBonus + regenBonus + comfortBonus + emergencyBonus + nrBonus - redLightPenalty - nzPenalty,
   );
 
   const grade: IBusDriverCardReport['grade'] =
-    totalScore >= 1220 && input.trafficLightViolations === 0
+    totalScore >= 1220 && input.trafficLightViolations === 0 && (input.emergencyYieldViolations ?? 0) === 0
       ? 'S'
       : totalScore >= 1020
         ? 'A'
@@ -50,7 +60,9 @@ export function buildBusDriverCardReport(
             ? 'C'
             : 'D';
 
-  const xpEarned = Math.max(100, Math.round(totalScore * 0.26 + input.stopsServedCount * 22));
+  const mult = Math.max(1, input.shiftMultiplier ?? 1);
+  const rawXp = Math.max(100, Math.round(totalScore * 0.26 + input.stopsServedCount * 22));
+  const xpEarned = Math.round(rawXp * mult);
 
   return {
     totalScore,
@@ -66,5 +78,11 @@ export function buildBusDriverCardReport(
     finalSocPct: Number(input.finalSocPct.toFixed(1)),
     distanceKm: Number(input.distanceKm.toFixed(2)),
     stopsServed: input.stopsServedCount,
+    passengerComfortPct: Number(comfortPct.toFixed(1)),
+    emergencyYieldBonuses: input.emergencyYieldBonuses ?? 0,
+    emergencyYieldViolations: input.emergencyYieldViolations ?? 0,
+    nrInterventionsCompleted: input.nrInterventionsCompleted ?? 0,
+    completedHalfTrips: input.completedHalfTrips ?? 0,
+    shiftMultiplier: mult,
   };
 }

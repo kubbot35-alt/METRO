@@ -1,5 +1,5 @@
 import React from 'react';
-import type { LanguageId } from '../../../core';
+import { OsmCabinGpsWidget, type LanguageId } from '../../../core';
 import type { ITramSimulationSnapshot, TramCameraMode } from '../physics/tramPhysicsTypes';
 
 export interface ITramPlayingHudProps {
@@ -11,6 +11,8 @@ export interface ITramPlayingHudProps {
   readonly onToggleMute: () => void;
   readonly onCycleCamera: () => void;
   readonly onSetCamera: (mode: TramCameraMode) => void;
+  readonly onOpenPhotoMode: () => void;
+  readonly onOpenHelpModal: () => void;
   readonly onPause: () => void;
   readonly onReturnToHub: () => void;
   readonly onSetNotch: (notch: number) => void;
@@ -24,6 +26,10 @@ export interface ITramPlayingHudProps {
   readonly onSwitchTurnout: () => void;
   readonly onToggleTurnSignal: (dir: 'left' | 'right') => void;
   readonly onToggleWipers: () => void;
+  readonly onToggleHvac: () => void;
+  readonly onToggleDefogger: () => void;
+  readonly onOpenRadio: () => void;
+  readonly onManualTurnoutThrow: () => void;
   readonly onTrackBrakeDown: () => void;
   readonly onTrackBrakeUp: () => void;
 }
@@ -36,6 +42,8 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   onToggleDock,
   onToggleMute,
   onCycleCamera,
+  onOpenPhotoMode,
+  onOpenHelpModal,
   onPause,
   onReturnToHub,
   onSetNotch,
@@ -49,6 +57,10 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   onSwitchTurnout,
   onToggleTurnSignal,
   onToggleWipers,
+  onToggleHvac,
+  onToggleDefogger,
+  onOpenRadio,
+  onManualTurnoutThrow,
   onTrackBrakeDown,
   onTrackBrakeUp,
 }) => {
@@ -58,9 +70,24 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   const alertText = isEn
     ? snapshot.hazardAheadAlertEn || snapshot.statusBannerEn
     : snapshot.hazardAheadAlertPl || snapshot.statusBannerPl;
+  const edgeFog = snapshot.cabinEnv.windshieldEdgeFog;
+  const fogAlpha = Math.min(0.42, Number((edgeFog * 0.42).toFixed(2)));
+  const canManualThrow =
+    snapshot.cityEvents.activeKind === 'jammed_turnout' && snapshot.walkAround.active;
 
   return (
     <div className="absolute inset-0 z-10 flex flex-col justify-between p-4 pointer-events-none select-none">
+      {/* Edge-only perimeter frost/condensation overlay when defogger is OFF (center stays 100% clear) */}
+      {snapshot.cameraMode === 'cab' && edgeFog > 0.05 && (
+        <div
+          aria-hidden="true"
+          data-testid="tram-edge-frost-overlay"
+          className="absolute inset-0 pointer-events-none"
+          style={{
+            background: `radial-gradient(circle at 50% 45%, rgba(226,232,240,0) 64%, rgba(203,213,225,${fogAlpha}) 100%)`,
+          }}
+        />
+      )}
       {/* Top Row: Compact Telemetry Pill (Left) + Utility Controls (Right) */}
       <div className="flex items-start justify-between gap-3">
         <div className="bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-2.5 shadow-xl pointer-events-auto flex flex-wrap items-center gap-4">
@@ -126,54 +153,121 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
               </div>
             </>
           )}
+
+          <div className="h-7 w-px bg-slate-800" />
+          <div className="font-mono">
+            <div className="text-[10px] uppercase text-slate-400">
+              {isEn ? 'CAB / COMFORT' : 'KLIMA / KOMFORT'}
+            </div>
+            <div className="text-xs font-bold text-cyan-300">
+              {snapshot.cabinEnv.cabinTempC.toFixed(1)}°C · {Math.round(snapshot.cabinEnv.passengerComfortPct)}%
+              {snapshot.rushHour.isRushHour && (
+                <span className="ml-1.5 text-amber-300">{isEn ? 'PEAK' : 'SZCZYT'}</span>
+              )}
+            </div>
+          </div>
+
+          {snapshot.endlessShift.enabled && (
+            <>
+              <div className="h-7 w-px bg-slate-800" />
+              <div className="font-mono text-xs font-bold text-amber-300">
+                24H · #{snapshot.endlessShift.completedHalfTrips} · {snapshot.endlessShift.shiftMultiplier.toFixed(2)}x
+              </div>
+            </>
+          )}
         </div>
 
-        {/* Top-Right Utility Bar */}
-        <div className="flex items-center gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl p-1.5 shadow-xl pointer-events-auto">
-          <button
-            type="button"
-            onClick={onCycleCamera}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
-          >
-            {isEn ? `Cam: ${snapshot.cameraMode.toUpperCase()} [1-4/C]` : `Kamera: ${snapshot.cameraMode.toUpperCase()} [1-4/C]`}
-          </button>
-          <button
-            type="button"
-            onClick={onToggleMute}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
-          >
-            {muted ? (isEn ? 'Muted [M]' : 'Wyciszono [M]') : (isEn ? 'Audio [M]' : 'Dźwięk [M]')}
-          </button>
-          <button
-            type="button"
-            onClick={onToggleDock}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-amber-300 cursor-pointer"
-          >
-            {dockCollapsed ? (isEn ? '▴ Show Desk [H]' : '▴ Pokaż pulpit [H]') : (isEn ? '▾ Hide Desk [H]' : '▾ Ukryj pulpit [H]')}
-          </button>
-          <button
-            type="button"
-            onClick={onPause}
-            className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
-          >
-            {isEn ? 'Pause [Esc]' : 'Pauza [Esc]'}
-          </button>
-          <button
-            type="button"
-            onClick={onReturnToHub}
-            className="px-2.5 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900/80 border border-red-700/40 text-xs font-mono text-red-200 cursor-pointer"
-          >
-            Hub
-          </button>
+        {/* Top-Right Utility Bar + Onboard GPS OpenStreetMap */}
+        <div className="flex flex-col items-end gap-2">
+          <div className="flex items-center gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl p-1.5 shadow-xl pointer-events-auto">
+            <button
+              type="button"
+              onClick={onCycleCamera}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
+            >
+              {isEn ? `Cam: ${snapshot.cameraMode.toUpperCase()} [1-4/C]` : `Kamera: ${snapshot.cameraMode.toUpperCase()} [1-4/C]`}
+            </button>
+            <button
+              type="button"
+              onClick={onToggleMute}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
+            >
+              {muted ? (isEn ? 'Muted [M]' : 'Wyciszono [M]') : (isEn ? 'Audio [M]' : 'Dźwięk [M]')}
+            </button>
+            <button
+              type="button"
+              data-testid="tram-photo-mode-btn"
+              onClick={onOpenPhotoMode}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-sky-300 cursor-pointer"
+            >
+              {isEn ? 'Photo [F10]' : 'Foto [F10]'}
+            </button>
+            <button
+              type="button"
+              data-testid="tram-help-modal-btn"
+              onClick={onOpenHelpModal}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-amber-300 cursor-pointer"
+            >
+              {isEn ? 'Help [H]' : 'Pomoc [H]'}
+            </button>
+            <button
+              type="button"
+              onClick={onToggleDock}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-300 cursor-pointer"
+            >
+              {dockCollapsed ? (isEn ? '▴ Desk' : '▴ Pulpit') : (isEn ? '▾ Desk' : '▾ Pulpit')}
+            </button>
+            <button
+              type="button"
+              onClick={onPause}
+              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
+            >
+              {isEn ? 'Pause [Esc]' : 'Pauza [Esc]'}
+            </button>
+            <button
+              type="button"
+              onClick={onReturnToHub}
+              className="px-2.5 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900/80 border border-red-700/40 text-xs font-mono text-red-200 cursor-pointer"
+            >
+              Hub
+            </button>
+          </div>
+
+          <OsmCabinGpsWidget
+            corridorId={snapshot.selectedLine === '17' ? 'line_17' : 'line_9'}
+            sM={snapshot.positionM}
+            headingYawRad={
+              snapshot.endlessShift.routeDirection === -1
+                ? snapshot.splineSample.yawRad + Math.PI
+                : snapshot.splineSample.yawRad
+            }
+            nextStopName={isEn ? snapshot.nextStop.nameEn : snapshot.nextStop.namePl}
+            distanceToNextStopM={snapshot.distanceToNextStopM}
+            lineCode={snapshot.selectedLine}
+          />
         </div>
       </div>
 
-      {/* Center Status / Hazard / Section Insulator Banner */}
-      {alertText && (
-        <div className="mx-auto bg-slate-950/95 border border-amber-400/60 text-amber-200 px-5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold shadow-xl">
-          {alertText}
-        </div>
-      )}
+      {/* Center Status / Hazard / Jammed Turnout Action */}
+      <div className="mx-auto flex flex-col items-center gap-2 pointer-events-auto">
+        {alertText && (
+          <div className="bg-slate-950/95 border border-amber-400/60 text-amber-200 px-5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold shadow-xl">
+            {alertText}
+          </div>
+        )}
+        {canManualThrow && (
+          <button
+            type="button"
+            data-testid="tram-manual-throw-btn"
+            onClick={onManualTurnoutThrow}
+            className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-xs font-extrabold uppercase shadow-xl cursor-pointer"
+          >
+            {isEn
+              ? '🔧 Throw Jammed Turnout with Iron Bar [E]'
+              : '🔧 Przestaw zablokowaną zwrotnicę drągiem [E]'}
+          </button>
+        )}
+      </div>
 
       {/* Bottom Collapsible Control Dock */}
       {!dockCollapsed ? (
@@ -297,6 +391,42 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
               className="px-2 py-1.5 rounded-lg font-mono text-xs bg-slate-900 text-slate-300 border border-slate-700 cursor-pointer"
             >
               {isEn ? 'Wipers [V]' : 'Wycier. [V]'}
+            </button>
+            <button
+              type="button"
+              data-testid="tram-hvac-btn"
+              onClick={onToggleHvac}
+              className={`px-2 py-1.5 rounded-lg font-mono text-xs border cursor-pointer ${
+                snapshot.cabinEnv.hvacOn
+                  ? 'bg-orange-500/25 text-orange-200 border-orange-400/50'
+                  : 'bg-slate-900 text-slate-400 border-slate-700'
+              }`}
+            >
+              {isEn ? 'HVAC [O]' : 'Klima [O]'}
+            </button>
+            <button
+              type="button"
+              data-testid="tram-defog-btn"
+              onClick={onToggleDefogger}
+              className={`px-2 py-1.5 rounded-lg font-mono text-xs border cursor-pointer ${
+                snapshot.cabinEnv.defoggerOn
+                  ? 'bg-sky-500/25 text-sky-200 border-sky-400/50'
+                  : 'bg-slate-900 text-slate-400 border-slate-700'
+              }`}
+            >
+              {isEn ? 'Defog [F]' : 'Szyba [F]'}
+            </button>
+            <button
+              type="button"
+              data-testid="tram-radio-btn"
+              onClick={onOpenRadio}
+              className={`px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold border cursor-pointer ${
+                snapshot.cityEvents.activeKind
+                  ? 'bg-amber-400 text-slate-950 border-amber-300'
+                  : 'bg-slate-900 text-amber-300 border-amber-500/40'
+              }`}
+            >
+              {isEn ? '📻 ZTM [R]' : '📻 Radio [R]'}
             </button>
 
             {/* Emergency Magnetic Track Brake Mushroom */}

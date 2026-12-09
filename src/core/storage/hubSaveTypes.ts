@@ -1,5 +1,10 @@
 import type { ICareerBackupPayload } from '../../domain/careerBackupService';
 import type { DriverRankId, IDriverProfileStats, IGameSettings } from '../../domain/types';
+import type { IDailyMultimodalState, MultimodalBadgeId } from '../career/multimodalCareer';
+import type {
+  ISurfaceVehicleLiveryConfig,
+  SurfaceVehicleId,
+} from '../livery/surfaceFleetLivery';
 
 export const HUB_SAVE_VERSION = '2.0.0-hub' as const;
 export const HUB_PROFILE_STORAGE_KEY = 'wtp_warszawa_hub_profile_v2';
@@ -21,6 +26,8 @@ export interface ITramsSaveSection {
   readonly totalDistanceKm: number;
   readonly completedCourses: number;
   readonly unlockedTrams: readonly string[];
+  readonly bestEndlessHalfTrips?: number;
+  readonly bestEndlessMultiplier?: number;
 }
 
 export interface IBusesSaveSection {
@@ -28,6 +35,16 @@ export interface IBusesSaveSection {
   readonly totalDistanceKm: number;
   readonly completedCourses: number;
   readonly unlockedBuses: readonly string[];
+  readonly bestEndlessHalfTrips?: number;
+  readonly bestEndlessMultiplier?: number;
+}
+
+export interface IHubCourseCompletionMeta {
+  readonly vehicleId?: string;
+  readonly coldDarkDepotId?: 'stp_metro' | 'r3_mokotow' | 'r1_woronicza';
+  readonly flawless95?: boolean;
+  readonly endlessHalfTrips?: number;
+  readonly endlessMultiplier?: number;
 }
 
 export interface IHubSaveProfile {
@@ -37,6 +54,13 @@ export interface IHubSaveProfile {
   readonly driverName: string;
   readonly totalXp: number;
   readonly globalRankId: DriverRankId;
+  readonly isMasterDispatcherUnlocked: boolean;
+  readonly multimodalBadges: readonly MultimodalBadgeId[];
+  readonly dailyContractsState: IDailyMultimodalState;
+  readonly surfaceLiveries: Readonly<Record<SurfaceVehicleId, ISurfaceVehicleLiveryConfig>>;
+  readonly drivenVehicles: readonly string[];
+  readonly coldDarkDepotsCompleted: readonly string[];
+  readonly flawlessRunsCount: number;
   readonly metro: IMetroSaveSection;
   readonly trams: ITramsSaveSection;
   readonly buses: IBusesSaveSection;
@@ -67,6 +91,8 @@ export const EMPTY_TRAMS_SECTION: ITramsSaveSection = {
   totalDistanceKm: 0,
   completedCourses: 0,
   unlockedTrams: ['pesa_120na_swing', 'konstal_105na'],
+  bestEndlessHalfTrips: 0,
+  bestEndlessMultiplier: 1.0,
 };
 
 export const EMPTY_BUSES_SECTION: IBusesSaveSection = {
@@ -74,4 +100,6 @@ export const EMPTY_BUSES_SECTION: IBusesSaveSection = {
   totalDistanceKm: 0,
   completedCourses: 0,
   unlockedBuses: ['solaris_urbino_12_electric', 'solaris_urbino_18_diesel'],
+  bestEndlessHalfTrips: 0,
+  bestEndlessMultiplier: 1.0,
 };

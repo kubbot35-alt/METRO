@@ -1,6 +1,6 @@
 export type TramLineId = '9' | '17';
 export type TramVehicleId = 'pesa_120na_swing' | 'konstal_105na';
-export type TramStartMode = 'loop_quick' | 'depot_r3_cold_dark';
+export type TramStartMode = 'loop_quick' | 'depot_r3_cold_dark' | 'continuous_24h';
 
 export type TramStopId =
   | 'pl_narutowicza'

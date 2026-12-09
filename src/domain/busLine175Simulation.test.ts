@@ -76,6 +76,8 @@ test('Solaris 12m Ackermann kinematics, 3-stage retarder regen, ECAS 8cm kneelin
     antiJackknifeActive: false,
     speedKmh: 0,
     accelerationMs2: 0,
+    absActive: false,
+    absPulse: false,
     frontWheelAngleRad: 0,
     steeringWheelDeg: 0,
     wheelRotationRad: 0,

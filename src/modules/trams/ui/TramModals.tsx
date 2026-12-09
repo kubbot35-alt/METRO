@@ -118,6 +118,24 @@ export const TramDriverCardModal: React.FC<ITramDriverCardModalProps> = ({
             <div className="text-slate-400">{isEn ? '600V REGEN SAVED' : 'REKUPERACJA 600V'}</div>
             <div className="text-sm font-bold text-emerald-300">+{report.ecoRegenKwh.toFixed(2)} kWh</div>
           </div>
+          <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+            <div className="text-slate-400">{isEn ? 'PASSENGER COMFORT' : 'KOMFORT PASAŻERÓW'}</div>
+            <div className="text-sm font-bold text-cyan-300">{report.passengerComfortPct ?? 97}%</div>
+          </div>
+          <div className="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+            <div className="text-slate-400">{isEn ? 'ZTM / NR & TURNOUTS' : 'ZDARZENIA ZTM / NR'}</div>
+            <div className="text-sm font-bold text-amber-300">
+              +{report.emergencyYieldBonuses ?? 0} SIR · +{report.nrInterventionsCompleted ?? 0} NR · +{report.manualTurnoutThrows ?? 0} ZWR
+            </div>
+          </div>
+          {(report.completedHalfTrips ?? 0) > 0 && (
+            <div className="col-span-2 bg-amber-500/10 border border-amber-400/40 rounded-xl p-3 flex items-center justify-between">
+              <span className="text-amber-300">{isEn ? '24H ENDLESS SHIFT BONUS' : 'CIĄGŁA SŁUŻBA 24H'}</span>
+              <span className="font-bold text-white">
+                {report.completedHalfTrips} {isEn ? 'half-trips' : 'półkursów'} · {(report.shiftMultiplier ?? 1).toFixed(2)}x XP
+              </span>
+            </div>
+          )}
         </div>
 
         <div className="flex gap-3 mt-5">

@@ -189,17 +189,27 @@ export function sampleLine175Spline(rawS: number): IBusRoadSplineSample {
   return sampleBusRouteSpline(rawS, '175');
 }
 
+function wrapAngleRad(rad: number): number {
+  let a = rad;
+  while (a > Math.PI) a -= Math.PI * 2;
+  while (a < -Math.PI) a += Math.PI * 2;
+  return a;
+}
+
 export function evaluateBusProjection(
   sM: number,
   lateralOffsetM: number,
   busYawRad: number,
   lineId: BusLineId = '175',
+  routeDirection: 1 | -1 = 1,
 ): IBusSplineProjection {
   const sample = sampleBusRouteSpline(sM, lineId);
   const stops = getBusRouteCatalog(lineId).stops;
-  const headingErrorRad = busYawRad - sample.yawRad;
-  const distanceToCurbM = Number(Math.max(0, sample.curbRightOffsetM - lateralOffsetM).toFixed(2));
-  const inBuspas = sample.hasBuspas && lateralOffsetM >= 1.15 && lateralOffsetM <= sample.curbRightOffsetM + 0.5;
+  const refYaw = routeDirection === -1 ? sample.yawRad + Math.PI : sample.yawRad;
+  const headingErrorRad = wrapAngleRad(busYawRad - refYaw);
+  const effectiveLat = routeDirection === -1 ? -lateralOffsetM : lateralOffsetM;
+  const distanceToCurbM = Number(Math.max(0, sample.curbRightOffsetM - effectiveLat).toFixed(2));
+  const inBuspas = sample.hasBuspas && effectiveLat >= 1.15 && effectiveLat <= sample.curbRightOffsetM + 0.5;
   const nearStop = stops.some((st) => Math.abs(sample.s - st.distanceM) <= 18);
   const inStopBay = nearStop && distanceToCurbM <= 1.25;
   return {

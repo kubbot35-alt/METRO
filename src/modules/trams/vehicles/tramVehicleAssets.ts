@@ -166,7 +166,15 @@ export function paintCabTerminalCanvas(
 
   ctx.fillStyle = snap.doorState === 'closed' ? '#10b981' : '#f59e0b';
   ctx.font = 'bold 17px "JetBrains Mono", monospace';
-  ctx.fillText(`DRZWI: ${snap.doorState.toUpperCase()}`, 24, 282);
+  ctx.fillText(`DRZWI: ${snap.doorState.toUpperCase()}`, 24, 276);
   ctx.fillStyle = '#38bdf8';
-  ctx.fillText(`REKUPERACJA: +${snap.ecoRegenKwh.toFixed(2)} kWh`, 235, 282);
+  ctx.fillText(`REKUP.: +${snap.ecoRegenKwh.toFixed(2)} kWh`, 250, 276);
+
+  ctx.fillStyle = snap.cabinEnv.cabinTempC >= 18 && snap.cabinEnv.cabinTempC <= 22.5 ? '#34d399' : '#fbbf24';
+  ctx.font = 'bold 15px "JetBrains Mono", monospace';
+  ctx.fillText(
+    `KLIMA: ${snap.cabinEnv.cabinTempC.toFixed(1)}°C (${Math.round(snap.cabinEnv.passengerComfortPct)}%) · SZYBA: ${snap.cabinEnv.defoggerOn ? 'ODP' : 'OFF'}`,
+    24,
+    302,
+  );
 }

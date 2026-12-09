@@ -1,8 +1,18 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { coreAssetRegistry } from '../../../core';
+import {
+  coreAssetRegistry,
+  createLivingIncidentRig,
+  createOsm3DWorldRig,
+  createPantographArcSpriteRig,
+  createWinterSnowParticleRig,
+  loadCorridorGeoJson,
+  subscribeOsmCorridorUpdates,
+  type WtpCorridorId,
+} from '../../../core';
 import type { ITramSimulationSnapshot, TramTimeOfDay } from '../physics/tramPhysicsTypes';
+import { evaluateElevationY, sampleTramRouteSpline } from '../routes/line9SplineMath';
 import {
   createKonstal105NaCabRig,
   createKonstal105NaExteriorRig,
@@ -21,6 +31,8 @@ export interface ITramSceneRenderer {
   afterDraw(cb: () => void): void;
   resize(width: number, height: number): void;
   adjustCameraLook(dYawRad: number, dPitchRad: number): void;
+  setCameraFov(fovDeg: number): void;
+  capturePhotoDataUrl(): string | null;
   raycastCabControl(clientX: number, clientY: number): TramCabControlId | null;
   dispose(): void;
 }
@@ -75,33 +87,63 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
   const fog = new THREE.FogExp2(0x9cb9d9, 0.00085);
   scene.fog = fog;
 
+  let activeLineId: '9' | '17' = '9';
   const maxAniso = isSoftwareGl ? 1 : Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const trackRig = createTrackAndCatenaryRig();
   const stopsRig = createStopsAndLandmarksRig();
   const signalsRig = createSignalsAndTrafficRig();
   const depotR3Rig = createDepotR3AndLine17Rig();
+  const osmWorldRig = createOsm3DWorldRig({
+    corridorId: 'line_9',
+    moduleTag: 'trams',
+    getElevation: (_x, z) => evaluateElevationY(Math.max(0, -z), activeLineId),
+  });
   const pesaExterior = createPesaSwingExteriorRig(maxAniso);
   const pesaCab = createPesaSwingCabRig();
   const konstalExterior = createKonstal105NaExteriorRig(maxAniso);
   const konstalCab = createKonstal105NaCabRig();
+  const snowRig = createWinterSnowParticleRig('trams');
+  const livingIncidentRig = createLivingIncidentRig('trams', 'trams');
+  const pantoArcRig = createPantographArcSpriteRig('trams');
 
   scene.add(
+    osmWorldRig.group,
     trackRig.group,
     stopsRig.group,
     signalsRig.group,
     depotR3Rig.group,
+    livingIncidentRig.group,
     pesaExterior.root,
     pesaCab.group,
     konstalExterior.root,
     konstalCab.group,
+    snowRig.points,
+    pantoArcRig.sprite,
   );
 
   let lookYawOffset = 0;
   let lookPitchOffset = 0;
   let lastWeather = '';
   let lastTimeOfDay = '';
+  let lastCorridorId: WtpCorridorId = 'line_9';
+  let lastFrameElapsedSec = 0;
   let activeVehicle: 'pesa_120na_swing' | 'konstal_105na' = 'pesa_120na_swing';
   let disposed = false;
+
+  const syncCorridorWorld = (corridorId: WtpCorridorId): void => {
+    void loadCorridorGeoJson(corridorId).then((res) => {
+      if (disposed) return;
+      osmWorldRig.rebuildFromCollection(
+        res.collection,
+        res.stats.isCustomFromIndexedDb,
+        res.stats.sourceLabel,
+      );
+    });
+  };
+  syncCorridorWorld('line_9');
+  const unsubOsm = subscribeOsmCorridorUpdates((updatedId) => {
+    if (updatedId === lastCorridorId) syncCorridorWorld(updatedId);
+  });
 
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -112,16 +154,25 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
     lastTimeOfDay = snapshot.timeOfDay;
     const preset = TIME_PRESETS[snapshot.timeOfDay];
     const isRain = snapshot.weather === 'rain';
-    trackRig.setWetness(isRain);
+    const isWinter = snapshot.weather === 'winter_ice';
+    trackRig.setWetness(isRain, isWinter);
+    osmWorldRig.setNightMode(snapshot.timeOfDay === 'night');
 
     const phi = THREE.MathUtils.degToRad(90 - preset.elevDeg);
     const theta = THREE.MathUtils.degToRad(preset.azimDeg);
     const sunDir = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
     sky.material.uniforms['sunPosition'].value.copy(sunDir);
     sunLight.position.copy(sunDir).multiplyScalar(220);
-    sunLight.intensity = isRain ? preset.sunInt * 0.65 : preset.sunInt;
-    fog.color.setHex(isRain ? 0x475569 : preset.fogHex);
-    fog.density = isRain ? 0.00145 : 0.00075;
+    sunLight.intensity = isWinter ? preset.sunInt * 0.78 : isRain ? preset.sunInt * 0.65 : preset.sunInt;
+    const targetFogHex = isWinter
+      ? snapshot.timeOfDay === 'night'
+        ? 0x1e293b
+        : 0xcbd5e1
+      : isRain
+        ? 0x475569
+        : preset.fogHex;
+    fog.color.setHex(targetFogHex);
+    fog.density = isWinter ? 0.0016 : isRain ? 0.00145 : 0.00075;
   }
 
   function updateCameraPose(snapshot: ITramSimulationSnapshot, elapsedSec: number): void {
@@ -155,7 +206,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
     } else if (snapshot.cameraMode === 'walk') {
       const w = snapshot.walkAround;
       camera.position.set(w.x, w.y, w.z);
-      camera.rotation.set(w.pitchRad + lookPitchOffset, w.yawRad + lookPitchOffset, 0, 'YXZ');
+      camera.rotation.set(w.pitchRad + lookPitchOffset, w.yawRad + lookYawOffset, 0, 'YXZ');
     } else {
       const orbitYaw = front.yawRad + lookYawOffset - 0.42;
       const dist = 11.5;
@@ -171,6 +222,15 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
   return {
     renderFrame(snapshot: ITramSimulationSnapshot, elapsedSec: number): void {
       if (disposed) return;
+      const dtSec = lastFrameElapsedSec > 0 ? Math.min(0.05, Math.max(0.001, elapsedSec - lastFrameElapsedSec)) : 0.016;
+      lastFrameElapsedSec = elapsedSec;
+      activeLineId = snapshot.selectedLine;
+      const nextCorridor: WtpCorridorId = snapshot.selectedLine === '17' ? 'line_17' : 'line_9';
+      if (nextCorridor !== lastCorridorId) {
+        lastCorridorId = nextCorridor;
+        syncCorridorWorld(nextCorridor);
+      }
+
       activeVehicle = snapshot.selectedVehicle;
       const is105 = activeVehicle === 'konstal_105na';
       pesaExterior.root.visible = !is105;
@@ -189,6 +249,19 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
       depotR3Rig.update(snapshot);
       stopsRig.update(elapsedSec);
       signalsRig.update(snapshot, elapsedSec);
+
+      const frontPose = snapshot.articulatedSections[0];
+      const pantoPose = is105 ? frontPose : snapshot.articulatedSections[Math.min(1, snapshot.articulatedSections.length - 1)];
+      snowRig.update(snapshot.weather === 'winter_ice', frontPose.x, frontPose.y, frontPose.z, dtSec);
+      livingIncidentRig.update(snapshot.cityEvents, (sM) => sampleTramRouteSpline(sM, snapshot.selectedLine), elapsedSec);
+      pantoArcRig.update(
+        snapshot.pantographUp && snapshot.arcFlashIntensity > 0.05,
+        pantoPose.x,
+        pantoPose.y + snapshot.pantographHeightM + 0.06,
+        pantoPose.z,
+        snapshot.arcFlashIntensity,
+      );
+
       updateCameraPose(snapshot, elapsedSec);
       renderer.render(scene, camera);
     },
@@ -205,7 +278,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
         const st = gl.clientWaitSync(sync, 0, 0);
         if (st === gl.ALREADY_SIGNALED || st === gl.CONDITION_SATISFIED) {
           gl.deleteSync(sync);
-          setTimeout(cb, 16);
+          setTimeout(cb, 80);
         } else {
           setTimeout(poll, 4);
         }
@@ -221,6 +294,20 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
     adjustCameraLook(dYawRad: number, dPitchRad: number): void {
       lookYawOffset = Math.max(-1.35, Math.min(1.35, lookYawOffset + dYawRad));
       lookPitchOffset = Math.max(-0.65, Math.min(0.65, lookPitchOffset + dPitchRad));
+    },
+    setCameraFov(fovDeg: number): void {
+      if (disposed) return;
+      camera.fov = Math.max(25, Math.min(90, fovDeg));
+      camera.updateProjectionMatrix();
+    },
+    capturePhotoDataUrl(): string | null {
+      if (disposed) return null;
+      try {
+        renderer.render(scene, camera);
+        return renderer.domElement.toDataURL('image/png');
+      } catch {
+        return null;
+      }
     },
     raycastCabControl(clientX: number, clientY: number): TramCabControlId | null {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -245,6 +332,8 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      unsubOsm();
+      osmWorldRig.dispose();
       envRt.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

@@ -1,4 +1,11 @@
 import type {
+  ICabinEnvironmentState,
+  IDynamicCityEventState,
+  IEndlessShiftState,
+  IRushHourProfile,
+  SurfaceEventFrequency,
+} from '../../../core';
+import type {
   BusLineId,
   BusStartMode,
   BusVehicleId,
@@ -15,7 +22,7 @@ export type BusCameraMode = 'cab' | 'exterior' | 'curb_doors' | 'junction_look' 
 export type BusGear = 'D' | 'N' | 'R';
 export type BusTurnSignal = 'off' | 'left' | 'right' | 'hazard';
 export type BusHeadlightMode = 'day_led' | 'low' | 'high';
-export type BusWeatherMode = 'clear' | 'rain';
+export type BusWeatherMode = 'clear' | 'rain' | 'winter_ice';
 export type BusTimeOfDay = 'morning' | 'noon' | 'sunset' | 'night';
 
 export interface IBusDoorsState {
@@ -71,6 +78,12 @@ export interface IBusDriverCardReport {
   readonly finalSocPct: number;
   readonly distanceKm: number;
   readonly stopsServed: number;
+  readonly passengerComfortPct?: number;
+  readonly emergencyYieldBonuses?: number;
+  readonly emergencyYieldViolations?: number;
+  readonly nrInterventionsCompleted?: number;
+  readonly completedHalfTrips?: number;
+  readonly shiftMultiplier?: number;
 }
 
 export interface IBusAudioEventFlags {
@@ -88,6 +101,11 @@ export interface IBusAudioEventFlags {
   readonly paAnnouncementId: number;
   readonly paAnnouncementTextPl: string | null;
   readonly paAnnouncementTextEn: string | null;
+  readonly radioSquelchPulse?: boolean;
+  readonly sirenAudioActive?: boolean;
+  readonly sirenKind?: 'ambulance' | 'firetruck';
+  readonly absPulse?: boolean;
+  readonly defoggerFanActive?: boolean;
 }
 
 export interface IBusWalkAroundState {
@@ -126,6 +144,7 @@ export interface IBusSimulationSnapshot {
   readonly accelerationMs2: number;
   readonly throttleInput: number;
   readonly brakeInput: number;
+  readonly absActive: boolean;
   readonly retarderStage: 0 | 1 | 2 | 3;
   readonly steeringWheelDeg: number;
   readonly frontWheelAngleRad: number;
@@ -174,4 +193,9 @@ export interface IBusSimulationSnapshot {
   readonly walkAround: IBusWalkAroundState;
   readonly audioEvents: IBusAudioEventFlags;
   readonly driverCard: IBusDriverCardReport | null;
+  readonly eventFrequency: SurfaceEventFrequency;
+  readonly cabinEnv: ICabinEnvironmentState;
+  readonly cityEvents: IDynamicCityEventState;
+  readonly endlessShift: IEndlessShiftState;
+  readonly rushHour: IRushHourProfile;
 }

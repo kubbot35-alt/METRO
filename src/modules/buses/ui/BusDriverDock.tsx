@@ -6,9 +6,10 @@ export interface IBusDriverDockProps {
   readonly snapshot: IBusSimulationSnapshot;
   readonly engine: BusSimulationEngine;
   readonly onTriggerHorn: () => void;
+  readonly onOpenRadio: () => void;
 }
 
-export function BusDriverDock({ snapshot, engine, onTriggerHorn }: IBusDriverDockProps) {
+export function BusDriverDock({ snapshot, engine, onTriggerHorn, onOpenRadio }: IBusDriverDockProps) {
   const { tr } = useI18n();
   const isUrbino18 = snapshot.selectedVehicle === 'solaris_urbino_18_diesel';
   const anyDoorOpen =
@@ -193,6 +194,42 @@ export function BusDriverDock({ snapshot, engine, onTriggerHorn }: IBusDriverDoc
             {isUrbino18
               ? tr('Tankuj ON [P]', 'Refuel ON [P]')
               : tr('Pantograf 450kW [P]', '450kW Panto [P]')}
+          </button>
+          <button
+            type="button"
+            data-testid="bus-hvac-btn"
+            onClick={() => engine.toggleHvac()}
+            className={`cursor-pointer rounded px-2 py-1 font-mono-tabular text-[11px] font-bold ${
+              snapshot.cabinEnv.hvacOn
+                ? 'bg-orange-500/25 border border-orange-400/60 text-orange-200'
+                : 'border border-slate-700 bg-slate-900 text-slate-400'
+            }`}
+          >
+            {tr('Klima [O]', 'HVAC [O]')}
+          </button>
+          <button
+            type="button"
+            data-testid="bus-defog-btn"
+            onClick={() => engine.toggleDefogger()}
+            className={`cursor-pointer rounded px-2 py-1 font-mono-tabular text-[11px] font-bold ${
+              snapshot.cabinEnv.defoggerOn
+                ? 'bg-sky-500/25 border border-sky-400/60 text-sky-200'
+                : 'border border-slate-700 bg-slate-900 text-slate-400'
+            }`}
+          >
+            {tr('Szyba [F]', 'Defog [F]')}
+          </button>
+          <button
+            type="button"
+            data-testid="bus-radio-btn"
+            onClick={onOpenRadio}
+            className={`cursor-pointer rounded px-2.5 py-1 font-mono-tabular text-[11px] font-bold ${
+              snapshot.cityEvents.activeKind
+                ? 'bg-amber-400 text-slate-950'
+                : 'border border-amber-500/50 bg-slate-900 text-amber-300'
+            }`}
+          >
+            {tr('📻 Radio [R]', '📻 ZTM [R]')}
           </button>
           <button
             type="button"

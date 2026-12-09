@@ -1,33 +1,45 @@
 import React from 'react';
-import type { LanguageId } from '../../../core';
+import {
+  OsmGeoJsonImporterWidget,
+  SurfaceLiveryStudioWidget,
+  type ISurfaceVehicleLiveryConfig,
+  type LanguageId,
+} from '../../../core';
 import type {
   ITramSimulationSnapshot,
   TramTimeOfDay,
   TramWeatherMode,
 } from '../physics/tramPhysicsTypes';
+import type { SurfaceEventFrequency } from '../../../core';
 import type { TramLineId, TramStartMode, TramVehicleId } from '../routes/tramRouteTypes';
 
 export interface ITramTitleOverlayProps {
   readonly snapshot: ITramSimulationSnapshot;
   readonly locale: LanguageId;
+  readonly liveryConfig: ISurfaceVehicleLiveryConfig;
+  readonly onLiveryConfigUpdated: (next: ISurfaceVehicleLiveryConfig) => void;
   readonly onStartService: () => void;
   readonly onSelectVehicle: (vehicleId: TramVehicleId) => void;
   readonly onSelectLine: (lineId: TramLineId) => void;
   readonly onSelectStartMode: (startMode: TramStartMode) => void;
   readonly onSelectWeather: (weather: TramWeatherMode) => void;
   readonly onSelectTimeOfDay: (timeOfDay: TramTimeOfDay) => void;
+  readonly onSelectEventFrequency: (freq: SurfaceEventFrequency) => void;
   readonly onReturnToHub: () => void;
 }
 
 export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
   snapshot,
   locale,
+  liveryConfig,
+  onLiveryConfigUpdated,
   onStartService,
   onSelectVehicle,
   onSelectLine,
   onSelectStartMode,
   onSelectWeather,
   onSelectTimeOfDay,
+  onSelectEventFrequency,
   onReturnToHub,
 }) => {
   const isEn = locale === 'en';
@@ -78,10 +90,13 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
       </div>
 
       {/* Center Hero Title & Configurator Card */}
-      <div className="max-w-3xl mx-auto w-full bg-slate-950/90 border border-amber-400/35 rounded-2xl p-5 shadow-2xl pointer-events-auto">
+      <div className="max-w-3xl mx-auto w-full bg-slate-950/90 border border-amber-400/35 rounded-2xl p-4 sm:p-5 shadow-2xl pointer-events-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
-          <span className="px-2.5 py-1 rounded bg-amber-400 text-slate-950 font-mono font-bold text-xs uppercase tracking-wider">
-            {is105Na ? 'KONSTAL 105Na „STOPIĄTKA” #1252+1251' : 'PESA 120Na „SWING” #3148'}
+          <span
+            className="px-2.5 py-1 rounded text-slate-950 font-mono font-bold text-xs uppercase tracking-wider"
+            style={{ backgroundColor: liveryConfig.primaryHex }}
+          >
+            {is105Na ? `KONSTAL 105Na „STOPIĄTKA” ${liveryConfig.fleetNumber}` : `PESA 120Na „SWING” ${liveryConfig.fleetNumber}`}
           </span>
           <span className="text-xs font-mono text-slate-400">
             {is105Na
@@ -99,14 +114,14 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
               ? 'LINE 9 CORRIDOR (AL. JEROZOLIMSKIE & PONIATOWSKI BRIDGE)'
               : 'LINIA 9: ALEJE JEROZOLIMSKIE & MOST PONIATOWSKIEGO'}
         </h1>
-        <p className="text-xs text-slate-300 leading-relaxed mb-4">
+        <p className="text-xs text-slate-300 leading-relaxed mb-3">
           {isEn
             ? 'Configure your tram fleet, route, and start mode: drive the modern 5-section Pesa 120Na Swing or the legendary 2-car Konstal 105Na with stepped resistor contactors and 4-leaf folding doors. Start directly on the loop or perform a Cold & Dark morning pull-out from R-3 Mokotów Depot.'
             : 'Skonfiguruj skład, linię i tryb startu: poprowadź nowoczesną 5-członową Pesę 120Na Swing lub kultowy dwuwagonowy skład Konstal 105Na z rozruchem oporowo-stycznikowym i 4-skrzydłowymi harmonijkowymi drzwiami. Rozpocznij od razu na pętli lub wykonaj poranny wyjazd Cold & Dark z Zajezdni R-3 Mokotów.'}
         </p>
 
         {/* Fleet, Route & Start Mode Configurator */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-2.5">
           <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
             <div className="text-[10px] font-mono uppercase text-amber-400 mb-1.5">
               {isEn ? '1. Select Tram Consist' : '1. Wybierz Skład Tramwajowy'}
@@ -200,29 +215,43 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
               >
                 {isEn ? 'R-3 Mokotów Pull-Out (Cold & Dark)' : 'Wyjazd z Zajezdni R-3 (Cold & Dark)'}
               </button>
+              <button
+                type="button"
+                data-testid="select-start-24h"
+                onClick={() => onSelectStartMode('continuous_24h')}
+                className={`py-1.5 px-2.5 rounded-lg text-left text-xs font-mono transition cursor-pointer ${
+                  snapshot.startMode === 'continuous_24h'
+                    ? 'bg-amber-400 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {isEn ? 'Endless 24h Shift (There & Back)' : 'Ciągła Służba 24h (Tam i z powrotem)'}
+              </button>
             </div>
           </div>
         </div>
 
-        {/* Weather & Time of Day Selectors */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+        {/* Weather, Time of Day & Dynamic City Events Selectors */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-2.5">
           <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
             <div className="text-[10px] font-mono uppercase text-slate-400 mb-1.5">
-              {isEn ? 'Weather & Rail Adhesion' : 'Warunki pogodowe i przyczepność szyn'}
+              {isEn ? 'Weather & Adhesion' : 'Pogoda i przyczepność'}
             </div>
-            <div className="flex gap-1.5">
+            <div className="grid grid-cols-2 gap-1">
               {(
                 [
                   ['clear', isEn ? 'Clear' : 'Pogodnie'],
-                  ['rain', isEn ? 'Rain (Wet)' : 'Deszcz (Ślisko)'],
-                  ['autumn_leaves', isEn ? 'Autumn Leaves' : 'Jesienne liście'],
+                  ['rain', isEn ? 'Rain' : 'Deszcz'],
+                  ['autumn_leaves', isEn ? 'Leaves' : 'Liście'],
+                  ['winter_ice', isEn ? 'Winter Ice' : 'Zima / Gołoledź'],
                 ] as const
               ).map(([mode, label]) => (
                 <button
                   key={mode}
                   type="button"
+                  data-testid={`tram-weather-${mode}`}
                   onClick={() => onSelectWeather(mode)}
-                  className={`flex-1 py-1 px-2 rounded-lg text-xs font-mono transition cursor-pointer ${
+                  className={`py-1 px-1.5 rounded-lg text-[11px] font-mono transition cursor-pointer ${
                     snapshot.weather === mode
                       ? 'bg-amber-400 text-slate-950 font-bold'
                       : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -238,7 +267,7 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
             <div className="text-[10px] font-mono uppercase text-slate-400 mb-1.5">
               {isEn ? 'Time of Day (24h Sky)' : 'Pora dnia (Niebo 24h)'}
             </div>
-            <div className="flex gap-1.5">
+            <div className="grid grid-cols-2 gap-1">
               {(
                 [
                   ['morning', isEn ? 'Morning' : 'Poranek'],
@@ -251,8 +280,37 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
                   key={tod}
                   type="button"
                   onClick={() => onSelectTimeOfDay(tod)}
-                  className={`flex-1 py-1 px-2 rounded-lg text-xs font-mono transition cursor-pointer ${
+                  className={`py-1 px-1.5 rounded-lg text-[11px] font-mono transition cursor-pointer ${
                     snapshot.timeOfDay === tod
+                      ? 'bg-amber-400 text-slate-950 font-bold'
+                      : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5">
+            <div className="text-[10px] font-mono uppercase text-slate-400 mb-1.5">
+              {isEn ? 'Dynamic City Events' : 'Zdarzenia Miejskie'}
+            </div>
+            <div className="flex flex-col gap-1">
+              {(
+                [
+                  ['off', isEn ? 'Off (Calm)' : 'Wyłączone'],
+                  ['realistic', isEn ? 'Realistic (ZTM)' : 'Realistyczne'],
+                  ['frequent', isEn ? 'Frequent (Action)' : 'Częste (Akcja)'],
+                ] as const
+              ).map(([freq, label]) => (
+                <button
+                  key={freq}
+                  type="button"
+                  data-testid={`tram-events-${freq}`}
+                  onClick={() => onSelectEventFrequency(freq)}
+                  className={`py-1 px-2 rounded-lg text-[11px] font-mono text-left transition cursor-pointer ${
+                    snapshot.eventFrequency === freq
                       ? 'bg-amber-400 text-slate-950 font-bold'
                       : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                   }`}
@@ -264,6 +322,18 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
           </div>
         </div>
 
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 mb-3">
+          <SurfaceLiveryStudioWidget
+            locale={locale}
+            vehicleId={snapshot.selectedVehicle}
+            config={liveryConfig}
+            onConfigUpdated={onLiveryConfigUpdated}
+          />
+          <OsmGeoJsonImporterWidget
+            corridorId={snapshot.selectedLine === '17' ? 'line_17' : 'line_9'}
+          />
+        </div>
+
         <button
           type="button"
           data-start="true"
@@ -271,8 +341,8 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
           className="w-full py-3 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide uppercase shadow-lg transition cursor-pointer"
         >
           {isEn
-            ? `▶ START TRAM DUTY – LINE ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : 'PESA 120Na SWING'})`
-            : `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : 'PESA 120Na SWING'})`}
+            ? `▶ START TRAM DUTY – LINE ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`
+            : `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`}
         </button>
       </div>
 

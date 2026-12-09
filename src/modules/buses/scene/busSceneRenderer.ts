@@ -1,8 +1,17 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { coreAssetRegistry } from '../../../core';
+import {
+  coreAssetRegistry,
+  createLivingIncidentRig,
+  createOsm3DWorldRig,
+  createWinterSnowParticleRig,
+  loadCorridorGeoJson,
+  subscribeOsmCorridorUpdates,
+  type WtpCorridorId,
+} from '../../../core';
 import type { BusTimeOfDay, IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
+import { evaluateLine175ElevationY, sampleBusRouteSpline } from '../routes/line175SplineMath';
 import {
   createSolarisUrbino18ExteriorRig,
   createSolarisUrbinoCabRig,
@@ -20,6 +29,8 @@ export interface IBusSceneRenderer {
   afterDraw(cb: () => void): void;
   resize(width: number, height: number): void;
   adjustCameraLook(dYawRad: number, dPitchRad: number): void;
+  setCameraFov(fovDeg: number): void;
+  capturePhotoDataUrl(): string | null;
   raycastCabControl(clientX: number, clientY: number): BusCabControlId | null;
   dispose(): void;
 }
@@ -74,16 +85,25 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
   const fog = new THREE.FogExp2(0x9dbbd9, 0.0008);
   scene.fog = fog;
 
+  let activeLineId: '175' | '179' = '175';
   const maxAniso = isSoftwareGl ? 1 : Math.min(4, renderer.capabilities.getMaxAnisotropy());
   const roadRig = createRoadAndBuspasRig();
   const stopsRig = createBusStopsAndLandmarksRig();
   const signalsRig = createBusSignalsAndTrafficRig();
   const depotR1Rig = createDepotR1AndLine179Rig();
+  const osmWorldRig = createOsm3DWorldRig({
+    corridorId: 'line_175',
+    moduleTag: 'buses',
+    getElevation: (_x, z) => evaluateLine175ElevationY(Math.max(0, -z), activeLineId),
+  });
   const urbino12Rig = createSolarisUrbinoExteriorRig(maxAniso);
   const urbino18Rig = createSolarisUrbino18ExteriorRig(maxAniso);
   const cabRig = createSolarisUrbinoCabRig();
+  const snowRig = createWinterSnowParticleRig('buses', 420);
+  const livingIncidentRig = createLivingIncidentRig('buses', 'buses');
 
   scene.add(
+    osmWorldRig.group,
     roadRig.group,
     stopsRig.group,
     signalsRig.group,
@@ -91,15 +111,34 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
     urbino12Rig.root,
     urbino18Rig.root,
     cabRig.group,
+    snowRig.points,
+    livingIncidentRig.group,
   );
 
   let lookYawOffset = 0;
   let lookPitchOffset = 0;
   let lastWeather = '';
   let lastTod = '';
+  let lastCorridorId: WtpCorridorId = 'line_175';
   let frameCounter = 0;
+  let lastRenderClockSec = 0;
   let mirrorsRenderedOnce = false;
   let disposed = false;
+
+  const syncCorridorWorld = (corridorId: WtpCorridorId): void => {
+    void loadCorridorGeoJson(corridorId).then((res) => {
+      if (disposed) return;
+      osmWorldRig.rebuildFromCollection(
+        res.collection,
+        res.stats.isCustomFromIndexedDb,
+        res.stats.sourceLabel,
+      );
+    });
+  };
+  syncCorridorWorld('line_175');
+  const unsubOsm = subscribeOsmCorridorUpdates((updatedId) => {
+    if (updatedId === lastCorridorId) syncCorridorWorld(updatedId);
+  });
 
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
@@ -110,16 +149,26 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
     lastTod = snapshot.timeOfDay;
     const preset = TIME_PRESETS[snapshot.timeOfDay];
     const isRain = snapshot.weather === 'rain';
-    roadRig.setWetness(isRain);
+    const isWinter = snapshot.weather === 'winter_ice';
+    roadRig.setWetness(isRain, isWinter);
+    osmWorldRig.setNightMode(snapshot.timeOfDay === 'night');
 
     const phi = THREE.MathUtils.degToRad(90 - preset.elevDeg);
     const theta = THREE.MathUtils.degToRad(preset.azimDeg);
     const sunDir = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
     sky.material.uniforms['sunPosition'].value.copy(sunDir);
     sunLight.position.copy(sunDir).multiplyScalar(220);
-    sunLight.intensity = isRain ? preset.sunInt * 0.65 : preset.sunInt;
-    fog.color.setHex(isRain ? 0x475569 : preset.fogHex);
-    fog.density = isRain ? 0.0014 : 0.00075;
+    sunLight.intensity = isRain ? preset.sunInt * 0.65 : isWinter ? preset.sunInt * 0.78 : preset.sunInt;
+    fog.color.setHex(
+      isWinter
+        ? snapshot.timeOfDay === 'night'
+          ? 0x1e293b
+          : 0xcbd5e1
+        : isRain
+          ? 0x475569
+          : preset.fogHex,
+    );
+    fog.density = isWinter ? 0.0017 : isRain ? 0.0014 : 0.00075;
   }
 
   function updateCameraPose(snapshot: IBusSimulationSnapshot, elapsedSec: number): void {
@@ -193,7 +242,16 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
     renderFrame(snapshot: IBusSimulationSnapshot, elapsedSec?: number): void {
       if (disposed) return;
       frameCounter += 1;
+      activeLineId = snapshot.selectedLine;
+      const nextCorridor: WtpCorridorId = snapshot.selectedLine === '179' ? 'line_179' : 'line_175';
+      if (nextCorridor !== lastCorridorId) {
+        lastCorridorId = nextCorridor;
+        syncCorridorWorld(nextCorridor);
+      }
+
       const safeElapsed = typeof elapsedSec === 'number' && Number.isFinite(elapsedSec) ? elapsedSec : snapshot.elapsedSec;
+      const frameDt = lastRenderClockSec > 0 ? Math.max(0.001, Math.min(0.05, safeElapsed - lastRenderClockSec)) : 0.016;
+      lastRenderClockSec = safeElapsed;
       const isUrbino18 = snapshot.selectedVehicle === 'solaris_urbino_18_diesel';
       const activeExterior = isUrbino18 ? urbino18Rig : urbino12Rig;
 
@@ -206,6 +264,18 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
       stopsRig.update(safeElapsed);
       signalsRig.update(snapshot);
       depotR1Rig.update(snapshot);
+      snowRig.update(
+        snapshot.weather === 'winter_ice',
+        snapshot.worldX,
+        snapshot.worldY,
+        snapshot.worldZ,
+        frameDt,
+      );
+      livingIncidentRig.update(
+        snapshot.cityEvents,
+        (sM) => sampleBusRouteSpline(sM, snapshot.selectedLine),
+        safeElapsed,
+      );
 
       const mirrorInterval = isSoftwareGl ? 6 : 3;
       if (
@@ -241,7 +311,7 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
         const st = gl.clientWaitSync(sync, 0, 0);
         if (st === gl.ALREADY_SIGNALED || st === gl.CONDITION_SATISFIED) {
           gl.deleteSync(sync);
-          setTimeout(cb, 16);
+          setTimeout(cb, 80);
         } else {
           setTimeout(poll, 4);
         }
@@ -257,6 +327,20 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
     adjustCameraLook(dYawRad: number, dPitchRad: number): void {
       lookYawOffset = Math.max(-1.4, Math.min(1.4, lookYawOffset + dYawRad));
       lookPitchOffset = Math.max(-0.65, Math.min(0.65, lookPitchOffset + dPitchRad));
+    },
+    setCameraFov(fovDeg: number): void {
+      if (disposed) return;
+      camera.fov = Math.max(25, Math.min(90, fovDeg));
+      camera.updateProjectionMatrix();
+    },
+    capturePhotoDataUrl(): string | null {
+      if (disposed) return null;
+      try {
+        renderer.render(scene, camera);
+        return renderer.domElement.toDataURL('image/png');
+      } catch {
+        return null;
+      }
     },
     raycastCabControl(clientX: number, clientY: number): BusCabControlId | null {
       const rect = renderer.domElement.getBoundingClientRect();
@@ -280,6 +364,8 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      unsubOsm();
+      osmWorldRig.dispose();
       envRt.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

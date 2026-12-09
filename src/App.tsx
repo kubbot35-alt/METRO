@@ -10,7 +10,7 @@ import {
   type LanguageId,
   type TransportModuleId,
 } from './core';
-import type { HubActiveView } from './hub/hubTypes';
+import type { HubActiveView, IHubModuleLaunchPreset } from './hub/hubTypes';
 import { WtpHubScreen } from './hub/WtpHubScreen';
 
 const LazyMetroModule = lazy(() => import('./modules/metro/MetroModule'));
@@ -49,6 +49,7 @@ export default function App() {
 
   const [activeView, setActiveView] = useState<HubActiveView>(resolveInitialView);
   const [quickDriveM1, setQuickDriveM1] = useState<boolean>(false);
+  const [launchPreset, setLaunchPreset] = useState<IHubModuleLaunchPreset | undefined>(undefined);
   const [language, setLanguageState] = useState<LanguageId>(() => new SettingsStorageService().load().language);
   const [hubProfile, setHubProfile] = useState<IHubSaveProfile>(() => defaultHubSaveManager.loadHubProfile());
 
@@ -65,13 +66,18 @@ export default function App() {
     setHubProfile(defaultHubSaveManager.syncFromActiveStorage());
   }, []);
 
-  const handleLaunchModule = useCallback((moduleId: TransportModuleId, launchQuick = false): void => {
-    setQuickDriveM1(launchQuick);
-    setActiveView(moduleId);
-  }, []);
+  const handleLaunchModule = useCallback(
+    (moduleId: TransportModuleId, launchQuick = false, preset?: IHubModuleLaunchPreset): void => {
+      setQuickDriveM1(launchQuick);
+      setLaunchPreset(preset);
+      setActiveView(moduleId);
+    },
+    [],
+  );
 
   const handleReturnToHub = useCallback((): void => {
     setQuickDriveM1(false);
+    setLaunchPreset(undefined);
     setHubProfile(defaultHubSaveManager.syncFromActiveStorage());
     setActiveView('hub');
   }, []);
@@ -87,7 +93,11 @@ export default function App() {
   return (
     <LanguageProvider language={language} onSetLanguage={handleSetLanguage}>
       <ErrorBoundary>
-        <div className="relative w-full h-full overflow-hidden bg-[#060911]" data-testid="wtp-app-shell" data-active-view={activeView}>
+        <div
+          className="relative w-full h-full overflow-hidden bg-[#060911]"
+          data-testid="wtp-app-shell"
+          data-active-view={activeView}
+        >
           {activeView === 'hub' && (
             <WtpHubScreen
               profile={hubProfile}
@@ -112,6 +122,7 @@ export default function App() {
             <Suspense fallback={<ModuleLoadingFallback language={language} />}>
               <LazyTramsModule
                 initialQuickDriveLine9={quickDriveM1}
+                initialLaunchPreset={launchPreset}
                 onReturnToHub={handleReturnToHub}
               />
             </Suspense>
@@ -121,6 +132,7 @@ export default function App() {
             <Suspense fallback={<ModuleLoadingFallback language={language} />}>
               <LazyBusesModule
                 initialQuickDriveLine175={quickDriveM1}
+                initialLaunchPreset={launchPreset}
                 onReturnToHub={handleReturnToHub}
               />
             </Suspense>

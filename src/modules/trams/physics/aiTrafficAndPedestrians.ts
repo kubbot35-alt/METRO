@@ -58,6 +58,7 @@ export function stepAiTrafficAndPedestrians(
   bellActive: boolean,
   signals: readonly ITramSbSignalState[],
   dtSec: number,
+  rushDensityMultiplier = 1.0,
 ): {
   readonly vehicles: readonly IAiRoadVehicleState[];
   readonly pedestrians: readonly IAiPedestrianCrossingState[];
@@ -66,6 +67,7 @@ export function stepAiTrafficAndPedestrians(
 } {
   let bellClearedHazard = false;
   let activeHazardKind: 'pedestrian' | 'vehicle' | null = null;
+  const rushSpeedFactor = rushDensityMultiplier > 1.25 ? 0.72 : rushDensityMultiplier < 0.6 ? 1.2 : 1.0;
 
   const nextVehicles = vehicles.map((v) => {
     const distAhead = v.sM - tramPositionM;
@@ -78,7 +80,7 @@ export function stepAiTrafficAndPedestrians(
     if (blocking) activeHazardKind = 'vehicle';
 
     const redStop = shouldStopAtJunction(v.sM, v.direction, signals);
-    const targetSpeed = redStop || blocking ? 0 : (v.kind === 'bus' ? 38 : 48);
+    const targetSpeed = redStop || blocking ? 0 : Math.round((v.kind === 'bus' ? 38 : 48) * rushSpeedFactor);
     const nextS = (v.sM + v.direction * (targetSpeed / 3.6) * dtSec + LINE_9_TOTAL_DISTANCE_M) % LINE_9_TOTAL_DISTANCE_M;
     const targetLane = blocking ? (v.direction === 1 ? 1.15 : -1.15) : (v.direction === 1 ? 5.8 : -5.8);
     const laneOffsetM = Number((v.laneOffsetM + (targetLane - v.laneOffsetM) * Math.min(1, dtSec * 3.5)).toFixed(2));

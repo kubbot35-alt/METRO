@@ -1,4 +1,11 @@
 import type {
+  ICabinEnvironmentState,
+  IDynamicCityEventState,
+  IEndlessShiftState,
+  IRushHourProfile,
+  SurfaceEventFrequency,
+} from '../../../core';
+import type {
   ITramSbSignalState,
   ITramSplineSample,
   ITramStopSpec,
@@ -10,7 +17,7 @@ import type {
 
 export type TramPhase = 'title' | 'playing' | 'paused' | 'gameover';
 export type TramCameraMode = 'cab' | 'exterior' | 'pantograph' | 'mirror' | 'walk';
-export type TramWeatherMode = 'clear' | 'rain' | 'autumn_leaves';
+export type TramWeatherMode = 'clear' | 'rain' | 'autumn_leaves' | 'winter_ice';
 export type TramTimeOfDay = 'morning' | 'noon' | 'sunset' | 'night';
 export type TramTurnSignal = 'off' | 'left' | 'right' | 'hazard';
 export type TramHeadlightMode = 'off' | 'low' | 'high';
@@ -60,6 +67,12 @@ export interface ITramDriverCardReport {
   readonly ecoRegenKwh: number;
   readonly distanceKm: number;
   readonly stopsServed: number;
+  readonly passengerComfortPct?: number;
+  readonly emergencyYieldBonuses?: number;
+  readonly nrInterventionsCompleted?: number;
+  readonly manualTurnoutThrows?: number;
+  readonly completedHalfTrips?: number;
+  readonly shiftMultiplier?: number;
 }
 
 export interface ITramAudioEventFlags {
@@ -73,6 +86,11 @@ export interface ITramAudioEventFlags {
   readonly doorBuzzerPulse: boolean;
   readonly converterHumActive: boolean;
   readonly flangeSquealLevel: number;
+  readonly radioSquelchPulse?: boolean;
+  readonly ironScrapePulse?: boolean;
+  readonly sirenAudioActive?: boolean;
+  readonly sirenKind?: 'ambulance' | 'firetruck';
+  readonly defoggerFanActive?: boolean;
   readonly paAnnouncementId: number;
   readonly paAnnouncementTextPl: string | null;
   readonly paAnnouncementTextEn: string | null;
@@ -141,6 +159,11 @@ export interface ITramSimulationSnapshot {
   readonly statusBannerPl: string | null;
   readonly statusBannerEn: string | null;
   readonly walkAround: ITramWalkAroundState;
+  readonly eventFrequency: SurfaceEventFrequency;
+  readonly cabinEnv: ICabinEnvironmentState;
+  readonly cityEvents: IDynamicCityEventState;
+  readonly endlessShift: IEndlessShiftState;
+  readonly rushHour: IRushHourProfile;
   readonly audioEvents: ITramAudioEventFlags;
   readonly driverCard: ITramDriverCardReport | null;
 }

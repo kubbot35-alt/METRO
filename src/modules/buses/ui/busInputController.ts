@@ -1,3 +1,4 @@
+import { isEditableElementTarget, safeExitPointerLock } from '../../../core';
 import type { BusSimulationEngine } from '../physics/busSimulationEngine';
 import type { BusCabControlId } from '../vehicles';
 
@@ -65,6 +66,12 @@ export function dispatchBusCabControlClick(
     case 'wipers_btn':
       engine.toggleWipers();
       break;
+    case 'hvac_toggle':
+      engine.toggleHvac();
+      break;
+    case 'defog_toggle':
+      engine.toggleDefogger();
+      break;
   }
 }
 
@@ -75,16 +82,44 @@ export function handleBusKeyDown(
     readonly onToggleDock: () => void;
     readonly onToggleMute: () => void;
     readonly onTriggerHorn: () => void;
+    readonly onTogglePhotoMode?: () => void;
+    readonly onToggleHelpModal?: () => void;
+    readonly onToggleRadio?: () => void;
   },
 ): void {
+  if (isEditableElementTarget(e.target)) return;
   const snap = engine.getSnapshot();
+  if (e.key === 'F10') {
+    e.preventDefault();
+    safeExitPointerLock();
+    callbacks.onTogglePhotoMode?.();
+    return;
+  }
   if (e.key === 'Escape') {
+    safeExitPointerLock();
     engine.togglePause();
     return;
   }
   if (snap.phase !== 'playing') return;
 
   const key = e.key.toLowerCase();
+  if (key === 'h') {
+    e.preventDefault();
+    safeExitPointerLock();
+    if (callbacks.onToggleHelpModal) {
+      callbacks.onToggleHelpModal();
+    } else {
+      callbacks.onToggleDock();
+    }
+    return;
+  }
+  if (key === 'r' && !e.shiftKey) {
+    e.preventDefault();
+    safeExitPointerLock();
+    callbacks.onToggleRadio?.();
+    return;
+  }
+
   if (snap.walkAround.active) {
     if (key === 'w') engine.moveWalkAround(0.55, 0, 0, 0);
     else if (key === 's') engine.moveWalkAround(-0.55, 0, 0, 0);
@@ -112,10 +147,12 @@ export function handleBusKeyDown(
   else if (key === 'k') engine.toggleKneeling();
   else if (key === 'u') engine.toggleWheelchairRamp();
   else if (key === 'p') engine.toggleRoofPantograph();
-  else if (key === 'r') engine.setGear(snap.gear === 'R' ? 'D' : 'R');
+  else if (key === 'r' && e.shiftKey) engine.setGear(snap.gear === 'R' ? 'D' : 'R');
   else if (key === 'n') engine.setGear('N');
   else if (key === 'l') engine.toggleHeadlights();
   else if (key === 'v') engine.toggleWipers();
+  else if (key === 'o') engine.toggleHvac();
+  else if (key === 'f') engine.toggleDefogger();
   else if (key === 'b' || e.key === ' ') {
     e.preventDefault();
     if (snap.parkingBrake && e.key === ' ') {
@@ -124,8 +161,7 @@ export function handleBusKeyDown(
       engine.setHornActive(true);
       callbacks.onTriggerHorn();
     }
-  } else if (key === 'h') callbacks.onToggleDock();
-  else if (key === 'm') callbacks.onToggleMute();
+  } else if (key === 'm') callbacks.onToggleMute();
   else if (key === '1') engine.setCameraMode('cab');
   else if (key === '2') engine.setCameraMode('exterior');
   else if (key === '3') engine.setCameraMode('curb_doors');

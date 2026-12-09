@@ -1,5 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  SurfaceCompanionBroadcaster,
+  type ISurfaceBusCompanionTelemetry,
+  type ISurfaceTramCompanionTelemetry,
+  type TransportModuleId,
+} from '../../core';
+import {
   buildCompanionTelemetryPacket,
   CompanionBroadcastService,
   type CompanionRemoteCommand,
@@ -7,6 +13,12 @@ import {
   type ICompanionTelemetryPacket,
 } from '../../domain/companionBroadcastService';
 import type { ISimulationSnapshot, LanguageId } from '../../domain/types';
+import {
+  BusCompanionPanel,
+  DEFAULT_BUS_COMPANION_PACKET,
+  DEFAULT_TRAM_COMPANION_PACKET,
+  TramCompanionPanel,
+} from './SurfaceCompanionPanels';
 
 type CompanionTabId = 'tcms' | 'timetable' | 'tachograph' | 'radio_intercom';
 
@@ -91,9 +103,16 @@ export function CompanionDashboardApp({
 }: CompanionDashboardAppProps) {
   const [tab, setTab] = useState<CompanionTabId>('tcms');
   const [lang, setLang] = useState<LanguageId>(initialLanguage);
+  const [activeModule, setActiveModule] = useState<TransportModuleId>(() => {
+    if (typeof window === 'undefined') return 'metro';
+    const m = new URLSearchParams(window.location.search).get('companionModule');
+    return m === 'trams' || m === 'buses' ? m : 'metro';
+  });
   const [packet, setPacket] = useState<ICompanionTelemetryPacket>(() =>
     fallbackSnapshot ? buildCompanionTelemetryPacket(fallbackSnapshot, Date.now()) : DEFAULT_PACKET,
   );
+  const [tramPacket, setTramPacket] = useState<ISurfaceTramCompanionTelemetry>(DEFAULT_TRAM_COMPANION_PACKET);
+  const [busPacket, setBusPacket] = useState<ISurfaceBusCompanionTelemetry>(DEFAULT_BUS_COMPANION_PACKET);
   const [connectedLive, setConnectedLive] = useState<boolean>(Boolean(fallbackSnapshot));
   const [speedHistory, setSpeedHistory] = useState<number[]>([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
   const serviceRef = useRef<CompanionBroadcastService | null>(null);
@@ -108,15 +127,29 @@ export function CompanionDashboardApp({
 
   useEffect(() => {
     const svc = new CompanionBroadcastService();
+    const surfaceSvc = new SurfaceCompanionBroadcaster();
     serviceRef.current = svc;
-    const unsub = svc.onTelemetryPacket((incoming: ICompanionTelemetryPacket) => {
+    const unsubMetro = svc.onTelemetryPacket((incoming: ICompanionTelemetryPacket) => {
+      setActiveModule('metro');
       setPacket(incoming);
       setConnectedLive(true);
       setSpeedHistory((prev) => [...prev.slice(-23), incoming.speedKmh]);
     });
+    const unsubSurface = surfaceSvc.subscribe((incoming) => {
+      setConnectedLive(true);
+      if (incoming.activeModule === 'trams') {
+        setActiveModule('trams');
+        setTramPacket(incoming);
+      } else {
+        setActiveModule('buses');
+        setBusPacket(incoming);
+      }
+    });
     return () => {
-      unsub();
+      unsubMetro();
+      unsubSurface();
       svc.close();
+      surfaceSvc.close();
       serviceRef.current = null;
     };
   }, []);
@@ -151,7 +184,28 @@ export function CompanionDashboardApp({
             </p>
           </div>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 p-1 font-mono-tabular text-xs">
+            {(
+              [
+                ['metro', 'METRO'],
+                ['trams', tr('TRAMWAJE', 'TRAMS')],
+                ['buses', tr('AUTOBUSY', 'BUSES')],
+              ] as const
+            ).map(([modId, label]) => (
+              <button
+                key={modId}
+                type="button"
+                data-testid={`companion-mode-${modId}`}
+                onClick={() => setActiveModule(modId)}
+                className={`cursor-pointer rounded px-2 py-0.5 font-bold ${
+                  activeModule === modId ? 'bg-[#f5c71a] text-slate-950' : 'text-slate-300 hover:text-white'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <span
             data-testid="companion-sync-badge"
             className={`px-2.5 py-1 rounded text-xs font-mono-tabular font-bold border ${
@@ -185,8 +239,13 @@ export function CompanionDashboardApp({
         </div>
       </header>
 
-      {/* Primary KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono-tabular">
+      {activeModule === 'trams' && <TramCompanionPanel packet={tramPacket} lang={lang} />}
+      {activeModule === 'buses' && <BusCompanionPanel packet={busPacket} lang={lang} />}
+
+      {activeModule === 'metro' && (
+        <>
+          {/* Primary KPI Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 font-mono-tabular">
         <div className="rounded-lg border border-slate-700/80 bg-[#0d1526] p-3">
           <div className="text-[10px] uppercase text-slate-400">{tr('PRĘDKOŚĆ / LIMIT', 'SPEED / LIMIT')}</div>
           <div data-testid="companion-speed-value" className="text-xl font-bold text-cyan-300 mt-0.5">
@@ -578,6 +637,8 @@ export function CompanionDashboardApp({
             </div>
           </div>
         </section>
+      )}
+        </>
       )}
     </div>
   );

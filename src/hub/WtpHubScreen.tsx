@@ -23,12 +23,15 @@ import { TRAMS_MODULE_METADATA } from '../modules/trams/tramsModuleManifest';
 import { HubModuleCard } from './HubModuleCard';
 import { HubProfileBackupModal } from './HubProfileBackupModal';
 import { HubTopProfileBar } from './HubTopProfileBar';
+import type { HubMainSectionId, IHubModuleLaunchPreset } from './hubTypes';
+import { WtpCareerAndContractsPanel } from './WtpCareerAndContractsPanel';
+import { WtpNetworkMapPanel } from './WtpNetworkMapPanel';
 
 export interface IWtpHubScreenProps {
   readonly profile: IHubSaveProfile;
   readonly onProfileChange: (profile: IHubSaveProfile) => void;
   readonly onLanguageChange: (language: LanguageId) => void;
-  readonly onLaunchModule: (moduleId: TransportModuleId, quickDriveM1?: boolean) => void;
+  readonly onLaunchModule: (moduleId: TransportModuleId, quickDrive?: boolean, preset?: IHubModuleLaunchPreset) => void;
 }
 
 const HUB_MODULES = [
@@ -59,6 +62,7 @@ export function WtpHubScreen({
   const [wtpTesting, setWtpTesting] = useState<boolean>(false);
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [backupOpen, setBackupOpen] = useState<boolean>(false);
+  const [activeSection, setActiveSection] = useState<HubMainSectionId>('modules');
 
   useEffect(() => {
     document.body.dataset.state = 'hub';
@@ -111,7 +115,15 @@ export function WtpHubScreen({
     }
   }, [wtpService]);
 
-  const totalDistanceKm = profile.metro.totalDistanceKm + profile.trams.totalDistanceKm + profile.buses.totalDistanceKm;
+  const handleLaunchFromPreset = useCallback(
+    (preset: IHubModuleLaunchPreset): void => {
+      onLaunchModule(preset.moduleId, Boolean(preset.quickDrive), preset);
+    },
+    [onLaunchModule],
+  );
+
+  const totalDistanceKm =
+    profile.metro.totalDistanceKm + profile.trams.totalDistanceKm + profile.buses.totalDistanceKm;
 
   return (
     <div
@@ -125,60 +137,104 @@ export function WtpHubScreen({
         onOpenBackup={() => setBackupOpen(true)}
       />
 
-      <main className="flex-1 min-h-0 overflow-y-auto metro-scroll px-4 py-6 sm:px-6 sm:py-8">
-        <div className="mx-auto max-w-7xl space-y-6">
-          <section className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-5">
-            <div className="space-y-1.5 max-w-2xl">
+      <main className="flex-1 min-h-0 overflow-y-auto metro-scroll px-4 py-5 sm:px-6 sm:py-6">
+        <div className="mx-auto max-w-7xl space-y-5">
+          {/* Header + Main Hub Section Switcher */}
+          <section className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-4">
+            <div className="space-y-1 max-w-2xl">
               <p className="text-[11px] font-mono-tabular uppercase tracking-[0.2em] text-[#f5c71a] font-bold">
-                {tr('CENTRUM SYMULACJI KOMUNIKACJI MIEJSKIEJ', 'WARSAW PUBLIC TRANSIT SIMULATION PLATFORM')}
+                {tr('CENTRUM SYMULACJI KOMUNIKACJI MIEJSKIEJ v2.0', 'WARSAW PUBLIC TRANSIT SIMULATION PLATFORM v2.0')}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-50 leading-tight">
-                {tr('Wybierz środek transportu WTP Warszawa', 'Select a WTP Warsaw Transport Mode')}
+                {tr('WTP Warszawa Simulator Hub – Metro, Tramwaje, Autobusy', 'WTP Warsaw Simulator Hub – Metro, Trams, Buses')}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400">
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                data-testid="hub-tab-modules"
+                onClick={() => setActiveSection('modules')}
+                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide transition ${
+                  activeSection === 'modules'
+                    ? 'border-[#f5c71a] bg-[#f5c71a] text-slate-950 shadow-lg'
+                    : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-slate-500'
+                }`}
+              >
+                {tr('1. Moduły 3D (3)', '1. 3D Modules (3)')}
+              </button>
+              <button
+                type="button"
+                data-testid="hub-tab-network-map"
+                onClick={() => setActiveSection('network_map')}
+                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide transition ${
+                  activeSection === 'network_map'
+                    ? 'border-[#f5c71a] bg-[#f5c71a] text-slate-950 shadow-lg'
+                    : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-slate-500'
+                }`}
+              >
+                {tr('2. Mapa Sieci Warszawa (Centrala WTP)', '2. Warsaw Network Map (WTP Central)')}
+              </button>
+              <button
+                type="button"
+                data-testid="hub-tab-career"
+                onClick={() => setActiveSection('career_contracts')}
+                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide transition ${
+                  activeSection === 'career_contracts'
+                    ? 'border-[#f5c71a] bg-[#f5c71a] text-slate-950 shadow-lg'
+                    : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-slate-500'
+                }`}
+              >
                 {tr(
-                  'Wspólny profil kierowcy i maszynisty, zunifikowane ustawienia grafiki 60 FPS oraz odizolowane moduły ładowane na żądanie.',
-                  'Unified driver & operator career profile, shared 60 FPS graphics settings, and isolated lazy-loaded transport modules.',
+                  `3. Kariera & Kontrakty Dnia (${profile.dailyContractsState.completedModules.length}/3)`,
+                  `3. Career & Daily Contracts (${profile.dailyContractsState.completedModules.length}/3)`,
                 )}
-              </p>
-            </div>
-
-            <div className="flex items-center gap-5 text-xs font-mono-tabular text-slate-300 shrink-0">
-              <div>
-                <span className="text-slate-500 block text-[10px] uppercase">{tr('Łączny dystans', 'Total Distance')}</span>
-                <strong className="text-sm text-slate-100">{totalDistanceKm.toFixed(1)} km</strong>
-              </div>
-              <div>
-                <span className="text-slate-500 block text-[10px] uppercase">{tr('Kursy', 'Runs')}</span>
-                <strong className="text-sm text-slate-100">{profile.metro.completedCourses + profile.trams.completedCourses + profile.buses.completedCourses}</strong>
-              </div>
-              <div>
-                <span className="text-slate-500 block text-[10px] uppercase">{tr('Zapis', 'Save')}</span>
-                <strong className="text-sm text-[#f5c71a]">{HUB_SAVE_VERSION}</strong>
-              </div>
+              </button>
             </div>
           </section>
 
-          <section
-            aria-label={tr('Moduły transportowe WTP', 'WTP Transport Modules')}
-            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
-          >
-            {HUB_MODULES.map((meta) => (
-              <HubModuleCard
-                key={meta.id}
-                metadata={meta}
-                profile={profile}
-                onLaunch={(quickDriveM1) => onLaunchModule(meta.id, quickDriveM1)}
-              />
-            ))}
-          </section>
+          {activeSection === 'modules' && (
+            <section
+              aria-label={tr('Moduły transportowe WTP', 'WTP Transport Modules')}
+              className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"
+            >
+              {HUB_MODULES.map((meta) => (
+                <HubModuleCard
+                  key={meta.id}
+                  metadata={meta}
+                  profile={profile}
+                  onLaunch={(quickDrive) => onLaunchModule(meta.id, quickDrive)}
+                />
+              ))}
+            </section>
+          )}
+
+          {activeSection === 'network_map' && (
+            <WtpNetworkMapPanel
+              profile={profile}
+              wtpSnapshot={wtpSnapshot}
+              onLaunchWithPreset={handleLaunchFromPreset}
+            />
+          )}
+
+          {activeSection === 'career_contracts' && (
+            <WtpCareerAndContractsPanel
+              profile={profile}
+              onProfileChange={onProfileChange}
+              onLaunchWithPreset={handleLaunchFromPreset}
+            />
+          )}
 
           <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] font-mono-tabular text-slate-500">
             <span>
-              WTP Warszawa Simulator Hub · Metro v1.0 FINAL · {tr('F11: Monitor wydajności', 'F11: Performance Monitor')}
+              WTP Warszawa Simulator v2.0 FINAL ({HUB_SAVE_VERSION}) · {totalDistanceKm.toFixed(1)} km ·{' '}
+              {tr('F11: Monitor wydajności', 'F11: Performance Monitor')}
             </span>
             <span>
-              {tr('Silnik Audio 4.0 · Auto-Scaler 60 FPS · Izolacja VRAM', 'Audio 4.0 Engine · 60 FPS Auto-Scaler · VRAM Isolation')}
+              {tr(
+                'Silnik Audio 4.0 · Auto-Scaler 60 FPS · Izolacja VRAM · Drugi Ekran (?mode=companion)',
+                'Audio 4.0 Engine · 60 FPS Auto-Scaler · VRAM Isolation · Second Screen (?mode=companion)',
+              )}
             </span>
           </footer>
         </div>
