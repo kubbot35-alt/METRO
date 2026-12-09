@@ -61,7 +61,7 @@ function addBulkheadCitylightAds(
 ): void {
   ([-1, 1] as const).forEach((sideSign, idx) => {
     const bulkUnit = new THREE.Group();
-    bulkUnit.position.set(sideSign * 0.86, INTERIOR_FLOOR_Y + 1.24, 2.1);
+    bulkUnit.position.set(sideSign * 0.93, INTERIOR_FLOOR_Y + 1.22, 1.5);
     const poster = new THREE.Mesh(bulkPosterGeo, adPool.getCitylightMaterial(idx + 2));
     poster.position.z = 0.018;
     bulkUnit.add(new THREE.Mesh(bulkFrameGeo, frameMat), poster);

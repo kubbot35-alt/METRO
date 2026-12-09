@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { resolveCinematicCameraAnchor } from '../../domain/cabSuspensionMath';
 import { resolveStationCameraMode } from '../../domain/mirrorCctvSystem';
-import { resolvePassengerCameraAnchor } from '../../domain/passengerViewModel';
 import { getStationPlatformSide } from '../../domain/trackGeometry';
 import { M1_SURFACE_ELEVATION_M, type TrackAlignment } from '../../domain/trackAlignment';
 import type { IPhotoCameraState, ISimulationSnapshot } from '../../domain/types';
@@ -9,6 +8,7 @@ import type { ICabMotionController } from '../cabMotionController';
 import type { IPhotoAnchorPose } from '../types';
 import type { ISceneRendererContext } from './rendererContext';
 import { applyFreeCamDronePose } from './sceneDroneCameraHelper';
+import { applyPassengerInteriorCamera } from './sceneInteriorCameraHelper';
 import { applyMuseumShowroomCamera } from './museumShowroomCamera';
 import { applyWalkAroundCamera } from './sceneWalkAroundHelper';
 import { applyTitleHallShowcaseCamera } from './titleShowcaseCamera';
@@ -157,16 +157,7 @@ export class SceneCameraController implements ISceneCameraController {
     ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number,
     frame: ReturnType<TrackAlignment['sample']>, state: ReturnType<ICabMotionController['step']>, dtSec: number,
   ): void {
-    ctx.playerTrainRig!.group.visible = false;
-    const anchor = resolvePassengerCameraAnchor(snapshot.passengerView);
-    if (ctx.passengerInteriorRig) ctx.passengerInteriorRig.group.visible = snapshot.passengerView.seatId !== 'behind_cab';
-    if (ctx.cabFillLight) ctx.cabFillLight.intensity = 0;
-    const eyePt = ctx.alignment.toWorldPoint(posM - anchor.eyeBackFromLeadM, anchor.eyeLateralM + state.offsetX * 0.35, anchor.eyeHeightM + state.offsetY * 0.4, true);
-    const camFrame = anchor.carShiftBackM > 0.1 ? ctx.alignment.sample(posM - anchor.carShiftBackM) : frame;
-    ctx.camera!.rotation.order = 'YXZ';
-    ctx.camera!.position.set(eyePt.x, eyePt.y, eyePt.z);
-    ctx.camera!.rotation.set(camFrame.pitch + anchor.basePitchRad + ctx.freeLookPitchRad, camFrame.yaw + anchor.baseYawRad + ctx.freeLookYawRad, state.rollRad * 0.45);
-    this.updateCameraFov(ctx, anchor.fovDeg, dtSec);
+    applyPassengerInteriorCamera(ctx, snapshot, posM, frame, state, dtSec, (c, fov, dt) => this.updateCameraFov(c, fov, dt));
   }
 
   private applyMirrorCamera(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, posM: number, dtSec: number): void {

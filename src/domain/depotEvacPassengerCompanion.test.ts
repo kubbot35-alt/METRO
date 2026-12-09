@@ -168,6 +168,23 @@ test('PassengerIntercomAndEvacuationSystem: 3-choice intercom dialogue and 3-ste
 test('PassengerFreeRoamSystem: sit by window, board/alight, and Świętokrzyska M1<->M2 foot transfer', () => {
   const sys = new PassengerFreeRoamSystem();
   sys.reset('onboard_seated');
+  sys.step({
+    gameModeActive: true,
+    lineId: 'M1',
+    stationIndex: 0,
+    stations: LINE_M1_STATIONS,
+    distanceToTargetM: 320,
+    speedKmh: 58,
+    doorState: 'closed',
+    oncomingDoorsOpen: false,
+    leadingDoorsOpen: false,
+    seatId: 'window_left',
+    carIndex: 0,
+    trainModelId: 'varsovia',
+    dtSec: 0.05,
+  });
+  assert.equal(sys.toggleBoardOrAlight().changed, false);
+
   const swietIdx = LINE_M1_STATIONS.findIndex((s) => s.name.includes('Świętokrzyska'));
   sys.step({
     gameModeActive: true,

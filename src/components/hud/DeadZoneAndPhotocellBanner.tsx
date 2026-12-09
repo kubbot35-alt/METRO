@@ -56,6 +56,9 @@ function renderDeadZoneAlert(
 
 export function DeadZoneAndPhotocellBanner({ snapshot, onCloseWsBreaker, onOpenCabRadio }: IDeadZoneAndPhotocellBannerProps) {
   const { tr } = useI18n();
+  if (snapshot.gameMode === 'passenger' || snapshot.gameMode === 'trainspotting' || snapshot.gameMode === 'station_duty') {
+    return null;
+  }
   const dzNode = renderDeadZoneAlert(snapshot, onCloseWsBreaker, tr);
   const showPhoto = Boolean(snapshot.doorFault.photocellBlocked && snapshot.doorState === 'open');
   if (!dzNode && !showPhoto) return null;

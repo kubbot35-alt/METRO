@@ -8,3 +8,5 @@ export * from './hermeticGatesSystem';
 export * from './platformSipCountdown';
 export * from './stationWave2Palettes';
 export * from './stationSignatureCatalog';
+export * from '../tracks/connectorRouteSpec';
+export * from '../../domain/customLineCompiler';

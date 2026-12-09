@@ -27,7 +27,8 @@ export function applyWalkAroundCamera(
   if (ctx.passengerInteriorRig) {
     ctx.passengerInteriorRig.group.visible = inCorridor;
     if (inCorridor) {
-      const carFrame = ctx.alignment.sample(posM + wa.localZ + 2.5);
+      const carIdx = Math.min(5, Math.max(0, Math.floor(Math.max(0, -wa.localZ - 0.5) / 19.4)));
+      const carFrame = ctx.alignment.sample(posM - carIdx * 19.4);
       ctx.passengerInteriorRig.group.position.set(carFrame.x, carFrame.y, carFrame.z);
       ctx.passengerInteriorRig.group.rotation.set(carFrame.pitch, carFrame.yaw, 0);
       ctx.passengerInteriorRig.update(snapshot, dtSec, ctx.settings.language);

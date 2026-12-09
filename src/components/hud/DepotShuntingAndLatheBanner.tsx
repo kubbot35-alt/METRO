@@ -19,14 +19,18 @@ export function DepotShuntingAndLatheBanner({
   if (!state) return null;
 
   const posM = snapshot.kinematics.positionM;
+  const depotModeEligible =
+    snapshot.gameMode !== 'passenger' &&
+    snapshot.gameMode !== 'station_duty' &&
+    snapshot.gameMode !== 'trainspotting';
   const inDepotArea =
-    posM <= 12 ||
+    snapshot.challenge?.id === 'depot_shunting' ||
     snapshot.depotZone.inHall ||
     snapshot.depotZone.inWashZone ||
     snapshot.depotZone.inTurnout ||
-    snapshot.challenge?.id === 'depot_shunting';
+    (posM <= 12 && snapshot.trackProfile.outdoorBlend > 0.25);
 
-  if (!inDepotArea && state.wheelConditionPct >= 95 && state.windshieldFoamMist01 < 0.05) {
+  if (!depotModeEligible || (!inDepotArea && state.wheelConditionPct >= 95 && state.windshieldFoamMist01 < 0.05)) {
     return null;
   }
 

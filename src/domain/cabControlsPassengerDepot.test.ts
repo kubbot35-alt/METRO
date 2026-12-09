@@ -88,15 +88,18 @@ describe('Passenger 6-Car Saloon & Trainspotting Observer Modes', () => {
     assert.equal(clampPassengerCarIndex(-3), 0);
     assert.equal(clampPassengerCarIndex(99), 5);
     const car1Left = resolvePassengerCameraAnchor({ seatId: 'window_left', carIndex: 0 });
+    const car1Stand = resolvePassengerCameraAnchor({ seatId: 'window_left', carIndex: 0 }, true);
     const car6Right = resolvePassengerCameraAnchor({ seatId: 'window_right', carIndex: 5 });
     const behindCab = resolvePassengerCameraAnchor({ seatId: 'behind_cab', carIndex: 3 });
 
     assert.ok(car1Left.eyeLateralM < 0);
+    assert.equal(car1Stand.eyeLateralM, 0);
+    assert.ok(car1Stand.eyeHeightM > car1Left.eyeHeightM);
     assert.ok(car6Right.eyeLateralM > 0);
     assert.equal(car6Right.carShiftBackM, 5 * PASSENGER_CAR_PITCH_M);
     assert.equal(behindCab.carShiftBackM, 0);
     assert.equal(behindCab.eyeLateralM, 0);
-    assert.ok(behindCab.eyeBackFromLeadM < 3);
+    assert.ok(behindCab.eyeBackFromLeadM > 1.6 && behindCab.eyeBackFromLeadM < 2.25);
   });
 
   it('builds trainspotting spots for M1 (with STP Kabaty) and M2 (with STP Karolin), and keeps dual-track AI running', () => {

@@ -27,3 +27,5 @@ export * from './depotLatheAndWashSystem';
 export * from './fleetMaintenanceTypes';
 export * from './fleetMaintenanceSystem';
 export * from './mirrorCctvSystem';
+export * from '../../domain/cabRadioCatalog';
+export * from '../../domain/cabRadioSystem';

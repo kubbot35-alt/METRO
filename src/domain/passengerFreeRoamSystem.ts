@@ -124,17 +124,26 @@ export class PassengerFreeRoamSystem {
         feedbackEn: 'Boarded the train — take a window seat [E] or switch cars (1–6).',
       };
     }
+    if (this.gameModeActive && !this.canBoardOrAlight) {
+      return {
+        changed: false,
+        subMode: this.subMode,
+        enterPlatformWalk: false,
+        feedbackPl: 'Pociąg jest w ruchu — poczekaj na zatrzymanie przy peronie stacji, aby wysiąść.',
+        feedbackEn: 'Train is moving — wait until stopped at a station platform before alighting.',
+      };
+    }
     this.subMode = 'platform_roam';
     return {
       changed: true,
       subMode: this.subMode,
       enterPlatformWalk: true,
       feedbackPl: this.isSwietokrzyskaHub
-        ? 'Wysiadłeś na peron stacji Świętokrzyska — WSAD spacer FPP lub przejdź łącznikiem pieszym M1↔M2!'
-        : `Wysiadłeś na peron stacji ${this.stationName} — WSAD spacer FPP, tablice SIP na żywo, kliknij Wsiądź przy kolejnym składzie.`,
+        ? 'Wysiadłeś na peron stacji Świętokrzyska — rozglądaj się myszką lub przejdź łącznikiem M1↔M2!'
+        : `Wysiadłeś na peron stacji ${this.stationName} — obserwuj tablice SIP na żywo i wsiądź po przesiadce.`,
       feedbackEn: this.isSwietokrzyskaHub
-        ? 'Alighted at Świętokrzyska platform — WSAD FPP walk or use the M1↔M2 pedestrian transfer corridor!'
-        : `Alighted at ${this.stationName} platform — WSAD FPP walk, live SIP boards, click Board when next train arrives.`,
+        ? 'Alighted at Świętokrzyska platform — look around or use the M1↔M2 pedestrian transfer corridor!'
+        : `Alighted at ${this.stationName} platform — watch live SIP boards and board when ready.`,
     };
   }
 
@@ -225,7 +234,7 @@ export class PassengerFreeRoamSystem {
     if (this.subMode === 'platform_roam') return `Spacer FPP po peronie: ${this.stationName} (${this.lineId})`;
     return onBoard && this.subMode === 'onboard_seated'
       ? `Miejsce przy oknie · Wagon #${this.activeCarIndex + 1} (${this.lineId})`
-      : `Wnętrze wagonu #${this.activeCarIndex + 1} · Стоя / Spacer (${this.lineId})`;
+      : `Wnętrze wagonu #${this.activeCarIndex + 1} · Na stojąco (${this.lineId})`;
   }
 
   private resolveTitleEn(onBoard: boolean, targetLine: 'M1' | 'M2'): string {

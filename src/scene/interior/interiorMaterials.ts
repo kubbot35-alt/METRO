@@ -26,14 +26,17 @@ export function createInteriorMaterials(disposables: Array<{ dispose(): void }>)
   const mats: IInteriorMaterials = {
     floor: new THREE.MeshStandardMaterial({ color: 0x3b424d, roughness: 0.72, metalness: 0.12 }),
     wall: new THREE.MeshStandardMaterial({ color: 0xe5e9f0, roughness: 0.48, metalness: 0.08 }),
-    ceiling: new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.55, metalness: 0.06 }),
+    ceiling: new THREE.MeshStandardMaterial({
+      color: 0xf1f5f9, roughness: 0.55, metalness: 0.06, side: THREE.DoubleSide,
+    }),
     trim: new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.42, metalness: 0.45 }),
     handrail: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.24, metalness: 0.35 }),
     treeHandrail: new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.22, metalness: 0.35 }),
     seatShell: new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.45, metalness: 0.15 }),
     seatFabric: new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.65, metalness: 0.05 }),
     glass: new THREE.MeshStandardMaterial({
-      color: 0x93c5fd, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.19, depthWrite: false,
+      color: 0x93c5fd, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.24,
+      depthWrite: false, side: THREE.DoubleSide,
     }),
     doorLeaf: new THREE.MeshStandardMaterial({ color: 0xd41920, roughness: 0.38, metalness: 0.28 }),
     strap: new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7, metalness: 0.1 }),
