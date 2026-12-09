@@ -57,11 +57,14 @@ class CabLightSweepRig implements ICabLightSweepRig {
     const sunTarget = Math.min(0.3, state.sunSweepIntensity * 0.22);
     this.tunnelSweepLight.position.x = state.tunnelSweepX;
     this.tunnelSweepLight.intensity = THREE.MathUtils.damp(this.tunnelSweepLight.intensity, tunnelTarget, 14, smooth);
+    this.tunnelSweepLight.visible = this.tunnelSweepLight.intensity > 0.005;
     this.tunnelSweepLight.color.setHex(exitBlend > 0.35 ? 0x34d399 : 0xcbd5e1);
     this.stationWashLight.color.setHex(state.stationWashHex);
     this.stationWashLight.intensity = THREE.MathUtils.damp(this.stationWashLight.intensity, stationTarget, 8, smooth);
+    this.stationWashLight.visible = this.stationWashLight.intensity > 0.005;
     this.sunSweepLight.color.setHex(state.sunSweepColorHex);
     this.sunSweepLight.intensity = THREE.MathUtils.damp(this.sunSweepLight.intensity, sunTarget, 8, smooth);
+    this.sunSweepLight.visible = this.sunSweepLight.intensity > 0.005;
     this.sunTarget.position.x = state.sunSweepX;
     this.sunTarget.updateMatrixWorld();
   }

@@ -128,7 +128,7 @@ function addAnalogReserveManometer(
   const dialMat = new THREE.MeshStandardMaterial({ map: dialTex, roughness: 0.35, metalness: 0.08, emissive: 0xffe4b5, emissiveIntensity: 0.12 });
   const glassGeo = new THREE.CircleGeometry(0.062, 24);
   glassGeo.translate(0, 0, 0.021);
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0xe2f1ff, transparent: true, opacity: 0.14, roughness: 0.08, metalness: 0.1, envMapIntensity: 0.08 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xe2f1ff, transparent: true, opacity: 0.11, roughness: 0.08, metalness: 0.1, envMapIntensity: 0.08 });
   const needlePivot = new THREE.Group();
   needlePivot.position.set(0, 0, 0.018);
   const needleGeo = new RoundedBoxGeometry(0.0045, 0.046, 0.003, 2, 0.001);

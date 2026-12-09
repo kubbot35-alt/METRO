@@ -57,7 +57,7 @@ export function DepotShuntingAndLatheBanner({
       {inDepotArea && (
         <div
           data-testid="depot-shunting-lathe-banner"
-          className="fixed top-[100px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto rounded-xl border-2 border-cyan-400/80 bg-[#07131e]/95 px-3.5 py-2.5 shadow-2xl flex flex-wrap items-center gap-3 text-xs max-w-[95vw]"
+          className="fixed top-[134px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto rounded-xl border-2 border-cyan-400/80 bg-[#07131e]/95 px-3.5 py-2 shadow-2xl flex flex-wrap items-center gap-3 text-xs max-w-[95vw]"
         >
           {/* Segmented Gates Control */}
           <div className="flex items-center gap-2">
@@ -75,7 +75,7 @@ export function DepotShuntingAndLatheBanner({
               }`}
             >
               {gatesClosed
-                ? tr('[R / H] Otwórz bramy segmentowe hali i myjni', '[R / H] Open Hall & Wash Segmented Gates')
+                ? tr('[R / N] Otwórz bramy segmentowe hali i myjni', '[R / N] Open Hall & Wash Segmented Gates')
                 : tr('✓ Bramy hali i myjni otwarte', '✓ Hall & Wash Gates Open')}
             </button>
           </div>

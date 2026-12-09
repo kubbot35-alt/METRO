@@ -42,7 +42,7 @@ export function FpsCounterBadge({ fps, quality, drawCalls }: IFpsCounterBadgePro
       </span>
       <span className="text-slate-500">·</span>
       <span className="text-cyan-300" data-testid="fps-draw-calls">
-        {liveDraws} {tr('Draws', 'Draws')}
+        {liveDraws} {tr('Rys.', 'Draws')}
       </span>
       <span className="text-slate-500">·</span>
       <span className="text-slate-400">

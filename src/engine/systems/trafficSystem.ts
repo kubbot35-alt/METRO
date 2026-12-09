@@ -10,10 +10,13 @@ import {
   type ITrafficStepResult,
 } from './trafficContracts';
 
+import { AiDeadlockWatchdog, type IAiDeadlockWatchdog } from '../../domain/aiDeadlockWatchdog';
+
 export type { ITrafficController, ITrafficStepResult };
 
 export class OppositeTrackTrafficSystem implements ITrafficController {
   private readonly rng: () => number;
+  private readonly deadlockWatchdog: IAiDeadlockWatchdog;
   private stations: readonly IStationSpec[] = [];
   private readonly rolledStationIds = new Set<number>();
   private readonly servedPassStationIds = new Set<number>();
@@ -35,8 +38,15 @@ export class OppositeTrackTrafficSystem implements ITrafficController {
   private departHoldSec = 0;
   private whooshTriggeredForPass = false;
 
-  public constructor(rng: () => number = Math.random, stations: readonly IStationSpec[] = []) {
-    this.rng = rng; this.stations = stations; this.reset();
+  public constructor(
+    rng: () => number = Math.random,
+    stations: readonly IStationSpec[] = [],
+    deadlockWatchdog: IAiDeadlockWatchdog = new AiDeadlockWatchdog({
+      recoveryTimeoutSec: 14,
+      minSafeDistanceFromPlayerM: 120,
+    }),
+  ) {
+    this.rng = rng; this.stations = stations; this.deadlockWatchdog = deadlockWatchdog; this.reset();
   }
 
   public setStations(stations: readonly IStationSpec[]): void {
@@ -65,6 +75,7 @@ export class OppositeTrackTrafficSystem implements ITrafficController {
     this.doorSide = null; this.headlightsOn = true; this.dwellRemainingSec = 0;
     this.departHoldSec = 0; this.whooshTriggeredForPass = false;
     this.rolledStationIds.clear(); this.servedPassStationIds.clear();
+    this.deadlockWatchdog.reset();
     this.nextSpawnCountdownSec = this.rollNextInterval();
   }
 
@@ -75,6 +86,7 @@ export class OppositeTrackTrafficSystem implements ITrafficController {
     }
     const prevDist = this.positionM - playerPositionM;
     this.advanceActiveTrain(dtSec);
+    this.checkDeadlockWatchdog(playerPositionM, dtSec);
     const nextDist = this.positionM - playerPositionM;
     const whoosh = this.checkPassWhoosh(prevDist, nextDist);
     if (nextDist < -C.DESPAWN_BEHIND_DIST_M) this.despawnTrain();
@@ -107,7 +119,26 @@ export class OppositeTrackTrafficSystem implements ITrafficController {
   private despawnTrain(): void {
     this.active = false; this.mode = 'cruise'; this.stationIndex = null;
     this.doorsOpen = false; this.doorSide = null; this.servedPassStationIds.clear();
+    this.deadlockWatchdog.reset();
     this.nextSpawnCountdownSec = this.rollNextInterval();
+  }
+
+  private checkDeadlockWatchdog(playerPositionM: number, dtSec: number): void {
+    const recovered = this.deadlockWatchdog.step('oncoming', {
+      active: this.active,
+      speedKmh: this.speedMs * 3.6,
+      isDwelling: this.mode === 'station-dwelling',
+      isPlayerControlled: false,
+      isManuallyHeld: false,
+      distanceToPlayerM: Math.abs(this.positionM - playerPositionM),
+      dtSec,
+    });
+    if (!recovered) return;
+    this.mode = 'cruise';
+    this.doorsOpen = false;
+    this.departHoldSec = 0;
+    this.headlightsOn = true;
+    this.speedMs = Math.max(this.speedMs, this.cruiseTargetSpeedMs * 0.65);
   }
 
   private tryTriggerStationEncounter(playerPositionM: number): boolean {

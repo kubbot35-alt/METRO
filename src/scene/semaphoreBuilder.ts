@@ -54,7 +54,8 @@ export function buildTunnelSemaphores(scene: THREE.Scene, alignment: TrackAlignm
 function createSingleSemaphore(root: THREE.Group, alignment: TrackAlignment, sig: ISemaphoreState, assets: ISemaphoreSharedAssets): ISemaphoreVisual {
   const group = new THREE.Group();
   const isDwarf = sig.kind === 'dwarf_shunt';
-  const pt = alignment.toWorldPoint(sig.distanceM, isDwarf ? 1.88 : 2.02, 0, false);
+  const lateralX = isDwarf ? 1.88 : sig.kind === 'mast' ? 2.02 : 2.16;
+  const pt = alignment.toWorldPoint(sig.distanceM, lateralX, 0, false);
   group.position.set(pt.x, pt.y, pt.z);
   group.rotation.set(0, alignment.sample(sig.distanceM).yaw, 0);
   const plateTex = createDesignationPlateTexture(sig.designation ?? `S${sig.id * 2}`, isDwarf);
@@ -105,29 +106,38 @@ function buildDwarfVisual(
 }
 
 function attachMainStructure(group: THREE.Group, sig: ISemaphoreState, assets: ISemaphoreSharedAssets, plateMat: THREE.MeshStandardMaterial): THREE.Mesh {
-  const base = new THREE.Mesh(assets.geos.baseGeo, assets.mats.postMat);
-  base.position.y = 0.07;
-  const post = new THREE.Mesh(assets.geos.postGeo, assets.mats.postMat);
-  post.position.y = 1.56;
+  const isMast = sig.kind === 'mast';
+  if (isMast) {
+    const base = new THREE.Mesh(assets.geos.baseGeo, assets.mats.postMat);
+    base.position.y = 0.07;
+    const post = new THREE.Mesh(assets.geos.postGeo, assets.mats.postMat);
+    post.position.y = 1.56;
+    const mastStripe = new THREE.Mesh(assets.geos.mastStripeGeo, assets.mats.mastStripeMat);
+    mastStripe.position.set(0, 1.15, 0);
+    group.add(base, post, mastStripe);
+  } else {
+    const upperBracket = new THREE.Mesh(assets.geos.tunnelBracketGeo, assets.mats.postMat);
+    upperBracket.position.set(0.39, 3.3, -0.1);
+    const lowerBracket = new THREE.Mesh(assets.geos.tunnelBracketGeo, assets.mats.postMat);
+    lowerBracket.position.set(0.39, 2.58, -0.1);
+    const flange = new THREE.Mesh(assets.geos.wallFlangeGeo, assets.mats.postMat);
+    flange.position.set(0.74, 2.94, -0.1);
+    group.add(upperBracket, lowerBracket, flange);
+  }
   const head = new THREE.Mesh(assets.geos.headGeo, assets.mats.headMat);
   head.position.set(0, 2.94, 0);
   const hood = new THREE.Mesh(assets.geos.topHoodGeo, assets.mats.headMat);
   hood.position.set(0, 3.72, 0.08);
-  const mount = sig.kind === 'mast'
-    ? new THREE.Mesh(assets.geos.mastStripeGeo, assets.mats.mastStripeMat)
-    : new THREE.Mesh(assets.geos.tunnelBracketGeo, assets.mats.postMat);
-  if (sig.kind === 'mast') mount.position.set(0, 1.15, 0);
-  else mount.position.set(0.32, 2.85, -0.08);
   const plate = new THREE.Mesh(assets.geos.plateGeo, plateMat);
-  plate.position.set(0, 1.88, 0.095);
+  plate.position.set(0, isMast ? 1.88 : 2.02, 0.175);
   const stripBox = new THREE.Mesh(assets.geos.stripBoxGeo, assets.mats.headMat);
-  stripBox.position.set(0, 2.02, 0.04);
+  stripBox.position.set(0, isMast ? 2.02 : 1.72, 0.04);
   const stripMesh = new THREE.Mesh(assets.geos.stripFaceGeo, assets.mats.strip40Mat);
-  stripMesh.position.set(0, 2.02, 0.16);
+  stripMesh.position.set(0, isMast ? 2.02 : 1.72, 0.16);
   stripBox.visible = false;
   stripMesh.visible = false;
   stripMesh.userData.box = stripBox;
-  group.add(base, post, head, hood, mount, plate, stripBox, stripMesh);
+  group.add(head, hood, plate, stripBox, stripMesh);
   return stripMesh;
 }
 

@@ -71,7 +71,7 @@ export class DoorBoardingCoordinator implements IDoorBoardingCoordinator {
     if (state.doorState !== 'open' || state.boardingCompleted) return false;
     const station = state.stations[state.stationIndex];
     const waiting = station ? getEffectiveWaitingPassengers(state, station) : 0;
-    const durationSec = getActiveBoardingDurationSec(state);
+    const durationSec = Math.max(0.1, getActiveBoardingDurationSec(state));
     state.boardingTimerSec = Math.min(durationSec, state.boardingTimerSec + dt);
     const targetBoarded = Math.min(waiting, Math.floor((state.boardingTimerSec / durationSec) * waiting + 0.0001));
     if (targetBoarded > state.currentStationBoardedCount) {

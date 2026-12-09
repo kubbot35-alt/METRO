@@ -64,7 +64,12 @@ export function buildInitialDispatcherSignals(stations: readonly IStationSpec[])
   const step = Math.max(1, Math.floor(stations.length / 4));
   let id = 1;
   for (let i = 1; i < stations.length; i += step) {
-    const dist = Math.round((stations[i - 1].distanceM + stations[i].distanceM) * 0.5);
+    const prev = stations[i - 1];
+    const curr = stations[i];
+    const safeMin = prev.distanceM + 25;
+    const safeMax = curr.distanceM - 140;
+    const mid = Math.round((prev.distanceM + curr.distanceM) * 0.5);
+    const dist = safeMax > safeMin ? Math.max(safeMin, Math.min(safeMax, mid)) : Math.round(prev.distanceM + 20);
     list.push({ id, code: `S1-${id}`, direction: 'forward', distanceM: dist, manualRedOverride: false, szAuthorized: false });
     list.push({ id: id + 10, code: `S2-${id}`, direction: 'reverse', distanceM: dist, manualRedOverride: false, szAuthorized: false });
     id += 1;

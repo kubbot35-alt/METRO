@@ -60,6 +60,8 @@ function TitleScreenLayer({ game }: { readonly game: IMetroGameController }) {
       onSelectSomStationIndex={game.selectSomStationIndex}
       onStartStationDutyPatrol={game.startStationDutyPatrol}
       onOpenSoundpackStudio={game.openSoundpackStudio}
+      onStartQuickDriveVarsoviaM1={game.startQuickDriveVarsoviaM1}
+      onStartAcademy={game.startAcademy}
       onToggleHelp={game.toggleHelp} onStart={game.startGame}
     />
   );

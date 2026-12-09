@@ -1,13 +1,25 @@
 import { useCallback, useState } from 'react';
 import type { CabRadioActionId, CabRadioChannelId } from '../../domain/cabRadioCatalog';
+import {
+  issueMetroTicket,
+  type IPurchasedMetroTicket,
+  type TicketOfferId,
+  type TicketPaymentMethod,
+} from '../../domain/ticketMachineCatalog';
 import type { WalkInteractableId } from '../../domain/walkAroundTypes';
+import { safeExitPointerLock } from '../../input/pointerLockGuard';
 import type { IGameRuntimeRefs } from './types';
 
 export interface ICabRadioAndWalkController {
   readonly cabRadioOpen: boolean;
+  readonly ticketMachineOpen: boolean;
+  readonly activeMetroTicket: IPurchasedMetroTicket | null;
   toggleCabRadio: () => void;
   toggleCabRadioFromKey: () => void;
   closeCabRadio: () => void;
+  openTicketMachine: () => void;
+  closeTicketMachine: () => void;
+  purchaseMetroTicket: (offerId: TicketOfferId, payment: TicketPaymentMethod) => IPurchasedMetroTicket;
   selectCabRadioChannel: (channel: CabRadioChannelId) => void;
   transmitCabRadio: (actionId: CabRadioActionId) => void;
   toggleWalkAround: () => void;
@@ -28,12 +40,42 @@ export function useCabRadioAndWalkController(
   onServiceBoardInteract?: () => void,
 ): ICabRadioAndWalkController {
   const [cabRadioOpen, setCabRadioOpen] = useState<boolean>(false);
+  const [ticketMachineOpen, setTicketMachineOpen] = useState<boolean>(false);
+  const [activeMetroTicket, setActiveMetroTicket] = useState<IPurchasedMetroTicket | null>(null);
+
+  const openTicketMachine = useCallback((): void => {
+    refs.audio.current?.unlock();
+    safeExitPointerLock();
+    refs.input.current?.clearHeld();
+    setTicketMachineOpen(true);
+  }, [refs]);
+
+  const closeTicketMachine = useCallback((): void => {
+    setTicketMachineOpen(false);
+  }, []);
+
+  const purchaseMetroTicket = useCallback((offerId: TicketOfferId, payment: TicketPaymentMethod): IPurchasedMetroTicket => {
+    const snap = refs.sim.current.getSnapshot();
+    const posM = snap.kinematics.positionM;
+    const nearest = snap.stations.reduce(
+      (best, st) => (Math.abs(st.distanceM - posM) < Math.abs(best.distanceM - posM) ? st : best),
+      snap.currentStation.station,
+    );
+    const stationName = snap.stationDuty?.active ? snap.stationDuty.stationName : nearest.name;
+    const clockMin = Math.floor(snap.schedule.currentClockSec / 60);
+    const ticket = issueMetroTicket(offerId, payment, stationName, clockMin, Date.now());
+    setActiveMetroTicket(ticket);
+    refs.sim.current.grantWalkAroundFareTicket?.(ticket.namePl);
+    syncNow();
+    return ticket;
+  }, [refs, syncNow]);
 
   const toggleCabRadio = useCallback((): void => {
     if (refs.sim.current.getSnapshot().phase !== 'playing') return;
     refs.audio.current?.unlock();
     const next = !refs.cabRadioOpenRef.current;
     (refs.cabRadioOpenRef as { current: boolean }).current = next;
+    if (next) safeExitPointerLock();
     setCabRadioOpen(next);
   }, [refs]);
 
@@ -67,6 +109,7 @@ export function useCabRadioAndWalkController(
     refs.sim.current.toggleWalkAround?.();
     const next = Boolean(refs.sim.current.getSnapshot().walkAround?.active);
     syncWalkAroundBodyFlag(next);
+    if (!next) setTicketMachineOpen(false);
     if (next) refs.input.current?.clearHeld();
     syncNow();
   }, [refs, syncNow]);
@@ -74,6 +117,7 @@ export function useCabRadioAndWalkController(
   const exitWalkAround = useCallback((): void => {
     if (refs.sim.current.exitWalkAround?.()) {
       syncWalkAroundBodyFlag(false);
+      setTicketMachineOpen(false);
       refs.input.current?.clearHeld();
       syncNow();
     }
@@ -85,11 +129,13 @@ export function useCabRadioAndWalkController(
     if (res && res.action !== 'none') {
       if (res.action === 'service_board') {
         onServiceBoardInteract?.();
+      } else if (res.action === 'ticket_machine') {
+        openTicketMachine();
       }
       syncWalkAroundBodyFlag(Boolean(refs.sim.current.getSnapshot().walkAround?.active));
       syncNow();
     }
-  }, [onServiceBoardInteract, refs, syncNow]);
+  }, [onServiceBoardInteract, openTicketMachine, refs, syncNow]);
 
   const handleWalkAroundOrCzuwakKey = useCallback((): void => {
     const snap = refs.sim.current.getSnapshot();
@@ -101,7 +147,9 @@ export function useCabRadioAndWalkController(
   }, [refs, toggleWalkAround]);
 
   return {
-    cabRadioOpen, toggleCabRadio, toggleCabRadioFromKey, closeCabRadio,
+    cabRadioOpen, ticketMachineOpen, activeMetroTicket,
+    toggleCabRadio, toggleCabRadioFromKey, closeCabRadio,
+    openTicketMachine, closeTicketMachine, purchaseMetroTicket,
     selectCabRadioChannel, transmitCabRadio, toggleWalkAround, exitWalkAround,
     interactWalkAround, handleWalkAroundOrCzuwakKey,
   };

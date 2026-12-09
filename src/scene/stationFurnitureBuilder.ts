@@ -11,13 +11,18 @@ import {
   addInstancedTrashBins,
 } from './stationInstancedFurniture';
 
+import {
+  getEscalatorBankSpecs,
+  STATION_ESCALATOR_CENTER_OFFSET_Z,
+} from '../domain/stationMezzanineGeometry';
+
 export type { IStationFurnitureMaterials };
 
-const COLUMN_OFFSETS = [-44, -31, -18, -5, 8, 21, 34, 45];
-const BENCH_OFFSETS = [-38, -24, -10, 10, 24, 38];
-const BIN_OFFSETS = [-42, -28, -14, 0, 14, 28, 42];
-const SIP_CLOCK_OFFSETS = [-42, -14, 14, 42];
-const ESCALATOR_END_OFFSET = 57;
+const COLUMN_OFFSETS = [-36, -24, -12, 0, 12, 24, 36];
+const BENCH_OFFSETS = [-30, -15.5, -4.5, 4.5, 15.5, 30];
+const BIN_OFFSETS = [-35.0, -23.0, -11.0, 1.0, 13.0, 25.0, 37.0];
+const SIP_CLOCK_OFFSETS = [-34, -12, 12, 34];
+const ESCALATOR_END_OFFSET = STATION_ESCALATOR_CENTER_OFFSET_Z;
 
 export interface IStationSipMaterialPair {
   readonly playerMat: THREE.MeshStandardMaterial;
@@ -45,8 +50,10 @@ function addIslandFurniture(
   addSafetyEdgeStrip(group, -1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addSafetyEdgeStrip(group, -8.12, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addInstancedIslandColumns(group, centerZ, COLUMN_OFFSETS, mats, disposables);
-  addEscalatorStructure(group, ISLAND_PLATFORM_CENTER_X, centerZ - ESCALATOR_END_OFFSET, 2.5, mats, disposables, 1, animatorsOut);
-  addEscalatorStructure(group, ISLAND_PLATFORM_CENTER_X, centerZ + ESCALATOR_END_OFFSET, 2.5, mats, disposables, -1, animatorsOut);
+  for (const bank of getEscalatorBankSpecs('island')) {
+    addEscalatorStructure(group, bank.centerX, centerZ - ESCALATOR_END_OFFSET, bank.width, mats, disposables, 1, animatorsOut);
+    addEscalatorStructure(group, bank.centerX, centerZ + ESCALATOR_END_OFFSET, bank.width, mats, disposables, -1, animatorsOut);
+  }
   addInstancedBenches(
     group,
     [
@@ -66,10 +73,10 @@ function addSidePlatformsFurniture(
   addSafetyEdgeStrip(group, 1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addSafetyEdgeStrip(group, -6.08, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addInstancedSideColumns(group, centerZ, COLUMN_OFFSETS, mats, disposables);
-  addEscalatorStructure(group, 5.45, centerZ - ESCALATOR_END_OFFSET, 1.7, mats, disposables, 1, animatorsOut);
-  addEscalatorStructure(group, 5.45, centerZ + ESCALATOR_END_OFFSET, 1.7, mats, disposables, -1, animatorsOut);
-  addEscalatorStructure(group, -9.85, centerZ - ESCALATOR_END_OFFSET, 1.7, mats, disposables, 1, animatorsOut);
-  addEscalatorStructure(group, -9.85, centerZ + ESCALATOR_END_OFFSET, 1.7, mats, disposables, -1, animatorsOut);
+  for (const bank of getEscalatorBankSpecs('side')) {
+    addEscalatorStructure(group, bank.centerX, centerZ - ESCALATOR_END_OFFSET, bank.width, mats, disposables, 1, animatorsOut);
+    addEscalatorStructure(group, bank.centerX, centerZ + ESCALATOR_END_OFFSET, bank.width, mats, disposables, -1, animatorsOut);
+  }
   addInstancedBenches(
     group,
     [

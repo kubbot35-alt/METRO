@@ -41,8 +41,35 @@ export function createMetroWebGlRenderer(width: number, height: number, isSoftwa
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = !isSoftwareGl;
   renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.domElement.addEventListener('webglcontextlost', (event) => event.preventDefault(), false);
   return renderer;
+}
+
+export function attachWebGlContextListeners(
+  ctx: ISceneRendererContext,
+  onRestored: () => void,
+): void {
+  ctx.detachContextListeners?.();
+  const canvas = ctx.renderer?.domElement;
+  if (!canvas) return;
+  const handleLost = (event: Event): void => {
+    event.preventDefault();
+    ctx.contextLost = true;
+  };
+  const handleRestored = (): void => {
+    ctx.contextLost = false;
+    if (ctx.renderer && ctx.scene) {
+      setupSceneEnvironment(ctx, ctx.renderer, ctx.scene);
+      applyGraphicsQualityToRenderer(ctx, ctx.settings);
+      ctx.liveMirrorSystem?.markDirty();
+      onRestored();
+    }
+  };
+  canvas.addEventListener('webglcontextlost', handleLost, false);
+  canvas.addEventListener('webglcontextrestored', handleRestored, false);
+  ctx.detachContextListeners = () => {
+    canvas.removeEventListener('webglcontextlost', handleLost, false);
+    canvas.removeEventListener('webglcontextrestored', handleRestored, false);
+  };
 }
 
 export function setupSceneEnvironment(

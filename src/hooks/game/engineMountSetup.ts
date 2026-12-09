@@ -99,8 +99,21 @@ export function attachKeyboard(
       else cbRef.current.toggleTcmsPanel();
     },
     onColdDarkStep: (step) => {
-      if (refs.sim.current.getSnapshot().coldDark.enabled) cbRef.current.triggerColdDarkStep(step);
-      else if (step === 'reverser_sip') refs.sim.current.toggleLeanOutMirrorView?.();
+      const cd = refs.sim.current.getSnapshot().coldDark;
+      if (cd.enabled && cd.activeStep !== 'done') {
+        cbRef.current.triggerColdDarkStep(step);
+        return;
+      }
+      const digitMap: Record<import('../../domain/types').ColdDarkStepId, 1 | 2 | 3 | 4> = {
+        battery: 1,
+        third_rail: 2,
+        brake_test: 3,
+        reverser_sip: 4,
+      };
+      refs.sim.current.selectCameraPreset?.(digitMap[step]);
+    },
+    onCameraPresetSelect: (digit) => {
+      refs.sim.current.selectCameraPreset?.(digit);
     },
     onPauseToggle: () => invokePauseToggle(refs, cbRef.current),
     onMuteToggle: () => cbRef.current.toggleMute(),

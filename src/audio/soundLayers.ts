@@ -93,18 +93,23 @@ function updateLayerBundle(
   updateStationAmbientLayer(b.stationAmbient, snapshot, now);
 }
 
+function muteGain(param: AudioParam, now: number, tc: number): void {
+  param.cancelScheduledValues(now);
+  param.setTargetAtTime(0, now, tc);
+}
+
 function silenceLayerBundle(b: LayerBundle, now: number): void {
-  b.inverter.gain.gain.setTargetAtTime(0, now, 0.07);
-  b.inverter.gearBassGain.gain.setTargetAtTime(0, now, 0.06);
-  b.inverter.regenWhineGain.gain.setTargetAtTime(0, now, 0.06);
-  b.compressor.gain.gain.setTargetAtTime(0, now, 0.08);
-  b.railNoise.gain.gain.setTargetAtTime(0, now, 0.07);
-  b.tunnelAirRush.pinkGain.gain.setTargetAtTime(0, now, 0.07);
-  b.tunnelAirRush.brownGain.gain.setTargetAtTime(0, now, 0.07);
-  b.curveFlangeSqueal.gain.gain.setTargetAtTime(0, now, 0.05);
-  b.brakeSqueal.gain.gain.setTargetAtTime(0, now, 0.05);
-  b.rainNoise.gain.gain.setTargetAtTime(0, now, 0.08);
-  b.hvac.gain.gain.setTargetAtTime(0, now, 0.08);
+  muteGain(b.inverter.gain.gain, now, 0.05);
+  muteGain(b.inverter.gearBassGain.gain, now, 0.05);
+  muteGain(b.inverter.regenWhineGain.gain, now, 0.05);
+  muteGain(b.compressor.gain.gain, now, 0.05);
+  muteGain(b.railNoise.gain.gain, now, 0.05);
+  muteGain(b.tunnelAirRush.pinkGain.gain, now, 0.05);
+  muteGain(b.tunnelAirRush.brownGain.gain, now, 0.05);
+  muteGain(b.curveFlangeSqueal.gain.gain, now, 0.04);
+  muteGain(b.brakeSqueal.gain.gain, now, 0.04);
+  muteGain(b.rainNoise.gain.gain, now, 0.05);
+  muteGain(b.hvac.gain.gain, now, 0.05);
   silenceStationAmbientLayer(b.stationAmbient, now);
 }
 

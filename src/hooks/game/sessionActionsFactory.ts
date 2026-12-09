@@ -12,6 +12,7 @@ import type {
   ISimulationSnapshot,
   TrainLiveryId,
 } from '../../domain/types';
+import { safeExitPointerLock } from '../../input/pointerLockGuard';
 import type { IGameRuntimeRefs } from './types';
 
 export interface ISessionActionDeps {
@@ -23,6 +24,10 @@ export interface ISessionActionDeps {
   readonly setSettingsOpen: (v: boolean) => void;
   readonly setCctvPreviewOpen: (v: boolean) => void;
   readonly setPaPanelOpen: (v: boolean) => void;
+  readonly closeCabRadio?: () => void;
+  readonly closeDispatchMap?: () => void;
+  readonly closeTcmsPanel?: () => void;
+  readonly exitPhotoMode?: () => void;
   readonly setMuted: (v: boolean) => void;
   readonly setLeaderboard: (entries: readonly ILeaderboardEntry[]) => void;
   readonly setDriverProfile: (profile: IDriverProfileStats) => void;
@@ -119,6 +124,7 @@ function createStartActions(deps: ISessionActionDeps) {
 
 function performReturnToTitle(deps: ISessionActionDeps): void {
   const { refs } = deps;
+  safeExitPointerLock();
   refs.services.wtpLive.cancelActiveRequests();
   const snap = refs.sim.current.getSnapshot();
   const restoredLine = snap.gameMode === 'academy' || snap.gameMode === 'exam' ? refs.preAcademyLineRef.current : snap.line;
@@ -129,8 +135,15 @@ function performReturnToTitle(deps: ISessionActionDeps): void {
   (refs.activeRosterDayRef as { current: null }).current = null;
   deps.setDailyShiftActive?.(false);
   resetUiBeforeStart(deps);
+  document.body.dataset.walkAround = '0';
   refs.settingsOpenRef.current = false;
   deps.setSettingsOpen(false);
+  refs.paPanelOpenRef.current = false;
+  deps.setPaPanelOpen(false);
+  deps.closeCabRadio?.();
+  deps.closeDispatchMap?.();
+  deps.closeTcmsPanel?.();
+  if (refs.photoModeActiveRef.current) deps.exitPhotoMode?.();
   refs.cctvPreviewOpenRef.current = false;
   deps.setCctvPreviewOpen(false);
   refs.renderer.current?.setCctvPreviewState?.(false, refs.cctvChannelRef.current, null);
@@ -144,6 +157,7 @@ function createPauseAndTitleActions(deps: ISessionActionDeps) {
   const { refs, syncNow } = deps;
   return {
     pauseGame: (): void => {
+      safeExitPointerLock();
       if (refs.freeCamActiveRef.current) clearReplayAndDrone(refs, false);
       refs.sim.current.pause(); refs.audio.current?.silence(); refs.speech.current?.stop(); refs.input.current?.clearHeld(); syncNow();
     },

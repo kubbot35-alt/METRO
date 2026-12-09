@@ -28,15 +28,19 @@ function useMasterSliderDrag(onLeverChange: (axis: number | null) => void) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef<boolean>(false);
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>): void => {
+    e.stopPropagation();
     e.currentTarget.setPointerCapture(e.pointerId);
     draggingRef.current = true;
     onLeverChange(computeSliderAxis(trackRef.current, e.clientY));
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLDivElement>): void => {
-    if (draggingRef.current) onLeverChange(computeSliderAxis(trackRef.current, e.clientY));
+    if (!draggingRef.current) return;
+    e.stopPropagation();
+    onLeverChange(computeSliderAxis(trackRef.current, e.clientY));
   };
   const onPointerUp = (e: ReactPointerEvent<HTMLDivElement>): void => {
     if (!draggingRef.current) return;
+    e.stopPropagation();
     draggingRef.current = false;
     const axis = computeSliderAxis(trackRef.current, e.clientY);
     onLeverChange(axis < -0.05 ? 0 : axis);

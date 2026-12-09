@@ -122,6 +122,8 @@ export interface ISceneRendererContext {
   container: HTMLElement | null;
   resizeObserver: ResizeObserver | null;
   detachResizeListeners: (() => void) | null;
+  detachContextListeners: (() => void) | null;
+  contextLost: boolean;
   currentExposure: number;
   maxAniso: number;
   appliedLineSignature: string | null;
@@ -149,7 +151,7 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     settings: DEFAULT_GAME_SETTINGS, passengerDensity: 1.0, fogDensityScale: 1.0,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS),
     worldResources: [], envTexture: null, enableIbl: true, postProcessing: null, container: null,
-    resizeObserver: null, detachResizeListeners: null, currentExposure: 1.0,
+    resizeObserver: null, detachResizeListeners: null, detachContextListeners: null, contextLost: false, currentExposure: 1.0,
     maxAniso: 4, appliedLineSignature: null, appliedModelSignature: null,
     appliedOncomingModelId: null, appliedLeadingModelId: null, appliedTimeOfDayId: null,
   };
@@ -159,11 +161,19 @@ export function disposeLineWorldRigs(ctx: ISceneRendererContext): void {
   ctx.worldResources.forEach((res) => res.dispose());
   ctx.worldResources = [];
   ctx.tunnelRig?.dispose();
+  ctx.tunnelRig = null;
   ctx.stationsRig?.dispose();
+  ctx.stationsRig = null;
   ctx.surfaceDepotRig?.dispose();
+  ctx.surfaceDepotRig = null;
   ctx.turnaroundSidingRig?.dispose();
+  ctx.turnaroundSidingRig = null;
   ctx.passengerRig?.dispose();
+  ctx.passengerRig = null;
   ctx.semaphoreRig?.dispose();
+  ctx.semaphoreRig = null;
+  sharedAssetRegistry.disposeByPrefixes(['m3_', 'psd_', 'm2_west_']);
+  ctx.renderer?.renderLists?.dispose();
 }
 
 export function disposeAllRendererResources(ctx: ISceneRendererContext): void {

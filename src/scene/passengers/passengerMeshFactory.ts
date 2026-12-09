@@ -126,9 +126,9 @@ function spawnPlatformUnits(
   const units: IPassengerUnit[] = [];
   for (let i = 0; i < maxCount; i += 1) {
     const seed = stationId * 31 + i * seedPrime;
-    const waitX = waitBaseX + spreadDir * (((seed * 13) % 16) * 0.11);
+    const waitX = waitBaseX + spreadDir * (((seed * 13) % 9) * 0.105);
     const spanT = maxCount > 1 ? i / (maxCount - 1) : 0.5;
-    const baseZ = 5 + spanT * 108 + ((seed % 5) - 2) * 0.55;
+    const baseZ = 19.5 + spanT * 78 + ((seed % 5) - 2) * 0.45;
     const targetDoorZ = findNearestDoorZ(baseZ);
     const rig = buildArticulatedPassenger(assets, seed, 0.92 + ((seed * 7) % 16) * 0.01);
     rig.group.position.set(waitX, PLATFORM_TOP_Y, baseZ);

@@ -66,7 +66,6 @@ export function addStationMicroDetails(
   const xAnchors = layout === 'island' ? [ISLAND_PLATFORM_CENTER_X] : [5.25, -9.65];
   addSosAndAedStations(group, xAnchors, centerZ, mats, disposables);
   addBacklitRouteMapTotems(group, xAnchors, centerZ, mats, disposables);
-  addMezzanineWithGatesAndZtm(group, layout, centerZ, mats, disposables);
 }
 
 function addSosAndAedStations(
@@ -113,7 +112,7 @@ function addBacklitRouteMapTotems(
   group: THREE.Group, xAnchors: readonly number[], centerZ: number,
   mats: IStationMicroDetailMaterials, disposables: Array<{ dispose(): void }>,
 ): void {
-  const zOffsets = [-11.5, 11.5];
+  const zOffsets = [-8.5, 8.5];
   const total = xAnchors.length * zOffsets.length;
   const frameGeo = new RoundedBoxGeometry(2.1, 1.32, 0.16, 3, 0.035);
   const legGeo = new THREE.CylinderGeometry(0.062, 0.068, 2.15, 14);
@@ -141,60 +140,4 @@ function addBacklitRouteMapTotems(
   });
   [frames, legs, faces].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.computeBoundingSphere(); group.add(m); });
   disposables.push(frameGeo, legGeo, faceGeo);
-}
-
-function addMezzanineWithGatesAndZtm(
-  group: THREE.Group, layout: PlatformLayout, centerZ: number,
-  mats: IStationMicroDetailMaterials, disposables: Array<{ dispose(): void }>,
-): void {
-  const deckW = layout === 'island' ? 11.4 : 15.6;
-  const deckX = layout === 'island' ? ISLAND_PLATFORM_CENTER_X : -2.2;
-  const endDirs: readonly (-1 | 1)[] = [-1, 1];
-  const deckGeo = new RoundedBoxGeometry(deckW, 0.28, 7.6, 2, 0.045);
-  const railGeo = new RoundedBoxGeometry(deckW - 0.4, 1.05, 0.08, 2, 0.02);
-  const gateCount = 6 * endDirs.length;
-  const gateGeo = new RoundedBoxGeometry(0.22, 1.02, 1.18, 2, 0.035);
-  const ledGeo = new THREE.CylinderGeometry(0.055, 0.055, 0.05, 16).rotateX(Math.PI / 2);
-  const padGeo = new RoundedBoxGeometry(0.42, 0.62, 0.04, 2, 0.016);
-  const ztmBodyGeo = new RoundedBoxGeometry(0.86, 1.92, 0.62, 3, 0.045);
-  const ztmTopGeo = new RoundedBoxGeometry(0.88, 0.34, 0.64, 2, 0.04);
-  const ztmScrGeo = new THREE.PlaneGeometry(0.56, 0.56);
-  const gates = new THREE.InstancedMesh(gateGeo, mats.gateSteel, gateCount);
-  const leds = new THREE.InstancedMesh(ledGeo, mats.gateGreenLed, gateCount);
-  const pads = new THREE.InstancedMesh(padGeo, mats.gatePaddleRed, gateCount);
-  const ztmBodies = new THREE.InstancedMesh(ztmBodyGeo, mats.ztmBlue, 4);
-  const ztmTops = new THREE.InstancedMesh(ztmTopGeo, mats.sosYellow, 4);
-  const ztmScreens = new THREE.InstancedMesh(ztmScrGeo, mats.ztmScreen, 4);
-  let gi = 0; let zi = 0;
-  endDirs.forEach((dir) => {
-    const mz = centerZ + dir * 65.5;
-    const deck = new THREE.Mesh(deckGeo, mats.mezzFloor);
-    deck.position.set(deckX, 5.26, mz);
-    const rail = new THREE.Mesh(railGeo, mats.mezzGlass);
-    rail.position.set(deckX, 5.92, mz - dir * 3.72);
-    group.add(deck, rail);
-    for (let g = 0; g < 6; g += 1) {
-      const gx = deckX - 2.5 + g * 1.0;
-      DUMMY.position.set(gx, 5.9, mz - dir * 1.1); DUMMY.rotation.set(0, 0, 0); DUMMY.updateMatrix();
-      gates.setMatrixAt(gi, DUMMY.matrix);
-      DUMMY.position.set(gx, 6.24, mz - dir * 1.72); DUMMY.updateMatrix();
-      leds.setMatrixAt(gi, DUMMY.matrix);
-      DUMMY.position.set(gx + 0.32, 5.88, mz - dir * 1.1); DUMMY.updateMatrix();
-      pads.setMatrixAt(gi, DUMMY.matrix);
-      gi += 1;
-    }
-    [-deckW * 0.36, deckW * 0.36].forEach((ox) => {
-      const mx = deckX + ox;
-      const facing = dir > 0 ? Math.PI : 0;
-      DUMMY.position.set(mx, 6.36, mz + dir * 1.4); DUMMY.rotation.set(0, facing, 0); DUMMY.updateMatrix();
-      ztmBodies.setMatrixAt(zi, DUMMY.matrix);
-      DUMMY.position.set(mx, 7.18, mz + dir * 1.4); DUMMY.updateMatrix();
-      ztmTops.setMatrixAt(zi, DUMMY.matrix);
-      DUMMY.position.set(mx, 6.52, mz + dir * 1.4 - dir * 0.325); DUMMY.rotation.set(0, facing, 0); DUMMY.updateMatrix();
-      ztmScreens.setMatrixAt(zi, DUMMY.matrix);
-      zi += 1;
-    });
-  });
-  [gates, leds, pads, ztmBodies, ztmTops, ztmScreens].forEach((m) => { m.instanceMatrix.needsUpdate = true; m.frustumCulled = false; m.computeBoundingSphere(); group.add(m); });
-  disposables.push(deckGeo, railGeo, gateGeo, ledGeo, padGeo, ztmBodyGeo, ztmTopGeo, ztmScrGeo);
 }

@@ -3,6 +3,8 @@ import {
   SEMAPHORE_DISTANCES_M,
   applyLeadingTrainBlockOverrides,
   buildSemaphoreDistances,
+  isDistanceInsideStationPlatformZone,
+  isPortalExitSignalStation,
   toSemaphoreSnapshot,
   type IMutableSemaphore,
   type IScriptedSignalConfig,
@@ -18,6 +20,8 @@ import {
 export {
   SEMAPHORE_DISTANCES_M,
   buildSemaphoreDistances,
+  isDistanceInsideStationPlatformZone,
+  isPortalExitSignalStation,
   type IScriptedSignalConfig,
   type ISignalController,
   type ISignalStepResult,

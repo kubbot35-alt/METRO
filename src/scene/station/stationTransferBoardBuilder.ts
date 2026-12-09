@@ -1,10 +1,15 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IStationSpec, PlatformLayout } from '../../domain/types';
+import {
+  getStationHallWallBounds,
+  STATION_MEZZANINE_FLOOR_Y,
+  STATION_NORTH_ESC_TOP_Z,
+  STATION_SOUTH_ESC_TOP_Z,
+} from '../../domain/stationMezzanineGeometry';
 import { buildSurfaceTransfersForStation, getWarsawDateTimeParts } from '../../domain/wtp/wtpScheduleModel';
 import { findWtpTransferHub, isMajorWtpTransferHub, normalizeStationKey } from '../../domain/wtp/wtpStationCatalog';
 import type { IWtpLiveSnapshot, IWtpSurfaceDeparture } from '../../domain/wtp/wtpTypes';
-import { ISLAND_PLATFORM_CENTER_X } from '../stationHallBuilder';
 
 export interface IHubTransferBoardController {
   update(wtpLive: IWtpLiveSnapshot | undefined): void;
@@ -98,7 +103,7 @@ export function buildStationTransferBoard3d(
   stationGroup: THREE.Group,
   station: IStationSpec,
   layout: PlatformLayout,
-  centerZ: number,
+  _centerZ: number,
   maxAnisotropy: number,
   disposables: Array<{ dispose(): void }>,
 ): IHubTransferBoardController | null {
@@ -147,12 +152,13 @@ export function buildStationTransferBoard3d(
 
   disposables.push(tex, bodyGeo, plinthGeo, crownGeo, postGeo, screenGeo, frameMat, steelMat, crownMat, screenMat);
 
-  const xPos = layout === 'island' ? ISLAND_PLATFORM_CENTER_X : 4.55;
-  const placements = [centerZ - 47.5, centerZ + 47.5];
+  const { midX } = getStationHallWallBounds(layout);
+  const xPos = midX - 2.65;
+  const placements = [STATION_NORTH_ESC_TOP_Z - 4.2, STATION_SOUTH_ESC_TOP_Z + 4.2];
 
   for (const zPos of placements) {
     const totem = new THREE.Group();
-    totem.position.set(xPos, 1.1, zPos);
+    totem.position.set(xPos, STATION_MEZZANINE_FLOOR_Y, zPos);
 
     const plinth = new THREE.Mesh(plinthGeo, frameMat);
     plinth.position.y = 0.11;

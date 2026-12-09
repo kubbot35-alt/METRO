@@ -77,7 +77,7 @@ export function computeClosedStationSpeedCap(
   return null;
 }
 
-export function executeResetPassengerBrake(state: ISimulationState, sys: ISimulationSystems) {
+export function executeResetPassengerBrake(_state: ISimulationState, sys: ISimulationSystems) {
   const res = sys.emergencyProcedures.startPassengerBrakeTcmsReset();
   if (res.messagePl) sys.feedback.push(res.messagePl, 0, res.started ? 'neutral' : 'warning');
   return res;

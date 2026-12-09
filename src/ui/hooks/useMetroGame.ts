@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { createGameplayQuickActions } from '../../hooks/game/gameplayActionsFactory';
 import { createHudAndDailyActions } from '../../hooks/game/hudAndDailyActions';
 import { createSessionLifecycleActions } from '../../hooks/game/sessionActionsFactory';
@@ -62,8 +62,17 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
     },
   });
   const session = useMemo(
-    () => createSessionLifecycleActions({ ...state, syncNow, ...cctvPa, setSettingsOpen: modals.setSettingsOpen }),
-    [cctvPa, modals.setSettingsOpen, state, syncNow],
+    () => createSessionLifecycleActions({
+      ...state,
+      syncNow,
+      ...cctvPa,
+      setSettingsOpen: modals.setSettingsOpen,
+      closeCabRadio: radioWalk.closeCabRadio,
+      closeDispatchMap: cctvPa.closeDispatchMap,
+      closeTcmsPanel: cctvPa.closeTcmsPanel,
+      exitPhotoMode: photo.exitPhotoMode,
+    }),
+    [cctvPa, modals.setSettingsOpen, photo.exitPhotoMode, radioWalk.closeCabRadio, state, syncNow],
   );
   const contractsMuseum = useDailyContractsAndMuseumController({
     refs: state.refs, snapshot: state.snapshot, syncNow,
@@ -95,9 +104,19 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
   });
   const [preloaderStage, setPreloaderStage] = useState<number>(0);
   const [preloaderVisible, setPreloaderVisible] = useState<boolean>(true);
+  const preloaderTimerRef = useRef<number | null>(null);
   const handlePreloaderStage = useCallback((stageIndex: number, done: boolean): void => {
     setPreloaderStage(stageIndex);
-    if (done) window.setTimeout(() => setPreloaderVisible(false), 180);
+    if (done) {
+      if (preloaderTimerRef.current !== null) window.clearTimeout(preloaderTimerRef.current);
+      preloaderTimerRef.current = window.setTimeout(() => {
+        preloaderTimerRef.current = null;
+        setPreloaderVisible(false);
+      }, 180);
+    }
+  }, []);
+  useEffect(() => () => {
+    if (preloaderTimerRef.current !== null) window.clearTimeout(preloaderTimerRef.current);
   }, []);
   const toggleRailfanCamera = useCallback((): void => {
     state.refs.audio.current?.unlock();

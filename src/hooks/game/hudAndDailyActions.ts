@@ -113,6 +113,17 @@ export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
     },
     selectDailyShiftMode: (): void => { applyDailyShiftPreset(deps); deps.syncNow(); },
     startDailyShift: (): void => { applyDailyShiftPreset(deps); deps.startGame(); },
+    startQuickDriveVarsoviaM1: (): void => {
+      deps.refs.dailyShiftActiveRef.current = false;
+      deps.setDailyShiftActive(false);
+      deps.applyRouteVariant(getMetroLineSpec('M1'), 'normal', 0);
+      deps.selectTrainModel('varsovia');
+      deps.refs.sim.current.setGameMode('duty');
+      deps.refs.sim.current.setStartupMode?.('quick');
+      deps.refs.sim.current.setColdDarkStart?.(false);
+      deps.refs.sim.current.setDepotHallStart?.(false);
+      deps.startGame();
+    },
     startLicenseExam: (examId: ExamId): void => launchLicenseExam(deps, examId),
     startStoryScenario: (scenarioId: StoryScenarioId): void => launchStoryScenario(deps, scenarioId),
     startCustomScenario: (spec: ICustomScenarioSpec): void => {

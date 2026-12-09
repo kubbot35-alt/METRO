@@ -95,6 +95,7 @@ export interface ICabSystemsCommandController {
   triggerColdDarkStep?(step: ColdDarkStepId): boolean;
   closeWsBreaker?(): boolean;
   toggleLeanOutMirrorView?(): boolean;
+  selectCameraPreset?(digit: 1 | 2 | 3 | 4 | 5 | 6): boolean;
   setCabRadioChannel?(channel: CabRadioChannelId): boolean;
   transmitCabRadio?(actionId: CabRadioActionId): boolean;
   resetPassengerEmergencyBrake?(): {
@@ -173,6 +174,7 @@ export interface IGameModeAndExplorationCommandController {
   setWalkAroundMove?(move: IWalkAroundMoveInput): void;
   setWalkAroundLook?(yawRad: number, pitchRad: number): void;
   interactWalkAround?(explicitTarget?: WalkInteractableId): IWalkInteractOutcome;
+  grantWalkAroundFareTicket?(ticketLabelPl?: string): void;
   toggleCouplerCamera?(): boolean;
   toggleRailfanCamera?(): boolean;
   triggerHermeticGateTest?(): boolean;

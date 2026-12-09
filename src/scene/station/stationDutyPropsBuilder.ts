@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { STATION_DUTY_TASK_CATALOG } from '../../domain/stationDutyCatalog';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import type { ISimulationSnapshot } from '../../domain/types';
+import { createAedSignTexture } from '../textures/stationMicroTextures';
 
 export interface IStationDutyPropsRig {
   readonly group: THREE.Group;
@@ -126,21 +127,32 @@ export function buildStationDutyPropsRig(scene: THREE.Scene): IStationDutyPropsR
   group.add(luggageGroup);
   disposables.push(bagMat, bagBodyGeo, handleGeo, coneMat, tapeMat, coneGeo, coneBaseGeo, tapeGeo);
 
-  // 4. Green AED Defibrillator Cabinet + PSD Sensor Post
+  // 4. Realistic AED Defibrillator Cabinet with authentic medical icon face + stainless pedestal
   const aedGroup = new THREE.Group();
-  const aedGreenMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.48, roughness: 0.3 });
-  const aedPostGeo = new THREE.CylinderGeometry(0.08, 0.1, 1.55, 16);
-  const aedCabGeo = new RoundedBoxGeometry(0.42, 0.46, 0.22, 3, 0.05);
+  const aedTex = createAedSignTexture(4);
+  const aedGreenMat = new THREE.MeshStandardMaterial({ color: 0x047857, roughness: 0.36, metalness: 0.24 });
+  const aedFaceMat = new THREE.MeshStandardMaterial({ map: aedTex, emissiveMap: aedTex, emissive: 0x34d399, emissiveIntensity: 0.36, roughness: 0.3 });
+  const aedPostGeo = new THREE.CylinderGeometry(0.055, 0.068, 1.48, 16);
+  const aedPlinthGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.08, 18);
+  const aedCabGeo = new RoundedBoxGeometry(0.44, 0.48, 0.2, 3, 0.04);
+  const aedFaceGeo = new THREE.PlaneGeometry(0.36, 0.4);
   const aedHit = new THREE.Mesh(hitGeo, hitMat);
   aedHit.userData.walkInteractableId = 'som_aed';
   aedHit.position.y = 1.25;
+  const aedPlinth = new THREE.Mesh(aedPlinthGeo, steelMat);
+  aedPlinth.position.y = 0.04;
   const aedPost = new THREE.Mesh(aedPostGeo, steelMat);
-  aedPost.position.y = 0.78;
+  aedPost.position.y = 0.76;
   const aedCab = new THREE.Mesh(aedCabGeo, aedGreenMat);
-  aedCab.position.set(0, 1.32, 0.14);
-  aedGroup.add(aedPost, aedCab, aedHit);
+  aedCab.position.set(0, 1.32, 0.12);
+  const aedFaceFront = new THREE.Mesh(aedFaceGeo, aedFaceMat);
+  aedFaceFront.position.set(0, 1.32, 0.226);
+  const aedFaceBack = new THREE.Mesh(aedFaceGeo, aedFaceMat);
+  aedFaceBack.position.set(0, 1.32, 0.014);
+  aedFaceBack.rotation.y = Math.PI;
+  aedGroup.add(aedPlinth, aedPost, aedCab, aedFaceFront, aedFaceBack, aedHit);
   group.add(aedGroup);
-  disposables.push(aedGreenMat, aedPostGeo, aedCabGeo);
+  disposables.push(aedTex, aedGreenMat, aedFaceMat, aedPostGeo, aedPlinthGeo, aedCabGeo, aedFaceGeo);
 
   const interactiveMeshes: readonly THREE.Mesh[] = [escHit, sosHit, lugHit, aedHit];
   let clock = 0;

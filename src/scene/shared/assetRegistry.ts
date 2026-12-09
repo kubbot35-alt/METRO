@@ -21,6 +21,7 @@ export interface IAssetRegistry {
   getOrCreateTexture<T extends THREE.Texture>(key: string, factory: () => T): T;
   warmUpSharedAssets(maxAnisotropy: number): void;
   getStats(): IAssetRegistryStats;
+  disposeByPrefixes(prefixes: readonly string[]): void;
   disposeAll(): void;
 }
 
@@ -100,6 +101,13 @@ export class SharedAssetRegistry implements IAssetRegistry {
     };
   }
 
+  public disposeByPrefixes(prefixes: readonly string[]): void {
+    const matches = (key: string): boolean => prefixes.some((p) => key.startsWith(p));
+    this.disposeMatchingMap(this.geoPool, matches);
+    this.disposeMatchingMap(this.matPool, matches);
+    this.disposeMatchingMap(this.texPool, matches);
+  }
+
   public disposeAll(): void {
     this.pbrPool.forEach((set) => set.dispose());
     this.pbrPool.clear();
@@ -109,6 +117,17 @@ export class SharedAssetRegistry implements IAssetRegistry {
     this.matPool.clear();
     this.texPool.forEach((t) => t.dispose());
     this.texPool.clear();
+  }
+
+  private disposeMatchingMap<T extends { dispose(): void }>(
+    map: Map<string, T>,
+    predicate: (key: string) => boolean,
+  ): void {
+    for (const [key, value] of Array.from(map.entries())) {
+      if (!predicate(key)) continue;
+      value.dispose();
+      map.delete(key);
+    }
   }
 
   private getOrCreate(key: string, factory: () => IPbrTextureSet): IPbrTextureSet {

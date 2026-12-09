@@ -142,7 +142,7 @@ function buildAnalogGaugeUnit(
   const face = new THREE.Mesh(faceGeo, faceMat);
   face.position.set(0, 0, 0.021);
   const glassMat = new THREE.MeshPhysicalMaterial({
-    color: 0xdbeafe, transparent: true, opacity: 0.12, roughness: 0.08, metalness: 0.05, envMapIntensity: 0.25, depthWrite: false,
+    color: 0xdbeafe, transparent: true, opacity: 0.11, roughness: 0.08, metalness: 0.05, envMapIntensity: 0.08, depthWrite: false,
   });
   const glassLens = new THREE.Mesh(faceGeo, glassMat);
   glassLens.position.set(0, 0, 0.039);

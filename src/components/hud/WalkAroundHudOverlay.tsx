@@ -26,6 +26,7 @@ function resolvePromptLabel(
       : tr('Najpierw zabezpiecz kabinę przednią (Krok 1/3 w panelu)', 'Secure active cab first (Step 1/3)');
   }
   if (id === 'service_board') return tr('[E] Tablica Serwisowa STP — Wykonaj Przegląd Techniczny (120 XP)', '[E] STP Service Board — Technical Service (120 XP)');
+  if (id === 'ticket_machine') return tr('[E] Otwórz Biletomat WTP / ZTM Warszawa', '[E] Open WTP / ZTM Ticket Machine');
   if (id === 'tunnel_valve' || id === 'tunnel_shoe' || id === 'tunnel_obstacle') {
     const ti = snapshot.tunnelIntervention;
     return ti?.active
@@ -124,6 +125,18 @@ export function WalkAroundHudOverlay({
           className="fixed top-16 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-lg border-2 border-rose-500 bg-rose-950/95 text-rose-100 text-xs font-mono-tabular font-bold shadow-2xl"
         >
           {tr('UWAGA 750V DC! Pozostań na prawej kładce ewakuacyjnej — zejście w torowisko zablokowane.', 'DANGER 750V DC! Stay on the right evacuation walkway — trackbed entry blocked.')}
+        </div>
+      )}
+
+      {/* ZTM fare-gate barrier warning */}
+      {!wa.thirdRailBlocked && wa.fareGateBlocked && (
+        <div
+          data-testid="walk-fare-gate-warning"
+          className="fixed top-16 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-lg border-2 border-amber-400 bg-[#1c1306]/95 text-amber-100 text-xs font-mono-tabular font-bold shadow-2xl"
+        >
+          {wa.hasValidTicket
+            ? tr('Przejście bokiem zablokowane — przejdź przez środkową bramkę ZTM', 'Side bypass blocked — pass through the central ZTM gate')
+            : tr('Bramka ZTM zamknięta — kup bilet WTP w biletomacie obok [E]', 'ZTM fare gate locked — buy a WTP ticket at the ticket machine [E]')}
         </div>
       )}
 

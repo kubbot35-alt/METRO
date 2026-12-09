@@ -66,19 +66,19 @@ function addPlatformCitylights(
   adPool: IAdTexturePool,
   ctx: IStationAdsBuildContext,
 ): void {
-  const zOffsets = [16, 37, 58, 79, 100];
+  const zOffsets = [31, 86];
   if (layout === 'island') {
-    const xPos = ISLAND_PLATFORM_CENTER_X + 1.25;
+    const xPos = ISLAND_PLATFORM_CENTER_X - 1.38;
     zOffsets.forEach((zOff, i) => {
-      group.add(buildCitylightUnit(xPos, zOff, 0.24, adPool.getCitylightMaterial(indices[i % indices.length]), adPool.getCitylightMaterial(indices[(i + 1) % indices.length]), ctx));
+      group.add(buildCitylightUnit(xPos, zOff, 0.14, adPool.getCitylightMaterial(indices[i % indices.length]), adPool.getCitylightMaterial(indices[(i + 1) % indices.length]), ctx));
     });
     return;
   }
   zOffsets.forEach((zOff, i) => {
     const matA = adPool.getCitylightMaterial(indices[i % indices.length]);
     const matB = adPool.getCitylightMaterial(indices[(i + 1) % indices.length]);
-    group.add(buildCitylightUnit(SIDE_RIGHT_PLATFORM_CENTER_X - 0.55, zOff, -0.24, matA, matB, ctx));
-    group.add(buildCitylightUnit(SIDE_LEFT_PLATFORM_CENTER_X + 0.55, zOff, 0.24, matB, matA, ctx));
+    group.add(buildCitylightUnit(SIDE_RIGHT_PLATFORM_CENTER_X + 0.85, zOff, -0.14, matA, matB, ctx));
+    group.add(buildCitylightUnit(SIDE_LEFT_PLATFORM_CENTER_X - 0.85, zOff, 0.14, matB, matA, ctx));
   });
 }
 
@@ -102,29 +102,28 @@ function buildCitylightUnit(
 }
 
 function addDoohScreens(group: THREE.Group, layout: 'island' | 'side', doohSlotIndex: number, adPool: IAdTexturePool, ctx: IStationAdsBuildContext): void {
-  const xPos = layout === 'island' ? -3.35 : SIDE_RIGHT_PLATFORM_CENTER_X - 0.65;
-  const yawRad = layout === 'island' ? 0.28 : -0.28;
-  [22, 58, 94].forEach((zOff, idx) => {
-    group.add(buildDoohUnit(xPos, zOff, yawRad, adPool.getDoohMaterial(doohSlotIndex + idx), ctx));
+  const xPos = layout === 'island' ? ISLAND_PLATFORM_CENTER_X : SIDE_RIGHT_PLATFORM_CENTER_X + 0.35;
+  [28.5, 88.5].forEach((zOff, idx) => {
+    group.add(buildDoohUnit(xPos, zOff, 0, adPool.getDoohMaterial(doohSlotIndex + idx), ctx));
   });
 }
 
 function buildDoohUnit(x: number, z: number, yawRad: number, screenMat: THREE.MeshStandardMaterial, ctx: IStationAdsBuildContext): THREE.Group {
   const unit = new THREE.Group();
-  unit.position.set(x, 2.95, z);
+  unit.position.set(x, 4.68, z);
   unit.rotation.y = yawRad;
   const housing = new THREE.Mesh(ctx.doohHousingGeo, ctx.bezelMat);
   const frontScreen = new THREE.Mesh(ctx.doohScreenGeo, screenMat);
-  frontScreen.position.z = 0.102;
+  frontScreen.position.z = 0.075;
   const backScreen = new THREE.Mesh(ctx.doohScreenGeo, screenMat);
-  backScreen.position.z = -0.102;
+  backScreen.position.z = -0.075;
   backScreen.rotation.y = Math.PI;
   const leftStrut = new THREE.Mesh(ctx.doohStrutGeo, ctx.frameMat);
-  leftStrut.position.set(-1.1, 1.35, 0);
+  leftStrut.position.set(-0.78, 1.02, 0);
   const rightStrut = new THREE.Mesh(ctx.doohStrutGeo, ctx.frameMat);
-  rightStrut.position.set(1.1, 1.35, 0);
+  rightStrut.position.set(0.78, 1.02, 0);
   const statusDot = new THREE.Mesh(ctx.doohDotGeo, ctx.ledDotMat);
-  statusDot.position.set(1.32, -0.76, 0);
+  statusDot.position.set(0.92, -0.51, 0);
   unit.add(housing, frontScreen, backScreen, leftStrut, rightStrut, statusDot);
   return unit;
 }

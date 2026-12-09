@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { getRankProgress } from '../domain/driverProfile';
+import { defaultErrorRecoveryService } from '../domain/errorRecoveryStorage';
 import { MuseumShowroomOverlay } from './title/MuseumShowroomOverlay';
 import { TitleCareerTab, type CareerSubTabId } from './title/TitleCareerTab';
 import { TitleDepotTab } from './title/TitleDepotTab';
@@ -83,6 +84,14 @@ function renderSecondaryTab(
       wtpTesting={props.wtpTesting}
       onUpdateWtpConfig={props.onUpdateWtpConfig}
       onTestWtpConnection={props.onTestWtpConnection}
+      onExportCareerSave={props.onExportCareerSave}
+      onImportCareerSave={props.onImportCareerSave}
+      onResetProfileAndCache={() => {
+        const removed = defaultErrorRecoveryService.clearCorruptedSaveData();
+        props.onResetCareer();
+        props.onResetSettings();
+        return removed;
+      }}
     />
   );
 }
@@ -117,8 +126,8 @@ export function TitleOverlay(props: ITitleOverlayProps) {
       <div className="pointer-events-auto lg:h-full flex flex-col shrink-0">
         <TitleNavSidebar activeTab={activeTab} driverProfile={props.driverProfile} gamepadStatus={props.gamepadStatus} onSelectTab={setActiveTab} onToggleHelp={props.onToggleHelp} />
       </div>
-      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto metro-scroll pb-16 lg:pb-2 flex items-start justify-start">
-        <div className="pointer-events-auto w-full my-auto">
+      <div className="flex-1 min-w-0 min-h-0 overflow-y-auto metro-scroll pb-20 lg:pb-3 flex items-start justify-start">
+        <div className="pointer-events-auto w-full py-0.5">
           {activeTab === 'play' ? (
             <TitlePlayTab {...props} onOpenCareerContracts={openCareerContracts} />
           ) : (

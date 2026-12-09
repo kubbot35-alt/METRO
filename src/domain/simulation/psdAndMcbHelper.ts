@@ -43,7 +43,7 @@ export function validatePsdAndMcbDoorOpen(
 }
 
 export function validateMcbDoorClose(
-  state: ISimulationState,
+  _state: ISimulationState,
   sys: ISimulationSystems,
 ): boolean {
   if (!sys.equipmentCabinet.areDoorsAllowed()) {
@@ -115,8 +115,12 @@ export function executeToggleCabinetView(
     return false;
   }
   const nextActive = sys.equipmentCabinet.toggleCabinetView();
-  if (nextActive && state.cameraMode !== 'cab') {
-    state.cameraMode = 'cab';
+  if (nextActive) {
+    sys.rescueTowing.setCouplerCamera(false);
+    sys.railfanCamera.deactivate();
+    if (state.cameraMode !== 'cab') {
+      state.cameraMode = 'cab';
+    }
   }
   state.cameraNotice = {
     id: state.cameraNoticeId,

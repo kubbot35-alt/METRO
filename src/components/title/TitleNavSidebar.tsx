@@ -37,8 +37,16 @@ function MetroBrandBadge() {
         <span className="font-display text-lg font-bold text-[#f5c71a] leading-none">M</span>
       </div>
       <div className="min-w-0">
-        <p className="text-[9.5px] font-mono-tabular uppercase tracking-[0.2em] text-[#f5c71a] font-bold truncate">METRO WARSZAWSKIE</p>
-        <h1 className="font-display text-base font-bold text-slate-50 leading-tight truncate">{tr('Symulator 3D', '3D Simulator')}</h1>
+        <p className="text-[9.5px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold truncate">METRO WARSZAWSKIE</p>
+        <div className="flex items-center gap-1.5 mt-0.5">
+          <h1 className="font-display text-base font-bold text-slate-50 leading-tight truncate">{tr('Symulator 3D', '3D Simulator')}</h1>
+          <span
+            data-testid="release-version-badge"
+            className="px-1.5 py-0.5 rounded border border-emerald-400/50 bg-emerald-500/15 text-[8.5px] font-mono-tabular font-bold text-emerald-300 whitespace-nowrap shrink-0"
+          >
+            v1.0 FINAL
+          </span>
+        </div>
       </div>
     </div>
   );
@@ -51,8 +59,8 @@ function LanguageAndHelpRow({ onToggleHelp }: { readonly onToggleHelp: () => voi
       <button type="button" data-testid="title-lang-toggle" onClick={() => setLanguage(lang === 'pl' ? 'en' : 'pl')} className="flex-1 px-2.5 py-1.5 rounded-md border border-slate-700/80 bg-slate-900/75 hover:border-[#f5c71a]/70 text-xs font-mono-tabular font-bold text-slate-200 cursor-pointer">
         {lang === 'pl' ? 'PL / EN' : 'EN / PL'}
       </button>
-      <button type="button" data-testid="title-help-btn" aria-label={tr('Skróty klawiszowe [?]', 'Controls help [?]')} onClick={onToggleHelp} className="w-8 h-8 rounded-md border border-slate-700/80 bg-slate-900/75 hover:border-[#f5c71a]/70 text-xs font-mono-tabular font-bold text-[#f5c71a] cursor-pointer">
-        ?
+      <button type="button" data-testid="title-help-btn" aria-label={tr('Skróty Klawiszowe i Poradnik [H]', 'Controls & Quick Start Guide [H]')} onClick={onToggleHelp} className="px-2.5 h-8 rounded-md border border-slate-700/80 bg-slate-900/75 hover:border-[#f5c71a]/70 text-xs font-mono-tabular font-bold text-[#f5c71a] cursor-pointer whitespace-nowrap">
+        {tr('Pomoc [H]', 'Help [H]')}
       </button>
     </div>
   );
@@ -64,7 +72,7 @@ export function TitleNavSidebar({ activeTab, driverProfile, gamepadStatus, onSel
   const rankTitle = getLocalizedRank(lang, progress.currentRank.id, progress.currentRank).title;
   return (
     <>
-      <aside className="hidden lg:flex flex-col justify-between w-[236px] shrink-0 metro-glass-panel rounded-xl p-4 shadow-2xl h-full max-h-[840px]">
+      <aside className="hidden lg:flex flex-col justify-between w-[236px] shrink-0 metro-glass-panel rounded-xl p-3.5 shadow-2xl h-full max-h-full overflow-y-auto metro-scroll">
         <div className="space-y-4">
           <MetroBrandBadge />
           <div className="rounded-lg bg-slate-900/70 border border-slate-800 px-3 py-2">
@@ -95,7 +103,7 @@ export function TitleNavSidebar({ activeTab, driverProfile, gamepadStatus, onSel
       </aside>
       <header className="lg:hidden flex items-center justify-between gap-2 metro-glass-panel rounded-xl px-3 py-2 shrink-0">
         <MetroBrandBadge />
-        <div className="w-[122px] shrink-0"><LanguageAndHelpRow onToggleHelp={onToggleHelp} /></div>
+        <div className="shrink-0"><LanguageAndHelpRow onToggleHelp={onToggleHelp} /></div>
       </header>
       <nav aria-label={tr('Nawigacja mobilna', 'Mobile navigation')} className="lg:hidden fixed bottom-2 inset-x-2 z-30 metro-glass-panel rounded-xl p-1 grid grid-cols-5 gap-1 shadow-2xl">
         {MENU_TABS.map((tab) => {

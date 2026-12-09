@@ -29,10 +29,10 @@ function buildAdsGeometries() {
     cityBaseGeo: new THREE.BoxGeometry(1.08, 0.28, 0.28),
     cityCabinetGeo: new THREE.BoxGeometry(1.28, 1.86, 0.16),
     cityPosterGeo: new THREE.PlaneGeometry(1.16, 1.72),
-    doohHousingGeo: new THREE.BoxGeometry(2.96, 1.68, 0.16),
-    doohScreenGeo: new THREE.PlaneGeometry(2.78, 1.5),
-    doohStrutGeo: new THREE.CylinderGeometry(0.045, 0.045, 1.85, 8),
-    doohDotGeo: new THREE.BoxGeometry(0.12, 0.05, 0.18),
+    doohHousingGeo: new THREE.BoxGeometry(2.06, 1.14, 0.14),
+    doohScreenGeo: new THREE.PlaneGeometry(1.94, 1.02),
+    doohStrutGeo: new THREE.CylinderGeometry(0.036, 0.036, 1.45, 8),
+    doohDotGeo: new THREE.BoxGeometry(0.09, 0.04, 0.15),
   };
 }
 

@@ -30,6 +30,7 @@ export interface ISoundpackAudioPlayer {
   playGlobalOneShot(slot: SoundpackGlobalSlotId, destination: AudioNode | null, playbackRate?: number): boolean;
   playStationPa(stationName: string, paDspInput: AudioNode | null): boolean;
   previewSlot(key: string, destination?: AudioNode | null): Promise<boolean>;
+  stopPreview(): void;
   silenceLoops(now: number): void;
   dispose(): void;
 }
@@ -169,8 +170,14 @@ export class SoundpackAudioPlayer implements ISoundpackAudioPlayer {
   }
 
   public silenceLoops(now: number): void {
-    this.propulsionLoop?.gain.gain.setTargetAtTime(0, now, 0.06);
-    this.tunnelLoop?.gain.gain.setTargetAtTime(0, now, 0.06);
+    if (this.propulsionLoop) {
+      this.propulsionLoop.gain.gain.cancelScheduledValues(now);
+      this.propulsionLoop.gain.gain.setTargetAtTime(0, now, 0.04);
+    }
+    if (this.tunnelLoop) {
+      this.tunnelLoop.gain.gain.cancelScheduledValues(now);
+      this.tunnelLoop.gain.gain.setTargetAtTime(0, now, 0.04);
+    }
   }
 
   public dispose(): void {
@@ -218,7 +225,7 @@ export class SoundpackAudioPlayer implements ISoundpackAudioPlayer {
     handle.gain.disconnect();
   }
 
-  private stopPreview(): void {
+  public stopPreview(): void {
     if (!this.previewSource) return;
     try { this.previewSource.stop(); } catch { /* ignore */ }
     this.previewSource = null;

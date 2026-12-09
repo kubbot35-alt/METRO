@@ -1,9 +1,10 @@
 import type { IGamepadStatus, IGameSettings } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
+import type { ISettingsDataBackupProps } from '../settings/SettingsDataBackupSection';
 import { SettingsFourTabsPanel } from '../settings/SettingsFourTabsPanel';
 import type { IWtpSettingsProps } from '../settings/WtpLiveSettingsSection';
 
-interface ITitleSettingsTabProps extends IWtpSettingsProps {
+interface ITitleSettingsTabProps extends IWtpSettingsProps, ISettingsDataBackupProps {
   readonly settings: IGameSettings;
   readonly gamepadStatus: IGamepadStatus;
   readonly onUpdateSettings: (partial: Partial<IGameSettings>) => void;
@@ -22,6 +23,9 @@ export function TitleSettingsTab({
   wtpTesting,
   onUpdateWtpConfig,
   onTestWtpConnection,
+  onExportCareerSave,
+  onImportCareerSave,
+  onResetProfileAndCache,
 }: ITitleSettingsTabProps) {
   const { tr } = useI18n();
   return (
@@ -41,6 +45,9 @@ export function TitleSettingsTab({
         wtpTesting={wtpTesting}
         onUpdateWtpConfig={onUpdateWtpConfig}
         onTestWtpConnection={onTestWtpConnection}
+        onExportCareerSave={onExportCareerSave}
+        onImportCareerSave={onImportCareerSave}
+        onResetProfileAndCache={onResetProfileAndCache}
       />
     </section>
   );

@@ -12,6 +12,7 @@ import type {
   LanguageId,
   RouteDirection,
 } from '../../domain/types';
+import { safeExitPointerLock } from '../../input/pointerLockGuard';
 import { createOverlayModalActions } from './overlayModalActions';
 import type { IGameRuntimeRefs } from './types';
 
@@ -76,6 +77,7 @@ export function useOverlayModalsController(deps: IOverlayModalsDeps): IOverlayMo
   useEffect(() => {
     const open = deps.helpOpen || achievementsOpen || settingsOpen || soundpackStudioOpen || profileOpen || lineBuilderDraft !== null;
     document.body.dataset.modalOpen = open ? '1' : '0';
+    if (open) safeExitPointerLock();
   }, [deps.helpOpen, achievementsOpen, settingsOpen, soundpackStudioOpen, profileOpen, lineBuilderDraft]);
   const actions = useMemo(() => createOverlayModalActions({
     ...deps, setSettingsOpen, setAchievementsOpen, setProfileOpen, setLineBuilderDraft, setLineBuilderEditing,

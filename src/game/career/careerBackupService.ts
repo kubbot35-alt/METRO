@@ -13,6 +13,7 @@ import { GHOST_RECORDS_STORAGE_KEY } from '../evaluation/ghostDelta';
 import type { IKeyValueStorage } from '../persistence/jsonStorageRepository';
 import { SETTINGS_STORAGE_KEY } from '../persistence/settingsPresets';
 import { sanitizeGameSettings } from '../persistence/settingsService';
+import { CURRENT_SAVE_VERSION } from '../../domain/saveSchemaMigration';
 import { importCareerBackupExtras, loadCareerBackupExtras } from './careerBackupExtras';
 import {
   ACHIEVEMENTS_STORAGE_KEY,
@@ -71,7 +72,7 @@ export function buildCareerBackupPayload(
   const fleetMaintenance = sanitizeFleetMaintenanceStore(readJsonKey(store, FLEET_MAINTENANCE_STORAGE_KEY, null));
   const extras = loadCareerBackupExtras(store);
   return {
-    schemaVersion: 1, exportedAtIso: now.toISOString(), driverProfile, rankId: rank.id, unlockedLiveries,
+    saveVersion: CURRENT_SAVE_VERSION, schemaVersion: 1, exportedAtIso: now.toISOString(), driverProfile, rankId: rank.id, unlockedLiveries,
     selectedLiveries, achievements, leaderboard, ghostRecords: ghostRecords && typeof ghostRecords === 'object' ? ghostRecords : {},
     customLines, dailyShift, settings, customLiveries, fleetMaintenance, ...extras,
   };
@@ -116,7 +117,13 @@ export function importCareerBackupJson(
     return { ok: false, errorPl: 'Nieprawidłowy format zapisu kariery.', errorEn: 'Invalid career save format.' };
   }
   const obj = parsed as Record<string, unknown>;
-  if (!('driverProfile' in obj) && !('achievements' in obj) && !('customLines' in obj) && obj.schemaVersion !== 1) {
+  if (
+    !('driverProfile' in obj) &&
+    !('achievements' in obj) &&
+    !('customLines' in obj) &&
+    obj.schemaVersion !== 1 &&
+    typeof obj.saveVersion !== 'string'
+  ) {
     return {
       ok: false,
       errorPl: 'Plik nie zawiera danych kariery Maszynisty Metra.',

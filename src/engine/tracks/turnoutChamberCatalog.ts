@@ -60,13 +60,13 @@ function buildTerminalChambers(
   if (stations.length === 0) return [];
   const chambers: ITurnoutChamberSpec[] = [];
   const firstDist = stations[0].distanceM;
-  if (firstDist - 156 > undergroundStartM + 20) {
+  if (firstDist - 188 > undergroundStartM + 20) {
     chambers.push({
       id: 'first_approach_throat',
       kind: 'terminal_throat',
-      startM: firstDist - 156,
-      endM: firstDist - 102,
-      frogM: firstDist - 129,
+      startM: firstDist - 188,
+      endM: firstDist - 136,
+      frogM: firstDist - 162,
       branchSide: 'left',
       lanternLabel: 'ZW1',
     });
@@ -76,9 +76,9 @@ function buildTerminalChambers(
     chambers.push({
       id: 'terminal_approach_throat',
       kind: 'terminal_throat',
-      startM: lastDist - 156,
-      endM: lastDist - 102,
-      frogM: lastDist - 129,
+      startM: lastDist - 188,
+      endM: lastDist - 136,
+      frogM: lastDist - 162,
       branchSide: 'right',
       lanternLabel: 'ZW2',
     });
@@ -127,7 +127,7 @@ export function computeUndergroundShellSpans(
   chambers: readonly ITurnoutChamberSpec[],
 ): readonly IDistanceSpan[] {
   const cutouts: IDistanceSpan[] = [
-    ...stations.map((s) => ({ startM: s.distanceM - 98, endM: s.distanceM + 28 })),
+    ...stations.map((s) => ({ startM: s.distanceM - 137.5, endM: s.distanceM + 20.5 })),
     ...chambers.map((c) => ({ startM: c.startM, endM: c.endM })),
   ].sort((a, b) => a.startM - b.startM);
   const spans: IDistanceSpan[] = [];

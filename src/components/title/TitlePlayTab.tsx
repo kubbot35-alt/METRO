@@ -21,8 +21,8 @@ const PLAY_MODE_PILLS: readonly IPlayModePillMeta[] = [
   { id: 'duty', pl: 'Tryb Służbowy', en: 'Duty Mode', badgePl: 'REKORDY', badgeEn: 'RECORDS' },
   { id: 'full_shift', pl: 'Pełna Służba', en: 'Full Shift', badgePl: '3 ETAPY · +150%', badgeEn: '3 STAGES · +150%' },
   { id: 'daily_shift', pl: 'Zmiana Dnia', en: 'Daily Shift', badgePl: '2× XP', badgeEn: '2× XP' },
-  { id: 'sandbox', pl: 'Wolna Jazda', en: 'Sandbox', badgePl: 'ATO · FREE', badgeEn: 'ATO · FREE' },
-  { id: 'passenger', pl: 'Tryb Pasażera', en: 'Passenger Mode', badgePl: 'FREE-ROAM · M1↔M2', badgeEn: 'FREE-ROAM · M1↔M2' },
+  { id: 'sandbox', pl: 'Wolna Jazda', en: 'Sandbox', badgePl: 'ATO · SWOBODA', badgeEn: 'ATO · FREE' },
+  { id: 'passenger', pl: 'Tryb Pasażera', en: 'Passenger Mode', badgePl: 'SWOBODNY · M1↔M2', badgeEn: 'FREE-ROAM · M1↔M2' },
 ];
 
 function isPillSelected(pillId: PlayPillId, mode: GameModeId, dailyActive: boolean): boolean {
@@ -87,6 +87,26 @@ export function TitlePlayTab(props: ITitleOverlayProps & { readonly onOpenCareer
         <span className="px-2.5 py-1 rounded-md border border-slate-700/80 bg-slate-900/75 text-[11px] font-mono-tabular text-slate-200">
           {props.selectedModelId.toUpperCase()} · {badge}
         </span>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button
+          type="button"
+          data-testid="quick-drive-m1-varsovia-btn"
+          onClick={(e) => { e.currentTarget.blur(); props.onStartQuickDriveVarsoviaM1(); }}
+          className="px-3.5 py-2.5 rounded-lg bg-[#f5c71a] hover:bg-amber-300 active:bg-amber-500 text-slate-950 font-display font-bold text-xs sm:text-sm tracking-wide shadow-lg transition-colors cursor-pointer flex items-center justify-between gap-2"
+        >
+          <span>{tr('SZYBKA JAZDA (M1 – Škoda Varsovia)', 'QUICK DRIVE (M1 – Škoda Varsovia)')}</span>
+          <span className="px-1.5 py-0.5 rounded bg-slate-950/15 text-[10px] font-mono-tabular font-bold shrink-0">{tr('1 KLIK', '1-CLICK')}</span>
+        </button>
+        <button
+          type="button"
+          data-testid="quick-start-academy-btn"
+          onClick={(e) => { e.currentTarget.blur(); props.onStartAcademy(); }}
+          className="px-3.5 py-2.5 rounded-lg border border-cyan-400/70 bg-cyan-500/18 hover:bg-cyan-500/28 text-cyan-100 font-display font-bold text-xs sm:text-sm tracking-wide shadow transition-colors cursor-pointer flex items-center justify-between gap-2"
+        >
+          <span>{tr('AKADEMIA MASZYNISTY', 'DRIVER ACADEMY')}</span>
+          <span className="px-1.5 py-0.5 rounded bg-cyan-400/20 text-[10px] font-mono-tabular font-bold shrink-0">{tr('PORADNIK', 'TUTORIAL')}</span>
+        </button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
         {PLAY_MODE_PILLS.map((m) => <PlayModePill key={m.id} meta={m} selected={isPillSelected(m.id, props.selectedGameMode, props.dailyShiftActive)} onClick={() => handlePill(m.id)} />)}

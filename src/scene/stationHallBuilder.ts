@@ -62,30 +62,52 @@ function addHallWallsAndLights(
   wallMat: THREE.MeshStandardMaterial, accentGlowMat: THREE.MeshStandardMaterial, mats: IHallMaterials, disposables: Array<{ dispose(): void }>,
   heightBonusM = 0,
 ): void {
-  const wallH = 5.65 + heightBonusM;
-  const wallGeo = new THREE.BoxGeometry(0.42, wallH, hallLength);
-  const ceilGeo = new THREE.BoxGeometry(rightWallX - leftWallX + 0.8, 0.42, hallLength);
+  const fullWidth = rightWallX - leftWallX + 0.8;
+  const midX = (leftWallX + rightWallX) * 0.5;
+  const lowCeilY = 5.58 + heightBonusM;
+  const highCeilY = 9.35 + heightBonusM;
+  const wallH = highCeilY + 0.25;
+  const centralHalfZ = 41.0;
+  const atriumSpanLen = hallLength * 0.5 - centralHalfZ + 0.6;
+  const wallGeo = new THREE.BoxGeometry(0.42, wallH, hallLength + 1.2);
+  const centralCeilGeo = new THREE.BoxGeometry(fullWidth, 0.42, centralHalfZ * 2);
+  const atriumCeilGeo = new THREE.BoxGeometry(fullWidth, 0.42, atriumSpanLen);
+  const fasciaH = highCeilY - lowCeilY + 0.2;
+  const fasciaGeo = new THREE.BoxGeometry(fullWidth, fasciaH, 0.38);
   const glowBandGeo = new THREE.BoxGeometry(0.08, 0.16, hallLength - 4);
-  disposables.push(wallGeo, ceilGeo, glowBandGeo);
+  disposables.push(wallGeo, centralCeilGeo, atriumCeilGeo, fasciaGeo, glowBandGeo);
   const leftWall = new THREE.Mesh(wallGeo, wallMat); leftWall.position.set(leftWallX, wallH * 0.5, centerZ);
   const rightWall = new THREE.Mesh(wallGeo, wallMat); rightWall.position.set(rightWallX, wallH * 0.5, centerZ);
-  const ceiling = new THREE.Mesh(ceilGeo, mats.ceiling); ceiling.position.set((leftWallX + rightWallX) * 0.5, 5.58 + heightBonusM, centerZ);
+  const centralCeiling = new THREE.Mesh(centralCeilGeo, mats.ceiling); centralCeiling.position.set(midX, lowCeilY, centerZ);
+  const northAtriumCeil = new THREE.Mesh(atriumCeilGeo, mats.ceiling);
+  northAtriumCeil.position.set(midX, highCeilY, centerZ - centralHalfZ - atriumSpanLen * 0.5 + 0.2);
+  const southAtriumCeil = new THREE.Mesh(atriumCeilGeo, mats.ceiling);
+  southAtriumCeil.position.set(midX, highCeilY, centerZ + centralHalfZ + atriumSpanLen * 0.5 - 0.2);
+  const fasciaY = lowCeilY + fasciaH * 0.5;
+  const northFascia = new THREE.Mesh(fasciaGeo, wallMat); northFascia.position.set(midX, fasciaY, centerZ - centralHalfZ);
+  const southFascia = new THREE.Mesh(fasciaGeo, wallMat); southFascia.position.set(midX, fasciaY, centerZ + centralHalfZ);
   const leftGlow = new THREE.Mesh(glowBandGeo, accentGlowMat); leftGlow.position.set(leftWallX + 0.25, 4.1, centerZ);
   const rightGlow = new THREE.Mesh(glowBandGeo, accentGlowMat); rightGlow.position.set(rightWallX - 0.25, 4.1, centerZ);
-  group.add(leftWall, rightWall, ceiling, leftGlow, rightGlow);
-  addHallCeilingLightStrips(group, layout, centerZ, hallLength, mats.lightStrip, disposables, heightBonusM);
+  group.add(leftWall, rightWall, centralCeiling, northAtriumCeil, southAtriumCeil, northFascia, southFascia, leftGlow, rightGlow);
+  addHallCeilingLightStrips(group, layout, centerZ, centralHalfZ * 2 - 2, atriumSpanLen - 4, mats.lightStrip, disposables, heightBonusM);
 }
 
 function addHallCeilingLightStrips(
-  group: THREE.Group, layout: PlatformLayout, centerZ: number, hallLength: number,
+  group: THREE.Group, layout: PlatformLayout, centerZ: number, centralLen: number, atriumLen: number,
   lightStripMat: THREE.MeshStandardMaterial, disposables: Array<{ dispose(): void }>, heightBonusM = 0,
 ): void {
-  const stripGeo = new THREE.BoxGeometry(0.48, 0.1, hallLength - 8);
-  disposables.push(stripGeo);
-  (layout === 'island' ? [-9.8, -4.9, 0.0] : [-8.4, -2.2, 4.0]).forEach((lx) => {
+  const stripGeo = new THREE.BoxGeometry(0.48, 0.1, centralLen);
+  const highStripGeo = new THREE.BoxGeometry(0.48, 0.1, Math.max(8, atriumLen));
+  disposables.push(stripGeo, highStripGeo);
+  const xs = layout === 'island' ? [-9.8, -4.9, 0.0] : [-8.4, -2.2, 4.0];
+  xs.forEach((lx) => {
     const strip = new THREE.Mesh(stripGeo, lightStripMat);
     strip.position.set(lx, 5.32 + heightBonusM, centerZ);
-    group.add(strip);
+    const northHigh = new THREE.Mesh(highStripGeo, lightStripMat);
+    northHigh.position.set(lx, 9.1 + heightBonusM, centerZ - 57.5);
+    const southHigh = new THREE.Mesh(highStripGeo, lightStripMat);
+    southHigh.position.set(lx, 9.1 + heightBonusM, centerZ + 57.5);
+    group.add(strip, northHigh, southHigh);
   });
 }
 
@@ -97,12 +119,12 @@ function addStopZoneVisuals(
   disposables: Array<{ dispose(): void }>,
 ): void {
   const sideSign = layout === 'island' ? -1 : 1;
-  const stopStripGeo = new THREE.BoxGeometry(0.42, 0.036, station.stopZoneHalfWidthM * 2);
+  const stopStripGeo = new THREE.BoxGeometry(0.32, 0.014, 1.6);
   const stopStrip = new THREE.Mesh(stopStripGeo, mats.stopStrip);
-  stopStrip.position.set(sideSign * 1.98, 1.106, -station.distanceM);
-  const trackBeaconGeo = new THREE.BoxGeometry(1.7, 0.04, 1.6);
+  stopStrip.position.set(sideSign * 1.98, 1.092, -station.distanceM);
+  const trackBeaconGeo = new THREE.BoxGeometry(1.4, 0.022, 0.42);
   const trackBeacon = new THREE.Mesh(trackBeaconGeo, mats.stopStrip);
-  trackBeacon.position.set(0, 0.09, -station.distanceM);
+  trackBeacon.position.set(0, 0.085, -station.distanceM);
   group.add(stopStrip, trackBeacon);
   disposables.push(stopStripGeo, trackBeaconGeo);
   addW4StoppingMarkerBoard(group, sideSign * 2.05, -station.distanceM, mats, disposables);

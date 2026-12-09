@@ -10,6 +10,7 @@ import { PhotoModeOverlay } from '../../components/PhotoModeOverlay';
 import { SettingsModal } from '../../components/SettingsModal';
 import { StatusModal } from '../../components/StatusModal';
 import { LiveryStudioModal } from '../../components/title/LiveryStudioModal';
+import { defaultErrorRecoveryService } from '../../domain/errorRecoveryStorage';
 import type { IMetroGameController } from '../hooks/useMetroGame';
 
 function GamePhaseModals({ game }: { readonly game: IMetroGameController }) {
@@ -62,7 +63,7 @@ export function ModalsAndToastsLayer({ game }: { readonly game: IMetroGameContro
       {game.achievementsOpen && <AchievementsModal catalog={game.achievementCatalog} unlockedRecords={game.unlockedAchievements} onClose={game.closeAchievements} />}
       {game.profileOpen && <DriverProfileModal profile={game.driverProfile} onReset={game.resetDriverProfile} onExportSave={game.exportCareerSave} onImportSave={game.importCareerSave} onClose={game.closeProfile} />}
       {game.lineBuilderDraft && <CustomLineBuilderModal initialDraft={game.lineBuilderDraft} isEditing={game.lineBuilderEditing} onSave={game.saveCustomLine} onClose={game.closeLineBuilder} />}
-      {game.helpOpen && <ControlsHelpModal onClose={game.closeHelp} />}
+      {game.helpOpen && <ControlsHelpModal keyBindings={game.settings.keyBindings} onClose={game.closeHelp} />}
       {game.settingsOpen && (
         <SettingsModal
           settings={game.settings}
@@ -76,6 +77,14 @@ export function ModalsAndToastsLayer({ game }: { readonly game: IMetroGameContro
           wtpTesting={game.wtpTesting}
           onUpdateWtpConfig={game.updateWtpConfig}
           onTestWtpConnection={game.testWtpConnection}
+          onExportCareerSave={game.exportCareerSave}
+          onImportCareerSave={game.importCareerSave}
+          onResetProfileAndCache={() => {
+            const removed = defaultErrorRecoveryService.clearCorruptedSaveData();
+            game.resetDriverProfile();
+            game.resetSettings();
+            return removed;
+          }}
         />
       )}
       {game.soundpackStudioOpen && (

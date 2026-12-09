@@ -21,6 +21,7 @@ export interface IInputActionCallbacks {
   readonly onDispatchMapToggle?: () => void;
   readonly onSwitchCabRequested?: () => void;
   readonly onColdDarkStep?: (step: ColdDarkStepId) => void;
+  readonly onCameraPresetSelect?: (digit: 1 | 2 | 3 | 4 | 5 | 6) => void;
   readonly onHudModeCycle?: () => void;
   readonly onHelpToggle: () => void;
   readonly onMuteToggle: () => void;

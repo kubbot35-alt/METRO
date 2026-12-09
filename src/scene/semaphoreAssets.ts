@@ -34,6 +34,7 @@ export interface ISemaphoreSharedAssets {
     dwarfLensGeo: THREE.CircleGeometry;
     dwarfVisorGeo: THREE.CylinderGeometry;
     tunnelBracketGeo: THREE.BufferGeometry;
+    wallFlangeGeo: THREE.BufferGeometry;
   };
   readonly mats: {
     postMat: THREE.MeshStandardMaterial;
@@ -65,7 +66,8 @@ export function createSemaphoreAssets(): ISemaphoreSharedAssets {
     dwarfBodyGeo: new RoundedBoxGeometry(0.42, 0.72, 0.32, 3, 0.055),
     dwarfLensGeo: new THREE.CircleGeometry(0.105, 20),
     dwarfVisorGeo: new THREE.CylinderGeometry(0.125, 0.125, 0.18, 18, 1, true, -Math.PI * 0.56, Math.PI * 1.12),
-    tunnelBracketGeo: new THREE.CylinderGeometry(0.042, 0.042, 0.62, 12).rotateZ(Math.PI / 2),
+    tunnelBracketGeo: new THREE.CylinderGeometry(0.04, 0.04, 0.78, 12).rotateZ(Math.PI / 2),
+    wallFlangeGeo: new RoundedBoxGeometry(0.14, 0.92, 0.28, 2, 0.025),
   };
   const mats = {
     postMat: new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.52, metalness: 0.74 }),

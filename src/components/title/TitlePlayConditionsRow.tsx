@@ -99,7 +99,7 @@ export function TitlePlayConditionsRow(props: IPlayConditionsProps) {
                   : 'border-slate-700 bg-slate-900/85 text-slate-300 hover:border-sky-400/60'
               }`}
             >
-              <span>{tr('WTP Live Sync', 'WTP Live Sync')}</span>
+              <span>{tr('Synchronizacja WTP', 'WTP Live Sync')}</span>
               <span
                 className={`px-1.5 py-0.2 rounded text-[9.5px] ${
                   !props.wtpSnapshot.enabled
@@ -112,11 +112,11 @@ export function TitlePlayConditionsRow(props: IPlayConditionsProps) {
                 }`}
               >
                 {!props.wtpSnapshot.enabled
-                  ? 'OFF'
+                  ? tr('WYŁ.', 'OFF')
                   : props.wtpSnapshot.status === 'online'
-                    ? 'LIVE'
+                    ? tr('NA ŻYWO', 'LIVE')
                     : props.wtpSnapshot.status === 'hybrid_cache'
-                      ? 'CACHE'
+                      ? tr('PAMIĘĆ', 'CACHE')
                       : 'MODEL'}
               </span>
             </button>
@@ -135,9 +135,9 @@ export function TitlePlayConditionsRow(props: IPlayConditionsProps) {
                 : 'border-slate-700 bg-slate-900/85 text-slate-300 hover:border-emerald-400/60'
             }`}
           >
-            <span>{tr('Czas Rzeczywisty (Warszawa LIVE)', 'Live Warsaw Clock (Real Time)')}</span>
+            <span>{tr('Czas Rzeczywisty (Warszawa)', 'Live Warsaw Clock (Real Time)')}</span>
             <span className={`px-1.5 py-0.2 rounded text-[9.5px] ${props.liveWarsawClock ? 'bg-emerald-400 text-slate-950' : 'bg-slate-800 text-slate-400'}`}>
-              {props.liveWarsawClock ? (props.liveWarsawClockLabel ?? 'LIVE') : 'OFF'}
+              {props.liveWarsawClock ? (props.liveWarsawClockLabel ?? tr('NA ŻYWO', 'LIVE')) : tr('WYŁ.', 'OFF')}
             </span>
           </button>
         </div>

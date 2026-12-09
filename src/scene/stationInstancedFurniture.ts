@@ -178,7 +178,7 @@ export function addInstancedCeilingBaffles(
   const spanWidth = rightX - leftX - 0.8;
   const midX = (leftX + rightX) * 0.5;
   const transforms: IInstanceTransform[] = [];
-  for (let off = -64; off <= 64; off += 8) {
+  for (let off = -36; off <= 36; off += 8) {
     transforms.push({ x: midX, y: 5.28, z: centerZ + off });
   }
   group.add(

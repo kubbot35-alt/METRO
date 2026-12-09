@@ -4,12 +4,13 @@ import { useI18n } from '../../i18n/LanguageContext';
 import { SettingsAudioSection } from '../modals/SettingsGeneralAudioAndLang';
 import { SettingsControlsSubTab } from './SettingsControlsSubTab';
 import { SettingsGraphicsSubTab } from './SettingsGraphicsSubTab';
+import type { ISettingsDataBackupProps } from './SettingsDataBackupSection';
 import { SettingsSimulationSubTab } from './SettingsSimulationSubTab';
 import type { IWtpSettingsProps } from './WtpLiveSettingsSection';
 
 export type SettingsSubTabId = 'graphics' | 'audio' | 'simulation' | 'controls';
 
-interface IProps extends IWtpSettingsProps {
+interface IProps extends IWtpSettingsProps, ISettingsDataBackupProps {
   readonly settings: IGameSettings;
   readonly gamepadStatus: IGamepadStatus;
   readonly onUpdate: (partial: Partial<IGameSettings>) => void;
@@ -35,6 +36,9 @@ export function SettingsFourTabsPanel({
   wtpTesting,
   onUpdateWtpConfig,
   onTestWtpConnection,
+  onExportCareerSave,
+  onImportCareerSave,
+  onResetProfileAndCache,
 }: IProps) {
   const { tr } = useI18n();
   const [subTab, setSubTab] = useState<SettingsSubTabId>('graphics');
@@ -70,6 +74,9 @@ export function SettingsFourTabsPanel({
           wtpTesting={wtpTesting}
           onUpdateWtpConfig={onUpdateWtpConfig}
           onTestWtpConnection={onTestWtpConnection}
+          onExportCareerSave={onExportCareerSave}
+          onImportCareerSave={onImportCareerSave}
+          onResetProfileAndCache={onResetProfileAndCache}
         />
       )}
       {subTab === 'controls' && <SettingsControlsSubTab settings={settings} gamepadStatus={gamepadStatus} onUpdate={onUpdate} />}

@@ -154,8 +154,8 @@ test('Graphics audit invariants: exposure slider clamping, near/far planes, cull
   assert.equal(sanitizeGameSettings({ exposurePercent: 20 }).exposurePercent, 40);
   assert.equal(sanitizeGameSettings({}).exposurePercent, 72);
 
-  const spans = computeUndergroundShellSpans(0, 1200, [{ id: 1, code: 'A1', name: 'Test', distanceM: 600, waitingPassengers: 10, accentHex: 0x00ff00, stopZoneHalfWidthM: 6, platformLengthM: 120, platformLayout: 'island' }], []);
+  const spans = computeUndergroundShellSpans(0, 1200, [{ id: 1, code: 'A1', name: 'Test', distanceM: 600, waitingPassengers: 10, accentHex: 0x00ff00, stopZoneHalfWidthM: 6, platformLengthM: 138, platformLayout: 'island' }], []);
   assert.equal(spans.length, 2);
-  assert.equal(spans[0].endM, 600 - 98 + 4.5);
-  assert.equal(spans[1].startM, 600 + 28 - 4.5);
+  assert.equal(spans[0].endM, 600 - 137.5 + 4.5);
+  assert.equal(spans[1].startM, 600 + 20.5 - 4.5);
 });

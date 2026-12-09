@@ -1,4 +1,3 @@
-import * as THREE from 'three';
 import { resolvePassengerCameraAnchor } from '../../domain/passengerViewModel';
 import { getStationPlatformSide } from '../../domain/trackGeometry';
 import type { TrackAlignment } from '../../domain/trackAlignment';

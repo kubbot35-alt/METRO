@@ -12,7 +12,7 @@ export interface IRetroSop2Display {
 export function attachSeria81Sop2Display(
   group: THREE.Group,
   deskGreyMat: THREE.MeshStandardMaterial,
-  steelTrimMat: THREE.MeshStandardMaterial,
+  _steelTrimMat: THREE.MeshStandardMaterial,
   maxAnisotropy: number,
   disposables: IDisposableResource[],
 ): IRetroSop2Display {

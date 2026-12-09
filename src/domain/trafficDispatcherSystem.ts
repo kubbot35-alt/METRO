@@ -23,6 +23,7 @@ import {
   type ITrafficDispatcherController,
   type ITrafficDispatcherState,
 } from './trafficDispatcherTypes';
+import { AiDeadlockWatchdog, type IAiDeadlockWatchdog } from './aiDeadlockWatchdog';
 import type { IMetroLineSpec, IStationSpec, TrainModelId } from './types';
 
 export class TrafficDispatcherSystem implements ITrafficDispatcherController {
@@ -50,6 +51,10 @@ export class TrafficDispatcherSystem implements ITrafficDispatcherController {
   private activeIncident: IDispatcherIncident | null = null;
   private shiftCompleted = false;
   private score = 450;
+  private readonly deadlockWatchdog: IAiDeadlockWatchdog = new AiDeadlockWatchdog({
+    recoveryTimeoutSec: 26,
+    minSafeDistanceFromPlayerM: 0,
+  });
 
   public reset(line: IMetroLineSpec): void {
     this.line = line;
@@ -61,6 +66,7 @@ export class TrafficDispatcherSystem implements ITrafficDispatcherController {
     this.signals = buildInitialDispatcherSignals(line.stations);
     this.switches = buildInitialDispatcherSwitches();
     this.trains = buildInitialDispatcherTrains(this.totalDistanceM);
+    this.deadlockWatchdog.reset();
   }
 
   public setActive(active: boolean, line: IMetroLineSpec): void { this.active = active; this.reset(line); }
@@ -265,7 +271,15 @@ export class TrafficDispatcherSystem implements ITrafficDispatcherController {
         remaining.push(t); continue;
       }
       const block = isTrainBlockedOnTrack(t, this.trains, this.signals, this.totalDistanceM);
-      if (block.blocked) { t.stoppedAtSignal = true; t.szAuthorized = false; t.speedKmh = 0; t.delaySec += simDt * 0.55; remaining.push(t); continue; }
+      if (block.blocked) {
+        if (this.tryRecoverBlockedTrain(t, simDt, scaleMPerSec)) {
+          if (t.positionM >= 0 && t.positionM <= this.totalDistanceM) remaining.push(t);
+          else { this.passengersCarried += 65; this.score += 90; this.deadlockWatchdog.clear(t.id); }
+          continue;
+        }
+        t.stoppedAtSignal = true; t.szAuthorized = false; t.speedKmh = 0; t.delaySec += simDt * 0.55; remaining.push(t); continue;
+      }
+      this.deadlockWatchdog.clear(t.id);
       t.stoppedAtSignal = false;
       t.szAuthorized = block.viaSz;
       t.speedKmh = block.viaSz ? 20 : t.branch === 'connector' ? 20 : t.modelId === 'seria81' ? 56 : t.modelId === 'alstom' ? 60 : 64;
@@ -274,9 +288,27 @@ export class TrafficDispatcherSystem implements ITrafficDispatcherController {
       t.delaySec = Math.max(-15, t.delaySec - simDt * 0.12);
       if (t.branch === 'M1') this.checkStationStop(t, stations);
       if (t.positionM >= 0 && t.positionM <= this.totalDistanceM) remaining.push(t);
-      else { this.passengersCarried += 65; this.score += 90; }
+      else { this.passengersCarried += 65; this.score += 90; this.deadlockWatchdog.clear(t.id); }
     }
     this.trains = remaining;
+  }
+
+  private tryRecoverBlockedTrain(t: IMutableDispatcherTrain, simDt: number, scaleMPerSec: number): boolean {
+    const recovered = this.deadlockWatchdog.step(t.id, {
+      active: true,
+      speedKmh: t.speedKmh,
+      isDwelling: false,
+      isPlayerControlled: t.playerControlled,
+      isManuallyHeld: t.heldByDispatcher || t.divertedToSiding,
+      distanceToPlayerM: 999,
+      dtSec: simDt,
+    });
+    if (!recovered) return false;
+    t.stoppedAtSignal = false;
+    t.szAuthorized = true;
+    t.speedKmh = 20;
+    t.positionM += (t.direction === 'forward' ? 1 : -1) * scaleMPerSec * 0.45 * simDt;
+    return true;
   }
 
   private checkStationStop(t: IMutableDispatcherTrain, stations: readonly IStationSpec[]): void {

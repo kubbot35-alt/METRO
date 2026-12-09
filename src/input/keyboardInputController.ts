@@ -1,6 +1,7 @@
 import { DEFAULT_KEY_BINDINGS, sanitizeKeyBindings, type IKeyBindingsMap } from '../domain/keyBindings';
 import type { IControlInput, IPhotoMoveInput } from '../domain/types';
 import type { IWalkAroundMoveInput } from '../domain/walkAroundTypes';
+import { isEditableKeyboardTarget } from './pointerLockGuard';
 import { dispatchOneShotKey, type QueuedInputAction } from './queuedActionsState';
 import type { IInputActionCallbacks, IInputController } from './types';
 
@@ -87,7 +88,13 @@ export class KeyboardInputController implements IInputController {
       toggleRailfanCameraPressed: !isolated && this.queuedActions.has('railfanCamera'),
       sanderActive: !isolated && (this.heldKeys.has(b.sander) || this.virtualSanderActive || pulseActive),
       manualLeverAxis: isolated ? null : this.virtualLeverAxis,
-      hornActive: !isolated && (this.heldKeys.has(b.horn) || this.virtualHornActive),
+      hornActive: !isolated && (
+        this.virtualHornActive
+        || this.heldKeys.has('KeyN')
+        || (b.horn === 'KeyH'
+          ? (this.heldKeys.has('KeyH') && (this.heldKeys.has('ShiftLeft') || this.heldKeys.has('ShiftRight')))
+          : this.heldKeys.has(b.horn))
+      ),
     };
     this.queuedActions.clear();
     return input;
@@ -159,6 +166,7 @@ export class KeyboardInputController implements IInputController {
   }
 
   private readonly handleKeyDown = (event: KeyboardEvent): void => {
+    if (isEditableKeyboardTarget(event.target)) return;
     this.callbacks?.onFirstInteraction();
     const isTitle = document.body.dataset.state === 'title';
     const isModalOpen = document.body.dataset.modalOpen === '1';

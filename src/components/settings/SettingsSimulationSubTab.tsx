@@ -2,9 +2,10 @@ import { HUD_VISIBILITY_MODES } from '../../domain/hudVisibilityMode';
 import type { IGameSettings, OperationalEventsMode } from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
 import { ToggleSwitchButton } from '../shared/ModalUiPrimitives';
+import { SettingsDataBackupSection, type ISettingsDataBackupProps } from './SettingsDataBackupSection';
 import { WtpLiveSettingsSection, type IWtpSettingsProps } from './WtpLiveSettingsSection';
 
-interface IProps extends IWtpSettingsProps {
+interface IProps extends IWtpSettingsProps, ISettingsDataBackupProps {
   readonly settings: IGameSettings;
   readonly onUpdate: (partial: Partial<IGameSettings>) => void;
 }
@@ -49,6 +50,9 @@ export function SettingsSimulationSubTab({
   wtpTesting,
   onUpdateWtpConfig,
   onTestWtpConnection,
+  onExportCareerSave,
+  onImportCareerSave,
+  onResetProfileAndCache,
 }: IProps) {
   const { lang, tr } = useI18n();
   const coldDarkHints = settings.coldDarkHintsEnabled !== false;
@@ -104,6 +108,11 @@ export function SettingsSimulationSubTab({
           })}
         </div>
       </section>
+      <SettingsDataBackupSection
+        onExportCareerSave={onExportCareerSave}
+        onImportCareerSave={onImportCareerSave}
+        onResetProfileAndCache={onResetProfileAndCache}
+      />
     </div>
   );
 }

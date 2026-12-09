@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { IPhotoCameraState, ISimulationSnapshot, PhotoFilterId } from '../../domain/types';
+import { safeExitPointerLock } from '../../input/pointerLockGuard';
 import { attachPhotoWindowListeners, createPhotoModeActions } from './photoModeActions';
 import type { IGameRuntimeRefs } from './types';
 
@@ -39,7 +40,10 @@ export function usePhotoModeController(
   const actions = useMemo(() => createPhotoModeActions({
     refs, noticeTimerRef, setSnapshot, setPhotoModeActive, setPhotoState, setPhotoCapturing, setPhotoSavedNotice, syncNow,
   }), [refs, setSnapshot, syncNow]);
-  useEffect(() => { document.body.dataset.photoMode = photoModeActive ? '1' : '0'; }, [photoModeActive]);
+  useEffect(() => {
+    document.body.dataset.photoMode = photoModeActive ? '1' : '0';
+    if (photoModeActive) safeExitPointerLock();
+  }, [photoModeActive]);
   useEffect(() => (photoModeActive ? attachPhotoWindowListeners(refs, setPhotoState, renderPose) : undefined), [photoModeActive, refs, renderPose]);
   return { photoModeActive, photoState, photoCapturing, photoSavedNotice, setPhotoState, ...actions };
 }

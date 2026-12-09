@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CabControlId, ICabHoverTooltip } from '../../domain/cabControlsCatalog';
 import type { McbCircuitId } from '../../domain/equipmentCabinetSystem';
+import { isModalOrUiOverlayTarget } from '../../input/pointerLockGuard';
 import type { ISceneRendererContext } from './rendererContext';
 
 const HOVER_THROTTLE_MS = 45;
@@ -70,6 +71,9 @@ export class CabDeskRaycaster implements ICabDeskRaycaster {
       return { cabControlId: null, mcbCircuitId: null };
     }
     if (!ctx.renderer || !ctx.camera || !ctx.cabRig) {
+      return { cabControlId: null, mcbCircuitId: null };
+    }
+    if (isModalOrUiOverlayTarget(event.target, ctx.renderer.domElement)) {
       return { cabControlId: null, mcbCircuitId: null };
     }
     const targets = ctx.cabRig.getActiveInteractiveControls?.() ?? [];

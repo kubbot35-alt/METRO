@@ -74,6 +74,8 @@ function dispatchContextualKey(
   else if (code === 'Digit2') callbacks?.onColdDarkStep?.('third_rail');
   else if (code === 'Digit3') callbacks?.onColdDarkStep?.('brake_test');
   else if (code === 'Digit4') callbacks?.onColdDarkStep?.('reverser_sip');
+  else if (code === 'Digit5') callbacks?.onCameraPresetSelect?.(5);
+  else if (code === 'Digit6') callbacks?.onCameraPresetSelect?.(6);
   else if (code === 'Digit7') queued.add('cabinetView');
   else if (code === 'Digit8') queued.add('couplerCamera');
   else if (code === 'Digit9') {
@@ -107,7 +109,7 @@ export function dispatchOneShotKey(
     return;
   }
   if (code === 'F1') callbacks?.onHudModeCycle?.();
-  else if (key === '?') callbacks?.onHelpToggle();
+  else if (key === '?' || (code === 'KeyH' && !shiftKey)) callbacks?.onHelpToggle();
   else if (code === 'Escape' || (code === 'KeyP' && shiftKey)) callbacks?.onPauseToggle();
   else if (code === 'KeyU') callbacks?.onMuteToggle();
 }

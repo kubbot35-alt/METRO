@@ -1,6 +1,7 @@
 import { CabRadioPanel } from '../../components/CabRadioPanel';
 import { FreeCamHudPill } from '../../components/FreeCamHudPill';
 import { StationDutyHudOverlay } from '../../components/hud/StationDutyHudOverlay';
+import { TicketMachineModal } from '../../components/hud/TicketMachineModal';
 import { TrainspottingHudOverlay } from '../../components/hud/TrainspottingHudOverlay';
 import { WalkAroundHudOverlay } from '../../components/hud/WalkAroundHudOverlay';
 import { ReplayPlayerBar } from '../../components/ReplayPlayerBar';
@@ -43,11 +44,26 @@ export function PlayingHudLayer({ game }: { readonly game: IMetroGameController 
   if (snapshot.gameMode === 'trainspotting') {
     return <TrainspottingHudOverlay snapshot={snapshot} muted={game.muted} onSelectSpot={game.selectTrainspottingSpot} onWalkStep={game.stepTrainspottingWalk} onEnterPhotoMode={game.enterPhotoMode} onToggleMute={game.toggleMute} onReturnToTitle={game.returnToTitle} />;
   }
+  const nearestStationName = snapshot.stationDuty?.active
+    ? snapshot.stationDuty.stationName
+    : snapshot.stations.reduce(
+        (best, st) => (Math.abs(st.distanceM - snapshot.kinematics.positionM) < Math.abs(best.distanceM - snapshot.kinematics.positionM) ? st : best),
+        snapshot.currentStation.station,
+      ).name;
+  const ticketModal = game.ticketMachineOpen && snapshot.phase === 'playing' ? (
+    <TicketMachineModal
+      stationName={nearestStationName}
+      activeTicket={game.activeMetroTicket}
+      onPurchase={game.purchaseMetroTicket}
+      onClose={game.closeTicketMachine}
+    />
+  ) : null;
   if (snapshot.gameMode === 'station_duty' && !game.freeCamState.active) {
     return (
       <>
         <StationDutyHudOverlay snapshot={snapshot} onInteract={game.interactWalkAround} onToggleFlashlight={game.toggleFlashlight} onToggleRadio={game.toggleCabRadio} onReturnToTitle={game.returnToTitle} />
         {game.cabRadioOpen && snapshot.phase === 'playing' && <CabRadioPanel snapshot={snapshot} onSelectChannel={game.selectCabRadioChannel} onTransmit={game.transmitCabRadio} onClose={game.closeCabRadio} />}
+        {ticketModal}
       </>
     );
   }
@@ -56,6 +72,7 @@ export function PlayingHudLayer({ game }: { readonly game: IMetroGameController 
       <>
         <WalkAroundHudOverlay snapshot={snapshot} onExitWalkAround={game.exitWalkAround} onInteract={game.interactWalkAround} onToggleFlashlight={game.toggleFlashlight} onToggleRadio={game.toggleCabRadio} />
         {game.cabRadioOpen && snapshot.phase === 'playing' && <CabRadioPanel snapshot={snapshot} onSelectChannel={game.selectCabRadioChannel} onTransmit={game.transmitCabRadio} onClose={game.closeCabRadio} />}
+        {ticketModal}
       </>
     );
   }

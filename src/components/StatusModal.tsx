@@ -41,7 +41,7 @@ function PauseExtraButtons({ replayAvailable, onOpenReplay, onOpenPhotoMode, onO
       )}
       {onOpenHelp && (
         <button type="button" data-testid="pause-help-btn" onClick={onOpenHelp} className="w-full py-2.5 bg-slate-800/85 hover:bg-slate-700 border border-slate-600/80 text-slate-200 font-medium text-sm rounded-lg cursor-pointer">
-          {tr('Ściągawka sterowania [?]', 'Controls & Shortcuts [?]')}
+          {tr('Skróty Klawiszowe i Poradnik [H]', 'Controls & Quick Start Guide [H]')}
         </button>
       )}
       {onOpenReplay && (
@@ -96,7 +96,7 @@ export function StatusModal({ snapshot, replayAvailable, exposurePercent = 100, 
       zIndexClassName="z-30"
       maxWidthClassName="max-w-md"
       backdropClassName="bg-[#05070c]/58"
-      panelClassName="metro-glass-panel rounded-xl p-6 shadow-2xl"
+      panelClassName="metro-glass-panel rounded-xl p-5 shadow-2xl max-h-[90vh] overflow-y-auto metro-scroll"
       eyebrow={isPause ? tr('Symulacja wstrzymana', 'Simulation Paused') : tr(`Kurs zakończony · ${snapshot.line.name}`, `Run Finished · ${snapshot.line.name}`)}
       eyebrowClassName="text-xs font-mono-tabular uppercase tracking-widest text-[#f5c71a] font-bold"
       title={isPause ? tr('Pauza', 'Paused') : tr('Podsumowanie kursu', 'Run Summary')}
@@ -113,7 +113,7 @@ export function StatusModal({ snapshot, replayAvailable, exposurePercent = 100, 
             <label htmlFor="pause-exposure-slider" className="text-slate-200 font-medium">{tr('Jasność / Ekspozycja', 'Brightness / Exposure')}</label>
             <span data-testid="pause-exposure-value" className="font-mono-tabular font-bold text-[#f5c71a]">{exposurePercent}%</span>
           </div>
-          <input id="pause-exposure-slider" data-testid="pause-slider-exposure" type="range" min={70} max={150} step={5} value={exposurePercent} onChange={(e) => onUpdateExposure(Number(e.target.value))} className="w-full accent-[#f5c71a] cursor-pointer" />
+          <input id="pause-exposure-slider" data-testid="pause-slider-exposure" type="range" min={40} max={115} step={2} value={exposurePercent} onChange={(e) => onUpdateExposure(Number(e.target.value))} className="w-full accent-[#f5c71a] cursor-pointer" />
         </div>
       )}
       <StatusActionButtons isPause={isPause} replayAvailable={replayAvailable} onResume={onResume} onRestart={onRestart} onOpenReplay={onOpenReplay} onOpenPhotoMode={onOpenPhotoMode} onOpenSettings={onOpenSettings} onOpenHelp={onOpenHelp} onTitle={onTitle} />

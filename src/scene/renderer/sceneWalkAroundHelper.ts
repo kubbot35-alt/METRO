@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { ISimulationSnapshot } from '../../domain/types';
 import type { WalkInteractableId } from '../../domain/walkAroundTypes';
+import { isModalOrUiOverlayTarget } from '../../input/pointerLockGuard';
 import type { ISceneRendererContext } from './rendererContext';
 
 const FLOOR_HEIGHT_STATION_M = 1.1;
@@ -44,15 +45,17 @@ export function applyWalkAroundCamera(
     }
   }
 
-  const baseFloor = inCorridor
+  const defaultFloor = inCorridor
     ? FLOOR_HEIGHT_INTERIOR_M
     : wa.location === 'tunnel'
       ? FLOOR_HEIGHT_TUNNEL_WALKWAY_M
       : wa.location === 'station' || isSomStation
         ? FLOOR_HEIGHT_STATION_M
         : FLOOR_HEIGHT_DEPOT_M;
+  const baseFloor = !inCorridor && typeof wa.floorY === 'number' ? wa.floorY : defaultFloor;
 
-  const eyeDistM = posM + wa.localZ;
+  const refDistM = typeof wa.anchorStationDistanceM === 'number' ? wa.anchorStationDistanceM : posM;
+  const eyeDistM = refDistM + wa.localZ;
   const eyeFrame = ctx.alignment.sample(eyeDistM);
   const eyePt = ctx.alignment.toWorldPoint(eyeDistM, wa.localX, baseFloor + wa.eyeY + wa.bobOffsetY, false);
   ctx.camera.rotation.order = 'YXZ';
@@ -92,10 +95,14 @@ export function pickWalkAroundInteractableAtPointer(
 ): boolean {
   const wa = ctx.lastSnapshot?.walkAround;
   if (!wa?.active || !ctx.camera || !ctx.renderer || !ctx.onWalkAroundInteract) return false;
+  if (isModalOrUiOverlayTarget(event.target, ctx.renderer.domElement)) return false;
   const targets: THREE.Object3D[] = [];
   if (ctx.walkAroundRig) targets.push(...ctx.walkAroundRig.interactiveMeshes);
   if (ctx.stationDutyPropsRig && ctx.lastSnapshot?.gameMode === 'station_duty') {
     targets.push(...ctx.stationDutyPropsRig.interactiveMeshes);
+  }
+  if ((wa.walkZone === 'mezzanine_north' || wa.walkZone === 'mezzanine_south') && ctx.stationsRig?.getVisibleTicketMachineMeshes) {
+    targets.push(...ctx.stationsRig.getVisibleTicketMachineMeshes());
   }
   if (targets.length === 0) return false;
   const rect = ctx.renderer.domElement.getBoundingClientRect();
@@ -103,8 +110,10 @@ export function pickWalkAroundInteractableAtPointer(
   pointerNdc.set(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1);
   raycaster.setFromCamera(pointerNdc, ctx.camera);
   const hits = raycaster.intersectObjects(targets, false);
-  const id = hits[0]?.object.userData.walkInteractableId as WalkInteractableId | undefined;
+  const hit = hits[0];
+  const id = hit?.object.userData.walkInteractableId as WalkInteractableId | undefined;
   if (!id) return false;
+  if (id === 'ticket_machine' && hit.distance > 9.0) return false;
   ctx.onWalkAroundInteract(id);
   return true;
 }

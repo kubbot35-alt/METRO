@@ -8,6 +8,18 @@ import type { ISimulationState, ISimulationSystems } from './simulationContracts
  * Transfers the player directly from the OCC 2.0 Traffic Control Console
  * into the live 3D cab of any active train at its exact position, speed, and model.
  */
+function resetAuxiliaryModesForOccTransition(state: ISimulationState, sys: ISimulationSystems): void {
+  sys.walkAround.exit();
+  sys.equipmentCabinet.setCabinetView(false);
+  sys.rescueTowing.setCouplerCamera?.(false);
+  sys.turnaround.reset();
+  sys.psd.reset();
+  sys.railfanCamera.deactivate();
+  state.cameraMode = 'cab';
+  state.atoEnabled = false;
+  state.atoStatus = 'off';
+}
+
 export function executeOccJumpIn(
   state: ISimulationState,
   sys: ISimulationSystems,
@@ -17,14 +29,12 @@ export function executeOccJumpIn(
   const desc = sys.trafficDispatcher.beginJumpIn(trainId);
   if (!desc) return false;
 
+  resetAuxiliaryModesForOccTransition(state, sys);
   state.occJumpInTrainId = desc.trainId;
   state.occJumpInTrainCode = desc.code;
   state.occJumpInReturnLine = state.line;
   state.gameMode = 'duty';
   state.phase = 'playing';
-  state.cameraMode = 'cab';
-  state.atoEnabled = false;
-  state.atoStatus = 'off';
   state.coldDarkStart = false;
   sys.coldDark.reset(false);
 
@@ -32,26 +42,29 @@ export function executeOccJumpIn(
   if (targetLine.id !== state.line.id) {
     modeRules.applyLineSpec(state, sys, targetLine);
   }
+  if (state.stations.length === 0) return false;
 
   const resolvedModel = resolveTrainSpecWithLiveryAndWear(desc.modelId, state, sys);
   state.trainModel = resolvedModel;
   sys.physics.setConfig?.(resolvedModel.physics);
 
-  const maxDist = Math.max(400, (state.stations[state.stations.length - 1]?.distanceM ?? 5000) - 180);
+  const lastStationDist = state.stations[state.stations.length - 1]?.distanceM ?? 5000;
+  const maxDist = Math.max(400, lastStationDist - 180);
   const clampedPosM = Math.max(40, Math.min(maxDist, desc.positionM));
-  const speedMs = Math.max(0, desc.speedKmh) / 3.6;
+  const safeSpeedKmh = Number.isFinite(desc.speedKmh) ? Math.max(0, desc.speedKmh) : 0;
+  const speedMs = safeSpeedKmh / 3.6;
 
   state.kinematics = {
     ...state.kinematics,
     positionM: clampedPosM,
     speedMs,
-    speedKmh: desc.speedKmh,
-    throttle: desc.speedKmh > 5 ? 0.35 : 0,
+    speedKmh: safeSpeedKmh,
+    throttle: safeSpeedKmh > 5 ? 0.35 : 0,
     serviceBrake: 0,
     emergencyBrake: false,
     netAccelerationMs2: 0,
   };
-  state.leverTarget = desc.speedKmh > 5 ? 0.35 : 0;
+  state.leverTarget = safeSpeedKmh > 5 ? 0.35 : 0;
   state.doorState = 'closed';
   state.openDoorSide = null;
   state.passengersCarried = Math.max(0, desc.passengersOnBoard);
@@ -64,7 +77,7 @@ export function executeOccJumpIn(
 
   const modelSpec = getTrainModelSpec(desc.modelId);
   sys.feedback.push(
-    `OCC JUMP-IN: Przejąłeś stery składu ${desc.code} (${modelSpec.name}) przy ${Math.round(desc.speedKmh)} km/h!`,
+    `OCC JUMP-IN: Przejąłeś stery składu ${desc.code} (${modelSpec.name}) przy ${Math.round(safeSpeedKmh)} km/h!`,
     50,
     'success',
   );
@@ -81,6 +94,7 @@ export function executeReturnToOcc(
   modeRules: IModeRulesCoordinator,
 ): boolean {
   if (!state.occJumpInTrainId) return false;
+  resetAuxiliaryModesForOccTransition(state, sys);
   sys.trafficDispatcher.returnFromJumpIn(state.kinematics.positionM, state.kinematics.speedKmh);
   const trainCode = state.occJumpInTrainCode ?? 'OCC';
   state.occJumpInTrainId = null;

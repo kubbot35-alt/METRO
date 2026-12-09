@@ -6,6 +6,7 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
@@ -19,8 +20,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -32,16 +33,37 @@ export default defineConfig(() => {
         apply: 'serve',
         configureServer(server) {
           server.middlewares.use('/api/wtp', (req, res) => {
-            void import('./server/wtpProxyHandler').then(({ handleWtpProxyRequest }) =>
+            void import('./server/wtpProxyHandler.ts').then(({ handleWtpProxyRequest }) =>
               handleWtpProxyRequest(req, res),
             );
           });
         },
       },
     ],
+    build: {
+      chunkSizeWarningLimit: 900,
+      rollupOptions: {
+        output: {
+          manualChunks(id: string): string | undefined {
+            if (id.includes('node_modules/three')) return 'three';
+            if (
+              id.includes('node_modules/react/') ||
+              id.includes('node_modules/react-dom/') ||
+              id.includes('node_modules/scheduler/')
+            ) {
+              return 'react';
+            }
+            if (id.includes('/src/game/') || id.includes('/src/engine/')) return 'game-core';
+            if (id.includes('/src/components/title/')) return 'ui-menu';
+            if (id.includes('/src/components/')) return 'ui-hud';
+            return undefined;
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

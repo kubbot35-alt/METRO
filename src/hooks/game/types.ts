@@ -86,6 +86,14 @@ export interface IMetroGameActions {
   toggleCabRadio: () => void; closeCabRadio: () => void; selectCabRadioChannel: (channel: CabRadioChannelId) => void;
   transmitCabRadio: (actionId: CabRadioActionId) => void;
   toggleWalkAround: () => void; exitWalkAround: () => void; interactWalkAround: (target?: WalkInteractableId) => void;
+  readonly ticketMachineOpen: boolean;
+  readonly activeMetroTicket: import('../../domain/ticketMachineCatalog').IPurchasedMetroTicket | null;
+  openTicketMachine: () => void;
+  closeTicketMachine: () => void;
+  purchaseMetroTicket: (
+    offerId: import('../../domain/ticketMachineCatalog').TicketOfferId,
+    payment: import('../../domain/ticketMachineCatalog').TicketPaymentMethod,
+  ) => import('../../domain/ticketMachineCatalog').IPurchasedMetroTicket;
   toggleDispatchMap: () => void; closeDispatchMap: () => void;
   toggleTcmsPanel: () => void; closeTcmsPanel: () => void;
   resolveTcmsFault: (action: 'reset' | 'isolate') => void; resetPassengerEmergencyBrake: () => void;
@@ -139,6 +147,7 @@ export interface IMetroGameActions {
   refreshSoundpackAudio: () => Promise<void>; previewSoundpackSlot: (slotKey: string) => Promise<boolean>;
   setLanguage: (language: LanguageId) => void; resetSettings: () => void;
   startGame: () => void; startAcademy: () => void; startPassengerAto: () => void;
+  startQuickDriveVarsoviaM1: () => void;
   setHudMode: (mode: HudVisibilityMode) => void; cycleHudMode: () => void;
   selectDailyShiftMode: () => void; startDailyShift: () => void;
   startLicenseExam: (examId: ExamId) => void; startStoryScenario: (scenarioId: StoryScenarioId) => void;

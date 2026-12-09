@@ -15,7 +15,8 @@ import { createScenePostProcessing } from './renderer/scenePostProcessing';
 import { syncTrainAndWorldRigs } from './renderer/sceneRigSync';
 import { captureFilteredScreenshotPng, pickCctvMonitorAtPointer } from './renderer/sceneScreenshotAndCctv';
 import { SceneWorldBuilder, type ISceneWorldBuilder } from './renderer/sceneWorldBuilder';
-import { applyGraphicsQualityToRenderer, attachCanvasResizeObserver, createMetroScene, createMetroWebGlRenderer, detectSoftwareWebGl, scheduleSoftwareGlFrame, setupSceneEnvironment } from './renderer/webGlLifecycle';
+import { applyGraphicsQualityToRenderer, attachCanvasResizeObserver, attachWebGlContextListeners, createMetroScene, createMetroWebGlRenderer, detectSoftwareWebGl, scheduleSoftwareGlFrame, setupSceneEnvironment } from './renderer/webGlLifecycle';
+import { isModalOrUiOverlayTarget } from '../input/pointerLockGuard';
 import type { WalkInteractableId } from '../domain/walkAroundTypes';
 import type { IMuseumShowroomState, MuseumHotspotId } from '../domain/museumXrayCatalog';
 import { pickMuseumHotspotAtPointer } from './renderer/museumShowroomCamera';
@@ -76,6 +77,10 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     this.applySettings(this.ctx.settings);
     this.atmosphere.applyAtmosphere(this.ctx, 1, 'rush', 'clear', 0.8, 0.0098);
     this.ctx.surfaceDepotRig?.sync(1, 'rush', 'clear', this.ctx.camera.position);
+    attachWebGlContextListeners(this.ctx, () => {
+      this.ctx.scene?.updateMatrixWorld(true);
+      this.render();
+    });
     attachCanvasResizeObserver(this.ctx, container, () => this.render());
     this.ctx.scene.updateMatrixWorld(true);
   }
@@ -166,7 +171,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public getDrawCalls(): number { return this.ctx.renderer?.info.render.calls ?? 0; }
 
   public render(): void {
-    if (!this.ctx.renderer || !this.ctx.scene || !this.ctx.camera) return;
+    if (this.ctx.contextLost || !this.ctx.renderer || !this.ctx.scene || !this.ctx.camera) return;
     if (this.ctx.liveMirrorSystem && this.ctx.cabRig && this.ctx.playerTrainRig) {
       this.ctx.liveMirrorSystem.renderIfDue({
         renderer: this.ctx.renderer, scene: this.ctx.scene, snapshot: this.ctx.lastSnapshot, alignment: this.ctx.alignment,
@@ -188,7 +193,9 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public isSoftwareRenderer(): boolean { return this.ctx.isSoftwareGl; }
 
   public scheduleNextFrame(callback: () => void): number {
-    return !this.ctx.isSoftwareGl || !this.ctx.renderer ? window.requestAnimationFrame(callback) : scheduleSoftwareGlFrame(this.ctx.renderer, callback);
+    return this.ctx.contextLost || !this.ctx.isSoftwareGl || !this.ctx.renderer
+      ? window.requestAnimationFrame(callback)
+      : scheduleSoftwareGlFrame(this.ctx.renderer, callback);
   }
 
   public cancelScheduledFrame(handle: number): void { window.cancelAnimationFrame(handle); window.clearTimeout(handle); }
@@ -201,6 +208,8 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
     dom?.removeEventListener('pointerleave', this.handleCanvasPointerLeave);
     dom?.removeEventListener('wheel', this.handleCanvasWheel);
     this.freeLook.detach();
+    this.ctx.detachContextListeners?.();
+    this.ctx.detachContextListeners = null;
     this.ctx.detachResizeListeners?.();
     this.ctx.detachResizeListeners = null;
     this.ctx.resizeObserver?.disconnect();
@@ -224,6 +233,7 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   }
 
   private readonly handleCanvasPointerDown = (event: PointerEvent): void => {
+    if (isModalOrUiOverlayTarget(event.target, this.ctx.renderer?.domElement ?? null)) return;
     if (this.ctx.museumState.active && this.ctx.lastSnapshot?.phase === 'title') {
       this.museumDragPointerId = event.pointerId;
       this.museumDragLastX = event.clientX;
@@ -237,6 +247,10 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   };
 
   private readonly handleCanvasPointerMove = (event: PointerEvent): void => {
+    if (isModalOrUiOverlayTarget(event.target, this.ctx.renderer?.domElement ?? null)) {
+      this.cabRaycaster.clearHover(this.ctx);
+      return;
+    }
     if (this.ctx.museumState.active && this.ctx.lastSnapshot?.phase === 'title') {
       if (this.museumDragPointerId === event.pointerId) {
         const dx = event.clientX - this.museumDragLastX;

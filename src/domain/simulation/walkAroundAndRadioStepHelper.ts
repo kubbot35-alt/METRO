@@ -1,7 +1,7 @@
 import type { CabRadioActionId, CabRadioChannelId } from '../cabRadioCatalog';
 import { computeDepotZoneState } from '../depotHallSystem';
 import type { StationDutyTaskKind } from '../stationDutyCatalog';
-import { getStationPlatformSide } from '../trackGeometry';
+import { getStationPlatformLayout, getStationPlatformSide } from '../trackGeometry';
 import type { TunnelInterventionKind } from '../tunnelInterventionSystem';
 import type {
   IWalkAroundContext,
@@ -66,6 +66,7 @@ export function buildWalkAroundContext(state: ISimulationState, sys: ISimulation
   const turnaround = sys.turnaround.getState(posM);
   const tunnelInt = sys.tunnelIntervention.getState();
   const somDuty = sys.stationDuty.getState();
+  const paxFreeRoam = sys.passengerFreeRoam.getState();
   const brakeSecured =
     state.kinematics.speedKmh <= 0.35 &&
     (state.kinematics.serviceBrake >= 0.05 || state.kinematics.emergencyBrake || state.leverTarget <= 0.01);
@@ -78,6 +79,9 @@ export function buildWalkAroundContext(state: ISimulationState, sys: ISimulation
     hasSurfaceStart: state.alignment.hasSurfaceStart,
     inDepotArea: depotZone.inHall || depotZone.inTurnout || depotZone.inWashZone,
     distanceToStationM: nearestDistM,
+    nearestStationDistanceM: nearest.distanceM,
+    platformLayout: getStationPlatformLayout(nearest),
+    passengerPlatformRoamActive: state.gameMode === 'passenger' && paxFreeRoam.subMode === 'platform_roam',
     platformSide: somDuty.active ? somDuty.platformSide : getStationPlatformSide(nearest),
     doorState: state.doorState,
     turnaroundPhase: turnaround.phase,

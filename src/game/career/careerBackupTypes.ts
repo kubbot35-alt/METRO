@@ -6,6 +6,7 @@ import {
   type ICabDecorConfig,
   type SelectedLiveryMap,
 } from '../../engine/trains';
+import { CURRENT_SAVE_VERSION, type SaveSchemaVersion } from '../../domain/saveSchemaMigration';
 import type { IKeyValueStorage } from '../persistence/jsonStorageRepository';
 import type { IDailyContractsState } from './dailyContractsTypes';
 import type { IWeeklyRosterState } from './weeklyRosterTypes';
@@ -31,6 +32,7 @@ export interface IDailyShiftStreakState {
 }
 
 export interface ICareerBackupPayload {
+  readonly saveVersion: SaveSchemaVersion;
   readonly schemaVersion: 1;
   readonly exportedAtIso: string;
   readonly driverProfile: IDriverProfileStats;
@@ -86,7 +88,11 @@ export function readJsonKey<T>(storage: IKeyValueStorage | null, key: string, fa
 export function writeJsonKey(storage: IKeyValueStorage | null, key: string, value: unknown): void {
   if (!storage) return;
   try {
-    storage.setItem(key, JSON.stringify(value));
+    const payload =
+      value && typeof value === 'object' && !Array.isArray(value)
+        ? { saveVersion: CURRENT_SAVE_VERSION, ...(value as Record<string, unknown>) }
+        : value;
+    storage.setItem(key, JSON.stringify(payload));
   } catch {
     // ignore quota error
   }

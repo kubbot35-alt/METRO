@@ -1,4 +1,5 @@
 import { sanitizeKeyBindings } from '../../domain/keyBindings';
+import { mergeWithDefaults } from '../../domain/saveSchemaMigration';
 import type {
   GraphicsQualityId,
   HudVisibilityMode,
@@ -92,7 +93,9 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
   if (!raw || typeof raw !== 'object') {
     return { ...DEFAULT_GAME_SETTINGS };
   }
-  const obj = raw as Record<string, unknown>;
+  const merged = mergeWithDefaults(raw, DEFAULT_GAME_SETTINGS);
+  const obj = merged as unknown as Record<string, unknown>;
+  const rawObj = raw as Record<string, unknown>;
   const graphicsQuality = parseGraphicsQuality(obj.graphicsQuality);
   return {
     masterVolume: roundVol(obj.masterVolume, DEFAULT_GAME_SETTINGS.masterVolume),
@@ -100,20 +103,20 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     voiceVolume: roundVol(obj.voiceVolume, DEFAULT_GAME_SETTINGS.voiceVolume),
     alertsVolume: roundVol(obj.alertsVolume, DEFAULT_GAME_SETTINGS.alertsVolume),
     propulsionVolume: roundVol(
-      obj.propulsionVolume,
-      obj.trainVolume !== undefined ? roundVol(obj.trainVolume, 0.9) : (DEFAULT_GAME_SETTINGS.propulsionVolume ?? 0.9),
+      rawObj.propulsionVolume,
+      rawObj.trainVolume !== undefined ? roundVol(rawObj.trainVolume, 0.9) : (DEFAULT_GAME_SETTINGS.propulsionVolume ?? 0.9),
     ),
     trackEnvVolume: roundVol(
-      obj.trackEnvVolume,
-      obj.trainVolume !== undefined ? roundVol(obj.trainVolume, 0.88) : (DEFAULT_GAME_SETTINGS.trackEnvVolume ?? 0.88),
+      rawObj.trackEnvVolume,
+      rawObj.trainVolume !== undefined ? roundVol(rawObj.trainVolume, 0.88) : (DEFAULT_GAME_SETTINGS.trackEnvVolume ?? 0.88),
     ),
     pneumaticsCabVolume: roundVol(
-      obj.pneumaticsCabVolume,
-      obj.alertsVolume !== undefined ? roundVol(obj.alertsVolume, 0.9) : (DEFAULT_GAME_SETTINGS.pneumaticsCabVolume ?? 0.9),
+      rawObj.pneumaticsCabVolume,
+      rawObj.alertsVolume !== undefined ? roundVol(rawObj.alertsVolume, 0.9) : (DEFAULT_GAME_SETTINGS.pneumaticsCabVolume ?? 0.9),
     ),
     paRadioVolume: roundVol(
-      obj.paRadioVolume,
-      obj.voiceVolume !== undefined ? roundVol(obj.voiceVolume, 0.95) : (DEFAULT_GAME_SETTINGS.paRadioVolume ?? 0.95),
+      rawObj.paRadioVolume,
+      rawObj.voiceVolume !== undefined ? roundVol(rawObj.voiceVolume, 0.95) : (DEFAULT_GAME_SETTINGS.paRadioVolume ?? 0.95),
     ),
     voiceAnnouncerEnabled: parseBool(obj.voiceAnnouncerEnabled, DEFAULT_GAME_SETTINGS.voiceAnnouncerEnabled ?? true),
     graphicsQuality,
@@ -126,7 +129,7 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     ),
     ...(obj.keyBindings ? { keyBindings: sanitizeKeyBindings(obj.keyBindings) } : {}),
     touchControlsMode: parseTouchControlsMode(obj.touchControlsMode),
-    liveMirrorsEnabled: parseBool(obj.liveMirrorsEnabled, getDefaultLiveMirrorsForQuality(graphicsQuality)),
+    liveMirrorsEnabled: parseBool(rawObj.liveMirrorsEnabled, getDefaultLiveMirrorsForQuality(graphicsQuality)),
     sop2InterventionEnabled: parseBool(obj.sop2InterventionEnabled, DEFAULT_GAME_SETTINGS.sop2InterventionEnabled),
     caShpEnabled: parseBool(obj.caShpEnabled, DEFAULT_GAME_SETTINGS.caShpEnabled ?? true),
     cabShakeEnabled: parseBool(obj.cabShakeEnabled, DEFAULT_GAME_SETTINGS.cabShakeEnabled),

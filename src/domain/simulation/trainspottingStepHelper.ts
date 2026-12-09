@@ -3,7 +3,7 @@ import type { IAudioEvents, IControlInput } from '../types';
 import { createIdleAudioEvents } from './simulationHelpers';
 import type { ISimulationState, ISimulationSystems } from './simulationState';
 
-function ensureTrack1LeadingTrain(state: ISimulationState, sys: ISimulationSystems, targetDistM: number): void {
+function ensureTrack1LeadingTrain(_state: ISimulationState, sys: ISimulationSystems, targetDistM: number): void {
   sys.leadingTrain.setEnabled(true);
   const lead = sys.leadingTrain.getState();
   const outOfRange = !lead.active || lead.positionM > targetDistM + 220 || lead.positionM < targetDistM - 280;

@@ -44,7 +44,7 @@ export function FleetMaintenanceCard({ record, driverXp, selectedGameMode, onPer
     wheelPct < 99.5;
   const canAfford = isSandbox || driverXp >= TECHNICAL_SERVICE_XP_COST;
   const disabled = !needsService || !canAfford;
-  const costLabel = isSandbox ? tr('SANDBOX · GRATIS', 'SANDBOX · FREE') : `${TECHNICAL_SERVICE_XP_COST} XP`;
+  const costLabel = isSandbox ? tr('WOLNA JAZDA · GRATIS', 'SANDBOX · FREE') : `${TECHNICAL_SERVICE_XP_COST} XP`;
   return (
     <div data-testid="fleet-maintenance-card" className="rounded-lg border border-slate-800 bg-[#070b12]/88 p-3 space-y-2.5">
       <div className="flex items-center justify-between gap-2">

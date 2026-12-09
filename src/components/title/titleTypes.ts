@@ -127,6 +127,8 @@ export interface ITitleOverlayProps {
   readonly onSelectSomStationIndex: (stationIndex: number) => void;
   readonly onStartStationDutyPatrol: (lineId?: MetroLineId, stationIndex?: number) => void;
   readonly onOpenSoundpackStudio?: () => void;
+  readonly onStartQuickDriveVarsoviaM1: () => void;
+  readonly onStartAcademy: () => void;
   readonly onToggleHelp: () => void;
   readonly onStart: () => void;
 }

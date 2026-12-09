@@ -1,4 +1,5 @@
-import type { DoorSide, DoorState, GameModeId, GamePhase, TrainModelId, TurnaroundPhase } from './types';
+import type { DoorSide, DoorState, GameModeId, GamePhase, PlatformLayout, TrainModelId, TurnaroundPhase } from './types';
+import type { StationWalkZone } from './stationMezzanineGeometry';
 
 export type WalkAroundLocation = 'depot' | 'station' | 'siding' | 'tunnel' | 'som_station';
 export type WalkSurfaceType = 'concrete' | 'granite' | 'car_floor';
@@ -11,7 +12,8 @@ export type WalkInteractableId =
   | SomInteractableId
   | 'front_cab'
   | 'rear_cab'
-  | 'service_board';
+  | 'service_board'
+  | 'ticket_machine';
 
 export interface IInspectionCheckpoint {
   readonly id: InspectionPointId;
@@ -44,6 +46,9 @@ export interface IWalkAroundContext {
   readonly hasSurfaceStart: boolean;
   readonly inDepotArea: boolean;
   readonly distanceToStationM: number;
+  readonly nearestStationDistanceM?: number;
+  readonly platformLayout?: PlatformLayout;
+  readonly passengerPlatformRoamActive?: boolean;
   readonly platformSide: DoorSide;
   readonly doorState: DoorState;
   readonly turnaroundPhase: TurnaroundPhase;
@@ -67,6 +72,9 @@ export interface IWalkAroundState {
   readonly platformSide: DoorSide;
   readonly localX: number;
   readonly localZ: number;
+  readonly floorY?: number;
+  readonly walkZone?: StationWalkZone;
+  readonly anchorStationDistanceM?: number | null;
   readonly eyeY: number;
   readonly yawRad: number;
   readonly pitchRad: number;
@@ -86,6 +94,8 @@ export interface IWalkAroundState {
   readonly canBoardRearCab: boolean;
   readonly flashlightOn: boolean;
   readonly thirdRailBlocked: boolean;
+  readonly fareGateBlocked?: boolean;
+  readonly hasValidTicket?: boolean;
   readonly vestEquipped: boolean;
 }
 
@@ -101,6 +111,7 @@ export interface IWalkInteractOutcome {
     | 'board_front_cab'
     | 'board_rear_cab'
     | 'service_board'
+    | 'ticket_machine'
     | 'tunnel_repair'
     | 'som_interact';
   readonly checkpointId?: InspectionPointId;
@@ -118,6 +129,7 @@ export interface IWalkAroundController {
   forceEnterSomStation(platformSide: DoorSide): void;
   exit(): boolean;
   toggleFlashlight(): boolean;
+  grantFareTicket?(): void;
   step(move: IWalkAroundMoveInput, ctx: IWalkAroundContext, dtSec: number): IWalkAroundStepResult;
   interact(ctx: IWalkAroundContext, explicitTarget?: WalkInteractableId): IWalkInteractOutcome;
   inspectPoint(id: InspectionPointId, ctx: IWalkAroundContext): IWalkInteractOutcome;

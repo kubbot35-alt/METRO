@@ -1,3 +1,5 @@
+import { STATION_PLATFORM_FLOOR_Y, type StationWalkZone } from './stationMezzanineGeometry';
+import { isNearMezzanineTicketMachine } from './ticketMachineCatalog';
 import type { DoorSide } from './types';
 import {
   buildInitialCheckpoints,
@@ -7,6 +9,7 @@ import {
   resolveWalkLocation,
   SPRINT_SPEED_MS,
   supportsInteriorWalk,
+  TUNNEL_WALKWAY_FLOOR_Y,
   WALK_EYE_HEIGHT_M,
   WALK_SPEED_MS,
 } from './walkAroundHelpers';
@@ -32,6 +35,9 @@ export class WalkAroundSystem implements IWalkAroundController {
   private platformSide: DoorSide = 'left';
   private localX = -2.35;
   private localZ = -1.6;
+  private floorY = STATION_PLATFORM_FLOOR_Y;
+  private walkZone: StationWalkZone = 'platform';
+  private anchorStationDistanceM: number | null = null;
   private baseYawRad = 0;
   private yawRad = 0;
   private pitchRad = 0;
@@ -41,6 +47,8 @@ export class WalkAroundSystem implements IWalkAroundController {
   private inInteriorCorridor = false;
   private flashlightOn = false;
   private thirdRailBlocked = false;
+  private fareGateBlocked = false;
+  private hasValidTicket = false;
   private checkpoints: IInspectionCheckpoint[] = [...buildInitialCheckpoints(-1)];
 
   public reset(): void {
@@ -48,10 +56,14 @@ export class WalkAroundSystem implements IWalkAroundController {
     this.location = 'depot';
     this.platformSide = 'left';
     this.localX = -2.35; this.localZ = -1.6;
+    this.floorY = STATION_PLATFORM_FLOOR_Y;
+    this.walkZone = 'platform';
+    this.anchorStationDistanceM = null;
     this.baseYawRad = 0; this.yawRad = 0; this.pitchRad = 0;
     this.bobPhase = 0; this.lastStepIndex = 0;
     this.isMoving = false; this.inInteriorCorridor = false;
     this.flashlightOn = false; this.thirdRailBlocked = false;
+    this.fareGateBlocked = false; this.hasValidTicket = false;
     this.checkpoints = [...buildInitialCheckpoints(-1)];
   }
 
@@ -72,15 +84,28 @@ export class WalkAroundSystem implements IWalkAroundController {
     this.platformSide = ctx.platformSide;
     this.inInteriorCorridor = false;
     this.thirdRailBlocked = false;
+    this.walkZone = 'platform';
+    this.anchorStationDistanceM = ctx.passengerPlatformRoamActive
+      ? (ctx.nearestStationDistanceM ?? ctx.positionM)
+      : null;
     if (loc === 'tunnel') {
       this.localX = 2.28;
       this.localZ = -1.4;
+      this.floorY = TUNNEL_WALKWAY_FLOOR_Y;
       this.baseYawRad = Math.PI * 0.92;
       this.yawRad = this.baseYawRad;
       this.pitchRad = -0.05;
+    } else if (ctx.passengerPlatformRoamActive) {
+      this.localX = sideSign > 0 ? 3.55 : -4.25;
+      this.localZ = -22.0;
+      this.floorY = STATION_PLATFORM_FLOOR_Y;
+      this.baseYawRad = 0;
+      this.yawRad = 0;
+      this.pitchRad = -0.03;
     } else {
       this.localX = sideSign * (loc === 'depot' ? 2.65 : 2.85);
-      this.localZ = loc === 'depot' ? 5.6 : 4.2;
+      this.localZ = loc === 'depot' ? 5.6 : -6.5;
+      this.floorY = loc === 'station' ? STATION_PLATFORM_FLOOR_Y : 0.08;
       this.baseYawRad = sideSign > 0 ? 2.74 : -2.74;
       this.yawRad = this.baseYawRad;
       this.pitchRad = -0.04;
@@ -103,6 +128,9 @@ export class WalkAroundSystem implements IWalkAroundController {
     this.thirdRailBlocked = false;
     this.localX = sideSign * 3.35;
     this.localZ = -48.0;
+    this.floorY = STATION_PLATFORM_FLOOR_Y;
+    this.walkZone = 'platform';
+    this.anchorStationDistanceM = null;
     this.baseYawRad = sideSign > 0 ? -0.04 : 0.04;
     this.yawRad = this.baseYawRad;
     this.pitchRad = -0.04;
@@ -118,6 +146,7 @@ export class WalkAroundSystem implements IWalkAroundController {
     this.inInteriorCorridor = false;
     this.flashlightOn = false;
     this.thirdRailBlocked = false;
+    this.anchorStationDistanceM = null;
     return true;
   }
 
@@ -130,6 +159,11 @@ export class WalkAroundSystem implements IWalkAroundController {
     return this.flashlightOn;
   }
 
+  public grantFareTicket(): void {
+    this.hasValidTicket = true;
+    this.fareGateBlocked = false;
+  }
+
   public setLookAngles(yawRad: number, pitchRad: number): void {
     this.baseYawRad = yawRad;
     this.yawRad = yawRad;
@@ -139,7 +173,8 @@ export class WalkAroundSystem implements IWalkAroundController {
   public step(move: IWalkAroundMoveInput, ctx: IWalkAroundContext, dtSec: number): IWalkAroundStepResult {
     const surfaceType = this.resolveSurfaceType();
     if (!this.active) return { footstepTriggered: false, surfaceType };
-    if (ctx.phase !== 'playing' || (this.location !== 'som_station' && ctx.speedKmh > 0.35)) {
+    const stayAnchored = this.location === 'som_station' || Boolean(ctx.passengerPlatformRoamActive);
+    if (ctx.phase !== 'playing' || (!stayAnchored && ctx.speedKmh > 0.35)) {
       this.exit();
       return { footstepTriggered: false, surfaceType };
     }
@@ -189,6 +224,9 @@ export class WalkAroundSystem implements IWalkAroundController {
     if (target === 'service_board') {
       return { action: 'service_board', feedbackPl: 'Tablica Serwisowa STP Kabaty — przegląd techniczny taboru' };
     }
+    if (target === 'ticket_machine') {
+      return { action: 'ticket_machine', feedbackPl: 'Biletomat WTP / ZTM Warszawa' };
+    }
     return this.inspectPoint(target, ctx);
   }
 
@@ -215,18 +253,22 @@ export class WalkAroundSystem implements IWalkAroundController {
     return {
       active: this.active, canEnter: this.canEnter(ctx), location: this.location, platformSide: this.platformSide,
       localX: Number(this.localX.toFixed(2)), localZ: Number(this.localZ.toFixed(2)),
+      floorY: Number(this.floorY.toFixed(2)), walkZone: this.walkZone,
+      anchorStationDistanceM: this.anchorStationDistanceM,
       eyeY: WALK_EYE_HEIGHT_M, yawRad: this.yawRad, pitchRad: this.pitchRad,
       bobPhase: this.bobPhase, bobOffsetY: this.isMoving ? Math.sin(this.bobPhase * 2) * 0.038 : 0,
       isMoving: this.isMoving, inInteriorCorridor: this.inInteriorCorridor,
-      canUseInteriorCorridor: !isSom && this.location !== 'tunnel' && supportsInteriorWalk(ctx.trainModelId),
+      canUseInteriorCorridor: !isSom && this.location !== 'tunnel' && !ctx.passengerPlatformRoamActive && supportsInteriorWalk(ctx.trainModelId),
       surfaceType: this.resolveSurfaceType(),
       checkpoints: this.checkpoints, inspectedCount, totalCheckpoints: this.checkpoints.length,
       inspectionCompleted, inspectionXpBonusPct: inspectionCompleted && ctx.coldDarkEnabled ? INSPECTION_XP_BONUS_PCT : 0,
       nearbyInteractable: nearby,
-      canBoardFrontCab: this.active && !isSom && Math.hypot(this.localX, this.localZ + 1.5) <= 4.4,
-      canBoardRearCab: this.active && !isSom && ctx.turnaroundPhase === 'ready_to_switch' && ctx.turnaroundStep1Secured !== false && Math.abs(this.localZ + 116.0) <= 5.5,
+      canBoardFrontCab: this.active && !isSom && !ctx.passengerPlatformRoamActive && Math.hypot(this.localX, this.localZ + 1.5) <= 4.4 && this.floorY < 1.6,
+      canBoardRearCab: this.active && !isSom && !ctx.passengerPlatformRoamActive && ctx.turnaroundPhase === 'ready_to_switch' && ctx.turnaroundStep1Secured !== false && Math.abs(this.localZ + 116.0) <= 5.5 && this.floorY < 1.6,
       flashlightOn: this.active && this.flashlightOn,
       thirdRailBlocked: this.active && this.location === 'tunnel' && this.thirdRailBlocked,
+      fareGateBlocked: this.active && this.fareGateBlocked,
+      hasValidTicket: this.hasValidTicket || isSom,
       vestEquipped: Boolean(ctx.tunnelVestEquipped),
     };
   }
@@ -238,23 +280,49 @@ export class WalkAroundSystem implements IWalkAroundController {
     const dx = (-Math.sin(this.yawRad) * fNorm + Math.cos(this.yawRad) * sNorm) * speed * dt;
     const dz = (Math.cos(this.yawRad) * fNorm + Math.sin(this.yawRad) * sNorm) * speed * dt;
     const sideSign = this.platformSide === 'right' ? 1 : -1;
+    const refPosM = this.anchorStationDistanceM ?? ctx.positionM;
+    const stationOffsetZ = typeof ctx.nearestStationDistanceM === 'number'
+      ? ctx.nearestStationDistanceM - refPosM
+      : 0;
     const clamped = clampWalkLocalPosition(
       this.localX + dx,
       this.localZ + dz,
       this.location,
       sideSign,
-      this.location !== 'tunnel' && this.location !== 'som_station' && supportsInteriorWalk(ctx.trainModelId),
+      this.location !== 'tunnel' && this.location !== 'som_station' && !ctx.passengerPlatformRoamActive && supportsInteriorWalk(ctx.trainModelId),
       this.inInteriorCorridor,
+      {
+        prevX: this.localX,
+        prevZ: this.localZ,
+        prevFloorY: this.floorY,
+        layout: ctx.platformLayout,
+        stationOffsetZ,
+        hasFarePass: this.location === 'som_station' || this.hasValidTicket,
+      },
     );
     const moved = Math.hypot(clamped.x - this.localX, clamped.z - this.localZ);
     this.localX = clamped.x;
     this.localZ = clamped.z;
+    this.floorY = clamped.floorY;
+    this.walkZone = clamped.walkZone;
     this.inInteriorCorridor = clamped.interior;
     this.thirdRailBlocked = clamped.thirdRailBlocked;
+    this.fareGateBlocked = Boolean(clamped.fareGateBlocked);
     return moved;
   }
 
+  private isNearTicketMachine(ctx: IWalkAroundContext): boolean {
+    if (this.walkZone !== 'mezzanine_north' && this.walkZone !== 'mezzanine_south') return false;
+    const sideSign = this.platformSide === 'right' ? 1 : -1;
+    const layout = ctx.platformLayout ?? (sideSign >= 0 ? 'side' : 'island');
+    const refPosM = this.anchorStationDistanceM ?? ctx.positionM;
+    const stationOffsetZ = typeof ctx.nearestStationDistanceM === 'number' ? ctx.nearestStationDistanceM - refPosM : 0;
+    const stationRelZ = stationOffsetZ - this.localZ;
+    return isNearMezzanineTicketMachine(this.localX, stationRelZ, layout, 3.35);
+  }
+
   private findNearbyInteractable(ctx: IWalkAroundContext): WalkInteractableId | null {
+    if (this.isNearTicketMachine(ctx)) return 'ticket_machine';
     if (this.location === 'som_station') {
       if (ctx.somTargetId && typeof ctx.somTargetLocalX === 'number' && typeof ctx.somTargetLocalZ === 'number') {
         if (Math.hypot(this.localX - ctx.somTargetLocalX, this.localZ - ctx.somTargetLocalZ) <= 3.8) {

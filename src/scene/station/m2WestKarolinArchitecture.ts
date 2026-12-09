@@ -33,8 +33,8 @@ export function buildM2WestKarolinArchitecture(
   const rightWallX = layout === 'island' ? ISLAND_HALL_RIGHT_WALL_X : SIDE_HALL_RIGHT_WALL_X;
   addKarolinSupergraphicMurals(group, station.name, leftWallX, rightWallX, centerZ, hallLength, spec, maxAnisotropy, disposables);
   addSculptedConcreteGlassColumns(group, layout, centerZ, spec, concretePbr, reg);
-  addAcousticCeilingAndColorBands(group, leftWallX, rightWallX, centerZ, hallLength, spec, reg);
-  return addEntranceSkylightShafts(group, layout, centerZ, hallLength, spec, reg, disposables);
+  addAcousticCeilingAndColorBands(group, leftWallX, rightWallX, centerZ, spec, reg);
+  return addEntranceSkylightShafts(group, layout, centerZ, spec, reg, disposables);
 }
 
 function addKarolinSupergraphicMurals(
@@ -88,7 +88,7 @@ function addSculptedConcreteGlassColumns(
     color: spec.primaryHex, emissive: spec.primaryHex, emissiveIntensity: 0.34,
     roughness: 0.14, metalness: 0.25, transparent: true, opacity: 0.64,
   }));
-  for (let zOff = -48; zOff <= 48; zOff += 16) {
+  for (let zOff = -32; zOff <= 32; zOff += 16) {
     const z = centerZ + zOff;
     const core = new THREE.Mesh(coreGeo, concreteMat); core.position.set(colX, 3.05, z);
     const fin = new THREE.Mesh(glassFinGeo, glassMat); fin.position.set(colX, 3.05, z);
@@ -102,12 +102,11 @@ function addAcousticCeilingAndColorBands(
   leftWallX: number,
   rightWallX: number,
   centerZ: number,
-  hallLength: number,
   spec: IStationSignatureSpec,
   reg: ReturnType<typeof getGlobalAssetRegistry>,
 ): void {
   const baffleGeo = reg.getOrCreateGeometry('m2_west_acoustic_baffle', () => new RoundedBoxGeometry(1.42, 0.14, 6.8, 3, 0.04));
-  const bandGeo = reg.getOrCreateGeometry(`m2_west_band_${hallLength}`, () => new RoundedBoxGeometry(0.18, 0.16, hallLength - 8, 3, 0.04));
+  const bandGeo = reg.getOrCreateGeometry('m2_west_band_central_78', () => new RoundedBoxGeometry(0.18, 0.16, 78, 3, 0.04));
   const baffleMat = reg.getOrCreateMaterial(`m2_west_baffle_mat_${spec.ceilingPanelHex}`, () => new THREE.MeshStandardMaterial({
     color: spec.ceilingPanelHex, roughness: 0.48, metalness: 0.28,
   }));
@@ -120,7 +119,7 @@ function addAcousticCeilingAndColorBands(
   const warmBand = new THREE.Mesh(bandGeo, warmMat); warmBand.position.set(leftWallX + 1.85, 5.36, centerZ);
   const coolBand = new THREE.Mesh(bandGeo, coolMat); coolBand.position.set(rightWallX - 1.85, 5.36, centerZ);
   group.add(warmBand, coolBand);
-  for (let zOff = -52; zOff <= 52; zOff += 13) {
+  for (let zOff = -32; zOff <= 32; zOff += 16) {
     [-7.1, -4.9, -2.7].forEach((px) => {
       const b = new THREE.Mesh(baffleGeo, baffleMat); b.position.set(px, 5.48, centerZ + zOff);
       group.add(b);
@@ -132,7 +131,6 @@ function addEntranceSkylightShafts(
   group: THREE.Group,
   layout: PlatformLayout,
   centerZ: number,
-  hallLength: number,
   spec: IStationSignatureSpec,
   reg: ReturnType<typeof getGlobalAssetRegistry>,
   disposables: Array<{ dispose(): void }>,
@@ -147,7 +145,7 @@ function addEntranceSkylightShafts(
     color: 0xe0f2fe, emissive: 0x38bdf8, emissiveIntensity: 0.55, roughness: 0.16,
   });
   disposables.push(paneMat);
-  const endOff = hallLength * 0.5 - 14;
+  const endOff = 28;
   [-endOff, endOff].forEach((zOff) => {
     const ring = new THREE.Mesh(ringGeo, ringMat); ring.position.set(shaftX, 5.82, centerZ + zOff);
     const pane = new THREE.Mesh(paneGeo, paneMat); pane.position.set(shaftX, 6.14, centerZ + zOff);

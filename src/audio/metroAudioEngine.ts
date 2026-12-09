@@ -133,7 +133,16 @@ export class MetroAudioEngine implements IAudioEngine {
     const now = this.ctx.currentTime;
     this.layers?.silence(now);
     this.soundpack.silenceLoops(now);
-    this.hornGain?.gain.setTargetAtTime(0, now, 0.04);
+    this.soundpack.stopPreview();
+    if (this.radioDsp) {
+      this.radioDsp.carrierGain.gain.cancelScheduledValues(now);
+      this.radioDsp.carrierGain.gain.setTargetAtTime(0, now, 0.03);
+    }
+    if (this.hornGain) {
+      this.hornGain.gain.cancelScheduledValues(now);
+      this.hornGain.gain.setTargetAtTime(0, now, 0.03);
+    }
+    this.prevHornActive = false;
   }
 
   public dispose(): void {

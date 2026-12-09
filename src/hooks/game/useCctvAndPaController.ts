@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import type { CctvPreviewChannel, DoorSide, PaAnnouncementId } from '../../domain/types';
+import { safeExitPointerLock } from '../../input/pointerLockGuard';
 import { createCctvAndPaActions } from './cctvAndPaActions';
 import type { IGameRuntimeRefs } from './types';
 
@@ -45,6 +46,7 @@ export function useCctvAndPaController(
     if (refs.sim.current.getSnapshot().phase !== 'playing') return;
     const next = !refs.dispatchMapOpenRef.current;
     (refs.dispatchMapOpenRef as { current: boolean }).current = next;
+    if (next) safeExitPointerLock();
     setDispatchMapOpen(next);
   }, [refs]);
   const closeDispatchMap = useCallback((): void => {
@@ -55,6 +57,7 @@ export function useCctvAndPaController(
     if (refs.sim.current.getSnapshot().phase !== 'playing') return;
     const next = !refs.tcmsPanelOpenRef.current;
     (refs.tcmsPanelOpenRef as { current: boolean }).current = next;
+    if (next) safeExitPointerLock();
     setTcmsPanelOpen(next);
   }, [refs]);
   const closeTcmsPanel = useCallback((): void => {

@@ -38,7 +38,7 @@ export function TrafficDispatcherOverlay(props: ITrafficDispatcherOverlayProps) 
   const lastStation = props.snapshot.stations[props.snapshot.stations.length - 1]?.name ?? 'Młociny';
 
   return (
-    <div data-testid="traffic-dispatcher-console" className="fixed inset-0 z-30 bg-[#05080f]/97 text-slate-100 flex flex-col justify-between p-3 sm:p-4 overflow-y-auto pointer-events-auto">
+    <div data-testid="traffic-dispatcher-console" className="fixed inset-0 z-30 bg-[#05080f]/97 text-slate-100 flex flex-col justify-between p-3 sm:p-4 overflow-y-auto metro-scroll pointer-events-auto">
       <div>
         <div className="rounded-lg border border-slate-700/90 bg-[#0b101b] p-3 mb-3 flex flex-wrap items-center justify-between gap-3">
           <div>
@@ -46,7 +46,7 @@ export function TrafficDispatcherOverlay(props: ITrafficDispatcherOverlayProps) 
               {tr('Centralna Dyspozytornia Ruchu OCC 2.0 · M1 + M2 + M3 Gocław + Łącznica + STP', 'Central Traffic Control OCC 2.0 · M1 + M2 + M3 Gocław + Connector + STP')}
             </p>
             <h1 className="font-display text-lg sm:text-xl font-bold text-slate-50">
-              {tr('Centrala Ruchu Metra Warszawskiego — Live Jump-In 3D', 'Warsaw Metro OCC Console — Live 3D Jump-In')}
+              {tr('Centrala Ruchu Metra Warszawskiego — Przejmowanie Składów 3D', 'Warsaw Metro OCC Console — Live 3D Jump-In')}
             </h1>
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono-tabular">

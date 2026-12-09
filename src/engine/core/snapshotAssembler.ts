@@ -113,7 +113,7 @@ function buildDoorSignalSnapshot(
   };
 }
 
-function buildTrainSubsystemsSnapshot(state: ISimulationState, sys: ISimulationSystems, posM: number) {
+function buildTrainSubsystemsSnapshot(_state: ISimulationState, sys: ISimulationSystems, posM: number) {
   const lightingState = sys.lighting.getState();
   return {
     headlightsOn: lightingState.headlightMode !== 'off',

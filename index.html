@@ -1,31 +1,41 @@
 <!doctype html>
-<html lang="pl">
+<html lang="pl" style="background-color:#0a0d14">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Metro M1 — Symulator Maszynisty 3D</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#0a0d14" />
+    <title>Metro Warszawa 3D Simulator v1.0</title>
     <meta
       name="description"
-      content="Interaktywny symulator prowadzenia metra 3D w widoku z pierwszej osoby z kabiny maszynisty, realistyczną fizyką bezwładności i pulpitem sterowniczym."
+      content="Interaktywny symulator prowadzenia Metra Warszawskiego 3D (M1, M2, M3, STP Kabaty & Karolin) w widoku z kabiny maszynisty, z realistyczną fizyką, SOP-2 i TCMS 2.0."
     />
-    <meta property="og:title" content="Metro M1 — Symulator Maszynisty 3D" />
+    <meta property="og:title" content="Metro Warszawa 3D Simulator v1.0" />
     <meta
       property="og:description"
-      content="Interaktywny symulator prowadzenia metra 3D w widoku z pierwszej osoby z kabiny maszynisty."
+      content="Interaktywny symulator prowadzenia Metra Warszawskiego 3D — linie M1, M2, M3, 4 pociągi i pełna symulacja maszynisty."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='2' y='2' width='60' height='60' rx='12' fill='%23d61f2c' stroke='%23f5c71a' stroke-width='4'/%3E%3Cpath d='M15 47V17h7.5l9.5 16.5L41.5 17H49v30h-7V28.5L34.5 41h-5L22 28.5V47h-7z' fill='%23f5c71a'/%3E%3C/svg%3E"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap"
       rel="stylesheet"
     />
-    <meta property="og:image" content="https://bolt.new/static/og_default.png">
-    <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:image" content="https://bolt.new/static/og_default.png">
   </head>
-  <body class="bg-[#090b0f] text-slate-100 overflow-hidden select-none" data-state="title">
+  <body
+    class="bg-[#0a0d14] text-slate-100 overflow-hidden select-none"
+    style="background-color:#0a0d14"
+    data-state="title"
+  >
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

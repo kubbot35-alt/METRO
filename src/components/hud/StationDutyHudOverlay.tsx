@@ -177,6 +177,30 @@ export function StationDutyHudOverlay({
         ) : null}
       </aside>
 
+      {/* Fare Gate Side Barrier Notice */}
+      {wa.fareGateBlocked && (
+        <div
+          data-testid="som-fare-gate-warning"
+          className="fixed top-16 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-lg border border-amber-400 bg-[#1c1306]/95 text-amber-100 text-xs font-mono-tabular font-bold shadow-2xl"
+        >
+          {tr('Przejście bokiem zablokowane ścianą ochronną — skorzystaj ze środkowej bramki ZTM', 'Side bypass blocked by security partition — use the central ZTM gate')}
+        </div>
+      )}
+
+      {/* Nearby ZTM Ticket Machine Prompt */}
+      {wa.nearbyInteractable === 'ticket_machine' && (
+        <div className="fixed bottom-14 left-1/2 -translate-x-1/2 pointer-events-auto">
+          <button
+            type="button"
+            data-testid="som-ticket-machine-prompt"
+            onClick={() => onInteract('ticket_machine')}
+            className="px-4 py-2 rounded-xl border-2 border-[#f5c71a] bg-[#071a38]/95 text-amber-100 text-xs font-mono-tabular font-bold shadow-2xl cursor-pointer hover:bg-[#0d2c5c]"
+          >
+            {tr('[E] Otwórz Biletomat WTP / ZTM Warszawa', '[E] Open WTP / ZTM Ticket Machine')}
+          </button>
+        </div>
+      )}
+
       {/* Bottom Controls Strip */}
       <div className="fixed bottom-3 left-1/2 -translate-x-1/2 px-3 py-1 rounded-lg border border-slate-700/80 bg-[#080f1a]/92 text-[10px] font-mono-tabular text-slate-300 shadow-lg whitespace-nowrap">
         {tr(

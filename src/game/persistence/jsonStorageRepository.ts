@@ -1,3 +1,5 @@
+import { CURRENT_SAVE_VERSION } from '../../domain/saveSchemaMigration';
+
 export interface IKeyValueStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -17,6 +19,13 @@ export function resolveBrowserStorage(storage?: IKeyValueStorage | null): IKeyVa
   } catch {
     return null;
   }
+}
+
+function serializeWithVersion<T>(clean: T): string {
+  if (clean && typeof clean === 'object' && !Array.isArray(clean)) {
+    return JSON.stringify({ saveVersion: CURRENT_SAVE_VERSION, ...(clean as Record<string, unknown>) });
+  }
+  return JSON.stringify(clean);
 }
 
 export class JsonStorageRepository<T> implements IJsonRepository<T> {
@@ -53,7 +62,7 @@ export class JsonStorageRepository<T> implements IJsonRepository<T> {
     const clean = this.sanitize(value);
     if (this.storage) {
       try {
-        this.storage.setItem(this.storageKey, JSON.stringify(clean));
+        this.storage.setItem(this.storageKey, serializeWithVersion(clean));
       } catch {
         // Ignore storage quota or private-mode failures
       }

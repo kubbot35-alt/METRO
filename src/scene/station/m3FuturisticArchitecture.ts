@@ -35,8 +35,8 @@ export function buildM3FuturisticArchitecture(
   addM3SupergraphicMurals(group, station.name, leftWallX, rightWallX, centerZ, hallLength, spec, maxAnisotropy, disposables);
   addSculptedArchedCeilingRibs(group, leftWallX, rightWallX, centerZ, spec, steelPbr, reg);
   addFuturisticAluminumColumns(group, layout, centerZ, spec, concretePbr, steelPbr, reg);
-  addEmeraldIdentificationBands(group, leftWallX, rightWallX, centerZ, hallLength, spec, reg);
-  return addM3DaylightSkylights(group, layout, centerZ, hallLength, spec, reg, disposables);
+  addEmeraldIdentificationBands(group, leftWallX, rightWallX, centerZ, spec, reg);
+  return addM3DaylightSkylights(group, layout, centerZ, spec, reg, disposables);
 }
 
 function addM3SupergraphicMurals(
@@ -102,7 +102,7 @@ function addSculptedArchedCeilingRibs(
     emissiveIntensity: 0.45,
     roughness: 0.24,
   }));
-  for (let zOff = -54; zOff <= 54; zOff += 12) {
+  for (let zOff = -36; zOff <= 36; zOff += 12) {
     const arch = new THREE.Mesh(archGeo, archMat);
     arch.position.set(midX, 3.65, centerZ + zOff);
     arch.scale.set(1.0, 0.32, 1.0);
@@ -149,7 +149,7 @@ function addFuturisticAluminumColumns(
     transparent: true,
     opacity: 0.68,
   }));
-  for (let zOff = -48; zOff <= 48; zOff += 16) {
+  for (let zOff = -32; zOff <= 32; zOff += 16) {
     const z = centerZ + zOff;
     const shaft = new THREE.Mesh(shaftGeo, alumMat); shaft.position.set(colX, 3.08, z);
     const collar = new THREE.Mesh(collarGeo, concreteMat); collar.position.set(colX, 5.44, z);
@@ -163,11 +163,10 @@ function addEmeraldIdentificationBands(
   leftWallX: number,
   rightWallX: number,
   centerZ: number,
-  hallLength: number,
   spec: IStationSignatureSpec,
   reg: ReturnType<typeof getGlobalAssetRegistry>,
 ): void {
-  const bandGeo = reg.getOrCreateGeometry(`m3_id_band_${hallLength}`, () => new RoundedBoxGeometry(0.18, 0.16, hallLength - 8, 3, 0.04));
+  const bandGeo = reg.getOrCreateGeometry('m3_id_band_central_78', () => new RoundedBoxGeometry(0.18, 0.16, 78, 3, 0.04));
   const baffleGeo = reg.getOrCreateGeometry('m3_acoustic_baffle', () => new RoundedBoxGeometry(1.36, 0.13, 6.4, 3, 0.04));
   const emeraldBandMat = reg.getOrCreateMaterial('m3_emerald_band_mat', () => new THREE.MeshStandardMaterial({
     color: M3_EMERALD_HEX, emissive: M3_EMERALD_HEX, emissiveIntensity: 0.5, roughness: 0.25,
@@ -181,7 +180,7 @@ function addEmeraldIdentificationBands(
   const bandL = new THREE.Mesh(bandGeo, emeraldBandMat); bandL.position.set(leftWallX + 1.75, 5.38, centerZ);
   const bandR = new THREE.Mesh(bandGeo, turquoiseBandMat); bandR.position.set(rightWallX - 1.75, 5.38, centerZ);
   group.add(bandL, bandR);
-  for (let zOff = -52; zOff <= 52; zOff += 13) {
+  for (let zOff = -32; zOff <= 32; zOff += 16) {
     [-6.9, -4.9, -2.9].forEach((px) => {
       const b = new THREE.Mesh(baffleGeo, baffleMat); b.position.set(px, 5.5, centerZ + zOff);
       group.add(b);
@@ -193,7 +192,6 @@ function addM3DaylightSkylights(
   group: THREE.Group,
   layout: PlatformLayout,
   centerZ: number,
-  hallLength: number,
   spec: IStationSignatureSpec,
   reg: ReturnType<typeof getGlobalAssetRegistry>,
   disposables: Array<{ dispose(): void }>,
@@ -208,7 +206,7 @@ function addM3DaylightSkylights(
     color: 0xd1fae5, emissive: 0x10b981, emissiveIntensity: 0.5, roughness: 0.16,
   });
   disposables.push(paneMat);
-  const endOff = hallLength * 0.5 - 15;
+  const endOff = 28;
   [-endOff, 0, endOff].forEach((zOff) => {
     const ring = new THREE.Mesh(ringGeo, ringMat); ring.position.set(shaftX, 5.84, centerZ + zOff);
     const pane = new THREE.Mesh(paneGeo, paneMat); pane.position.set(shaftX, 6.16, centerZ + zOff);

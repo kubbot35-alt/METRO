@@ -85,7 +85,7 @@ function NightCrewWarningBanner({ snapshot }: { readonly snapshot: ISimulationSn
       </div>
       <div className="flex items-center gap-1.5 text-[11px] font-bold">
         <span className={`px-2 py-0.5 rounded border ${speedCls}`}>{ni.speedSafeNow ? '✓ ' : '⚠ '}≤ {NIGHT_CREW_MAX_SPEED_KMH} km/h</span>
-        <span className={`px-2 py-0.5 rounded border ${hornCls}`}>{ni.activeApproachCrew.hornSounded ? '✓ ' : '● '}{tr('Klakson [H]', 'Horn [H]')}</span>
+        <span className={`px-2 py-0.5 rounded border ${hornCls}`}>{ni.activeApproachCrew.hornSounded ? '✓ ' : '● '}{tr('Klakson [N]', 'Horn [N]')}</span>
       </div>
     </div>
   );

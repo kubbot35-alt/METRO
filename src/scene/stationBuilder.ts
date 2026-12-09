@@ -14,6 +14,7 @@ import { addSignatureStationArchitecture, type IWilsonaDomeController } from './
 import { buildStationClosedAlertGroup, createClosedAlertMaterials, updateClosedStationAlertVisuals, type IClosedAlertMaterials } from './stationClosedAlertBuilder';
 import { isStationEquippedWithPsd } from '../domain/platformScreenDoorsSystem';
 import { addStationMicroDetails, createStationMicroDetailMaterials, type IStationMicroDetailMaterials } from './station/stationMicroDetailsBuilder';
+import { buildStationMezzanineHalls } from './station/stationMezzanineBuilder';
 import { createStationSipPair, LiveSipBoardUpdater, type ILiveSipBoardUpdater, type IStationSipPair } from './station/liveSipBoardUpdater';
 import { buildPlatformScreenDoors3d, type IPsd3dController } from './station/platformScreenDoorsBuilder';
 import { buildStationTransferBoard3d, type IHubTransferBoardController } from './station/stationTransferBoardBuilder';
@@ -30,6 +31,7 @@ export interface IMetroStationsRig extends ISceneResources {
   updateSipBoards?(snapshot: ISimulationSnapshot, lang: LanguageId): void;
   updateEscalators?(dtSec: number): void;
   updateCulling(playerPosM: number, cullRangeM?: number): number;
+  getVisibleTicketMachineMeshes?(): readonly THREE.Object3D[];
 }
 
 interface IStationEntry {
@@ -179,6 +181,16 @@ class MetroStationsRig implements IMetroStationsRig {
     return updateStationCulling(this.stationEntries, this.visibleIndices, playerPosM, cullRangeM);
   }
 
+  public getVisibleTicketMachineMeshes(): readonly THREE.Object3D[] {
+    const out: THREE.Object3D[] = [];
+    for (let i = 0; i < this.visibleIndices.length; i += 1) {
+      this.stationEntries[this.visibleIndices[i]].group.traverse((child) => {
+        if (child.userData.walkInteractableId === 'ticket_machine') out.push(child);
+      });
+    }
+    return out;
+  }
+
   public dispose(): void { this.scene.remove(this.root); this.disposables.forEach((d) => d.dispose()); }
 }
 
@@ -226,6 +238,12 @@ function createSingleStation(
   const escalators: IEscalatorAnimator[] = [];
   addPlatformFurniture(group, localStation, layout, platformCenterZ, mats, disposables, sipPair, escalators);
   addStationMicroDetails(group, layout, platformCenterZ, microMats, disposables);
+  buildStationMezzanineHalls(
+    group,
+    layout,
+    { hallMats: mats, wallMat, exitSignMat: mats.exitSign, microMats, heightBonusM: sigSpec.hallHeightBoostM },
+    disposables,
+  );
   const transferBoardCtrl = buildStationTransferBoard3d(group, localStation, layout, platformCenterZ, maxAnisotropy, disposables);
   if (station.name.includes('Świętokrzyska')) {
     const corridor = buildSwietokrzyskaTransferCorridor3D();

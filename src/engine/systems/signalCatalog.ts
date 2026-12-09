@@ -48,12 +48,72 @@ export interface IMutableSemaphore {
   readonly profile: IWarsawSemaphoreProfile;
 }
 
+export const STATION_PLATFORM_EXCLUSION_BEFORE_M = 132;
+export const STATION_PLATFORM_EXCLUSION_AFTER_M = 14;
+export const EXIT_PORTAL_SEMAPHORE_OFFSET_M = 15;
+export const TUNNEL_APPROACH_SBL_OFFSET_M = 285;
+export const TUNNEL_DEPARTURE_SBL_OFFSET_M = 55;
+
+const PORTAL_EXIT_SIGNAL_STATION_KEYWORDS: readonly string[] = [
+  'kabaty', 'wilanowska', 'politechnika', 'centrum', 'świętokrzyska', 'swietokrzyska',
+  'plac wilsona', 'marymont', 'młociny', 'mlociny', 'bródno', 'brodno', 'trocka',
+  'dworzec wileński', 'dworzec wilenski', 'stadion narodowy', 'rondo daszyńskiego',
+  'rondo daszynskiego', 'księcia janusza', 'ksiecia janusza', 'bemowo', 'karolin',
+  'dworzec wschodni', 'rondo wiatraczna', 'gocław', 'goclaw',
+];
+
+export function isPortalExitSignalStation(
+  station: IStationSpec,
+  index: number,
+  totalStations: number,
+): boolean {
+  if (index === 0 || index === totalStations - 1) return true;
+  const lower = station.name.toLowerCase();
+  return PORTAL_EXIT_SIGNAL_STATION_KEYWORDS.some((kw) => lower.includes(kw));
+}
+
+export function isDistanceInsideStationPlatformZone(
+  distanceM: number,
+  stations: readonly IStationSpec[],
+): boolean {
+  for (let i = 0; i < stations.length; i += 1) {
+    const s = stations[i];
+    if (
+      distanceM >= s.distanceM - STATION_PLATFORM_EXCLUSION_BEFORE_M &&
+      distanceM <= s.distanceM + STATION_PLATFORM_EXCLUSION_AFTER_M
+    ) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function clampOutsidePlatformZones(candidateM: number, stations: readonly IStationSpec[]): number {
+  let d = Math.round(candidateM);
+  for (let i = 0; i < stations.length; i += 1) {
+    const s = stations[i];
+    const minExcl = s.distanceM - STATION_PLATFORM_EXCLUSION_BEFORE_M;
+    const maxExcl = s.distanceM + STATION_PLATFORM_EXCLUSION_AFTER_M;
+    if (d >= minExcl && d <= maxExcl) {
+      d = d < s.distanceM ? Math.round(minExcl - 20) : Math.round(s.distanceM + EXIT_PORTAL_SEMAPHORE_OFFSET_M);
+    }
+  }
+  return d;
+}
+
 export function buildSemaphoreDistances(stations: readonly IStationSpec[]): readonly number[] {
   const distances: number[] = [];
   stations.forEach((station, idx) => {
-    const midDistance = idx === 0 ? 250 : station.distanceM - 410;
-    const homeDistance = station.distanceM - 105;
-    distances.push(midDistance, homeDistance);
+    const rawMid = idx === 0
+      ? Math.min(250, station.distanceM - STATION_PLATFORM_EXCLUSION_BEFORE_M - 30)
+      : station.distanceM - TUNNEL_APPROACH_SBL_OFFSET_M;
+    const rawSecond = isPortalExitSignalStation(station, idx, stations.length)
+      ? station.distanceM + EXIT_PORTAL_SEMAPHORE_OFFSET_M
+      : station.distanceM + TUNNEL_DEPARTURE_SBL_OFFSET_M;
+    distances.push(
+      clampOutsidePlatformZones(rawMid, stations),
+      clampOutsidePlatformZones(rawSecond, stations),
+    );
   });
   return distances;
 }

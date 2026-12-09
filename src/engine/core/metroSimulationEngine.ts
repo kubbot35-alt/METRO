@@ -58,6 +58,7 @@ import { executeToggleCabinetView } from '../../domain/simulation/psdAndMcbHelpe
 import { executeCoupleRescueTrain } from '../../domain/simulation/rescueAndDispatcherStepHelper';
 import { startStationDutySession } from '../../domain/simulation/stationDutyStepHelper';
 import {
+  buildWalkAroundContext,
   executeSetCabRadioChannel,
   executeToggleFlashlight,
   executeToggleWalkAround,
@@ -558,6 +559,13 @@ export class MetroSimulationEngine implements IMetroSimulation {
     return executeWalkAroundInteract(this.ctx.state, this.ctx.sys, this.ctx.commands, explicitTarget);
   }
 
+  public grantWalkAroundFareTicket(ticketLabelPl?: string): void {
+    this.ctx.sys.walkAround.grantFareTicket?.();
+    this.ctx.state.pendingInspectionChime = true;
+    const label = ticketLabelPl ? `Bilet WTP aktywny: ${ticketLabelPl} — bramki ZTM otwarte` : 'Bilet WTP aktywny — bramki ZTM otwarte';
+    this.ctx.sys.feedback.push(label, 0, 'success');
+  }
+
   public setCabRadioChannel(channel: CabRadioChannelId): boolean {
     return executeSetCabRadioChannel(this.ctx.state, this.ctx.sys, channel);
   }
@@ -575,7 +583,11 @@ export class MetroSimulationEngine implements IMetroSimulation {
   }
 
   public toggleLeanOutMirrorView(): boolean {
-    return this.ctx.cabAndElectrical.toggleLeanOutMirrorView(this.ctx.state);
+    return this.ctx.cabAndElectrical.toggleLeanOutMirrorView(this.ctx.state, this.ctx.sys);
+  }
+
+  public selectCameraPreset(digit: 1 | 2 | 3 | 4 | 5 | 6): boolean {
+    return this.ctx.cabAndElectrical.selectCameraPreset(this.ctx.state, this.ctx.sys, digit);
   }
 
   public forceTriggerPhotocellBlockage(carNumber?: number): number {
@@ -638,6 +650,13 @@ export class MetroSimulationEngine implements IMetroSimulation {
 
   public togglePassengerBoardOrAlight(): boolean {
     const res = this.ctx.sys.passengerFreeRoam.toggleBoardOrAlight();
+    if (res.changed) {
+      if (res.enterPlatformWalk) {
+        this.ctx.sys.walkAround.enter(buildWalkAroundContext(this.ctx.state, this.ctx.sys));
+      } else {
+        this.ctx.sys.walkAround.exit();
+      }
+    }
     this.ctx.sys.feedback.push(res.feedbackPl, 0, res.changed ? 'success' : 'warning');
     return res.changed;
   }

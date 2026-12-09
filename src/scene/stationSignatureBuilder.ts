@@ -88,14 +88,15 @@ function createWilsonaDomeController(
 }
 
 function buildCentrumMezzanineGalleries(
-  group: THREE.Group, layout: PlatformLayout, centerZ: number, hallLength: number,
+  group: THREE.Group, layout: PlatformLayout, centerZ: number, _hallLength: number,
   spec: IStationSignatureSpec, disposables: Array<{ dispose(): void }>,
 ): void {
   const leftWallX = layout === 'island' ? ISLAND_HALL_LEFT_WALL_X : SIDE_HALL_LEFT_WALL_X;
   const rightWallX = layout === 'island' ? ISLAND_HALL_RIGHT_WALL_X : SIDE_HALL_RIGHT_WALL_X;
-  const deckGeo = new RoundedBoxGeometry(2.35, 0.28, hallLength - 8, 2, 0.05);
-  const railGeo = new RoundedBoxGeometry(0.1, 1.05, hallLength - 8, 2, 0.02);
-  const topBarGeo = new THREE.CylinderGeometry(0.055, 0.055, hallLength - 8, 12).rotateX(Math.PI / 2);
+  const galleryLen = 78;
+  const deckGeo = new RoundedBoxGeometry(2.35, 0.28, galleryLen, 2, 0.05);
+  const railGeo = new RoundedBoxGeometry(0.1, 1.05, galleryLen, 2, 0.02);
+  const topBarGeo = new THREE.CylinderGeometry(0.055, 0.055, galleryLen, 12).rotateX(Math.PI / 2);
   const colGeo = new THREE.CylinderGeometry(0.21, 0.24, 3.2, 18);
   const deckMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.45, metalness: 0.22 });
   const steelMat = new THREE.MeshStandardMaterial({ color: spec.primaryHex, roughness: 0.32, metalness: 0.58 });
@@ -108,7 +109,7 @@ function buildCentrumMezzanineGalleries(
     const balustrade = new THREE.Mesh(railGeo, glassMat); balustrade.position.set(edgeX, 5.08, centerZ);
     const topRail = new THREE.Mesh(topBarGeo, steelMat); topRail.position.set(edgeX, 5.62, centerZ);
     group.add(deck, balustrade, topRail);
-    for (let zOff = -52; zOff <= 52; zOff += 26) {
+    for (let zOff = -36; zOff <= 36; zOff += 24) {
       const col = new THREE.Mesh(colGeo, steelMat); col.position.set(edgeX, 6.05, centerZ + zOff);
       group.add(col);
     }
@@ -116,13 +117,13 @@ function buildCentrumMezzanineGalleries(
 }
 
 function buildStadionSpatialCeilingTruss(
-  group: THREE.Group, layout: PlatformLayout, centerZ: number, hallLength: number,
+  group: THREE.Group, layout: PlatformLayout, centerZ: number, _hallLength: number,
   spec: IStationSignatureSpec, disposables: Array<{ dispose(): void }>,
 ): void {
   const leftWallX = layout === 'island' ? ISLAND_HALL_LEFT_WALL_X : SIDE_HALL_LEFT_WALL_X;
   const rightWallX = layout === 'island' ? ISLAND_HALL_RIGHT_WALL_X : SIDE_HALL_RIGHT_WALL_X;
   const midX = (leftWallX + rightWallX) * 0.5;
-  const chordGeo = new THREE.CylinderGeometry(0.14, 0.14, hallLength - 6, 14).rotateX(Math.PI / 2);
+  const chordGeo = new THREE.CylinderGeometry(0.14, 0.14, 78, 14).rotateX(Math.PI / 2);
   const crossGeo = new THREE.CylinderGeometry(0.12, 0.12, rightWallX - leftWallX - 1.2, 14).rotateZ(Math.PI / 2);
   const diagGeo = new THREE.CylinderGeometry(0.085, 0.085, 2.6, 12).rotateZ(Math.PI / 2);
   const crimsonMat = new THREE.MeshStandardMaterial({ color: spec.primaryHex, emissive: spec.primaryHex, emissiveIntensity: 0.28, roughness: 0.32, metalness: 0.48 });
@@ -132,8 +133,8 @@ function buildStadionSpatialCeilingTruss(
     const chord = new THREE.Mesh(chordGeo, idx % 2 === 0 ? crimsonMat : whiteMat); chord.position.set(cx, 5.52, centerZ);
     group.add(chord);
   });
-  for (let zOff = -56; zOff <= 56; zOff += 14) {
-    const cross = new THREE.Mesh(crossGeo, zOff % 28 === 0 ? crimsonMat : whiteMat); cross.position.set(midX, 5.38, centerZ + zOff);
+  for (let zOff = -36; zOff <= 36; zOff += 12) {
+    const cross = new THREE.Mesh(crossGeo, zOff % 24 === 0 ? crimsonMat : whiteMat); cross.position.set(midX, 5.38, centerZ + zOff);
     const diagL = new THREE.Mesh(diagGeo, crimsonMat); diagL.position.set(midX - 2.6, 5.15, centerZ + zOff); diagL.rotation.z = 0.34;
     const diagR = new THREE.Mesh(diagGeo, whiteMat); diagR.position.set(midX + 2.6, 5.15, centerZ + zOff); diagR.rotation.z = -0.34;
     group.add(cross, diagL, diagR);
@@ -156,7 +157,7 @@ function buildM2CentralSupergraphicsAndPanels(
   const rightMural = new THREE.Mesh(muralGeo, muralMat); rightMural.position.set(rightWallX - 0.24, 2.85, centerZ); rightMural.rotation.y = -Math.PI / 2;
   group.add(leftMural, rightMural);
   const panelXs = layout === 'island' ? [-7.4, -2.4] : [-5.2, 0.9];
-  for (let zOff = -50; zOff <= 50; zOff += 20) {
+  for (let zOff = -32; zOff <= 32; zOff += 16) {
     panelXs.forEach((px) => {
       const panel = new THREE.Mesh(baffleGeo, baffleMat); panel.position.set(px, 5.18, centerZ + zOff);
       group.add(panel);

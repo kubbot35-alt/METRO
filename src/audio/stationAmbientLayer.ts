@@ -87,9 +87,12 @@ export function updateStationAmbientLayer(layer: IStationAmbientLayer, snapshot:
 }
 
 export function silenceStationAmbientLayer(layer: IStationAmbientLayer, now: number): void {
-  layer.ventGain.gain.setTargetAtTime(0, now, 0.08);
-  layer.escalatorGain.gain.setTargetAtTime(0, now, 0.08);
-  layer.crowdGain.gain.setTargetAtTime(0, now, 0.08);
+  layer.ventGain.gain.cancelScheduledValues(now);
+  layer.ventGain.gain.setTargetAtTime(0, now, 0.05);
+  layer.escalatorGain.gain.cancelScheduledValues(now);
+  layer.escalatorGain.gain.setTargetAtTime(0, now, 0.05);
+  layer.crowdGain.gain.cancelScheduledValues(now);
+  layer.crowdGain.gain.setTargetAtTime(0, now, 0.05);
 }
 
 export function stopStationAmbientLayer(layer: IStationAmbientLayer): void {

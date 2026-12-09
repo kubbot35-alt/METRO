@@ -10,7 +10,8 @@ export interface ICabAndElectricalCommandCoordinator {
   toggleMcbBreaker(state: ISimulationState, sys: ISimulationSystems, id: McbCircuitId): boolean;
   closeWsBreaker(state: ISimulationState, sys: ISimulationSystems): boolean;
   toggleNightGrinder(sys: ISimulationSystems): boolean;
-  toggleLeanOutMirrorView(state: ISimulationState): boolean;
+  toggleLeanOutMirrorView(state: ISimulationState, sys?: ISimulationSystems): boolean;
+  selectCameraPreset(state: ISimulationState, sys: ISimulationSystems, digit: 1 | 2 | 3 | 4 | 5 | 6): boolean;
   forceTriggerPowerOutage(sys: ISimulationSystems, durationSec?: number): boolean;
   forceTriggerTunnelIntervention(sys: ISimulationSystems, kind?: TunnelInterventionKind): boolean;
 }
@@ -103,16 +104,49 @@ export class CabAndElectricalCommandCoordinator implements ICabAndElectricalComm
     return enabled;
   }
 
-  public toggleLeanOutMirrorView(state: ISimulationState): boolean {
+  public toggleLeanOutMirrorView(state: ISimulationState, sys?: ISimulationSystems): boolean {
     if (state.phase !== 'playing') return false;
+    sys?.equipmentCabinet.setCabinetView(false);
+    sys?.rescueTowing.setCouplerCamera?.(false);
+    sys?.railfanCamera.deactivate();
     state.cameraMode = state.cameraMode === 'mirror' ? 'cab' : 'mirror';
     state.cameraNotice = {
       id: state.cameraNoticeId,
-      label: state.cameraMode === 'mirror' ? 'Wychylenie z okna / Lusterko [4]' : 'Kabina maszynisty',
+      label: state.cameraMode === 'mirror' ? 'Wychylenie z okna / Lusterko [4]' : 'Kabina maszynisty [1]',
       remainingSec: 2.2,
     };
     state.cameraNoticeId += 1;
     return state.cameraMode === 'mirror';
+  }
+
+  public selectCameraPreset(
+    state: ISimulationState,
+    sys: ISimulationSystems,
+    digit: 1 | 2 | 3 | 4 | 5 | 6,
+  ): boolean {
+    if (state.phase !== 'playing') return false;
+    sys.equipmentCabinet.setCabinetView(false);
+    sys.rescueTowing.setCouplerCamera?.(false);
+    sys.railfanCamera.deactivate();
+    if (digit === 4) {
+      return this.toggleLeanOutMirrorView(state, sys);
+    }
+    const modeMap: Record<1 | 2 | 3 | 5 | 6, { readonly mode: ISimulationState['cameraMode']; readonly label: string }> = {
+      1: { mode: 'cab', label: 'Kabina maszynisty [1]' },
+      2: { mode: 'exterior', label: 'Kamera zewnętrzna [2]' },
+      3: { mode: 'bogie', label: 'Kamera wózka [3]' },
+      5: { mode: 'interior', label: 'Wnętrze wagonu [5]' },
+      6: { mode: 'station', label: 'Kamera stacyjna [6]' },
+    };
+    const preset = modeMap[digit];
+    state.cameraMode = preset.mode;
+    state.cameraNotice = {
+      id: state.cameraNoticeId,
+      label: preset.label,
+      remainingSec: 2.0,
+    };
+    state.cameraNoticeId += 1;
+    return true;
   }
 
   public forceTriggerPowerOutage(sys: ISimulationSystems, durationSec?: number): boolean {

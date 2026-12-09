@@ -14,7 +14,7 @@ export interface IStationDynamicLightController {
   updateTimeOfDay(clockSec: number, nightServiceActive: boolean, timeOfDayId?: TimeOfDayId, dynamicTimeActive?: boolean): void;
 }
 
-const SKYLIGHT_Z_OFFSETS = [-42, -14, 14, 42] as const;
+const SKYLIGHT_Z_OFFSETS = [-28, 0, 28] as const;
 
 function resolveWallBounds(layout: PlatformLayout): { leftWallX: number; rightWallX: number; midX: number } {
   const leftWallX = layout === 'island' ? ISLAND_HALL_LEFT_WALL_X : SIDE_HALL_LEFT_WALL_X;
@@ -23,12 +23,13 @@ function resolveWallBounds(layout: PlatformLayout): { leftWallX: number; rightWa
 }
 
 function addUpperMezzanineWalkways(
-  group: THREE.Group, leftWallX: number, rightWallX: number, centerZ: number, hallLength: number,
+  group: THREE.Group, leftWallX: number, rightWallX: number, centerZ: number, _hallLength: number,
   spec: IStationSignatureSpec, disposables: Array<{ dispose(): void }>,
 ): void {
-  const deckGeo = new THREE.BoxGeometry(2.1, 0.24, hallLength - 10);
-  const railGeo = new THREE.BoxGeometry(0.08, 1.0, hallLength - 10);
-  const barGeo = new THREE.BoxGeometry(0.14, 0.08, hallLength - 10);
+  const walkwayLen = 78;
+  const deckGeo = new THREE.BoxGeometry(2.1, 0.24, walkwayLen);
+  const railGeo = new THREE.BoxGeometry(0.08, 1.0, walkwayLen);
+  const barGeo = new THREE.BoxGeometry(0.14, 0.08, walkwayLen);
   const deckMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, roughness: 0.48, metalness: 0.16 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0xbae6fd, emissive: spec.primaryHex, emissiveIntensity: 0.22, roughness: 0.16, transparent: true, opacity: 0.48 });
   const railMat = new THREE.MeshStandardMaterial({ color: spec.primaryHex, roughness: 0.34, metalness: 0.52 });
@@ -112,7 +113,7 @@ function addM2EastPiersAndBands(
     const rp = new THREE.Mesh(pierGeo, concreteMat); rp.position.set(rightWallX - 0.34, 2.95, centerZ + zOff);
     group.add(lp, rp);
   }
-  [-40, -20, 0, 20, 40].forEach((zOff) => {
+  [-28, -14, 0, 14, 28].forEach((zOff) => {
     const cassette = new THREE.Mesh(cassetteGeo, acousticMat); cassette.position.set(midX, 5.82, centerZ + zOff);
     group.add(cassette);
   });

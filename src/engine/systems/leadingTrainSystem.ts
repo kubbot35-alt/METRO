@@ -7,6 +7,7 @@ import { getStationPlatformSide } from '../stations/stationPlatformRules';
 import { pickRandomTrafficModel } from './trafficContracts';
 import type { DoorSide, IStationSpec } from '../types/stationTypes';
 import type { TrainModelId } from '../types/trainTypes';
+import { AiDeadlockWatchdog, type IAiDeadlockWatchdog } from '../../domain/aiDeadlockWatchdog';
 import type {
   ILeadingTrainState,
   ISemaphoreState,
@@ -17,6 +18,7 @@ export type { ILeadingTrainController, ILeadingTrainStepResult };
 
 export class LeadingTrainSystem implements ILeadingTrainController {
   private readonly rng: () => number;
+  private readonly deadlockWatchdog: IAiDeadlockWatchdog;
   private stations: readonly IStationSpec[] = [];
   private enabled = false;
   private active = false;
@@ -33,9 +35,17 @@ export class LeadingTrainSystem implements ILeadingTrainController {
   private distanceAheadM: number | null = null;
   private blocksAhead: number | null = null;
 
-  public constructor(stations: readonly IStationSpec[] = [], rng: () => number = Math.random) {
+  public constructor(
+    stations: readonly IStationSpec[] = [],
+    rng: () => number = Math.random,
+    deadlockWatchdog: IAiDeadlockWatchdog = new AiDeadlockWatchdog({
+      recoveryTimeoutSec: 14,
+      minSafeDistanceFromPlayerM: 100,
+    }),
+  ) {
     this.stations = stations;
     this.rng = rng;
+    this.deadlockWatchdog = deadlockWatchdog;
     this.reset();
   }
 
@@ -65,6 +75,7 @@ export class LeadingTrainSystem implements ILeadingTrainController {
     this.warningCooldownSec = 0; this.doorsOpen = false; this.doorSide = null;
     this.dwellRemainingSec = 0; this.departHoldSec = 0;
     this.distanceAheadM = null; this.blocksAhead = null;
+    this.deadlockWatchdog.reset();
     if (!this.enabled || this.stations.length === 0) {
       this.active = false; this.mode = 'cruise'; this.positionM = 0; this.speedMs = 0; this.nextStationIndex = 0;
       return;
@@ -81,6 +92,7 @@ export class LeadingTrainSystem implements ILeadingTrainController {
     }
     this.warningCooldownSec = Math.max(0, this.warningCooldownSec - dtSec);
     this.advanceMotion(dtSec);
+    this.checkDeadlockWatchdog(playerPosM, dtSec);
     this.checkTerminusDespawn();
     return this.evaluateHeadway(playerPosM, playerSpeedKmh, signals);
   }
@@ -159,6 +171,23 @@ export class LeadingTrainSystem implements ILeadingTrainController {
     this.speedMs = Math.min(C.CRUISE_SPEED_MS, this.speedMs + C.ACCEL_MS2 * dtSec);
     this.positionM += this.speedMs * dtSec;
     if (this.speedMs >= C.CRUISE_SPEED_MS - 0.15) this.mode = 'cruise';
+  }
+
+  private checkDeadlockWatchdog(playerPosM: number, dtSec: number): void {
+    const recovered = this.deadlockWatchdog.step('leading', {
+      active: this.active,
+      speedKmh: this.speedMs * 3.6,
+      isDwelling: this.mode === 'station-dwelling',
+      isPlayerControlled: false,
+      isManuallyHeld: false,
+      distanceToPlayerM: Math.abs(this.positionM - playerPosM),
+      dtSec,
+    });
+    if (!recovered) return;
+    this.mode = 'cruise';
+    this.doorsOpen = false;
+    this.departHoldSec = 0;
+    this.speedMs = Math.max(this.speedMs, C.CRUISE_SPEED_MS * 0.6);
   }
 
   private checkTerminusDespawn(): void {

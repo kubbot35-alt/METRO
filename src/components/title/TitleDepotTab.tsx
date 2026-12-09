@@ -62,7 +62,7 @@ function LiveryRowButton({ livery, selectedModelId, selectedLiveryId, currentRan
   const active = selectedLiveryId === livery.id;
   const reqTitle = getRequiredRankTitle(livery.requiredRankId, lang);
   const lockLabel = livery.requiredLicenseTrain ? tr('Wymagana Licencja', 'License Required') : `${tr('Ranga', 'Rank')}: ${reqTitle}`;
-  const badge = active ? tr('AKTYWNE', 'ACTIVE') : unlocked ? tr('GOTOWE', 'READY') : selectedGameMode === 'sandbox' ? 'SANDBOX' : lockLabel;
+  const badge = active ? tr('AKTYWNE', 'ACTIVE') : unlocked ? tr('GOTOWE', 'READY') : selectedGameMode === 'sandbox' ? tr('WOLNA JAZDA', 'SANDBOX') : lockLabel;
   return (
     <button type="button" data-testid={`select-livery-${livery.id}`} data-unlocked={unlocked ? '1' : '0'} aria-pressed={active} disabled={!selectable} onClick={() => selectable && onSelectLivery(livery.id)} className={`w-full rounded-lg border px-3 py-2 flex items-center justify-between gap-2 text-left transition-colors ${active ? 'border-[#f5c71a] bg-[#f5c71a]/14 text-white' : selectable ? 'border-slate-700/80 bg-slate-900/70 hover:border-slate-500 text-slate-200 cursor-pointer' : 'border-slate-800/70 bg-slate-950/50 text-slate-500 cursor-not-allowed'}`}>
       <div className="flex items-center gap-2.5 min-w-0">
@@ -169,7 +169,7 @@ export function TitleDepotTab({
                 onClick={onEnterMuseumMode}
                 className="px-2.5 py-1.5 rounded-lg border border-cyan-400/75 bg-cyan-950/60 hover:bg-cyan-500 hover:text-slate-950 text-cyan-200 text-[11px] font-display font-bold text-center transition-colors cursor-pointer"
               >
-                {tr('Muzeum & Przekrój 3D (X-Ray)', 'Museum & 3D X-Ray')}
+                {tr('Muzeum i Przekrój 3D', 'Museum & 3D X-Ray')}
               </button>
             )}
             {onOpenSoundpackStudio && (
@@ -179,7 +179,7 @@ export function TitleDepotTab({
                 onClick={onOpenSoundpackStudio}
                 className="px-2.5 py-1.5 rounded-lg border border-[#f5c71a] bg-[#f5c71a]/15 hover:bg-[#f5c71a] hover:text-slate-950 text-[#f5c71a] text-[11px] font-display font-bold text-center transition-colors cursor-pointer"
               >
-                {tr('DŹWIĘKI / SOUNDPACK', 'SOUNDS / SOUNDPACK')}
+                {tr('STUDIO DŹWIĘKÓW', 'SOUNDPACK STUDIO')}
               </button>
             )}
           </div>
@@ -214,7 +214,7 @@ export function TitleDepotTab({
       <div className="space-y-1.5" data-testid="train-livery-selector">
         <div className="flex items-center justify-between text-[10px] font-mono-tabular uppercase tracking-wider">
           <span className="text-[#f5c71a] font-bold">{tr('Malowanie składu', 'Train Livery')}</span>
-          {selectedGameMode === 'sandbox' && <span className="text-cyan-300">{tr('Sandbox: odblokowane', 'Sandbox: preview all')}</span>}
+          {selectedGameMode === 'sandbox' && <span className="text-cyan-300">{tr('Wolna jazda: odblokowane', 'Sandbox: preview all')}</span>}
         </div>
         <div className="space-y-1.5">
           {getLiveriesForTrain(selectedModelId).map((liv) => (

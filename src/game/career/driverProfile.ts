@@ -12,6 +12,7 @@ import {
   type IJsonRepository,
   type IKeyValueStorage,
 } from '../persistence/jsonStorageRepository';
+import { mergeWithDefaults } from '../../domain/saveSchemaMigration';
 import { pickBetterScenarioMedal } from '../scenarios/storyScenarioSystem';
 import type { ISimulationSnapshot } from '../../engine/core';
 import type { DriverGrade, ExamId, ICourseXpReward, IDriverProfileStats, ScenarioMedal, StoryScenarioId, TrainModelId } from '../../engine/types';
@@ -94,7 +95,8 @@ function sanitizeScenarioMedals(raw: unknown): Partial<Record<StoryScenarioId, S
 
 export function sanitizeDriverProfile(raw: unknown): IDriverProfileStats {
   if (!raw || typeof raw !== 'object') return { ...EMPTY_DRIVER_PROFILE };
-  const obj = raw as Record<string, unknown>;
+  const merged = mergeWithDefaults(raw, EMPTY_DRIVER_PROFILE);
+  const obj = merged as unknown as Record<string, unknown>;
   const totalArrivals = Math.round(sanitizeNonNeg(obj.totalArrivals));
   const punctualArrivals = Math.min(totalArrivals, Math.round(sanitizeNonNeg(obj.punctualArrivals)));
   return {

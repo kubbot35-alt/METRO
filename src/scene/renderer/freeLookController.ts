@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isModalOrUiOverlayTarget } from '../../input/pointerLockGuard';
 
 export interface IFreeLookAngles {
   readonly yawRad: number;
@@ -76,6 +77,7 @@ export class PointerFreeLookController implements IFreeLookController {
 
   private readonly onPointerDown = (event: PointerEvent): void => {
     if (!this.enabled || event.button !== 0) return;
+    if (isModalOrUiOverlayTarget(event.target, this.element as HTMLCanvasElement | null)) return;
     this.activePointerId = event.pointerId;
     this.lastX = event.clientX;
     this.lastY = event.clientY;

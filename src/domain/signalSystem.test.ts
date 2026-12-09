@@ -1,14 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SEMAPHORE_DISTANCES_M, TunnelSignalSystem } from './signalSystem';
+import { LINE_M1_STATIONS } from '../engine/stations/metroLineCatalog';
+import {
+  isDistanceInsideStationPlatformZone,
+  SEMAPHORE_DISTANCES_M,
+  TunnelSignalSystem,
+} from './signalSystem';
 
-test('semaphores are placed every ~250-300m and before station entrances', () => {
+test('semaphores stay strictly off passenger platforms and mount exit signals at tunnel portals', () => {
   assert.ok(SEMAPHORE_DISTANCES_M.length >= 10);
   for (let i = 1; i < SEMAPHORE_DISTANCES_M.length; i += 1) {
-    const gap = SEMAPHORE_DISTANCES_M[i] - SEMAPHORE_DISTANCES_M[i - 1];
-    assert.ok(gap >= 230 && gap <= 320, `gap ${gap}m should stay near 250-300m`);
+    assert.ok(SEMAPHORE_DISTANCES_M[i] > SEMAPHORE_DISTANCES_M[i - 1], 'signals are strictly ascending');
   }
-  assert.ok(SEMAPHORE_DISTANCES_M.includes(495), 'has home signal before Station 1');
+  for (const distM of SEMAPHORE_DISTANCES_M) {
+    assert.equal(
+      isDistanceInsideStationPlatformZone(distM, LINE_M1_STATIONS),
+      false,
+      `signal at ${distM}m must never sit inside a passenger platform zone`,
+    );
+  }
+  assert.ok(SEMAPHORE_DISTANCES_M.includes(615), 'Kabaty exit portal semaphore sits +15m beyond W4');
+  assert.equal(SEMAPHORE_DISTANCES_M.includes(495), false, 'legacy mid-platform signal at 495m is removed');
 });
 
 test('red semaphore sets preceding semaphore to yellow caution', () => {

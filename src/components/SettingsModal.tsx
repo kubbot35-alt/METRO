@@ -1,10 +1,11 @@
 import type { IGamepadStatus, IGameSettings } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
+import type { ISettingsDataBackupProps } from './settings/SettingsDataBackupSection';
 import { SettingsFourTabsPanel } from './settings/SettingsFourTabsPanel';
 import type { IWtpSettingsProps } from './settings/WtpLiveSettingsSection';
 import { ModalDialogShell } from './shared/ModalDialogShell';
 
-interface ISettingsModalProps extends IWtpSettingsProps {
+interface ISettingsModalProps extends IWtpSettingsProps, ISettingsDataBackupProps {
   readonly settings: IGameSettings;
   readonly gamepadStatus: IGamepadStatus;
   readonly onUpdate: (partial: Partial<IGameSettings>) => void;
@@ -25,6 +26,9 @@ export function SettingsModal({
   wtpTesting,
   onUpdateWtpConfig,
   onTestWtpConnection,
+  onExportCareerSave,
+  onImportCareerSave,
+  onResetProfileAndCache,
 }: ISettingsModalProps) {
   const { tr } = useI18n();
   return (
@@ -50,6 +54,9 @@ export function SettingsModal({
         wtpTesting={wtpTesting}
         onUpdateWtpConfig={onUpdateWtpConfig}
         onTestWtpConnection={onTestWtpConnection}
+        onExportCareerSave={onExportCareerSave}
+        onImportCareerSave={onImportCareerSave}
+        onResetProfileAndCache={onResetProfileAndCache}
       />
       <div className="flex justify-end mt-4 pt-3 border-t border-slate-800/80">
         <button type="button" data-testid="settings-close-btn" onClick={onClose} className="px-6 py-2 bg-[#f5c71a] hover:bg-amber-300 text-slate-950 font-display font-bold text-sm rounded-md cursor-pointer shadow">

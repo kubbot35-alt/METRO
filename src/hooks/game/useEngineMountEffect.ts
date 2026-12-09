@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { MetroAudioEngine } from '../../audio/metroAudioEngine';
 import { WebSpeechAnnouncer } from '../../audio/speechAnnouncer';
 import type { CabControlId, ICabHoverTooltip } from '../../domain/cabControlsCatalog';
@@ -82,12 +82,32 @@ function createDynamicRunnerCallbacks(refs: IGameRuntimeRefs, cbRef: RefObject<I
   };
 }
 
-function startEngineLoop(renderer: MetroSceneRenderer, runner: SimulationFrameRunner): () => void {
+function toRuntimeError(err: unknown): Error {
+  return err instanceof Error ? err : new Error(String(err || 'Unknown engine runtime error'));
+}
+
+function startEngineLoop(
+  renderer: MetroSceneRenderer,
+  runner: SimulationFrameRunner,
+  onFatalError: (err: Error) => void,
+): () => void {
   let active = true;
   let frameHandle = 0;
+  let consecutiveErrors = 0;
   const tick = (): void => {
     if (!active) return;
-    runner.step(performance.now());
+    try {
+      runner.step(performance.now());
+      consecutiveErrors = 0;
+    } catch (err) {
+      consecutiveErrors += 1;
+      console.error('[Metro Warszawa] Frame step error:', err);
+      if (consecutiveErrors >= 3) {
+        active = false;
+        onFatalError(toRuntimeError(err));
+        return;
+      }
+    }
     frameHandle = renderer.scheduleNextFrame(tick);
   };
   frameHandle = renderer.scheduleNextFrame(tick);
@@ -113,6 +133,7 @@ function attachEngineSubsystems(
   refs: IGameRuntimeRefs,
   cbRef: RefObject<IEngineMountCallbacks>,
   toastTimerRef: RefObject<number | null>,
+  onFatalError: (err: Error) => void,
 ): () => void {
   let disposed = false;
   let stopLoop: (() => void) | null = null;
@@ -122,17 +143,26 @@ function attachEngineSubsystems(
   cbRef.current.onPreloaderStage?.(0, false);
   rafId = window.requestAnimationFrame(() => {
     if (disposed) return;
-    cbRef.current.onPreloaderStage?.(1, false);
-    configureRendererAndAudio(container, refs, cbRef, renderer, audio);
-    cbRef.current.onPreloaderStage?.(2, false);
-    timerId = window.setTimeout(() => {
-      if (disposed) return;
-      cbRef.current.onPreloaderStage?.(3, false);
-      attachGamepad(cbRef, gamepad, toastTimerRef);
-      attachKeyboard(refs, cbRef, input);
-      stopLoop = startEngineLoop(renderer, new SimulationFrameRunner(refs, createDynamicRunnerCallbacks(refs, cbRef)));
-      cbRef.current.onPreloaderStage?.(4, true);
-    }, 24);
+    try {
+      cbRef.current.onPreloaderStage?.(1, false);
+      configureRendererAndAudio(container, refs, cbRef, renderer, audio);
+      cbRef.current.onPreloaderStage?.(2, false);
+      timerId = window.setTimeout(() => {
+        if (disposed) return;
+        try {
+          cbRef.current.onPreloaderStage?.(3, false);
+          attachGamepad(cbRef, gamepad, toastTimerRef);
+          attachKeyboard(refs, cbRef, input);
+          const runner = new SimulationFrameRunner(refs, createDynamicRunnerCallbacks(refs, cbRef));
+          stopLoop = startEngineLoop(renderer, runner, onFatalError);
+          cbRef.current.onPreloaderStage?.(4, true);
+        } catch (err) {
+          onFatalError(toRuntimeError(err));
+        }
+      }, 24);
+    } catch (err) {
+      onFatalError(toRuntimeError(err));
+    }
   });
   return () => {
     disposed = true;
@@ -151,9 +181,13 @@ export function useEngineMountEffect(
   callbacksRef: RefObject<IEngineMountCallbacks>,
 ): void {
   const toastTimerRef = useRef<number | null>(null);
+  const [fatalError, setFatalError] = useState<Error | null>(null);
+  if (fatalError) {
+    throw fatalError;
+  }
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return undefined;
-    return attachEngineSubsystems(container, refs, callbacksRef, toastTimerRef);
+    return attachEngineSubsystems(container, refs, callbacksRef, toastTimerRef, setFatalError);
   }, [callbacksRef, mountRef, refs]);
 }
