@@ -8,13 +8,12 @@
 
 > Zaawansowany, przeglądarkowy symulator warszawskiego transportu publicznego 3D stworzony w technologii TypeScript i Three.js. Wydanie **v2.0** skupia się na pełnej, realistycznej symulacji **Metra Warszawskiego** z zachowaniem stabilnych 60 FPS oraz najwyższej wierności odwzorowania technicznego.
 
-[Zagraj online](LINK-DO-GRY)
+[![Zagraj Online](https://img.shields.io/badge/▶_ZAGRAJ_ONLINE-WTP_Warszawa_Simulator_v2.0-00A859?style=for-the-badge)](TWOJ-LINK-DO-GRY)
 
 ---
 
 ## 📸 Zrzuty ekranu
 
-*(Miejsce na zrzuty ekranu z kokpitu Skoda Varsovia / Siemens Inspiro w tunelu M1 i na stacji Centrum)*
 
 ---
 
