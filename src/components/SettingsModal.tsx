@@ -1,3 +1,4 @@
+import { SettingsCareerResetStrip } from './CourseCareerSummaryModal';
 import type { IGamepadStatus, IGameSettings } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
 import type { ISettingsDataBackupProps } from './settings/SettingsDataBackupSection';
@@ -58,6 +59,7 @@ export function SettingsModal({
         onImportCareerSave={onImportCareerSave}
         onResetProfileAndCache={onResetProfileAndCache}
       />
+      <SettingsCareerResetStrip />
       <div className="flex justify-end mt-4 pt-3 border-t border-slate-800/80">
         <button type="button" data-testid="settings-close-btn" onClick={onClose} className="px-6 py-2 bg-[#f5c71a] hover:bg-amber-300 text-slate-950 font-display font-bold text-sm rounded-md cursor-pointer shadow">
           {tr('Zastosuj i zamknij', 'Apply & Close')}

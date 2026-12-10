@@ -38,6 +38,8 @@ export const DEFAULT_GAME_SETTINGS: IGameSettings = {
   exposurePercent: DEFAULT_EXPOSURE_PERCENT,
   coldDarkHintsEnabled: true,
   operationalEventsMode: 'realistic',
+  randomEventsEnabled: true,
+  defaultWeatherMode: 'clear',
   language: 'pl',
 };
 

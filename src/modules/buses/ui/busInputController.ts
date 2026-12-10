@@ -95,10 +95,12 @@ export function handleBusKeyDown(
   callbacks: {
     readonly onToggleDock: () => void;
     readonly onToggleMute: () => void;
+    readonly onRepeatAnnouncement?: () => void;
     readonly onTriggerHorn: () => void;
     readonly onTogglePhotoMode?: () => void;
     readonly onToggleHelpModal?: () => void;
     readonly onToggleRadio?: () => void;
+    readonly onResetIncidentSensor?: () => boolean;
   },
 ): void {
   if (isEditableElementTarget(e.target)) return;
@@ -129,6 +131,9 @@ export function handleBusKeyDown(
   }
   if (key === 'r' && !e.shiftKey) {
     e.preventDefault();
+    if (callbacks.onResetIncidentSensor?.()) {
+      return;
+    }
     safeExitPointerLock();
     callbacks.onToggleRadio?.();
     return;
@@ -187,7 +192,13 @@ export function handleBusKeyDown(
       const cur = Number((snap.steeringWheelDeg / 450).toFixed(2));
       engine.setSteerInput(cur + 0.22);
     }
-  } else if (key === 'g') engine.toggleEngineAndBattery();
+  } else if (key === 'g') {
+    if (!snap.engineRunning || e.shiftKey) {
+      engine.toggleEngineAndBattery();
+    } else {
+      callbacks.onRepeatAnnouncement?.();
+    }
+  }
   else if (key === 'q') engine.setTurnSignal('left');
   else if (key === 'e') engine.setTurnSignal('right');
   else if (key === 'k') engine.toggleKneeling();

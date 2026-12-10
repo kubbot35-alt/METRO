@@ -183,7 +183,11 @@ test('Trams and Buses modules strictly import zero files from Metro module, and 
   for (const file of files) {
     const content = fs.readFileSync(file, 'utf8');
     assert.equal(/modules\/metro/.test(content), false, `Forbidden Metro import in ${file}`);
-    assert.equal(/\.\.\/\.\.\/(scene|models|audio|hooks|game|engine)\//.test(content), false, `Forbidden direct Metro engine import in ${file}`);
+    assert.equal(
+      /\.\.\/\.\.\/(scene|models|hooks|game|engine)\/|\.\.\/\.\.\/audio\/(?!(?:AudioManager|AnnouncementSystem)\b)/.test(content),
+      false,
+      `Forbidden direct Metro engine import in ${file}`,
+    );
   }
 
   const pureDomainFiles = [

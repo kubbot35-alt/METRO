@@ -1,5 +1,7 @@
 import React from 'react';
+import { CareerEvaluationSummaryCard } from '../../../components/CourseCareerSummaryModal';
 import type { LanguageId } from '../../../core';
+import type { ICourseFinalizationResult } from '../../../systems/CareerManager';
 import type { ITramDriverCardReport } from '../physics/tramPhysicsTypes';
 
 export interface ITramPauseModalProps {
@@ -78,6 +80,7 @@ export const TramPauseModal: React.FC<ITramPauseModalProps> = ({
 
 export interface ITramDriverCardModalProps {
   readonly report: ITramDriverCardReport;
+  readonly careerResult?: ICourseFinalizationResult | null;
   readonly locale: LanguageId;
   readonly selectedLine?: '9' | '17';
   readonly onPlayAgain: () => void;
@@ -86,6 +89,7 @@ export interface ITramDriverCardModalProps {
 
 export const TramDriverCardModal: React.FC<ITramDriverCardModalProps> = ({
   report,
+  careerResult,
   locale,
   selectedLine = '9',
   onPlayAgain,
@@ -94,7 +98,7 @@ export const TramDriverCardModal: React.FC<ITramDriverCardModalProps> = ({
   const isEn = locale === 'en';
   return (
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/85 p-4 select-none">
-      <div className="max-w-lg w-full bg-slate-900 border border-amber-400/50 rounded-2xl p-6 shadow-2xl">
+      <div className="max-w-xl w-full max-h-[92vh] overflow-y-auto bg-slate-900 border border-amber-400/50 rounded-2xl p-6 shadow-2xl">
         <div className="flex items-center justify-between mb-3">
           <div>
             <div className="text-xs font-mono uppercase tracking-widest text-amber-400">
@@ -153,6 +157,13 @@ export const TramDriverCardModal: React.FC<ITramDriverCardModalProps> = ({
             </div>
           )}
         </div>
+
+        {careerResult && (
+          <CareerEvaluationSummaryCard
+            evaluation={careerResult.evaluation}
+            profile={careerResult.profile}
+          />
+        )}
 
         <div className="flex gap-3 mt-5">
           <button

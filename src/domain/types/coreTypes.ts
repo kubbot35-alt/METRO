@@ -74,7 +74,7 @@ export type ChallengeId =
   | 'depot_shunting'
   | 'tunnel_evacuation';
 
-export type WeatherModeId = 'clear' | 'rain' | 'snow' | 'dynamic';
+export type WeatherModeId = 'clear' | 'rain' | 'snow' | 'fog' | 'dynamic';
 
 export type DynamicWeatherStageId =
   | 'clear_sky'
@@ -212,5 +212,7 @@ export interface IGameSettings {
   readonly exposurePercent?: number;
   readonly coldDarkHintsEnabled?: boolean;
   readonly operationalEventsMode?: OperationalEventsMode;
+  readonly randomEventsEnabled?: boolean;
+  readonly defaultWeatherMode?: WeatherModeId;
   readonly language: LanguageId;
 }

@@ -75,7 +75,12 @@ export function useCabRadioAndWalkController(
     refs.audio.current?.unlock();
     const next = !refs.cabRadioOpenRef.current;
     (refs.cabRadioOpenRef as { current: boolean }).current = next;
-    if (next) safeExitPointerLock();
+    if (next) {
+      safeExitPointerLock();
+      (refs.dispatchMapOpenRef as { current: boolean }).current = false;
+      (refs.tcmsPanelOpenRef as { current: boolean }).current = false;
+      refs.cctvPreviewOpenRef.current = false;
+    }
     setCabRadioOpen(next);
   }, [refs]);
 

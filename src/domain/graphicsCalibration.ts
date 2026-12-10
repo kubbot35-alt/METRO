@@ -5,7 +5,7 @@ import type {
   WeatherModeId,
 } from './types';
 
-export const CAMERA_NEAR_PLANE_M = 0.12;
+export const CAMERA_NEAR_PLANE_M = 0.08;
 export const CAMERA_FAR_PLANE_M = 1400;
 export const RAIL_CROWN_HEIGHT_M = 0.22;
 export const MAX_SIMULATION_DT_SEC = 0.05;

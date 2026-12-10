@@ -6,6 +6,7 @@ import {
   type IPassengerTransferOption,
   type LanguageId,
 } from '../../../core';
+import { IncidentAlertBanner } from '../../../components/hud/IncidentAlertBanner';
 import type { ITramSimulationSnapshot, TramCameraMode } from '../physics/tramPhysicsTypes';
 
 export interface ITramPlayingHudProps {
@@ -224,10 +225,26 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
             </button>
             <button
               type="button"
+              data-testid="tram-mute-btn"
+              aria-pressed={muted}
+              aria-label={muted ? (isEn ? 'Unmute audio [M]' : 'Włącz dźwięk [M]') : (isEn ? 'Mute audio [M]' : 'Wycisz dźwięk [M]')}
+              title={muted ? (isEn ? 'Unmute audio [M]' : 'Włącz dźwięk [M]') : (isEn ? 'Mute audio [M]' : 'Wycisz dźwięk [M]')}
               onClick={onToggleMute}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono cursor-pointer transition-colors ${
+                muted
+                  ? 'bg-rose-950/70 hover:bg-rose-900/70 text-rose-200 border border-rose-500/50'
+                  : 'bg-slate-900 hover:bg-slate-800 text-slate-200'
+              }`}
             >
-              {muted ? (isEn ? 'Muted [M]' : 'Wyciszono [M]') : (isEn ? 'Audio [M]' : 'Dźwięk [M]')}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                {muted ? (
+                  <path d="M23 9l-6 6M17 9l6 6" />
+                ) : (
+                  <path d="M15.5 8.5a5 5 0 010 7M19 5a9.5 9.5 0 010 14" />
+                )}
+              </svg>
+              <span>{muted ? (isEn ? 'Mute [M]' : 'WYŁ [M]') : (isEn ? 'Audio [M]' : 'WŁ [M]')}</span>
             </button>
             <button
               type="button"
@@ -326,6 +343,7 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
             )}
           </div>
         )}
+        <IncidentAlertBanner />
         {alertText && !snapshot.passengerMode.enabled && (
           <div
             data-testid={snapshot.collisionAssistWarning ? 'tram-fca-warning' : undefined}

@@ -7,7 +7,6 @@ import type { useGameRuntimeState } from '../../hooks/game/useGameRuntimeState';
 import type { useOverlayModalsController } from '../../hooks/game/useOverlayModalsController';
 import type { usePhotoModeController } from '../../hooks/game/usePhotoModeController';
 import type { useReplayAndDroneController } from '../../hooks/game/useReplayAndDroneController';
-import type { useViewportAndTouch } from '../../hooks/game/useViewportAndTouch';
 import type { createGameplayQuickActions } from '../../hooks/game/gameplayActionsFactory';
 import type { createSessionLifecycleActions } from '../../hooks/game/sessionActionsFactory';
 
@@ -73,7 +72,6 @@ export function buildMountCallbacks(
 
 export function buildTelemetrySnapshotFields(
   state: ReturnType<typeof useGameRuntimeState>,
-  viewport: ReturnType<typeof useViewportAndTouch>,
   replay: ReturnType<typeof useReplayAndDroneController>,
 ) {
   const { snapshot, selectedLiveries } = state;
@@ -88,9 +86,9 @@ export function buildTelemetrySnapshotFields(
     lastCourseXpReward: state.lastCourseXpReward, achievementCatalog: state.refs.services.achievements.getCatalog(),
     unlockedAchievements: state.unlockedAchievements, achievementToast: state.achievementToast,
     leaderboard: state.leaderboard, isNewRecord: state.isNewRecord, gamepadStatus: state.gamepadStatus,
-    gamepadToast: state.gamepadToast, touchControlsActive: viewport.touchControlsActive,
-    showPortraitHint: viewport.showPortraitHint, ghostDelta, selectedLiveryId,
-    cabHoverTooltip: state.cabHoverTooltip, dismissPortraitHint: viewport.dismissPortraitHint,
+    gamepadToast: state.gamepadToast, touchControlsActive: false,
+    showPortraitHint: false, ghostDelta, selectedLiveryId,
+    cabHoverTooltip: state.cabHoverTooltip, dismissPortraitHint: () => {},
     hudMode: state.settings.hudMode ?? 'full', hudToastText: state.hudToastText,
     dailyShiftAssignment: getDailyShiftAssignment(), dailyShiftState: state.dailyShiftState,
     dailyShiftActive: state.dailyShiftActive, lastTachographRecord: state.lastTachographRecord,

@@ -4,6 +4,7 @@ import {
   getAcademyTrialById,
   isEditableElementTarget,
   safeExitPointerLock,
+  SettingsStorageService,
   SurfaceCompanionBroadcaster,
   SurfaceControlsHelpModal,
   SurfaceOccPanel,
@@ -15,7 +16,13 @@ import {
   type ISurfaceVehicleLiveryConfig,
   type SurfaceLicenseId,
 } from '../../core';
+import { AudioManager } from '../../audio/AudioManager';
 import type { IHubModuleLaunchPreset } from '../../hub/hubTypes';
+import {
+  sharedCareerManager,
+  type ICourseFinalizationResult,
+} from '../../systems/CareerManager';
+import { sharedIncidentManager } from '../../systems/IncidentManager';
 import { createTramAudioEngine, type ITramAudioEngine } from './audio';
 import {
   TramSimulationEngine,
@@ -52,9 +59,15 @@ export default function TramsModule({
   const engineRef = useRef<TramSimulationEngine>(new TramSimulationEngine());
   const rendererRef = useRef<ITramSceneRenderer | null>(null);
   const audioRef = useRef<ITramAudioEngine | null>(null);
+  const webAudioRef = useRef<AudioManager | null>(null);
   const companionRef = useRef<SurfaceCompanionBroadcaster | null>(null);
   const recordedGameoverRef = useRef<boolean>(false);
   const recordedLicenseRef = useRef<string | null>(null);
+  const careerActiveRef = useRef<boolean>(false);
+  const careerFinalizedRef = useRef<boolean>(false);
+  const prevTramPosRef = useRef<number>(0);
+  const prevTramElapsedRef = useRef<number>(0);
+  const randomEventsEnabledRef = useRef<boolean>(new SettingsStorageService().load().randomEventsEnabled !== false);
 
   const [snapshot, setSnapshot] = useState<ITramSimulationSnapshot>(() => {
     const eng = engineRef.current;
@@ -108,6 +121,7 @@ export default function TramsModule({
   const [helpModalOpen, setHelpModalOpen] = useState<boolean>(false);
   const [radioModalOpen, setRadioModalOpen] = useState<boolean>(false);
   const [occModalOpen, setOccModalOpen] = useState<boolean>(false);
+  const [careerResult, setCareerResult] = useState<ICourseFinalizationResult | null>(null);
 
   const activeLivery: ISurfaceVehicleLiveryConfig = liveries[snapshot.selectedVehicle];
 
@@ -166,8 +180,20 @@ export default function TramsModule({
           endlessMultiplier: snapshot.driverCard.shiftMultiplier,
         },
       );
+      if (!careerFinalizedRef.current) {
+        careerFinalizedRef.current = true;
+        careerActiveRef.current = false;
+        setCareerResult(
+          sharedCareerManager.finalizeCourse({
+            distanceKmOverride: snapshot.driverCard.distanceKm,
+            fallbackPunctualityPct: snapshot.driverCard.punctualityPct,
+            fallbackAvgStopErrorM: snapshot.driverCard.stopPrecisionAvgM,
+          }),
+        );
+      }
     } else if (snapshot.phase === 'playing') {
       recordedGameoverRef.current = false;
+      careerFinalizedRef.current = false;
     }
 
     if (
@@ -201,9 +227,12 @@ export default function TramsModule({
 
     const sceneRenderer = createTramSceneRenderer(host);
     const audioEngine = createTramAudioEngine();
+    const webAudio = new AudioManager();
+    webAudio.attachUserGestureUnlock();
     const companion = new SurfaceCompanionBroadcaster();
     rendererRef.current = sceneRenderer;
     audioRef.current = audioEngine;
+    webAudioRef.current = webAudio;
     companionRef.current = companion;
 
     const handleResize = (): void => {
@@ -217,6 +246,7 @@ export default function TramsModule({
     let lastMs = performance.now();
     let uiSyncBucket = 0;
     let lastSyncedPhase = engineRef.current.getSnapshot().phase;
+    let prevDoorsOpen = false;
 
     const tick = (): void => {
       if (!active) return;
@@ -227,7 +257,58 @@ export default function TramsModule({
       const snap = engineRef.current.step(dtSec);
       sceneRenderer.renderFrame(snap, nowMs / 1000);
       if (snap.phase === 'playing') {
+        if (!careerActiveRef.current || snap.elapsedSec < prevTramElapsedRef.current) {
+          careerActiveRef.current = true;
+          careerFinalizedRef.current = false;
+          randomEventsEnabledRef.current = new SettingsStorageService().load().randomEventsEnabled !== false;
+          sharedCareerManager.beginCourse();
+          sharedIncidentManager.beginCourse(randomEventsEnabledRef.current, snap.selectedLine);
+          prevTramPosRef.current = snap.positionM;
+          setCareerResult(null);
+        }
+        prevTramElapsedRef.current = snap.elapsedSec;
+        const deltaM = Math.abs(snap.positionM - prevTramPosRef.current);
+        prevTramPosRef.current = snap.positionM;
+        const distanceKmDelta = deltaM > 0 && deltaM < 300 ? deltaM / 1000 : 0;
+        sharedCareerManager.recordFrame({
+          speedKmh: snap.speedKmh,
+          speedLimitKmh: snap.splineSample.speedLimitKmh,
+          emergencyBraking: snap.trackBrakeActive || snap.controllerNotch <= -0.9,
+          distanceKmDelta,
+        });
+
         audioEngine.update(snap, language);
+        const doorsOpen =
+          snap.doorState !== 'closed' || Boolean(snap.leftDoorsOpen || snap.rightDoorsOpen);
+        sharedIncidentManager.update({
+          dtSec,
+          elapsedSec: snap.elapsedSec,
+          distanceKmDelta,
+          speedKmh: snap.speedKmh,
+          anyDoorOpen: doorsOpen,
+          atStopOrStation: Math.abs(snap.distanceToNextStopM) <= 35 || snap.canBoardAtStop,
+          stopName: snap.nextStop.namePl,
+          lineCode: snap.selectedLine,
+          enabled: randomEventsEnabledRef.current,
+        });
+        if (doorsOpen && Math.abs(snap.distanceToNextStopM) <= 35) {
+          sharedCareerManager.recordStopArrival(
+            `tram:${snap.selectedLine}:${snap.nextStop.id}:${snap.currentStopIndex}`,
+            Math.abs(snap.distanceToNextStopM),
+            0,
+          );
+        }
+        if (doorsOpen !== prevDoorsOpen) {
+          prevDoorsOpen = doorsOpen;
+          webAudio.triggerDoorSequence(doorsOpen ? 'open' : 'close');
+        }
+        webAudio.updateDrive(snap.speedKmh, 'tram', Math.abs(snap.controllerNotch));
+      } else {
+        webAudio.silenceDrive();
+        if (snap.phase === 'title') {
+          careerActiveRef.current = false;
+          careerFinalizedRef.current = false;
+        }
       }
 
       const cat = getTramRouteCatalog(snap.selectedLine);
@@ -343,9 +424,11 @@ export default function TramsModule({
       }
       companion.close();
       audioEngine.dispose();
+      webAudio.dispose();
       sceneRenderer.dispose();
       rendererRef.current = null;
       audioRef.current = null;
+      webAudioRef.current = null;
       companionRef.current = null;
       document.body.dataset.state = 'hub';
     };
@@ -404,8 +487,11 @@ export default function TramsModule({
         setHelpModalOpen((prev) => !prev);
         return;
       }
-      if (code === 'KeyR') {
+      if (code === 'KeyR' && !e.shiftKey) {
         e.preventDefault();
+        if (sharedIncidentManager.resetSensorFault()) {
+          return;
+        }
         safeExitPointerLock();
         audioRef.current?.triggerRadioSquelch();
         setRadioModalOpen((prev) => !prev);
@@ -464,6 +550,8 @@ export default function TramsModule({
         setMuted((prev) => {
           const next = !prev;
           audioRef.current?.setMuted(next);
+          webAudioRef.current?.unlock();
+          webAudioRef.current?.setMuted(next);
           return next;
         });
       } else if (code === 'Digit1') eng.setCameraMode('cab');
@@ -605,6 +693,8 @@ export default function TramsModule({
             setMuted((p) => {
               const next = !p;
               audioRef.current?.setMuted(next);
+              webAudioRef.current?.unlock();
+              webAudioRef.current?.setMuted(next);
               return next;
             });
           }}
@@ -891,9 +981,12 @@ export default function TramsModule({
       {snapshot.phase === 'gameover' && snapshot.driverCard && (
         <TramDriverCardModal
           report={snapshot.driverCard}
+          careerResult={careerResult}
           locale={language}
           selectedLine={snapshot.selectedLine}
           onPlayAgain={() => {
+            careerFinalizedRef.current = false;
+            setCareerResult(null);
             engineRef.current.startCourse();
             setSnapshot(engineRef.current.getSnapshot());
           }}

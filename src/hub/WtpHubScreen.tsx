@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SettingsModal } from '../components/SettingsModal';
+import { sharedCareerManager } from '../systems/CareerManager';
 import {
   createManagedWtpLiveService,
   defaultErrorRecoveryService,
@@ -290,6 +291,7 @@ export function WtpHubScreen({
           }}
           onResetProfileAndCache={() => {
             const removed = defaultErrorRecoveryService.clearCorruptedSaveData();
+            sharedCareerManager.resetCareer();
             onProfileChange(defaultHubSaveManager.syncFromActiveStorage());
             handleResetSettings();
             return removed;

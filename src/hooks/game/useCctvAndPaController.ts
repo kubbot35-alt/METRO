@@ -46,7 +46,14 @@ export function useCctvAndPaController(
     if (refs.sim.current.getSnapshot().phase !== 'playing') return;
     const next = !refs.dispatchMapOpenRef.current;
     (refs.dispatchMapOpenRef as { current: boolean }).current = next;
-    if (next) safeExitPointerLock();
+    if (next) {
+      safeExitPointerLock();
+      (refs.tcmsPanelOpenRef as { current: boolean }).current = false;
+      setTcmsPanelOpen(false);
+      refs.cctvPreviewOpenRef.current = false;
+      setCctvPreviewOpen(false);
+      (refs.cabRadioOpenRef as { current: boolean }).current = false;
+    }
     setDispatchMapOpen(next);
   }, [refs]);
   const closeDispatchMap = useCallback((): void => {
@@ -57,7 +64,14 @@ export function useCctvAndPaController(
     if (refs.sim.current.getSnapshot().phase !== 'playing') return;
     const next = !refs.tcmsPanelOpenRef.current;
     (refs.tcmsPanelOpenRef as { current: boolean }).current = next;
-    if (next) safeExitPointerLock();
+    if (next) {
+      safeExitPointerLock();
+      (refs.dispatchMapOpenRef as { current: boolean }).current = false;
+      setDispatchMapOpen(false);
+      refs.cctvPreviewOpenRef.current = false;
+      setCctvPreviewOpen(false);
+      (refs.cabRadioOpenRef as { current: boolean }).current = false;
+    }
     setTcmsPanelOpen(next);
   }, [refs]);
   const closeTcmsPanel = useCallback((): void => {

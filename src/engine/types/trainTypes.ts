@@ -18,7 +18,7 @@ export type ColdDarkStepId = 'battery' | 'third_rail' | 'brake_test' | 'reverser
 
 export type HeadlightMode = 'off' | 'low' | 'high';
 
-export type WeatherModeId = 'clear' | 'rain' | 'snow' | 'dynamic';
+export type WeatherModeId = 'clear' | 'rain' | 'snow' | 'fog' | 'dynamic';
 
 export type WheelSlipKind = 'none' | 'slip' | 'slide';
 

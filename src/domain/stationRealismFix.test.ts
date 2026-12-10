@@ -29,7 +29,6 @@ import {
   STATION_NORTH_GATE_Z,
   STATION_PLATFORM_FLOOR_Y,
   STATION_SOUTH_ESC_BOTTOM_Z,
-  STATION_SOUTH_ESC_TOP_Z,
 } from './stationMezzanineGeometry';
 import {
   getMezzanineTicketMachinePositions,

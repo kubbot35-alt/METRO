@@ -1,8 +1,11 @@
+import { CareerEvaluationSummaryCard } from '../../../components/CourseCareerSummaryModal';
 import { useI18n } from '../../../core';
+import type { ICourseFinalizationResult } from '../../../systems/CareerManager';
 import type { IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 
 export interface IBusModalsProps {
   readonly snapshot: IBusSimulationSnapshot;
+  readonly careerResult?: ICourseFinalizationResult | null;
   readonly onResume: () => void;
   readonly onOpenOcc?: () => void;
   readonly onRestartCourse: () => void;
@@ -12,6 +15,7 @@ export interface IBusModalsProps {
 
 export function BusModals({
   snapshot,
+  careerResult,
   onResume,
   onOpenOcc,
   onRestartCourse,
@@ -97,7 +101,7 @@ export function BusModals({
         data-testid="bus-driver-card-modal"
         className="fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-4"
       >
-        <div className="w-full max-w-lg space-y-4 rounded-xl border border-[#f5c71a]/70 bg-[#090d16] p-6 text-slate-100">
+        <div className="w-full max-w-xl max-h-[92vh] overflow-y-auto space-y-4 rounded-xl border border-[#f5c71a]/70 bg-[#090d16] p-6 text-slate-100">
           <div className="flex items-center justify-between border-b border-slate-800 pb-3">
             <div>
               <p className="font-mono-tabular text-[11px] font-bold uppercase tracking-widest text-[#f5c71a]">
@@ -160,6 +164,13 @@ export function BusModals({
               </div>
             )}
           </dl>
+
+          {careerResult && (
+            <CareerEvaluationSummaryCard
+              evaluation={careerResult.evaluation}
+              profile={careerResult.profile}
+            />
+          )}
 
           <div className="flex flex-wrap gap-2 pt-2">
             <button

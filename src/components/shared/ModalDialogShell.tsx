@@ -65,7 +65,7 @@ function ModalHeader({
 export function ModalDialogShell({
   titleId, eyebrow, eyebrowClassName, title, headerRight, onClose, closeAriaLabel, closeTestId, testId,
   maxWidthClassName = 'max-w-2xl', zIndexClassName = 'z-40', backdropClassName = 'bg-[#06080d]/85',
-  panelClassName = 'bg-[#10151f] border border-slate-700 rounded-lg p-5 shadow-2xl max-h-[92vh] overflow-y-auto',
+  panelClassName = 'backdrop-blur-md bg-slate-950/90 border border-slate-700/70 rounded-xl p-5 shadow-2xl max-h-[92vh] overflow-y-auto text-slate-100',
   headerBordered = false, children,
 }: IModalDialogShellProps) {
   return (

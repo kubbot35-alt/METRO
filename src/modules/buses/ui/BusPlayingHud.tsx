@@ -6,6 +6,7 @@ import {
   WARSAW_PASSENGER_TRANSFER_HUBS,
   type IPassengerTransferOption,
 } from '../../../core';
+import { IncidentAlertBanner } from '../../../components/hud/IncidentAlertBanner';
 import type { BusSimulationEngine } from '../physics/busSimulationEngine';
 import type { BusCameraMode, IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 import { BusDriverDock } from './BusDriverDock';
@@ -17,6 +18,7 @@ export interface IBusPlayingHudProps {
   readonly muted: boolean;
   readonly onToggleDock: () => void;
   readonly onToggleMute: () => void;
+  readonly onRepeatAnnouncement?: () => void;
   readonly onTriggerHorn: () => void;
   readonly onOpenRadio: () => void;
   readonly onOpenPhotoMode: () => void;
@@ -35,6 +37,7 @@ export function BusPlayingHud({
   muted,
   onToggleDock,
   onToggleMute,
+  onRepeatAnnouncement,
   onTriggerHorn,
   onOpenRadio,
   onOpenPhotoMode,
@@ -213,10 +216,35 @@ export function BusPlayingHud({
             </button>
             <button
               type="button"
+              data-testid="bus-mute-btn"
+              aria-pressed={muted}
+              aria-label={muted ? tr('Włącz dźwięk [M]', 'Unmute audio [M]') : tr('Wycisz dźwięk [M]', 'Mute audio [M]')}
+              title={muted ? tr('Włącz dźwięk [M]', 'Unmute audio [M]') : tr('Wycisz dźwięk [M]', 'Mute audio [M]')}
               onClick={onToggleMute}
-              className="cursor-pointer rounded-lg border border-slate-700 bg-[#080c15]/95 px-2 py-1.5 font-mono-tabular text-[11px] font-bold text-slate-200 hover:border-sky-400 whitespace-nowrap"
+              className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg border bg-[#080c15]/95 px-2.5 py-1.5 font-mono-tabular text-[11px] font-bold whitespace-nowrap transition-colors ${
+                muted
+                  ? 'border-rose-500/70 text-rose-300 hover:border-rose-400'
+                  : 'border-slate-700 text-slate-200 hover:border-sky-400'
+              }`}
             >
-              {muted ? tr('Audio: WYŁ [M]', 'Audio: OFF [M]') : tr('Audio: WŁ [M]', 'Audio: ON [M]')}
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M11 5L6 9H2v6h4l5 4V5z" />
+                {muted ? (
+                  <path d="M23 9l-6 6M17 9l6 6" />
+                ) : (
+                  <path d="M15.5 8.5a5 5 0 010 7M19 5a9.5 9.5 0 010 14" />
+                )}
+              </svg>
+              <span>{muted ? tr('WYŁ [M]', 'MUTE [M]') : tr('WŁ [M]', 'ON [M]')}</span>
+            </button>
+            <button
+              type="button"
+              data-testid="bus-repeat-announcement-btn"
+              title={tr('Powtórz zapowiedź przystanku [G]', 'Repeat stop announcement [G]')}
+              onClick={onRepeatAnnouncement}
+              className="cursor-pointer rounded-lg border border-amber-500/60 bg-[#080c15]/95 px-2.5 py-1.5 font-mono-tabular text-[11px] font-bold text-amber-300 hover:border-amber-400 whitespace-nowrap"
+            >
+              📢 {tr('Zapowiedź [G]', 'Announce [G]')}
             </button>
             <button
               type="button"
@@ -347,6 +375,8 @@ export function BusPlayingHud({
             )}
           </div>
         )}
+
+        <IncidentAlertBanner />
 
         {/* Status banner */}
         {(snapshot.statusBannerPl || snapshot.canBoardAtStop) && !snapshot.passengerMode.enabled && (

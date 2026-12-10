@@ -1,6 +1,8 @@
+import { CareerEvaluationSummaryCard } from './CourseCareerSummaryModal';
 import { getLocalizedGradeTitle, getLocalizedTimeOfDay } from '../domain/i18nCatalog';
 import type { DriverGrade, ICourseXpReward, IDriverProfileStats, ISimulationSnapshot } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
+import type { ICourseFinalizationResult } from '../systems/CareerManager';
 import { DriverCardSection } from './modals/DriverCardSection';
 import { ExamReportPanel } from './modals/ExamReportPanel';
 import { FullShiftReportPanel } from './modals/FullShiftReportPanel';
@@ -14,6 +16,7 @@ interface ICourseSummaryModalProps {
   readonly isNewRecord: boolean;
   readonly xpReward?: ICourseXpReward | null;
   readonly driverProfile?: IDriverProfileStats;
+  readonly careerResult?: ICourseFinalizationResult | null;
   readonly onEnterTurnaroundSiding?: () => void;
   readonly onEnterDirectTerminusTurnaround?: () => void;
   readonly onEnterTechnicalSidingFinish?: () => void;
@@ -117,7 +120,7 @@ function HomologationCertificateBanner({ snapshot }: { readonly snapshot: ISimul
   );
 }
 
-export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProfile, onEnterTurnaroundSiding, onEnterDirectTerminusTurnaround, onEnterTechnicalSidingFinish, onRestart, onTitle }: ICourseSummaryModalProps) {
+export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProfile, careerResult, onEnterTurnaroundSiding, onEnterDirectTerminusTurnaround, onEnterTechnicalSidingFinish, onRestart, onTitle }: ICourseSummaryModalProps) {
   const { lang, tr } = useI18n();
   const gradeTitle = getLocalizedGradeTitle(lang, snapshot.driverGrade, GRADE_STYLES[snapshot.driverGrade].title);
   const localizedTime = getLocalizedTimeOfDay(lang, snapshot.timeOfDay.id, { name: snapshot.timeOfDay.name, description: snapshot.timeOfDay.description });
@@ -162,6 +165,14 @@ export function CourseSummaryModal({ snapshot, isNewRecord, xpReward, driverProf
       <SummaryMetricsGrid snapshot={snapshot} />
       <TachographChart tachograph={snapshot.tachograph} />
       <SummaryXpCard snapshot={snapshot} xpReward={xpReward} driverProfile={driverProfile} />
+      {careerResult && (
+        <div className="mb-3">
+          <CareerEvaluationSummaryCard
+            evaluation={careerResult.evaluation}
+            profile={careerResult.profile}
+          />
+        </div>
+      )}
       <SummaryActionButtons canEnterSiding={canEnterSiding} onEnterTurnaroundSiding={onEnterTurnaroundSiding} onEnterDirectTerminusTurnaround={onEnterDirectTerminusTurnaround} onEnterTechnicalSidingFinish={onEnterTechnicalSidingFinish} onRestart={onRestart} onTitle={onTitle} />
     </ModalDialogShell>
   );

@@ -1,9 +1,4 @@
 import {
-  LINE_175_CHARGER_ZONES,
-  LINE_175_STOPS,
-  LINE_175_TOTAL_DISTANCE_M,
-} from './line175Catalog';
-import {
   getBusRouteCatalog,
   R1_WORONICZA_DIESEL_STATION,
 } from './line179Catalog';

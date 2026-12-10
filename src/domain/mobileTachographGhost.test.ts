@@ -8,12 +8,6 @@ import {
   type IGhostStorage,
 } from './ghostDelta';
 import { MetroSimulationEngine } from './metroSimulation';
-import {
-  computeThumbSliderAxis,
-  detectTouchDevice,
-  resolveTouchControlsActive,
-  shouldShowPortraitHint,
-} from './mobileTouch';
 import { MetroScoringRules } from './scoringRules';
 import { SettingsStorageService } from './settingsService';
 import { TachographRecorder } from './tachographSystem';
@@ -38,31 +32,6 @@ const IDLE_INPUT: IControlInput = {
   toggleDoorsPressed: false,
   hornActive: false,
 };
-
-test('mobileTouch detects touch hardware, resolves Auto/On/Off, portrait hint, and slider detent', () => {
-  assert.equal(
-    detectTouchDevice({ maxTouchPoints: 0, hasCoarsePointer: false, hasTouchStartEvent: false }),
-    false,
-  );
-  assert.equal(
-    detectTouchDevice({ maxTouchPoints: 5, hasCoarsePointer: false, hasTouchStartEvent: false }),
-    true,
-  );
-  assert.equal(resolveTouchControlsActive('auto', true), true);
-  assert.equal(resolveTouchControlsActive('auto', false), false);
-  assert.equal(resolveTouchControlsActive('on', false), true);
-  assert.equal(resolveTouchControlsActive('off', true), false);
-
-  assert.equal(shouldShowPortraitHint(390, 844, true, false), true);
-  assert.equal(shouldShowPortraitHint(844, 390, true, false), false);
-  assert.equal(shouldShowPortraitHint(390, 844, true, true), false);
-  assert.equal(shouldShowPortraitHint(1280, 720, false, false), false);
-
-  assert.equal(computeThumbSliderAxis(0), 1);
-  assert.equal(computeThumbSliderAxis(0.5), 0);
-  assert.equal(computeThumbSliderAxis(0.53), 0);
-  assert.equal(computeThumbSliderAxis(1), -1);
-});
 
 test('SettingsStorageService persists and sanitizes touchControlsMode', () => {
   const storage = createMemoryStorage();

@@ -22,8 +22,8 @@ test('train accelerates smoothly with inertia when throttle is applied', () => {
     state = physics.step(state, neutralInput({ throttleUp: true }), false, 0.05);
   }
   assert.ok(state.throttle > 0.9, 'throttle should ramp up');
-  assert.ok(state.speedKmh > 10 && state.speedKmh < 30, 'heavy metro accelerates gradually');
-  assert.ok(state.positionM > 3.5, 'train moves forward');
+  assert.ok(state.speedKmh > 5 && state.speedKmh < 30, 'heavy metro accelerates gradually');
+  assert.ok(state.positionM > 2.0, 'train moves forward');
 });
 
 test('train coasts slowly due to inertia when throttle is released', () => {

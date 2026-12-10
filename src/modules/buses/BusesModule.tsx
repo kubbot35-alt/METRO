@@ -5,6 +5,7 @@ import {
   getAcademyTrialById,
   isEditableElementTarget,
   safeExitPointerLock,
+  SettingsStorageService,
   SurfaceCompanionBroadcaster,
   SurfaceControlsHelpModal,
   SurfaceOccPanel,
@@ -16,7 +17,14 @@ import {
   type ISurfaceVehicleLiveryConfig,
   type SurfaceLicenseId,
 } from '../../core';
+import { AnnouncementSystem } from '../../audio/AnnouncementSystem';
+import { AudioManager } from '../../audio/AudioManager';
 import type { IHubModuleLaunchPreset } from '../../hub/hubTypes';
+import {
+  sharedCareerManager,
+  type ICourseFinalizationResult,
+} from '../../systems/CareerManager';
+import { sharedIncidentManager } from '../../systems/IncidentManager';
 import { createBusAudioEngine, type IBusAudioEngine } from './audio';
 import { BusSimulationEngine, type IBusSimulationSnapshot } from './physics';
 import { getBusRouteCatalog } from './routes';
@@ -42,9 +50,16 @@ export default function BusesModule({
   const engineRef = useRef<BusSimulationEngine>(new BusSimulationEngine());
   const rendererRef = useRef<IBusSceneRenderer | null>(null);
   const audioRef = useRef<IBusAudioEngine | null>(null);
+  const webAudioRef = useRef<AudioManager | null>(null);
+  const announcementRef = useRef<AnnouncementSystem | null>(null);
   const companionRef = useRef<SurfaceCompanionBroadcaster | null>(null);
   const xpRecordedRef = useRef<boolean>(false);
   const recordedLicenseRef = useRef<string | null>(null);
+  const careerActiveRef = useRef<boolean>(false);
+  const careerFinalizedRef = useRef<boolean>(false);
+  const prevBusSRef = useRef<number>(0);
+  const prevBusElapsedRef = useRef<number>(0);
+  const randomEventsEnabledRef = useRef<boolean>(new SettingsStorageService().load().randomEventsEnabled !== false);
 
   const [snapshot, setSnapshot] = useState<IBusSimulationSnapshot>(() => {
     const eng = engineRef.current;
@@ -102,6 +117,7 @@ export default function BusesModule({
   const [helpModalOpen, setHelpModalOpen] = useState<boolean>(false);
   const [radioModalOpen, setRadioModalOpen] = useState<boolean>(false);
   const [occModalOpen, setOccModalOpen] = useState<boolean>(false);
+  const [careerResult, setCareerResult] = useState<ICourseFinalizationResult | null>(null);
   const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
     active: false,
     lastX: 0,
@@ -122,7 +138,18 @@ export default function BusesModule({
     setMuted((prev) => {
       const next = !prev;
       audioRef.current?.setMuted(next);
+      webAudioRef.current?.unlock();
+      webAudioRef.current?.setMuted(next);
+      announcementRef.current?.setMuted(next);
       return next;
+    });
+  }, []);
+
+  const repeatAnnouncement = useCallback((): void => {
+    const snap = engineRef.current.getSnapshot();
+    announcementRef.current?.repeatCurrentAnnouncement({
+      mode: 'bus',
+      stopName: snap.nextStop.namePl,
     });
   }, []);
 
@@ -161,12 +188,32 @@ export default function BusesModule({
   }, []);
 
   useEffect(() => {
+    if (snapshot.phase === 'gameover' && snapshot.driverCard && !careerFinalizedRef.current) {
+      careerFinalizedRef.current = true;
+      careerActiveRef.current = false;
+      const evaluated = sharedCareerManager.finalizeCourse({
+        distanceKmOverride: snapshot.driverCard.distanceKm,
+        fallbackPunctualityPct: snapshot.driverCard.punctualityPct,
+        fallbackAvgStopErrorM: snapshot.driverCard.curbPrecisionAvgM,
+      });
+      setCareerResult(evaluated);
+    } else if (snapshot.phase === 'playing') {
+      careerFinalizedRef.current = false;
+    }
+  }, [snapshot.driverCard, snapshot.phase]);
+
+  useEffect(() => {
     const host = canvasHostRef.current;
     if (!host) return;
     const engine = engineRef.current;
     const audio = createBusAudioEngine();
+    const webAudio = new AudioManager();
+    webAudio.attachUserGestureUnlock();
+    const announcement = new AnnouncementSystem();
     const companion = new SurfaceCompanionBroadcaster();
     audioRef.current = audio;
+    webAudioRef.current = webAudio;
+    announcementRef.current = announcement;
     companionRef.current = companion;
     const sceneRenderer = createBusSceneRenderer(host);
     rendererRef.current = sceneRenderer;
@@ -182,6 +229,8 @@ export default function BusesModule({
     let uiSyncAccumSec = 0;
     let titleElapsedSec = 0;
     let lastSyncedPhase = engine.getSnapshot().phase;
+    let prevAnyDoorOpen = false;
+    let pendingDepartureAnnounce = true;
 
     const tick = (nowMs: number): void => {
       const dtSec = Math.min(0.05, Math.max(0.001, (nowMs - lastMs) / 1000));
@@ -192,7 +241,81 @@ export default function BusesModule({
         document.body.dataset.state = snap.phase;
       }
       if (snap.phase === 'playing') {
+        if (!careerActiveRef.current || snap.elapsedSec < prevBusElapsedRef.current) {
+          careerActiveRef.current = true;
+          careerFinalizedRef.current = false;
+          randomEventsEnabledRef.current = new SettingsStorageService().load().randomEventsEnabled !== false;
+          sharedCareerManager.beginCourse();
+          sharedIncidentManager.beginCourse(randomEventsEnabledRef.current, snap.selectedLine);
+          prevBusSRef.current = snap.sM;
+          setCareerResult(null);
+        }
+        prevBusElapsedRef.current = snap.elapsedSec;
+        const deltaM = Math.abs(snap.sM - prevBusSRef.current);
+        prevBusSRef.current = snap.sM;
+        const distanceKmDelta = deltaM > 0 && deltaM < 300 ? deltaM / 1000 : 0;
+        sharedCareerManager.recordFrame({
+          speedKmh: snap.speedKmh,
+          speedLimitKmh: snap.splineSample.speedLimitKmh,
+          emergencyBraking: snap.brakeInput >= 0.9 || snap.absActive,
+          distanceKmDelta,
+        });
+
         audio.update(snap, lang);
+        announcement.setCurrentTarget({
+          mode: 'bus',
+          stopName: snap.nextStop.namePl,
+        });
+        const anyDoorOpen =
+          snap.doors.door1Open ||
+          snap.doors.door2Open ||
+          snap.doors.door3Open ||
+          snap.doors.door4Open;
+        sharedIncidentManager.update({
+          dtSec,
+          elapsedSec: snap.elapsedSec,
+          distanceKmDelta,
+          speedKmh: snap.speedKmh,
+          anyDoorOpen,
+          atStopOrStation: Math.abs(snap.distanceToNextStopM) <= 35 || snap.canBoardAtStop,
+          stopName: snap.nextStop.namePl,
+          lineCode: snap.selectedLine,
+          enabled: randomEventsEnabledRef.current,
+        });
+        if (anyDoorOpen && Math.abs(snap.distanceToNextStopM) <= 35) {
+          sharedCareerManager.recordStopArrival(
+            `bus:${snap.selectedLine}:${snap.nextStop.id}:${snap.currentStopIndex}`,
+            Math.abs(snap.projection.distanceToCurbM),
+            0,
+          );
+        }
+        if (anyDoorOpen !== prevAnyDoorOpen) {
+          prevAnyDoorOpen = anyDoorOpen;
+          if (anyDoorOpen) {
+            pendingDepartureAnnounce = false;
+          } else {
+            pendingDepartureAnnounce = true;
+          }
+          webAudio.triggerDoorSequence(anyDoorOpen ? 'open' : 'close');
+        }
+        if (pendingDepartureAnnounce && !anyDoorOpen && Math.abs(snap.speedKmh) > 1.8) {
+          pendingDepartureAnnounce = false;
+          announcement.announceDepartureIfNew(
+            {
+              mode: 'bus',
+              stopName: snap.nextStop.namePl,
+            },
+            `bus:${snap.selectedLine}:${snap.nextStop.id}`,
+          );
+        }
+        webAudio.updateDrive(snap.speedKmh, 'bus_n37', snap.throttleInput);
+      } else {
+        webAudio.silenceDrive();
+        pendingDepartureAnnounce = true;
+        if (snap.phase === 'title') {
+          careerActiveRef.current = false;
+          careerFinalizedRef.current = false;
+        }
       }
       if (snap.phase === 'gameover' && snap.driverCard && !xpRecordedRef.current) {
         xpRecordedRef.current = true;
@@ -356,6 +479,10 @@ export default function BusesModule({
       }
       companion.close();
       audio.dispose();
+      webAudio.dispose();
+      announcement.cancel();
+      webAudioRef.current = null;
+      announcementRef.current = null;
       sceneRenderer.dispose();
       coreAssetRegistry.disposeModule('buses');
       document.body.dataset.state = 'hub';
@@ -368,10 +495,12 @@ export default function BusesModule({
       handleBusKeyDown(e, engine, {
         onToggleDock: toggleDock,
         onToggleMute: toggleMute,
+        onRepeatAnnouncement: repeatAnnouncement,
         onTriggerHorn: triggerHorn,
         onTogglePhotoMode: togglePhotoMode,
         onToggleHelpModal: toggleHelpModal,
         onToggleRadio: toggleRadioModal,
+        onResetIncidentSensor: () => sharedIncidentManager.resetSensorFault(),
       });
       setSnapshot(engine.getSnapshot());
     };
@@ -388,7 +517,7 @@ export default function BusesModule({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
     };
-  }, [toggleDock, toggleHelpModal, toggleMute, togglePhotoMode, toggleRadioModal, triggerHorn]);
+  }, [repeatAnnouncement, toggleDock, toggleHelpModal, toggleMute, togglePhotoMode, toggleRadioModal, triggerHorn]);
 
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
     const renderer = rendererRef.current;
@@ -492,6 +621,7 @@ export default function BusesModule({
           muted={muted}
           onToggleDock={toggleDock}
           onToggleMute={toggleMute}
+          onRepeatAnnouncement={repeatAnnouncement}
           onTriggerHorn={triggerHorn}
           onOpenRadio={toggleRadioModal}
           onOpenPhotoMode={togglePhotoMode}
@@ -631,6 +761,7 @@ export default function BusesModule({
 
       <BusModals
         snapshot={snapshot}
+        careerResult={careerResult}
         onResume={() => {
           engine.togglePause();
           setSnapshot(engine.getSnapshot());
@@ -638,10 +769,14 @@ export default function BusesModule({
         onOpenOcc={() => setOccModalOpen(true)}
         onRestartCourse={() => {
           recordedLicenseRef.current = null;
+          careerFinalizedRef.current = false;
+          setCareerResult(null);
           engine.startCourse();
           setSnapshot(engine.getSnapshot());
         }}
         onReturnToTitle={() => {
+          careerFinalizedRef.current = false;
+          setCareerResult(null);
           engine.returnToTitle();
           setSnapshot(engine.getSnapshot());
         }}

@@ -57,6 +57,7 @@ export function SettingsSimulationSubTab({
   const { lang, tr } = useI18n();
   const coldDarkHints = settings.coldDarkHintsEnabled !== false;
   const caShpEnabled = settings.caShpEnabled !== false;
+  const randomEventsEnabled = settings.randomEventsEnabled !== false;
   const activeHud = settings.hudMode ?? 'full';
   const activeEventsMode: OperationalEventsMode = settings.operationalEventsMode ?? 'realistic';
   return (
@@ -70,6 +71,7 @@ export function SettingsSimulationSubTab({
       />
       <section className="rounded-lg border border-slate-800 bg-[#0a0f18]/85 p-3.5 space-y-2.5">
         <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Fizyka i systemy bezpieczeństwa', 'Physics & Safety Systems')}</h3>
+        <SimulationToggleRow label={tr('Zdarzenia losowe', 'Random Incidents')} desc={tr('Rzadkie zdarzenia służbowe podczas kursu (max 1–2/kurs: zablokowane drzwi, limit OCC 30 km/h, błąd czujnika TCMS)', 'Rare duty incidents during a course (max 1–2/run: blocked doors, OCC 30 km/h zone, TCMS sensor fault)')} checked={randomEventsEnabled} testId="toggle-random-events" onToggle={() => onUpdate({ randomEventsEnabled: !randomEventsEnabled })} />
         <SimulationToggleRow label={tr('Interwencja SOP-2 (ATP)', 'SOP-2 Intervention (ATP)')} desc={tr('Automatyczne hamowanie awaryjne przy przekroczeniu limitu o >7 km/h przez 2,5 s', 'Automatic emergency braking when exceeding speed limit by >7 km/h for 2.5 s')} checked={settings.sop2InterventionEnabled} testId="toggle-sop2-intervention" onToggle={() => onUpdate({ sop2InterventionEnabled: !settings.sop2InterventionEnabled })} />
         <SimulationToggleRow label={tr('Czuwak Aktywny CA/SHP (Wł./Wył.)', 'Active Vigilance CA/SHP (On/Off)')} desc={tr('Cykliczne potwierdzanie czujności [Spacja]/[C] pow. 15 km/h (lampka 4 s → buczer 3 s → hamowanie i blokada TCMS)', 'Periodic vigilance acknowledgement [Space]/[C] above 15 km/h (4s lamp → 3s buzzer → E-brake & TCMS lockout)')} checked={caShpEnabled} testId="toggle-ca-shp" onToggle={() => onUpdate({ caShpEnabled: !caShpEnabled })} />
         <SimulationToggleRow label={tr('Drgania i zawieszenie kabiny', 'Cab Suspension Shake & Tilt')} desc={tr('Przechył na łukach, kołysanie pow. 60 km/h, wstrząsy na rozjazdach i nurkowanie', 'Curve leaning, >60 km/h sway, turnout jolts, and braking pitch dive')} checked={settings.cabShakeEnabled} testId="toggle-cab-shake" onToggle={() => onUpdate({ cabShakeEnabled: !settings.cabShakeEnabled })} />
@@ -86,6 +88,39 @@ export function SettingsSimulationSubTab({
               <button key={opt.id} type="button" data-testid={`select-operational-events-${opt.id}`} aria-pressed={selected} onClick={() => onUpdate({ operationalEventsMode: opt.id })} className={`text-left rounded-md border px-2.5 py-2 cursor-pointer transition-colors ${selected ? 'border-[#f5c71a] bg-[#f5c71a]/12 text-[#f5c71a]' : 'border-slate-700/70 bg-slate-900/70 hover:border-slate-500 text-slate-300'}`}>
                 <div className="font-display text-xs font-bold">{lang === 'en' ? opt.labelEn : opt.labelPl}</div>
                 <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">{lang === 'en' ? opt.descEn : opt.descPl}</p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+      <section className="rounded-lg border border-slate-800 bg-[#0a0f18]/85 p-3.5 space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Domyślna pogoda i opady', 'Default Weather & Precipitation')}</h3>
+        </div>
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          {(
+            [
+              ['clear', tr('Pogodnie', 'Clear')],
+              ['rain', tr('Deszcz', 'Rain')],
+              ['fog', tr('Mgła', 'Fog')],
+              ['dynamic', tr('Dynamiczna', 'Dynamic')],
+            ] as const
+          ).map(([id, label]) => {
+            const selected = (settings.defaultWeatherMode ?? 'clear') === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                data-testid={`select-weather-${id}`}
+                aria-pressed={selected}
+                onClick={() => onUpdate({ defaultWeatherMode: id })}
+                className={`text-left rounded-md border px-2.5 py-2 cursor-pointer transition-colors ${
+                  selected
+                    ? 'border-[#f5c71a] bg-[#f5c71a]/12 text-[#f5c71a]'
+                    : 'border-slate-700/70 bg-slate-900/70 hover:border-slate-500 text-slate-300'
+                }`}
+              >
+                <div className="font-display text-xs font-bold">{label}</div>
               </button>
             );
           })}

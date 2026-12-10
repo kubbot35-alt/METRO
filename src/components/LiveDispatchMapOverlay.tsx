@@ -3,6 +3,7 @@ import { buildDispatchMapModel, type IDispatchMapModel } from '../domain/dispatc
 import type { ISimulationSnapshot } from '../domain/types';
 import { useI18n } from '../i18n/LanguageContext';
 import { DispatchMapTrackDiagram } from './hud/DispatchMapTrackDiagram';
+import { OccIncidentLogStrip } from './hud/OccIncidentLogStrip';
 
 interface ILiveDispatchMapOverlayProps {
   readonly snapshot: ISimulationSnapshot;
@@ -83,6 +84,9 @@ export function LiveDispatchMapOverlay({ snapshot, onClose }: ILiveDispatchMapOv
       <DispatchMapHeader model={model} onClose={onClose} />
       <DispatchMapTrackDiagram model={model} />
       <DispatchMapLegend />
+      <div className="mt-2">
+        <OccIncidentLogStrip maxEntries={3} />
+      </div>
     </section>
   );
 }

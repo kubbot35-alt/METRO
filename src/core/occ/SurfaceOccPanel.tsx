@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { OccIncidentLogStrip } from '../../components/hud/OccIncidentLogStrip';
 import { useI18n } from '../../ui/i18n';
 import { playOccDispatchNotification } from '../audio/liveWarsawAudioSynths';
 import { OsmTileMap, type IOsmLiveMarker } from '../map/OsmTileMap';
@@ -237,6 +238,8 @@ export const SurfaceOccPanel: React.FC<ISurfaceOccPanelProps> = ({
               </div>
             </button>
           </div>
+
+          <OccIncidentLogStrip maxEntries={5} />
         </div>
 
         {/* Right: Selected Vehicle Jump-In + Fleet List + SB Green Wave + NR Incidents */}

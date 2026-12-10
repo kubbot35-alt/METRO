@@ -79,7 +79,7 @@ function SystemButtonsRow(p: ITopHudActionButtonsProps) {
         <EyeHudIcon /><span className="hidden 2xl:inline">[F1]</span>
       </ToolbarActionButton>
       <ToolbarActionButton testId="help-toggle-btn" label={tr('Pomoc [?]', 'Help [?]')} onClick={p.onToggleHelp} className={`${SQ_BTN} text-[#f5c71a] font-mono-tabular font-bold text-sm`}>?</ToolbarActionButton>
-      <ToolbarActionButton label={muteLabel} onClick={p.onToggleMute} className={`${SQ_BTN} text-slate-200`}><MuteVolumeIcon muted={p.muted} /></ToolbarActionButton>
+      <ToolbarActionButton testId="metro-mute-btn" pressed={p.muted} label={muteLabel} onClick={p.onToggleMute} className={`${SQ_BTN} ${p.muted ? 'border-rose-500/70 text-rose-300' : 'text-slate-200'}`}><MuteVolumeIcon muted={p.muted} /></ToolbarActionButton>
       <ToolbarActionButton label={tr('Pauza [Esc]', 'Pause [Esc]')} onClick={p.onPause} className={`${SQ_BTN} text-slate-200`}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>
       </ToolbarActionButton>

@@ -9,6 +9,7 @@ import type {
   ResolutionScaleId,
   StreetDetailDensityId,
   TouchControlsMode,
+  WeatherModeId,
 } from '../../domain/types';
 import {
   JsonStorageRepository,
@@ -155,8 +156,16 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     exposurePercent: Math.round(clampNum(obj.exposurePercent, 40, 115, DEFAULT_GAME_SETTINGS.exposurePercent ?? 72)),
     coldDarkHintsEnabled: parseBool(obj.coldDarkHintsEnabled, DEFAULT_GAME_SETTINGS.coldDarkHintsEnabled ?? true),
     operationalEventsMode: parseOperationalEventsMode(obj.operationalEventsMode),
+    randomEventsEnabled: parseBool(obj.randomEventsEnabled, DEFAULT_GAME_SETTINGS.randomEventsEnabled ?? true),
+    defaultWeatherMode: parseWeatherMode(obj.defaultWeatherMode),
     language: parseLanguage(obj.language),
   };
+}
+
+function parseWeatherMode(value: unknown): WeatherModeId {
+  return value === 'clear' || value === 'rain' || value === 'snow' || value === 'fog' || value === 'dynamic'
+    ? value
+    : 'clear';
 }
 
 export class SettingsStorageService implements ISettingsService {

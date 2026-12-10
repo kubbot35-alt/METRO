@@ -46,7 +46,7 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
     brakeGripMultiplier = 1,
     massMultiplier = 1,
   ): ITrainKinematics {
-    const dt = clampNumber(dtSec, 0, 0.05);
+    const dt = clampNumber(dtSec, 0.001, 0.05);
     const emergencyBrake = this.resolveEmergencyBrake(current, input);
     const serviceBrake = this.resolveServiceBrake(current.serviceBrake, input, dt);
     const throttle = this.resolveThrottle(current.throttle, input, doorsOpen, emergencyBrake, serviceBrake, dt);
@@ -82,8 +82,10 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
     if (manualAxis !== undefined && manualAxis !== null) {
       target = manualAxis < -0.05 ? clampNumber(-manualAxis, 0, 1) : 0;
     }
-    const rate = target > currentBrake ? this.config.brakeRampPerSec : this.config.brakeRampPerSec * 1.8;
-    return rampTowards(currentBrake, target, rate * dt);
+    // Quadratic response for brake lever for fine docking precision
+    const effectiveTarget = target * target;
+    const rate = effectiveTarget > currentBrake ? this.config.brakeRampPerSec : this.config.brakeRampPerSec * 1.8;
+    return rampTowards(currentBrake, effectiveTarget, rate * dt);
   }
 
   private resolveThrottle(
@@ -100,7 +102,9 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
     const manualAxis = input.manualLeverAxis;
     if (manualAxis !== undefined && manualAxis !== null) {
       const target = manualAxis > 0.05 ? clampNumber(manualAxis, 0, 1) : 0;
-      return rampTowards(currentThrottle, target, this.config.throttleRatePerSec * 2.2 * dt);
+      // Quadratic curve for smooth initial power application
+      const effectiveTarget = target * target;
+      return rampTowards(currentThrottle, effectiveTarget, this.config.throttleRatePerSec * 2.2 * dt);
     }
     let next = currentThrottle;
     if (input.throttleUp) next += this.config.throttleRatePerSec * dt;
@@ -121,9 +125,11 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
   ): number {
     const effectiveMassKg = this.config.massKg * clampNumber(massMultiplier, 0.75, 2.6);
     const speedRatio = clampNumber(speedMs / (this.config.maxSpeedKmh / MS_TO_KMH), 0, 1);
-    const tractionCurve = 1 - 0.35 * speedRatio;
+    // Smooth low-speed traction curve for silky starting from 0 km/h
+    const lowSpeedCurve = speedMs < 2.0 ? 0.65 + 0.35 * (speedMs / 2.0) : 1.0;
+    const tractionCurve = (1 - 0.35 * speedRatio) * lowSpeedCurve;
     const tractionN =
-      throttle * this.config.maxTractionForceN * tractionCurve * clampNumber(tractionMultiplier, 0, 1.5);
+      throttle * throttle * this.config.maxTractionForceN * tractionCurve * clampNumber(tractionMultiplier, 0, 1.5);
     const brakeScale = clampNumber(brakeGripMultiplier, 0.45, 1.2);
     const brakeN = emergencyBrake
       ? this.config.emergencyBrakeForceN * brakeScale
@@ -152,7 +158,11 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
     const maxSpeedMs = this.config.maxSpeedKmh / MS_TO_KMH;
     let nextSpeedMs = clampNumber(current.speedMs + netAccel * dt, 0, maxSpeedMs);
     const isStopping = throttle < 0.01 && (serviceBrake > 0.05 || emergencyBrake);
-    if (isStopping && nextSpeedMs < 0.08) nextSpeedMs = 0;
+    if (isStopping && nextSpeedMs < 0.22) {
+      // Smooth asymptotic glide to zero when docking at platform
+      nextSpeedMs = nextSpeedMs * Math.max(0, 1 - 10 * dt);
+      if (nextSpeedMs < 0.03) nextSpeedMs = 0;
+    }
     const avgSpeedMs = (current.speedMs + nextSpeedMs) * 0.5;
     return {
       positionM: current.positionM + avgSpeedMs * dt,

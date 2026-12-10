@@ -43,7 +43,7 @@ export interface ISceneWorldBuilder {
 
 export class SceneWorldBuilder implements ISceneWorldBuilder {
   public setupLights(ctx: ISceneRendererContext, scene: THREE.Scene, atmosphere: ISceneAtmosphereController): void {
-    ctx.hemiLight = new THREE.HemisphereLight(0x6c88ab, 0x1e1812, 0.15);
+    ctx.hemiLight = new THREE.HemisphereLight(0x4a6a90, 0x120d09, 0.08);
     ctx.sunLight = new THREE.DirectionalLight(0xfff1d6, 1.0);
     ctx.sunLight.position.set(60, 85, -140);
     ctx.sunLight.castShadow = !ctx.isSoftwareGl;
