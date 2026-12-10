@@ -7,6 +7,7 @@ import type {
   LanguageId,
   OperationalEventsMode,
   ResolutionScaleId,
+  StreetDetailDensityId,
   TouchControlsMode,
 } from '../../domain/types';
 import {
@@ -85,6 +86,12 @@ function parseOperationalEventsMode(value: unknown): OperationalEventsMode {
     : (DEFAULT_GAME_SETTINGS.operationalEventsMode ?? 'realistic');
 }
 
+function parseStreetDetailDensity(value: unknown): StreetDetailDensityId {
+  return value === 'low' || value === 'medium' || value === 'high'
+    ? value
+    : (DEFAULT_GAME_SETTINGS.streetDetailDensity ?? 'high');
+}
+
 function parseBool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
@@ -121,6 +128,7 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     voiceAnnouncerEnabled: parseBool(obj.voiceAnnouncerEnabled, DEFAULT_GAME_SETTINGS.voiceAnnouncerEnabled ?? true),
     graphicsQuality,
     resolutionScale: parseResolutionScale(obj.resolutionScale),
+    streetDetailDensity: parseStreetDetailDensity(obj.streetDetailDensity),
     cabFovDeg: Math.round(clampNum(obj.cabFovDeg, 60, 95, DEFAULT_GAME_SETTINGS.cabFovDeg)),
     showFps: parseBool(obj.showFps, DEFAULT_GAME_SETTINGS.showFps),
     gamepadVibration: parseBool(obj.gamepadVibration, DEFAULT_GAME_SETTINGS.gamepadVibration),

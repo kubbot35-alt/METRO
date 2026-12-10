@@ -2,6 +2,8 @@ import {
   cancelBrowserSpeechSynthesis,
   playAbsModulatorPulse,
   playDopplerSirenPulse,
+  playIkarusGearShiftClunk,
+  playTireCurbBump,
   playZtmRadioSquelch,
   sharedAudioBus,
   tryPlayHubSoundpackOneShot,
@@ -167,6 +169,7 @@ export function createBusAudioEngine(): IBusAudioEngine {
       const ev = snapshot.audioEvents;
       const nowMs = performance.now();
       const isUrbino18 = snapshot.selectedVehicle === 'solaris_urbino_18_diesel';
+      const isIkarus = snapshot.selectedVehicle === 'ikarus_280';
 
       if (ev.hornPulse) playTwoToneCityHorn();
       if (ev.radioSquelchPulse && audio && masterGain) {
@@ -175,6 +178,12 @@ export function createBusAudioEngine(): IBusAudioEngine {
       if (ev.absPulse && nowMs - lastAbsMs > 110 && audio && masterGain) {
         lastAbsMs = nowMs;
         playAbsModulatorPulse(audio, masterGain);
+      }
+      if (ev.curbBumpPulse && audio && masterGain) {
+        playTireCurbBump(audio, masterGain);
+      }
+      if (ev.ikarusShiftPulse && audio && masterGain) {
+        playIkarusGearShiftClunk(audio, masterGain, Boolean(ev.ikarusShiftGrind));
       }
       if (ev.sirenAudioActive && nowMs - lastSirenMs > 390 && audio && masterGain) {
         lastSirenMs = nowMs;
@@ -187,7 +196,15 @@ export function createBusAudioEngine(): IBusAudioEngine {
         triggerTone(audio, masterGain, 1174.66, 0.25, 0.16, 'sine', 0);
       }
       if (ev.kneelingHissPulse && audio && masterGain) {
-        triggerTone(audio, masterGain, 920, 0.35, 0.08, 'sawtooth', 0);
+        if (isIkarus) {
+          void tryPlayHubSoundpackOneShot(audio, masterGain, 'bus:ikarus_280:folding_door_hiss').then((played) => {
+            if (!played && audio && masterGain) {
+              triggerTone(audio, masterGain, 740, 0.28, 0.08, 'sawtooth', 0);
+            }
+          });
+        } else {
+          triggerTone(audio, masterGain, 920, 0.35, 0.08, 'sawtooth', 0);
+        }
       }
       if (ev.zfGearShiftPulse && audio && masterGain) {
         void tryPlayHubSoundpackOneShot(audio, masterGain, 'bus:solaris_urbino_18:diesel_accel_loop').then(
@@ -203,8 +220,16 @@ export function createBusAudioEngine(): IBusAudioEngine {
         triggerTone(audio, masterGain, 1840, 0.16, 0.15, 'square', 0);
       }
       if (ev.doorWarningBeepPulse && audio && masterGain) {
-        triggerTone(audio, masterGain, 1980, 0.18, 0.12, 'square', 0);
-        triggerTone(audio, masterGain, 1980, 0.18, 0.12, 'square', 0.24);
+        if (isIkarus) {
+          void tryPlayHubSoundpackOneShot(audio, masterGain, 'bus:ikarus_280:folding_door_hiss').then((played) => {
+            if (!played && audio && masterGain) {
+              triggerTone(audio, masterGain, 840, 0.16, 0.09, 'triangle', 0);
+            }
+          });
+        } else {
+          triggerTone(audio, masterGain, 1980, 0.18, 0.12, 'square', 0);
+          triggerTone(audio, masterGain, 1980, 0.18, 0.12, 'square', 0.24);
+        }
       }
       if (ev.blinkerTickActive && nowMs - lastBlinkerMs > 420 && audio && masterGain) {
         lastBlinkerMs = nowMs;
@@ -221,7 +246,22 @@ export function createBusAudioEngine(): IBusAudioEngine {
         if (msg) speakPa(msg, locale);
       }
       if (audio && inverterOsc && inverterGain && turboOsc && turboGain && cobbleOsc && cobbleGain && fanGain) {
-        if (isUrbino18) {
+        if (isIkarus) {
+          inverterOsc.type = 'sawtooth';
+          const rpmNorm = Math.max(0, (snapshot.engineRpm - 600) / 1850);
+          const dieselFreq = snapshot.engineRunning ? 42 + rpmNorm * 92 : 24;
+          const dieselGain = snapshot.engineRunning ? 0.048 + rpmNorm * 0.068 : 0;
+          inverterOsc.frequency.setTargetAtTime(dieselFreq, audio.currentTime, 0.05);
+          inverterGain.gain.setTargetAtTime(dieselGain, audio.currentTime, 0.05);
+
+          // Iconic howling Rába planetary rear axle whine proportional to vehicle speed
+          const speedNorm = Math.min(1, Math.abs(snapshot.speedKmh) / 68);
+          turboOsc.type = 'triangle';
+          const axleFreq = 290 + speedNorm * 1380;
+          const axleGain = snapshot.engineRunning && Math.abs(snapshot.speedKmh) > 4 ? speedNorm * 0.042 : 0;
+          turboOsc.frequency.setTargetAtTime(axleFreq, audio.currentTime, 0.05);
+          turboGain.gain.setTargetAtTime(axleGain, audio.currentTime, 0.05);
+        } else if (isUrbino18) {
           inverterOsc.type = 'sawtooth';
           const rpmNorm = Math.max(0, (snapshot.engineRpm - 600) / 1600);
           const dieselFreq = snapshot.engineRunning ? 54 + rpmNorm * 115 : 30;
@@ -229,6 +269,7 @@ export function createBusAudioEngine(): IBusAudioEngine {
           inverterOsc.frequency.setTargetAtTime(dieselFreq, audio.currentTime, 0.05);
           inverterGain.gain.setTargetAtTime(dieselGain, audio.currentTime, 0.05);
 
+          turboOsc.type = 'sine';
           const turboFreq = 1150 + rpmNorm * 1650;
           const turboVol = snapshot.engineRunning && snapshot.throttleInput > 0.15 ? rpmNorm * 0.035 : 0;
           turboOsc.frequency.setTargetAtTime(turboFreq, audio.currentTime, 0.05);

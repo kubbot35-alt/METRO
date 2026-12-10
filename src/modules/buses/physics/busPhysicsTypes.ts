@@ -15,6 +15,7 @@ import type {
   IDieselRefuelStationZone,
   IPantographChargerZone,
   IRoadTrafficSignalState,
+  IkarusGearboxMode,
 } from '../routes/busRouteTypes';
 
 export type BusPhase = 'title' | 'playing' | 'paused' | 'gameover';
@@ -84,6 +85,9 @@ export interface IBusDriverCardReport {
   readonly nrInterventionsCompleted?: number;
   readonly completedHalfTrips?: number;
   readonly shiftMultiplier?: number;
+  readonly isHighFloorIkarus?: boolean;
+  readonly smoothGearShiftsCount?: number;
+  readonly harshGearShiftsCount?: number;
 }
 
 export interface IBusAudioEventFlags {
@@ -106,6 +110,9 @@ export interface IBusAudioEventFlags {
   readonly sirenKind?: 'ambulance' | 'firetruck';
   readonly absPulse?: boolean;
   readonly defoggerFanActive?: boolean;
+  readonly curbBumpPulse?: boolean;
+  readonly ikarusShiftPulse?: boolean;
+  readonly ikarusShiftGrind?: boolean;
 }
 
 export interface IBusWalkAroundState {
@@ -152,6 +159,9 @@ export interface IBusSimulationSnapshot {
   readonly rearAxleCutInM: number;
   readonly gear: BusGear;
   readonly zfGear: 1 | 2 | 3 | 4 | 5 | 6;
+  readonly ikarusGear?: 1 | 2 | 3 | 4 | 5;
+  readonly ikarusGearboxMode?: IkarusGearboxMode;
+  readonly curbImpactActive?: boolean;
   readonly engineRpm: number;
   readonly dieselFuelPct: number;
   readonly coolantTempC: number;

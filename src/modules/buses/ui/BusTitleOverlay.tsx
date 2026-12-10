@@ -42,8 +42,15 @@ export function BusTitleOverlay({
 }: IBusTitleOverlayProps) {
   const { lang, tr } = useI18n();
   const isUrbino18 = snapshot.selectedVehicle === 'solaris_urbino_18_diesel';
+  const isIkarus = snapshot.selectedVehicle === 'ikarus_280';
   const isLine179 = snapshot.selectedLine === '179';
   const stops = getBusRouteCatalog(snapshot.selectedLine).stops;
+  const activeBusTag = isIkarus ? '#5740 (16.5m IKARUS)' : isUrbino18 ? '#8832 (18m DIESEL)' : '#5842 (12m ELECTRIC)';
+  const activeBusName = isIkarus
+    ? 'IKARUS 280'
+    : isUrbino18
+      ? 'SOLARIS URBINO 18 DIESEL'
+      : 'SOLARIS URBINO 12 ELECTRIC';
 
   return (
     <div
@@ -63,12 +70,12 @@ export function BusTitleOverlay({
               {snapshot.selectedLine}
             </text>
             <text x="18" y="30" textAnchor="middle" fill="#ffffff" fontSize="7.5" fontWeight="800" fontFamily="monospace">
-              {isUrbino18 ? 'MZA·18' : 'MZA·EV'}
+              {isIkarus ? 'MZA·280' : isUrbino18 ? 'MZA·18' : 'MZA·EV'}
             </text>
           </svg>
           <div>
             <p className="font-mono-tabular text-[10px] font-bold uppercase tracking-[0.2em] text-[#f5c71a]">
-              MZA WARSZAWA · ZAJEZDNIA R-1 WORONICZA · {isUrbino18 ? '#8832 (18m DIESEL)' : '#5842 (12m ELECTRIC)'}
+              MZA WARSZAWA · ZAJEZDNIA R-1 WORONICZA · {activeBusTag}
             </p>
             <p className="font-display text-xs font-semibold text-slate-200">
               {isLine179
@@ -98,8 +105,8 @@ export function BusTitleOverlay({
         <div className="space-y-1">
           <p className="font-mono-tabular text-[11px] font-bold uppercase tracking-[0.18em] text-sky-400">
             {tr(
-              'MZA WARSZAWA · 2 POJAZDY (URBINO 12 ELECTRIC + URBINO 18 PRZEGUBOWY) · 2 LINIE + R-1 WORONICZA',
-              'MZA WARSAW · 2 BUSES (URBINO 12 ELECTRIC + URBINO 18 ARTICULATED) · 2 LINES + R-1 WORONICZA',
+              'MZA WARSZAWA · 3 POJAZDY (URBINO 12E + URBINO 18 + IKARUS 280) · 2 LINIE + R-1 WORONICZA',
+              'MZA WARSAW · 3 BUSES (URBINO 12E + URBINO 18 + IKARUS 280) · 2 LINES + R-1 WORONICZA',
             )}
           </p>
           <h1 className="font-display text-xl sm:text-3xl font-extrabold tracking-tight text-slate-50">
@@ -109,8 +116,8 @@ export function BusTitleOverlay({
           </h1>
           <p className="text-xs text-slate-300 leading-relaxed">
             {tr(
-              'Skonfiguruj autobus, linię i tryb startu: wybierz 12-metrowy Solaris Urbino 12 Electric (#5842) z ładowarką 450 kW lub 18-metrowy przegubowy Solaris Urbino 18 Diesel (#8832, Euro 6 + automat ZF 6-biegowy, harmonijka przegubu, 4 pary drzwi i system Anti-Jackknife).',
-              'Configure your bus, route, and start mode: choose the 12m Solaris Urbino 12 Electric (#5842) with 450 kW charging or the 18m articulated Solaris Urbino 18 Diesel (#8832, Euro 6 + 6-speed ZF automatic, articulation bellows, 4 door pairs & Anti-Jackknife).',
+              'Skonfiguruj autobus, linię i tryb startu: Solaris Urbino 12 Electric (#5842), przegubowy Urbino 18 Diesel (#8832) lub legendarny wysokopodłogowy Ikarus 280 (#5740) z manualną 5-biegową skrzynią, harmonijkowymi drzwiami i wyjącym mostem Rába.',
+              'Configure your bus, route, and start mode: Solaris Urbino 12 Electric (#5842), articulated Urbino 18 Diesel (#8832), or the legendary high-floor Ikarus 280 (#5740) with 5-speed manual gearbox, folding doors & howling Rába rear axle.',
             )}
           </p>
         </div>
@@ -145,6 +152,18 @@ export function BusTitleOverlay({
                 }`}
               >
                 Solaris Urbino 18 Diesel (#8832 · 18m)
+              </button>
+              <button
+                type="button"
+                data-testid="select-bus-ikarus280"
+                onClick={() => onSelectVehicle('ikarus_280')}
+                className={`cursor-pointer rounded px-2.5 py-1.5 text-left font-mono-tabular text-[11px] font-bold ${
+                  snapshot.selectedVehicle === 'ikarus_280'
+                    ? 'bg-[#f5c71a] text-slate-950'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                Ikarus 280.26 (#5740 · Manual 5B)
               </button>
             </div>
           </div>
@@ -332,8 +351,8 @@ export function BusTitleOverlay({
           className="w-full cursor-pointer rounded-lg bg-[#f5c71a] px-5 py-3 font-display text-sm sm:text-base font-extrabold uppercase tracking-wide text-slate-950 hover:bg-amber-300 transition-colors"
         >
           {tr(
-            `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${isUrbino18 ? 'SOLARIS URBINO 18 DIESEL' : 'SOLARIS URBINO 12 ELECTRIC'} ${liveryConfig.fleetNumber})`,
-            `▶ START SHIFT – LINE ${snapshot.selectedLine} (${isUrbino18 ? 'SOLARIS URBINO 18 DIESEL' : 'SOLARIS URBINO 12 ELECTRIC'} ${liveryConfig.fleetNumber})`,
+            `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${activeBusName} ${liveryConfig.fleetNumber})`,
+            `▶ START SHIFT – LINE ${snapshot.selectedLine} (${activeBusName} ${liveryConfig.fleetNumber})`,
           )}
         </button>
       </section>
@@ -344,8 +363,8 @@ export function BusTitleOverlay({
         </span>
         <span>
           {tr(
-            'W/S: Gaz/Hamulec · A/D: Kierownica · G: Rozrusznik · Q/E: Kierunkowskazy · D: Drzwi · K: Przyklęk · P: Pantograf / Tankowanie ON',
-            'W/S: Drive/Brake · A/D: Steer · G: Starter · Q/E: Blinkers · D: Doors · K: Kneel · P: Pantograph / ON Refuel',
+            'W/S: Gaz/Hamulec · A/D: Kierownica · G: Rozrusznik · Shift/Ctrl: Biegi (Ikarus) · D: Drzwi · K: Przyklęk',
+            'W/S: Drive/Brake · A/D: Steer · G: Starter · Shift/Ctrl: Gears (Ikarus) · D: Doors · K: Kneel',
           )}
         </span>
       </footer>

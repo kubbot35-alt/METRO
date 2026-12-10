@@ -8,3 +8,5 @@ export * from './OsmCabinGpsWidget';
 export * from './OsmGeoJsonImporterWidget';
 export * from './osm3dTexturesAndMaterials';
 export * from './OsmGeoJsonBuilder';
+export * from './streetscapeTextures';
+export * from './streetscapeBuilder';

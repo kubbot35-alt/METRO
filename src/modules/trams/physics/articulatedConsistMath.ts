@@ -18,6 +18,14 @@ const SWING_SECTION_HAS_BOGIE: readonly [boolean, boolean, boolean, boolean, boo
   true,
 ];
 
+const WARSOLINO_SECTION_OFFSETS_M: readonly [number, number, number, number, number] = [
+  0,
+  -6.5,
+  -13.0,
+  -19.5,
+  -26.0,
+];
+
 const KONSTAL_105NA_CAR_OFFSETS_M: readonly [number, number] = [0, -14.1];
 
 function wrapAngleRad(angle: number): number {
@@ -33,7 +41,12 @@ export function computeArticulatedSectionPoses(
   lineId: TramLineId = '9',
   routeDirection: 1 | -1 = 1,
 ): readonly ITramArticulatedSectionPose[] {
-  const offsets = vehicleId === 'konstal_105na' ? KONSTAL_105NA_CAR_OFFSETS_M : SWING_SECTION_OFFSETS_M;
+  const offsets =
+    vehicleId === 'konstal_105na'
+      ? KONSTAL_105NA_CAR_OFFSETS_M
+      : vehicleId === 'hyundai_140n_warsolino'
+        ? WARSOLINO_SECTION_OFFSETS_M
+        : SWING_SECTION_OFFSETS_M;
   const samples = offsets.map((offset) =>
     sampleTramRouteSpline(Math.max(0, frontPositionM + offset * routeDirection), lineId),
   );

@@ -72,6 +72,12 @@ export function dispatchBusCabControlClick(
     case 'defog_toggle':
       engine.toggleDefogger();
       break;
+    case 'gear_up':
+      engine.shiftIkarusGear(1);
+      break;
+    case 'gear_down':
+      engine.shiftIkarusGear(-1);
+      break;
   }
 }
 
@@ -149,6 +155,11 @@ export function handleBusKeyDown(
   else if (key === 'p') engine.toggleRoofPantograph();
   else if (key === 'r' && e.shiftKey) engine.setGear(snap.gear === 'R' ? 'D' : 'R');
   else if (key === 'n') engine.setGear('N');
+  else if (snap.selectedVehicle === 'ikarus_280' && !e.repeat && (e.key === 'Shift' || key === ']')) {
+    engine.shiftIkarusGear(1);
+  } else if (snap.selectedVehicle === 'ikarus_280' && !e.repeat && (e.key === 'Control' || key === '[')) {
+    engine.shiftIkarusGear(-1);
+  }
   else if (key === 'l') engine.toggleHeadlights();
   else if (key === 'v') engine.toggleWipers();
   else if (key === 'o') engine.toggleHvac();

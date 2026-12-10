@@ -161,6 +161,6 @@ describe('Warsaw Trams Line 9 & Line 17 + Pesa 120Na Swing & Konstal 105Na Simul
     const saveMgr = new HubSaveManager(storage);
     const updated = saveMgr.recordModuleXp('trams', report.xpEarned, report.distanceKm);
     assert.equal(updated.trams.xp, report.xpEarned);
-    assert.equal(updated.trams.unlockedTrams.length, 2);
+    assert.equal(updated.trams.unlockedTrams.length, 3);
   });
 });

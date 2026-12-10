@@ -17,6 +17,9 @@ export interface IBusScoringInput {
   readonly nrInterventionsCompleted?: number;
   readonly completedHalfTrips?: number;
   readonly shiftMultiplier?: number;
+  readonly isHighFloorIkarus?: boolean;
+  readonly smoothGearShiftsCount?: number;
+  readonly harshGearShiftsCount?: number;
 }
 
 export function buildBusDriverCardReport(
@@ -34,7 +37,9 @@ export function buildBusDriverCardReport(
 
   const baseScore = 1000;
   const curbBonus = avgCurbM <= 0.5 ? 180 : Math.max(0, Math.round(140 - avgCurbM * 55));
-  const kneelBonus = input.kneelingAndRampBonusCount * 60;
+  const kneelBonus = input.isHighFloorIkarus
+    ? (input.smoothGearShiftsCount ?? 0) * 22 - (input.harshGearShiftsCount ?? 0) * 35
+    : input.kneelingAndRampBonusCount * 60;
   const blinkerBonus = input.blinkerMergeBonuses * 35;
   const regenBonus = Math.min(160, Math.round(input.ecoRegenKwh * 45));
   const comfortPct = input.passengerComfortPct ?? 97;
@@ -84,5 +89,8 @@ export function buildBusDriverCardReport(
     nrInterventionsCompleted: input.nrInterventionsCompleted ?? 0,
     completedHalfTrips: input.completedHalfTrips ?? 0,
     shiftMultiplier: mult,
+    isHighFloorIkarus: Boolean(input.isHighFloorIkarus),
+    smoothGearShiftsCount: input.smoothGearShiftsCount ?? 0,
+    harshGearShiftsCount: input.harshGearShiftsCount ?? 0,
   };
 }

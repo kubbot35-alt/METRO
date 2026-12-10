@@ -28,6 +28,7 @@ import {
   type BusLineId,
   type BusStartMode,
   type BusVehicleId,
+  type IkarusGearboxMode,
 } from '../routes';
 import {
   buildOnDemandRequestsMap,
@@ -112,6 +113,12 @@ export class BusSimulationEngine {
   private steerInput = 0;
   private retarderStage: 0 | 1 | 2 | 3 = 1;
   private gear: BusGear = 'D';
+  private ikarusGear: 1 | 2 | 3 | 4 | 5 = 1;
+  private ikarusGearboxMode: IkarusGearboxMode = 'manual';
+  private smoothGearShiftsCount = 0;
+  private harshGearShiftsCount = 0;
+  private ikarusShiftPulsePending = false;
+  private ikarusShiftGrindPending = false;
   private parkingBrake = false;
   private roofPantographUp = false;
   private kneelingActive = false;
@@ -299,6 +306,9 @@ export class BusSimulationEngine {
     this.steerInput = 0;
     this.retarderStage = 1;
     this.gear = isColdDark ? 'N' : 'D';
+    this.ikarusGear = 1;
+    this.smoothGearShiftsCount = 0;
+    this.harshGearShiftsCount = 0;
     this.parkingBrake = isColdDark;
     this.roofPantographUp = false;
     this.kneelingActive = false;
@@ -322,7 +332,11 @@ export class BusSimulationEngine {
     this.announcedStops.clear();
     this.stopBellNotifiedStops.clear();
     this.dwellRemainingSec = 0;
-    this.passengersOnboard = isColdDark ? 0 : this.selectedVehicle === 'solaris_urbino_18_diesel' ? 54 : 32;
+    this.passengersOnboard = isColdDark
+      ? 0
+      : this.selectedVehicle === 'solaris_urbino_18_diesel' || this.selectedVehicle === 'ikarus_280'
+        ? 54
+        : 32;
     this.totalPassengersCarried = this.passengersOnboard;
     this.totalDistanceTraveledM = 0;
     this.curbSamplesM = [];
@@ -368,15 +382,51 @@ export class BusSimulationEngine {
     this.engineRunning = !this.engineRunning;
     if (this.engineRunning) {
       this.setBanner(
-        this.selectedVehicle === 'solaris_urbino_18_diesel'
-          ? 'Rozrusznik załączony — silnik Euro 6 Diesel pracuje (650 RPM)!'
-          : 'Zasilanie 24V i falownik trakcyjny Solaris Urbino 12 Electric gotowe!',
-        this.selectedVehicle === 'solaris_urbino_18_diesel'
-          ? 'Starter engaged — Euro 6 Diesel engine running (650 RPM)!'
-          : '24V power & Solaris Urbino 12 Electric traction inverter ready!',
+        this.selectedVehicle === 'ikarus_280'
+          ? 'Silnik Rába-MAN D2156 uruchomiony (620 RPM) — klasyczna skrzynia 5-biegowa gotowa!'
+          : this.selectedVehicle === 'solaris_urbino_18_diesel'
+            ? 'Rozrusznik załączony — silnik Euro 6 Diesel pracuje (650 RPM)!'
+            : 'Zasilanie 24V i falownik trakcyjny Solaris Urbino 12 Electric gotowe!',
+        this.selectedVehicle === 'ikarus_280'
+          ? 'Rába-MAN D2156 engine running (620 RPM) — 5-speed manual transmission ready!'
+          : this.selectedVehicle === 'solaris_urbino_18_diesel'
+            ? 'Starter engaged — Euro 6 Diesel engine running (650 RPM)!'
+            : '24V power & Solaris Urbino 12 Electric traction inverter ready!',
       );
     } else {
       this.setBanner('Silnik / napęd wyłączony.', 'Engine / drive switched off.');
+    }
+  }
+
+  public setIkarusGearboxMode(mode: IkarusGearboxMode): void {
+    this.ikarusGearboxMode = mode;
+    this.setBanner(
+      mode === 'manual'
+        ? 'Ikarus 280: Tryb pełnego manuala 5-biegowego (zmiana biegów [Shift / Ctrl]).'
+        : 'Ikarus 280: Tryb półautomatyczny (skrzynia wspomaga zmianę biegów).',
+      mode === 'manual'
+        ? 'Ikarus 280: Full 5-speed manual mode (shift with [Shift / Ctrl]).'
+        : 'Ikarus 280: Semi-auto gearbox assist active.',
+    );
+  }
+
+  public shiftIkarusGear(delta: 1 | -1): void {
+    if (this.selectedVehicle !== 'ikarus_280') return;
+    const next = Math.max(1, Math.min(5, this.ikarusGear + delta)) as 1 | 2 | 3 | 4 | 5;
+    if (next === this.ikarusGear) return;
+    const rpm = this.kinematics.engineRpm;
+    const grind = (delta > 0 && rpm < 1100 && this.kinematics.speedKmh > 6) || (delta < 0 && rpm > 2000);
+    this.ikarusGear = next;
+    this.ikarusShiftPulsePending = true;
+    if (grind) {
+      this.ikarusShiftGrindPending = true;
+      this.harshGearShiftsCount += 1;
+      this.setBanner(
+        `Zgrzyt synchronizatora przy zmianie na bieg ${next}! Dobieraj obroty (1200–1950 RPM).`,
+        `Synchromesh crunch shifting to gear ${next}! Match 1200–1950 RPM.`,
+      );
+    } else {
+      this.smoothGearShiftsCount += 1;
     }
   }
 
@@ -486,17 +536,18 @@ export class BusSimulationEngine {
       this.setBanner('Blokada drzwi w czasie jazdy!', 'Door interlock active while moving!');
       return;
     }
-    const isUrbino18 = this.selectedVehicle === 'solaris_urbino_18_diesel';
+    const isArticulated =
+      this.selectedVehicle === 'solaris_urbino_18_diesel' || this.selectedVehicle === 'ikarus_280';
     const anyOpen =
       this.doors.door1Open ||
       this.doors.door2Open ||
       this.doors.door3Open ||
-      (isUrbino18 && this.doors.door4Open);
+      (isArticulated && this.doors.door4Open);
     const next1 = which === 1 ? !this.doors.door1Open : which === 'all' ? !anyOpen : this.doors.door1Open;
     const next2 = which === 2 ? !this.doors.door2Open : which === 'all' ? !anyOpen : this.doors.door2Open;
     const next3 = which === 3 ? !this.doors.door3Open : which === 'all' ? !anyOpen : this.doors.door3Open;
     const next4 =
-      !isUrbino18 ? false : which === 4 ? !this.doors.door4Open : which === 'all' ? !anyOpen : this.doors.door4Open;
+      !isArticulated ? false : which === 4 ? !this.doors.door4Open : which === 'all' ? !anyOpen : this.doors.door4Open;
     if (!next1 && !next2 && !next3 && !next4 && anyOpen) {
       this.doorBeepPending = true;
     }
@@ -519,6 +570,13 @@ export class BusSimulationEngine {
   }
 
   public toggleKneeling(): void {
+    if (this.selectedVehicle === 'ikarus_280') {
+      this.setBanner(
+        'Ikarus 280 to pojazd wysokopodłogowy — brak systemu przyklęku ECAS.',
+        'Ikarus 280 is a high-floor bus without ECAS kneeling.',
+      );
+      return;
+    }
     if (Math.abs(this.kinematics.speedKmh) > 1.5) {
       this.setBanner('Przyklęk ECAS dostępny tylko na postoju!', 'ECAS kneeling available only when stopped!');
       return;
@@ -532,6 +590,13 @@ export class BusSimulationEngine {
   }
 
   public toggleWheelchairRamp(): void {
+    if (this.selectedVehicle === 'ikarus_280') {
+      this.setBanner(
+        'Ikarus 280 nie posiada niskiej podłogi ani rampy dla wózków.',
+        'Ikarus 280 is high-floor without a wheelchair ramp.',
+      );
+      return;
+    }
     if (!this.doors.door2Open) {
       this.setBanner('Otwórz 2. drzwi przed wysunięciem rampy dla wózka!', 'Open Door 2 before deploying the wheelchair ramp!');
       return;
@@ -540,7 +605,7 @@ export class BusSimulationEngine {
   }
 
   public toggleRoofPantograph(): void {
-    if (this.selectedVehicle === 'solaris_urbino_18_diesel') {
+    if (this.selectedVehicle === 'solaris_urbino_18_diesel' || this.selectedVehicle === 'ikarus_280') {
       const dz = findActiveDieselStationZone(this.kinematics.sM, this.kinematics.lateralOffsetM);
       if (dz) {
         this.gear = 'N';
@@ -551,8 +616,8 @@ export class BusSimulationEngine {
         );
       } else {
         this.setBanner(
-          'Solaris Urbino 18 Diesel tankuje ON na stacji paliw w Zajezdni R-1 Woronicza.',
-          'Solaris Urbino 18 Diesel refuels ON at the R-1 Woronicza Depot fuel station.',
+          'Autobus spalinowy tankuje ON na stacji paliw w Zajezdni R-1 Woronicza.',
+          'Diesel bus refuels ON at the R-1 Woronicza Depot fuel station.',
         );
       }
       return;
@@ -607,6 +672,8 @@ export class BusSimulationEngine {
     this.doorBeepPending = false;
     this.stopBellPulsePending = false;
     this.radioSquelchPulsePending = false;
+    this.ikarusShiftPulsePending = false;
+    this.ikarusShiftGrindPending = false;
 
     if (this.phase !== 'playing') return this.getSnapshot();
 
@@ -647,6 +714,8 @@ export class BusSimulationEngine {
       steerInput: this.steerInput,
       retarderStage: this.retarderStage,
       gear: this.gear,
+      ikarusGear: this.ikarusGear,
+      ikarusGearboxMode: this.ikarusGearboxMode,
       parkingBrake: this.parkingBrake,
       roofPantographUp: this.roofPantographUp,
       kneelingActive: this.kneelingActive,
@@ -657,12 +726,21 @@ export class BusSimulationEngine {
       hvacPowerDrawKw: this.cabinEnv.hvacPowerDrawKw,
       dtSec,
     });
+    if (this.selectedVehicle === 'ikarus_280' && this.kinematics.ikarusGear) {
+      this.ikarusGear = this.kinematics.ikarusGear;
+    }
+    if (this.kinematics.curbImpactPulse) {
+      this.setBanner(
+        'Najechanie na wysoki krawężnik (+14 cm)! Odbij delikatnie w lewo [A].',
+        'Mounted raised +14 cm curb! Steer gently left [A].',
+      );
+    }
     this.totalDistanceTraveledM += Math.abs(this.kinematics.sM - prevSM);
 
     const anyDoorOpen =
       this.doors.door1Open || this.doors.door2Open || this.doors.door3Open || this.doors.door4Open;
     const jerk = Math.abs(this.kinematics.speedKmh / 3.6 - prevSpeedMs) / dtSec;
-    const harshJerkActive = jerk > 2.35 && Math.abs(this.kinematics.speedKmh) > 3;
+    const harshJerkActive = (jerk > 2.35 && Math.abs(this.kinematics.speedKmh) > 3) || Boolean(this.kinematics.curbImpactActive);
 
     this.cabinEnv = stepCabinEnvironment({
       prev: this.cabinEnv,
@@ -670,7 +748,7 @@ export class BusSimulationEngine {
       timeOfDay: this.timeOfDay,
       doorsOpen: anyDoorOpen,
       harshJerkActive,
-      kneelingBonusApplied: this.kneelingActive && anyDoorOpen,
+      kneelingBonusApplied: (this.kneelingActive || this.selectedVehicle === 'ikarus_280') && anyDoorOpen,
       powerAvailable: this.engineRunning,
       dtSec,
     });
@@ -921,13 +999,19 @@ export class BusSimulationEngine {
       this.selectedLine,
       dir,
     );
+    const isDiesel =
+      this.selectedVehicle === 'solaris_urbino_18_diesel' || this.selectedVehicle === 'ikarus_280';
     const smp = projection.sample;
     const cosY = Math.cos(smp.yawRad);
     const sinY = Math.sin(smp.yawRad);
     const worldX = Number((smp.x + cosY * this.kinematics.lateralOffsetM).toFixed(2));
-    const worldY = Number((smp.y - this.kinematics.kneelingOffsetM * 0.5).toFixed(3));
+    const worldY = Number(
+      (smp.y - this.kinematics.kneelingOffsetM * 0.5 + (this.kinematics.curbSuspensionOffsetM ?? 0)).toFixed(3),
+    );
     const worldZ = Number((smp.z - sinY * this.kinematics.lateralOffsetM).toFixed(2));
-    const busRollRad = Number((this.kinematics.kneelingOffsetM * 0.42).toFixed(4));
+    const busRollRad = Number(
+      (this.kinematics.kneelingOffsetM * 0.42 - (this.kinematics.curbSuspensionOffsetM ?? 0) * 0.55).toFixed(4),
+    );
 
     const nextStop = stops[Math.max(0, Math.min(this.currentStopIndex, stops.length - 1))];
     const distanceToNextStopM = Number(((nextStop.distanceM - this.kinematics.sM) * dir).toFixed(1));
@@ -939,10 +1023,9 @@ export class BusSimulationEngine {
       this.selectedVehicle === 'solaris_urbino_12_electric'
         ? findActiveChargerZone(this.kinematics.sM, this.kinematics.lateralOffsetM, this.selectedLine)
         : null;
-    const activeDieselStation =
-      this.selectedVehicle === 'solaris_urbino_18_diesel'
-        ? findActiveDieselStationZone(this.kinematics.sM, this.kinematics.lateralOffsetM)
-        : null;
+    const activeDieselStation = isDiesel
+      ? findActiveDieselStationZone(this.kinematics.sM, this.kinematics.lateralOffsetM)
+      : null;
 
     const baseHour = resolveBaseHour(this.timeOfDay) + this.endlessShift.clockHourOffset;
     const rushHour = computeRushHourProfile(baseHour + this.elapsedSec / 3600);
@@ -960,10 +1043,7 @@ export class BusSimulationEngine {
             onDemandMistakes: this.onDemandMistakes,
             blinkerMergeBonuses: this.blinkerMergeBonuses,
             ecoRegenKwh: this.kinematics.ecoRegenKwh,
-            finalSocPct:
-              this.selectedVehicle === 'solaris_urbino_18_diesel'
-                ? this.kinematics.dieselFuelPct
-                : this.kinematics.batterySocPct,
+            finalSocPct: isDiesel ? this.kinematics.dieselFuelPct : this.kinematics.batterySocPct,
             distanceKm: Math.max(0.1, this.totalDistanceTraveledM / 1000),
             passengerComfortPct: this.cabinEnv.passengerComfortPct,
             emergencyYieldBonuses: this.cityEvents.emergencyYieldBonuses,
@@ -971,6 +1051,9 @@ export class BusSimulationEngine {
             nrInterventionsCompleted: this.cityEvents.nrInterventionsCompleted,
             completedHalfTrips: this.endlessShift.completedHalfTrips,
             shiftMultiplier: this.endlessShift.shiftMultiplier,
+            isHighFloorIkarus: this.selectedVehicle === 'ikarus_280',
+            smoothGearShiftsCount: this.smoothGearShiftsCount,
+            harshGearShiftsCount: this.harshGearShiftsCount,
           })
         : null;
 
@@ -1009,6 +1092,9 @@ export class BusSimulationEngine {
       rearAxleCutInM: this.kinematics.rearAxleCutInM,
       gear: this.gear,
       zfGear: this.kinematics.zfGear,
+      ikarusGear: this.ikarusGear,
+      ikarusGearboxMode: this.ikarusGearboxMode,
+      curbImpactActive: Boolean(this.kinematics.curbImpactActive),
       engineRpm: this.kinematics.engineRpm,
       dieselFuelPct: this.kinematics.dieselFuelPct,
       coolantTempC: this.kinematics.coolantTempC,
@@ -1017,10 +1103,9 @@ export class BusSimulationEngine {
       parkingBrake: this.parkingBrake,
       airPressureBar: this.kinematics.airPressureBar,
       batterySocPct: this.kinematics.batterySocPct,
-      estimatedRangeKm:
-        this.selectedVehicle === 'solaris_urbino_18_diesel'
-          ? Math.round(this.kinematics.dieselFuelPct * 4.2)
-          : Math.round(this.kinematics.batterySocPct * 2.4),
+      estimatedRangeKm: isDiesel
+        ? Math.round(this.kinematics.dieselFuelPct * 4.2)
+        : Math.round(this.kinematics.batterySocPct * 2.4),
       powerKw: this.kinematics.powerKw,
       ecoRegenKwh: this.kinematics.ecoRegenKwh,
       roofPantographUp: this.roofPantographUp,
@@ -1071,6 +1156,9 @@ export class BusSimulationEngine {
         sirenKind: this.cityEvents.emergencyVehicleKind,
         absPulse: this.kinematics.absPulse,
         defoggerFanActive: this.cabinEnv.defoggerOn && this.engineRunning,
+        curbBumpPulse: Boolean(this.kinematics.curbImpactPulse),
+        ikarusShiftPulse: this.ikarusShiftPulsePending,
+        ikarusShiftGrind: this.ikarusShiftGrindPending,
       },
       driverCard,
       eventFrequency: this.eventFrequency,

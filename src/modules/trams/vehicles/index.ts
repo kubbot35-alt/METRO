@@ -2,9 +2,11 @@ export * from './tramVehicleAssets';
 export * from './pesaSwingExteriorBuilder';
 export * from './pesaSwingCabBuilder';
 export * from './konstal105NaBuilder';
+export * from './hyundai140nBuilder';
+export * from './hyundai140nCabBuilder';
 
 export interface ITramVehicleSpec {
-  readonly id: 'pesa_120na_swing' | 'konstal_105na';
+  readonly id: 'pesa_120na_swing' | 'konstal_105na' | 'hyundai_140n_warsolino';
   readonly name: string;
   readonly fleetNumber: string;
   readonly era: string;
@@ -37,5 +39,16 @@ export const PLANNED_TRAM_VEHICLES: readonly ITramVehicleSpec[] = [
     playable: true,
     tractionPl: 'Dwuwagonowy skład · Rozruch oporowy/stycznikowy 600V DC · Drzwi harmonijkowe',
     tractionEn: '2-car coupled set · 600V DC resistor/contactor traction · 4-leaf folding doors',
+  },
+  {
+    id: 'hyundai_140n_warsolino',
+    name: 'Hyundai Rotem 140N „Warsolino” (#4205 · Dwukierunkowy)',
+    fleetNumber: '4205',
+    era: '2022–obecnie',
+    lengthM: 33.0,
+    lowFloorPercent: 100,
+    playable: true,
+    tractionPl: 'Dwukierunkowy 33m (Kabina A/B) · Drzwi L+P · Asystent kolizyjny FCA + falownik SiC',
+    tractionEn: 'Bidirectional 33m (Cab A/B) · Left+Right Doors · FCA Collision Assist + SiC Inverter',
   },
 ];

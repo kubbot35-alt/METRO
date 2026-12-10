@@ -55,7 +55,8 @@ export default function TramsModule({
     }
     if (
       initialLaunchPreset?.vehicleId === 'konstal_105na' ||
-      initialLaunchPreset?.vehicleId === 'pesa_120na_swing'
+      initialLaunchPreset?.vehicleId === 'pesa_120na_swing' ||
+      initialLaunchPreset?.vehicleId === 'hyundai_140n_warsolino'
     ) {
       eng.setVehicle(initialLaunchPreset.vehicleId);
     }
@@ -92,6 +93,9 @@ export default function TramsModule({
       audio?.triggerManualBellTap();
       setTimeout(() => eng.setBellActive(false), 260);
     } else if (ctrl === 'doors_toggle') eng.toggleDoors();
+    else if (ctrl === 'doors_left') eng.toggleLeftDoors();
+    else if (ctrl === 'doors_right') eng.toggleRightDoors();
+    else if (ctrl === 'cab_switch') eng.switchActiveCab();
     else if (ctrl === 'doors_permit') eng.togglePassengerDoorPermit();
     else if (ctrl === 'turn_left') eng.setTurnSignal('left');
     else if (ctrl === 'turn_right') eng.setTurnSignal('right');
@@ -190,7 +194,12 @@ export default function TramsModule({
                 ? 'Line 17: Służewiec / R-3 ↔ Rondo ONZ'
                 : 'Line 9: Narutowicz Sq. ↔ Wiatraczna',
             vehicleId: snap.selectedVehicle,
-            vehicleLabel: snap.selectedVehicle === 'konstal_105na' ? 'Konstal 105Na' : 'Pesa 120Na Swing',
+            vehicleLabel:
+              snap.selectedVehicle === 'konstal_105na'
+                ? 'Konstal 105Na'
+                : snap.selectedVehicle === 'hyundai_140n_warsolino'
+                  ? 'Hyundai 140N Warsolino'
+                  : 'Pesa 120Na Swing',
             fleetNumber: liv.fleetNumber,
             speedKmh: snap.speedKmh,
             speedLimitKmh: snap.splineSample.speedLimitKmh,
@@ -205,7 +214,7 @@ export default function TramsModule({
             distanceToNextStopM: snap.distanceToNextStopM,
             nextSbSignalAspect: mappedAspect,
             nextSbSignalDistM: snap.nextSbSignal
-              ? Math.max(0, snap.nextSbSignal.spec.distanceM - snap.positionM)
+              ? Math.max(0, Math.abs(snap.nextSbSignal.spec.distanceM - snap.positionM))
               : 0,
             turnoutDirection: snap.turnouts[0]?.currentDirection === 'loop' ? 'diverging' : 'straight',
             cabinTempC: snap.cabinEnv.cabinTempC,
@@ -214,6 +223,10 @@ export default function TramsModule({
             activeEventLabel: snap.cityEvents.activeKind,
             completedHalfTrips: snap.endlessShift.completedHalfTrips,
             shiftMultiplier: snap.endlessShift.shiftMultiplier,
+            activeCab: snap.activeCab,
+            leftDoorsOpen: snap.leftDoorsOpen,
+            rightDoorsOpen: snap.rightDoorsOpen,
+            collisionAssistActive: snap.collisionAssistWarning,
             stops: cat.stops.map((s) => ({
               id: s.id,
               namePl: s.namePl,
@@ -319,6 +332,9 @@ export default function TramsModule({
         e.preventDefault();
         eng.setBellActive(true);
       } else if (code === 'KeyD') eng.toggleDoors();
+      else if (code === 'BracketLeft') eng.toggleLeftDoors();
+      else if (code === 'BracketRight') eng.toggleRightDoors();
+      else if (code === 'KeyK') eng.switchActiveCab();
       else if (code === 'KeyP') eng.togglePantograph();
       else if (code === 'KeyG') eng.resetWsBreaker();
       else if (code === 'KeyX') eng.setSandingActive(!snap.sandingActive);
@@ -509,6 +525,18 @@ export default function TramsModule({
             engineRef.current.toggleDoors();
             setSnapshot(engineRef.current.getSnapshot());
           }}
+          onToggleLeftDoors={() => {
+            engineRef.current.toggleLeftDoors();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onToggleRightDoors={() => {
+            engineRef.current.toggleRightDoors();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onSwitchCab={() => {
+            engineRef.current.switchActiveCab();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
           onTogglePermit={() => {
             engineRef.current.togglePassengerDoorPermit();
             setSnapshot(engineRef.current.getSnapshot());
@@ -591,7 +619,9 @@ export default function TramsModule({
           vehicleLabel={
             snapshot.selectedVehicle === 'konstal_105na'
               ? `Konstal 105Na ${activeLivery.fleetNumber}`
-              : `Pesa 120Na Swing ${activeLivery.fleetNumber}`
+              : snapshot.selectedVehicle === 'hyundai_140n_warsolino'
+                ? `Hyundai 140N Warsolino ${activeLivery.fleetNumber}`
+                : `Pesa 120Na Swing ${activeLivery.fleetNumber}`
           }
           lineLabel={`Linia ${snapshot.selectedLine}`}
           fovDeg={photoFovDeg}
@@ -619,6 +649,7 @@ export default function TramsModule({
       {snapshot.phase === 'paused' && (
         <TramPauseModal
           locale={language}
+          selectedLine={snapshot.selectedLine}
           onResume={() => {
             engineRef.current.togglePause();
             setSnapshot(engineRef.current.getSnapshot());
@@ -639,6 +670,7 @@ export default function TramsModule({
         <TramDriverCardModal
           report={snapshot.driverCard}
           locale={language}
+          selectedLine={snapshot.selectedLine}
           onPlayAgain={() => {
             engineRef.current.startCourse();
             setSnapshot(engineRef.current.getSnapshot());

@@ -2,6 +2,8 @@ export * from './busVehicleAssets';
 export * from './solarisUrbinoExteriorBuilder';
 export * from './solarisUrbino18Builder';
 export * from './solarisUrbinoCabBuilder';
+export * from './ikarus280Builder';
+export * from './ikarus280CabBuilder';
 
 export type { BusVehicleId } from '../routes/busRouteTypes';
 import type { BusVehicleId } from '../routes/busRouteTypes';
@@ -34,5 +36,14 @@ export const PLANNED_BUS_VEHICLES: readonly IBusVehicleSpec[] = [
     doorsCount: 4,
     powertrainPl: 'Przegubowiec 18m · Silnik Euro 6 Diesel + 6-biegowy automat ZF · 4 pary drzwi · Anti-Jackknife',
     powertrainEn: '18m articulated bus · Euro 6 Diesel + 6-speed ZF automatic · 4 door pairs · Anti-Jackknife',
+  },
+  {
+    id: 'ikarus_280',
+    name: 'Ikarus 280.26 (#5740 · Klasyk PRL / Zabytek)',
+    fleetClass: 'MZA R-1 Woronicza / KMKM',
+    lengthM: 16.5,
+    doorsCount: 4,
+    powertrainPl: 'Wysokopodłogowy przegubowiec 16,5m · Rába-MAN D2156 (192 KM) + manual 5-biegowy · Wyjący most Rába',
+    powertrainEn: 'High-floor 16.5m articulated classic · Rába-MAN D2156 (192 HP) + 5-speed manual · Rába axle whine',
   },
 ];

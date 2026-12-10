@@ -1,202 +1,406 @@
 import * as THREE from 'three';
 import {
+  createWarsawStreetscapeRig,
+  type IWarsawStreetscapeRig,
+} from '../../../core';
+import type { StreetDetailDensityId } from '../../../domain/types';
+import {
   LINE_175_CHARGER_ZONES,
+  LINE_175_STOPS,
   LINE_175_TOTAL_DISTANCE_M,
+  LINE_179_CHARGER_ZONES,
+  LINE_179_STOPS,
+  LINE_179_TOTAL_DISTANCE_M,
+  sampleBusRouteSpline,
   sampleLine175Spline,
+  type BusLineId,
 } from '../routes';
 import { createBusRoundedGeometry, registerBusVram } from '../vehicles/busVehicleAssets';
+import { createWarsawCityscapeRig, type IWarsawCityscapeRig } from './warsawCityscapeBuilder';
+import { createWarsawRoadAndTerrainTextures } from './warsawRoadAndTerrainTextures';
 
 export interface IRoadAndBuspasRig {
   readonly group: THREE.Group;
+  setLine(lineId: BusLineId): void;
   setWetness(isRain: boolean, isWinter?: boolean): void;
+  setDetailDensity(density: StreetDetailDensityId): void;
+  update(dtSec: number, isNight: boolean): void;
+  dispose(): void;
 }
 
-function createCobbleTexture(): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.fillStyle = '#334155';
-    for (let y = 0; y < 256; y += 16) {
-      const shift = (y / 16) % 2 === 0 ? 0 : 12;
-      for (let x = 0; x < 256; x += 24) {
-        ctx.fillRect((x + shift) % 256, y, 20, 12);
-      }
+/**
+ * Builds a continuous UV-mapped road carriageway ribbon along a bus route spline.
+ * U spans [0..1] across the width (aligning curb gutter AO, wheel ruts, and lane markings);
+ * V tiles every `tileLengthM` meters along the travel direction.
+ */
+function buildRoadSurfaceRibbon(
+  lineId: BusLineId,
+  startS: number,
+  endS: number,
+  widthM: number,
+  yOffsetM: number,
+  tileLengthM: number,
+  lateralOffsetFn?: (s: number) => number,
+  predicate?: (s: number) => boolean,
+): THREE.BufferGeometry | null {
+  const stepM = 6;
+  const pos: number[] = [];
+  const norm: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const halfW = widthM * 0.5;
+  let vertBase = 0;
+
+  let inRun = false;
+  for (let s = startS; s <= endS; s += stepM) {
+    const active = predicate ? predicate(s) : true;
+    if (!active) {
+      inRun = false;
+      continue;
     }
+    const smp = sampleBusRouteSpline(s, lineId);
+    const cosY = Math.cos(smp.yawRad);
+    const sinY = Math.sin(smp.yawRad);
+    const lat = lateralOffsetFn ? lateralOffsetFn(s) : 0;
+
+    const lx = smp.x + cosY * (lat - halfW);
+    const lz = smp.z - sinY * (lat - halfW);
+    const rx = smp.x + cosY * (lat + halfW);
+    const rz = smp.z - sinY * (lat + halfW);
+    const y = smp.y + yOffsetM;
+
+    pos.push(lx, y, lz, rx, y, rz);
+    norm.push(0, 1, 0, 0, 1, 0);
+    const vCoord = s / tileLengthM;
+    uv.push(0, vCoord, 1, vCoord);
+
+    if (inRun) {
+      const prev = vertBase - 2;
+      idx.push(prev, prev + 1, vertBase, prev + 1, vertBase + 1, vertBase);
+    }
+    vertBase += 2;
+    inRun = true;
   }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(4, 6);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return registerBusVram(tex, 'texture', 'royal-cobble');
+
+  if (idx.length === 0) return null;
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geom.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geom.setIndex(idx);
+  geom.computeBoundingSphere();
+  return geom;
 }
 
-export function createRoadAndBuspasRig(): IRoadAndBuspasRig {
+export function createRoadAndBuspasRig(
+  initialDensity: StreetDetailDensityId = 'high',
+  maxAnisotropy = 8,
+): IRoadAndBuspasRig {
   const group = new THREE.Group();
+  const line175Group = new THREE.Group();
+  const line179Group = new THREE.Group();
+  line179Group.visible = false;
+  group.add(line175Group, line179Group);
+
+  const pbr = createWarsawRoadAndTerrainTextures(maxAnisotropy);
 
   const asphaltMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.76, metalness: 0.1 }),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: pbr.asphalt.albedo,
+      roughnessMap: pbr.asphalt.roughnessMap,
+      bumpMap: pbr.asphalt.bumpMap,
+      bumpScale: 0.015,
+      roughness: 0.92,
+      metalness: 0.06,
+    }),
     'material',
     'bus-asphalt',
   );
   const buspasRedMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0x881d24, roughness: 0.68, metalness: 0.08 }),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: pbr.buspas.albedo,
+      roughnessMap: pbr.buspas.roughnessMap,
+      bumpMap: pbr.buspas.bumpMap,
+      bumpScale: 0.014,
+      roughness: 0.88,
+      metalness: 0.06,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
     'material',
     'buspas-red',
   );
   const cobbleMat = registerBusVram(
     new THREE.MeshStandardMaterial({
-      map: createCobbleTexture(),
-      roughness: 0.72,
-      metalness: 0.12,
+      color: 0xffffff,
+      map: pbr.cobble.albedo,
+      roughnessMap: pbr.cobble.roughnessMap,
+      bumpMap: pbr.cobble.bumpMap,
+      bumpScale: 0.025,
+      roughness: 0.86,
+      metalness: 0.08,
     }),
     'material',
     'royal-cobble-mat',
   );
-  const curbMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.8 }),
-    'material',
-    'road-curb',
-  );
 
-  const groundGeo = registerBusVram(new THREE.PlaneGeometry(460, 4000), 'geometry', 'bus-city-ground');
+  // Natural Warsaw Urban Grass & Earth Terrain (eliminates flat dark-grey void!)
+  const groundGeo = registerBusVram(new THREE.PlaneGeometry(1100, 5600), 'geometry', 'bus-city-ground');
   groundGeo.rotateX(-Math.PI * 0.5);
   const groundMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0x151b24, roughness: 0.92 }),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: pbr.terrain.albedo,
+      roughnessMap: pbr.terrain.roughnessMap,
+      bumpMap: pbr.terrain.bumpMap,
+      bumpScale: 0.02,
+      roughness: 0.96,
+      metalness: 0.02,
+    }),
     'material',
     'bus-ground-mat',
   );
   const groundMesh = new THREE.Mesh(groundGeo, groundMat);
-  groundMesh.position.set(0, -0.12, -1800);
+  groundMesh.position.set(0, -0.06, -1850);
+  groundMesh.receiveShadow = true;
   group.add(groundMesh);
 
-  const segLen = 18;
-  const segCount = Math.floor(LINE_175_TOTAL_DISTANCE_M / segLen);
-  const wideRoadGeo = createBusRoundedGeometry(14.2, 0.14, segLen + 0.4, 0.05, 0.01);
-  const royalRoadGeo = createBusRoundedGeometry(9.2, 0.15, segLen + 0.4, 0.05, 0.01);
-  const buspasGeo = createBusRoundedGeometry(3.15, 0.16, segLen + 0.3, 0.04, 0.01);
-  const curbGeo = createBusRoundedGeometry(0.32, 0.26, segLen + 0.2, 0.03, 0.01);
-
-  for (let i = 0; i < segCount; i += 1) {
-    const s = i * segLen + segLen * 0.5;
-    const smp = sampleLine175Spline(s);
-    const isCobble = smp.surfaceType === 'royal_route_cobble';
-
-    const roadMesh = new THREE.Mesh(
-      isCobble ? royalRoadGeo : wideRoadGeo,
-      isCobble ? cobbleMat : asphaltMat,
-    );
-    roadMesh.position.set(smp.x, smp.y - 0.02, smp.z);
-    roadMesh.rotation.set(smp.pitchRad, smp.yawRad, 0, 'YXZ');
-    group.add(roadMesh);
-
-    const cosY = Math.cos(smp.yawRad);
-    const sinY = Math.sin(smp.yawRad);
-
-    if (smp.hasBuspas) {
-      const bp = new THREE.Mesh(buspasGeo, buspasRedMat);
-      bp.position.set(
-        smp.x + cosY * smp.buspasLaneOffsetM,
-        smp.y + 0.01,
-        smp.z - sinY * smp.buspasLaneOffsetM,
-      );
-      bp.rotation.set(smp.pitchRad, smp.yawRad, 0, 'YXZ');
-      group.add(bp);
-    }
-
-    const rightCurb = new THREE.Mesh(curbGeo, curbMat);
-    rightCurb.position.set(
-      smp.x + cosY * (smp.curbRightOffsetM + 1.45),
-      smp.y + 0.08,
-      smp.z - sinY * (smp.curbRightOffsetM + 1.45),
-    );
-    rightCurb.rotation.set(smp.pitchRad, smp.yawRad, 0, 'YXZ');
-    group.add(rightCurb);
+  // 1. Line 175 Continuous UV-mapped Asphalt, Royal Cobble & BUSPAS Ribbons
+  const road175Asphalt = buildRoadSurfaceRibbon(
+    '175',
+    0,
+    LINE_175_TOTAL_DISTANCE_M,
+    14.2,
+    0.02,
+    18,
+    undefined,
+    (s) => sampleLine175Spline(s).surfaceType !== 'royal_route_cobble',
+  );
+  if (road175Asphalt) {
+    const m = new THREE.Mesh(registerBusVram(road175Asphalt, 'geometry', 'road-175-asphalt'), asphaltMat);
+    m.receiveShadow = true;
+    line175Group.add(m);
   }
 
-  // Sculpted Linden Tree Boulevard along Al. Żwirki i Wigury (InstancedMesh, frustumCulled = false)
-  const treeCount = 76;
-  const trunkGeo = registerBusVram(new THREE.CylinderGeometry(0.16, 0.24, 3.4, 8), 'geometry', 'tree-trunk');
-  const crownGeo = registerBusVram(new THREE.SphereGeometry(1.85, 10, 10), 'geometry', 'tree-crown');
-  const trunkMat = registerBusVram(new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 }), 'material', 'trunk-mat');
-  const crownMat = registerBusVram(new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.75 }), 'material', 'crown-mat');
-  const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, treeCount);
-  const crownInst = new THREE.InstancedMesh(crownGeo, crownMat, treeCount);
-  trunkInst.frustumCulled = false;
-  crownInst.frustumCulled = false;
-
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < treeCount; i += 1) {
-    const s = 230 + Math.floor(i / 2) * 34;
-    const smp = sampleLine175Spline(s);
-    const side = i % 2 === 0 ? -1 : 1;
-    const lat = side * 8.4;
-    const cosY = Math.cos(smp.yawRad);
-    const sinY = Math.sin(smp.yawRad);
-    const tx = smp.x + cosY * lat;
-    const tz = smp.z - sinY * lat;
-
-    dummy.position.set(tx, smp.y + 1.7, tz);
-    dummy.rotation.set(0, 0, 0);
-    dummy.updateMatrix();
-    trunkInst.setMatrixAt(i, dummy.matrix);
-
-    dummy.position.set(tx, smp.y + 4.3, tz);
-    dummy.updateMatrix();
-    crownInst.setMatrixAt(i, dummy.matrix);
+  const road175Cobble = buildRoadSurfaceRibbon(
+    '175',
+    0,
+    LINE_175_TOTAL_DISTANCE_M,
+    9.4,
+    0.025,
+    14,
+    undefined,
+    (s) => sampleLine175Spline(s).surfaceType === 'royal_route_cobble',
+  );
+  if (road175Cobble) {
+    const m = new THREE.Mesh(registerBusVram(road175Cobble, 'geometry', 'road-175-cobble'), cobbleMat);
+    m.receiveShadow = true;
+    line175Group.add(m);
   }
-  trunkInst.instanceMatrix.needsUpdate = true;
-  crownInst.instanceMatrix.needsUpdate = true;
-  group.add(trunkInst, crownInst);
 
-  // 450 kW Pantograph Fast Chargers at Chopin Airport & Piłsudski Sq.
+  const buspas175 = buildRoadSurfaceRibbon(
+    '175',
+    0,
+    LINE_175_TOTAL_DISTANCE_M,
+    3.25,
+    0.04,
+    18,
+    (s) => sampleLine175Spline(s).buspasLaneOffsetM,
+    (s) => sampleLine175Spline(s).hasBuspas,
+  );
+  if (buspas175) {
+    const m = new THREE.Mesh(registerBusVram(buspas175, 'geometry', 'road-175-buspas'), buspasRedMat);
+    m.receiveShadow = true;
+    line175Group.add(m);
+  }
+
+  // 2. Line 179 Ursynów / Al. KEN Continuous UV-mapped Asphalt Ribbon
+  const road179Asphalt = buildRoadSurfaceRibbon(
+    '179',
+    0,
+    LINE_179_TOTAL_DISTANCE_M,
+    12.8,
+    0.02,
+    18,
+  );
+  if (road179Asphalt) {
+    const m = new THREE.Mesh(registerBusVram(road179Asphalt, 'geometry', 'road-179-asphalt'), asphaltMat);
+    m.receiveShadow = true;
+    line179Group.add(m);
+  }
+
+  // 3. Authentic Warsaw Streetscape Rigs (raised +0.14m sidewalks, curb bevels, DDR cycle lanes, lamps, MSI signs, crosswalks, pedestrians)
+  const streetscape175Rig: IWarsawStreetscapeRig = createWarsawStreetscapeRig({
+    moduleTag: 'buses',
+    corridorName: 'line_175',
+    totalLengthM: LINE_175_TOTAL_DISTANCE_M,
+    roadHalfWidthM: 7.1,
+    sidewalkStyle: 'paving_slabs',
+    hasCycleLane: false,
+    isHistoricZone: true,
+    detailDensity: initialDensity,
+    msiSigns: [
+      { streetPl: 'UL. ŻWIRKI I WIGURY', districtPl: 'WŁOCHY' },
+      { streetPl: 'AL. ŻWIRKI I WIGURY', districtPl: 'OCHOTA' },
+      { streetPl: 'AL. JEROZOLIMSKIE', districtPl: 'ŚRÓDMIEŚCIE' },
+      { streetPl: 'KRAKOWSKIE PRZEDM.', districtPl: 'ŚRÓDMIEŚCIE' },
+      { streetPl: 'PL. J. PIŁSUDSKIEGO', districtPl: 'ŚRÓDMIEŚCIE' },
+    ],
+    stopMarkers: LINE_175_STOPS.map((st) => ({ sM: st.distanceM, namePl: st.namePl })),
+    getPoseAtS: (sM) => {
+      const smp = sampleLine175Spline(sM);
+      return { x: smp.x, y: smp.y, z: smp.z, yawRad: smp.yawRad };
+    },
+  });
+  line175Group.add(streetscape175Rig.group);
+
+  const streetscape179Rig: IWarsawStreetscapeRig = createWarsawStreetscapeRig({
+    moduleTag: 'buses',
+    corridorName: 'line_179',
+    totalLengthM: LINE_179_TOTAL_DISTANCE_M,
+    roadHalfWidthM: 6.4,
+    sidewalkStyle: 'grey_pavers',
+    hasCycleLane: true,
+    isHistoricZone: false,
+    detailDensity: initialDensity,
+    msiSigns: [
+      { streetPl: 'UL. J. P. WORONICZA', districtPl: 'MOKOTÓW' },
+      { streetPl: 'UL. B. BARTÓKA', districtPl: 'URSYNÓW' },
+      { streetPl: 'AL. KOMISJI ED. NAR.', districtPl: 'URSYNÓW' },
+      { streetPl: 'AL. KOMISJI ED. NAR.', districtPl: 'URSYNÓW' },
+      { streetPl: 'UL. ZARUBY · KABATY', districtPl: 'URSYNÓW' },
+    ],
+    stopMarkers: LINE_179_STOPS.map((st) => ({ sM: st.distanceM, namePl: st.namePl })),
+    getPoseAtS: (sM) => {
+      const smp = sampleBusRouteSpline(sM, '179');
+      return { x: smp.x, y: smp.y, z: smp.z, yawRad: smp.yawRad };
+    },
+  });
+  line179Group.add(streetscape179Rig.group);
+
+  // 4. Dense 2-Tier Warsaw Cityscape & Multi-Lobe Natural Deciduous Trees / Hedges (Line 175 & Line 179)
+  const cityscape175Rig: IWarsawCityscapeRig = createWarsawCityscapeRig('175', maxAnisotropy);
+  const cityscape179Rig: IWarsawCityscapeRig = createWarsawCityscapeRig('179', maxAnisotropy);
+  line175Group.add(cityscape175Rig.group);
+  line179Group.add(cityscape179Rig.group);
+
+  // 5. Sleek Realistic 450 kW MZA Pantograph Fast Chargers (slender anthracite steel masts + subtle bay line)
   const mastMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4, metalness: 0.65 }),
+    new THREE.MeshStandardMaterial({ color: 0x262d36, roughness: 0.42, metalness: 0.68 }),
     'material',
     'chg-mast',
   );
-  const dockGreenMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.75 }),
+  const dockAccentMat = registerBusVram(
+    new THREE.MeshStandardMaterial({
+      color: 0x1e6b4f,
+      emissive: 0x10b981,
+      emissiveIntensity: 0.35,
+      roughness: 0.4,
+      metalness: 0.3,
+    }),
     'material',
     'chg-dock-green',
   );
-  const mastColGeo = registerBusVram(new THREE.CylinderGeometry(0.18, 0.22, 5.2, 12), 'geometry', 'chg-col');
-  const mastArmGeo = createBusRoundedGeometry(2.6, 0.24, 0.55, 0.06, 0.02);
-  const dockBayGeo = createBusRoundedGeometry(2.85, 0.05, 12.2, 0.08, 0.01);
+  const bayMarkMat = registerBusVram(
+    new THREE.MeshStandardMaterial({
+      color: 0x2d7a5e,
+      roughness: 0.78,
+      metalness: 0.05,
+      transparent: true,
+      opacity: 0.52,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    }),
+    'material',
+    'chg-bay-mark',
+  );
 
-  for (const zone of LINE_175_CHARGER_ZONES) {
-    const smp = sampleLine175Spline(zone.centerS);
-    const chgGroup = new THREE.Group();
-    chgGroup.position.set(smp.x, smp.y, smp.z);
-    chgGroup.rotation.set(smp.pitchRad, smp.yawRad, 0, 'YXZ');
+  const mastColGeo = registerBusVram(new THREE.CylinderGeometry(0.11, 0.14, 5.15, 12), 'geometry', 'chg-col');
+  const mastArmGeo = createBusRoundedGeometry(2.45, 0.14, 0.28, 0.04, 0.015);
+  const dockBayGeo = registerBusVram(new THREE.PlaneGeometry(2.7, 11.6), 'geometry', 'chg-bay-plane');
+  dockBayGeo.rotateX(-Math.PI * 0.5);
+  const hoodGeo = createBusRoundedGeometry(0.92, 0.12, 0.72, 0.03, 0.01);
 
-    const dockBay = new THREE.Mesh(dockBayGeo, dockGreenMat);
-    dockBay.position.set(zone.lateralOffsetM, 0.06, 0);
-    const mastCol = new THREE.Mesh(mastColGeo, mastMat);
-    mastCol.position.set(zone.lateralOffsetM + 2.1, 2.6, -2.0);
-    const mastArm = new THREE.Mesh(mastArmGeo, mastMat);
-    mastArm.position.set(zone.lateralOffsetM + 0.9, 4.95, -2.0);
-    const hood = new THREE.Mesh(createBusRoundedGeometry(1.15, 0.16, 0.9, 0.04, 0.01), dockGreenMat);
-    hood.position.set(zone.lateralOffsetM, 4.78, -2.0);
+  const buildChargerGroup = (
+    targetGroup: THREE.Group,
+    zones: readonly typeof LINE_175_CHARGER_ZONES[number][],
+    lineId: BusLineId,
+  ): void => {
+    for (const zone of zones) {
+      const smp = sampleBusRouteSpline(zone.centerS, lineId);
+      const chgGroup = new THREE.Group();
+      chgGroup.position.set(smp.x, smp.y, smp.z);
+      chgGroup.rotation.set(smp.pitchRad, smp.yawRad, 0, 'YXZ');
 
-    chgGroup.add(dockBay, mastCol, mastArm, hood);
-    group.add(chgGroup);
-  }
+      const dockBay = new THREE.Mesh(dockBayGeo, bayMarkMat);
+      dockBay.position.set(zone.lateralOffsetM, 0.045, 0);
+      dockBay.receiveShadow = true;
+
+      const mastCol = new THREE.Mesh(mastColGeo, mastMat);
+      mastCol.position.set(zone.lateralOffsetM + 2.35, 2.58, -2.0);
+      mastCol.castShadow = true;
+      mastCol.receiveShadow = true;
+
+      const mastArm = new THREE.Mesh(mastArmGeo, mastMat);
+      mastArm.position.set(zone.lateralOffsetM + 1.15, 5.02, -2.0);
+      mastArm.castShadow = true;
+
+      const hood = new THREE.Mesh(hoodGeo, dockAccentMat);
+      hood.position.set(zone.lateralOffsetM + 0.08, 4.88, -2.0);
+      hood.castShadow = true;
+
+      chgGroup.add(dockBay, mastCol, mastArm, hood);
+      targetGroup.add(chgGroup);
+    }
+  };
+
+  buildChargerGroup(line175Group, LINE_175_CHARGER_ZONES, '175');
+  buildChargerGroup(line179Group, LINE_179_CHARGER_ZONES, '179');
+
+  let activeLine: BusLineId = '175';
 
   return {
     group,
+    setLine(lineId: BusLineId): void {
+      activeLine = lineId;
+      line175Group.visible = lineId === '175';
+      line179Group.visible = lineId === '179';
+    },
     setWetness(isRain: boolean, isWinter = false): void {
-      asphaltMat.roughness = isRain || isWinter ? 0.22 : 0.76;
-      asphaltMat.metalness = isRain || isWinter ? 0.34 : 0.1;
-      asphaltMat.color.setHex(isWinter ? 0x64748b : 0x1e2430);
-      cobbleMat.roughness = isRain || isWinter ? 0.26 : 0.72;
-      groundMat.color.setHex(isWinter ? 0xe2e8f0 : 0x151b24);
-      curbMat.color.setHex(isWinter ? 0xcbd5e1 : 0x64748b);
-      crownMat.color.setHex(isWinter ? 0xdbeafe : 0x166534);
+      asphaltMat.roughness = isRain || isWinter ? 0.34 : 0.92;
+      asphaltMat.metalness = isRain || isWinter ? 0.24 : 0.06;
+      asphaltMat.color.setHex(isWinter ? 0xdbe4ef : 0xffffff);
+      cobbleMat.roughness = isRain || isWinter ? 0.38 : 0.86;
+      groundMat.color.setHex(isWinter ? 0xe6edf5 : 0xffffff);
+      cityscape175Rig.setWinterMode(isWinter);
+      cityscape179Rig.setWinterMode(isWinter);
+      const wet01 = isWinter ? 0.85 : isRain ? 0.9 : 0;
+      streetscape175Rig.setWetness(wet01);
+      streetscape179Rig.setWetness(wet01);
+    },
+    setDetailDensity(density: StreetDetailDensityId): void {
+      streetscape175Rig.setDetailDensity(density);
+      streetscape179Rig.setDetailDensity(density);
+    },
+    update(dtSec: number, isNight: boolean): void {
+      if (activeLine === '175') {
+        streetscape175Rig.setNightMode(isNight);
+        streetscape175Rig.update(dtSec, isNight);
+        cityscape175Rig.setNightMode(isNight);
+      } else {
+        streetscape179Rig.setNightMode(isNight);
+        streetscape179Rig.update(dtSec, isNight);
+        cityscape179Rig.setNightMode(isNight);
+      }
+    },
+    dispose(): void {
+      streetscape175Rig.dispose();
+      streetscape179Rig.dispose();
+      cityscape175Rig.dispose();
+      cityscape179Rig.dispose();
     },
   };
 }

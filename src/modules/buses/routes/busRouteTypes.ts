@@ -1,6 +1,7 @@
 export type BusLineId = '175' | '179';
-export type BusVehicleId = 'solaris_urbino_12_electric' | 'solaris_urbino_18_diesel';
+export type BusVehicleId = 'solaris_urbino_12_electric' | 'solaris_urbino_18_diesel' | 'ikarus_280';
 export type BusStartMode = 'loop_quick' | 'depot_r1_cold_dark' | 'continuous_24h';
+export type IkarusGearboxMode = 'manual' | 'semi_auto';
 
 export type BusStopId =
   | 'lotnisko_chopina'

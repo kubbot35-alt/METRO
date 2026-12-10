@@ -16,7 +16,8 @@ interface IControlRow {
 const TRAM_CONTROLS: readonly IControlRow[] = [
   { keyLabel: 'W / S (↑ / ↓)', descPl: 'Zadajnik jazdy i hamowania (105Na: 7 stopni styczników)', descEn: 'Traction & brake controller (105Na: 7 contactor steps)' },
   { keyLabel: 'Spacja / B', descPl: 'Dzwonek ostrzegawczy motorniczego', descEn: 'Tram warning bell' },
-  { keyLabel: 'D', descPl: 'Otwarcie / zamknięcie drzwi pasażerskich (4-skrzydłowe / odskokowe)', descEn: 'Open / close passenger doors' },
+  { keyLabel: 'D / [ / ]', descPl: 'Drzwi wszystkie [D] · Warsolino niezależne Lewe [[] / Prawe []]', descEn: 'All doors [D] · Warsolino independent Left [[] / Right []]' },
+  { keyLabel: 'K', descPl: 'Hyundai 140N Warsolino: zmiana kabiny A ↔ B na zawrotce', descEn: 'Hyundai 140N Warsolino: switch Cab A ↔ B at crossover' },
   { keyLabel: 'P', descPl: 'Podniesienie / opuszczenie pantografu 600V DC', descEn: 'Raise / lower 600V DC pantograph' },
   { keyLabel: 'G', descPl: 'Załączenie Wyłącznika Szybkiego WS 600V i otwarcie bramy R-3 Mokotów', descEn: 'Close 600V Fast Breaker WS & open R-3 Mokotów depot gate' },
   { keyLabel: 'Z / E (Obchód)', descPl: 'Zdalna zwrotnica [Z] · Ręczny drąg zwrotnicy w trybie [C] -> [E]', descEn: 'Remote turnout [Z] · Manual iron bar throw in Walk Mode [C] -> [E]' },
@@ -28,12 +29,13 @@ const TRAM_CONTROLS: readonly IControlRow[] = [
 ];
 
 const BUS_CONTROLS: readonly IControlRow[] = [
-  { keyLabel: 'G', descPl: 'Rozrusznik / Zapłon (Urbino 12E: HV ON · Urbino 18: Diesel Euro 6)', descEn: 'Starter / Ignition (Urbino 12E: HV ON · Urbino 18: Euro 6 Diesel)' },
+  { keyLabel: 'G', descPl: 'Rozrusznik / Zapłon (12E: HV ON · Urbino 18 & Ikarus 280: Diesel)', descEn: 'Starter / Ignition (12E: HV ON · Urbino 18 & Ikarus 280: Diesel)' },
   { keyLabel: 'W / S (↑ / ↓)', descPl: 'Pedał przyspieszenia i hamulca roboczego + retarder (ABS w zimie)', descEn: 'Accelerator & service brake pedal + retarder (winter ABS)' },
+  { keyLabel: 'Shift/] · Ctrl/[', descPl: 'Ikarus 280 Manual 5B: wrzucenie wyższego [Shift/]] i niższego [Ctrl/[] biegu', descEn: 'Ikarus 280 5-spd Manual: upshift [Shift/]] & downshift [Ctrl/[]' },
   { keyLabel: 'A / D (← / →)', descPl: 'Skręt kierownicy z siłą samopowrotu (450°)', descEn: 'Steering wheel with self-centering return (450°)' },
   { keyLabel: 'D (na postoju)', descPl: 'Otwarcie / zamknięcie wszystkich par drzwi (D1–D3 / D1–D4)', descEn: 'Open / close all passenger doors at standstill (D1–D3 / D1–D4)' },
-  { keyLabel: 'K / U', descPl: 'Przyklęk pneumatyczny ECAS (-8 cm) [K] oraz rampa dla wózków [U]', descEn: 'ECAS pneumatic kneeling (-8 cm) [K] & wheelchair ramp [U]' },
-  { keyLabel: 'P', descPl: 'Pantograf ładowarki 450 kW (12E) lub tankowanie ON w R-1 Woronicza (18)', descEn: '450 kW charger pantograph (12E) or ON refueling at R-1 Woronicza (18)' },
+  { keyLabel: 'K / U', descPl: 'Przyklęk ECAS (-8 cm) [K] i rampa [U] (w Ikarusie 280: wysoka podłoga)', descEn: 'ECAS kneeling [K] & wheelchair ramp [U] (Ikarus 280: high-floor)' },
+  { keyLabel: 'P', descPl: 'Pantograf ładowarki 450 kW (12E) lub tankowanie ON w R-1 Woronicza (18/280)', descEn: '450 kW charger pantograph (12E) or ON refueling at R-1 Woronicza (18/280)' },
   { keyLabel: 'R / Shift+R / N', descPl: 'Radiotelefon ZTM [R] · Bieg Wsteczny [Shift+R] · Neutralny [N]', descEn: 'ZTM Dispatch Radio [R] · Reverse Gear [Shift+R] · Neutral [N]' },
   { keyLabel: 'O / F', descPl: 'Ogrzewanie/HVAC salonu [O] · Nawiew/Odparowanie szyby przedniej [F]', descEn: 'Salon HVAC Heating [O] · Windshield Defogger [F]' },
   { keyLabel: 'Spacja / B', descPl: 'Zwolnienie hamulca postojowego / dwutonowy klakson miejski', descEn: 'Release parking brake / two-tone city horn' },
@@ -47,7 +49,10 @@ export function SurfaceControlsHelpModal({
   onClose,
 }: ISurfaceControlsHelpModalProps) {
   const isEn = locale === 'en';
-  const isTram = vehicleId === 'pesa_120na_swing' || vehicleId === 'konstal_105na';
+  const isTram =
+    vehicleId === 'pesa_120na_swing' ||
+    vehicleId === 'konstal_105na' ||
+    vehicleId === 'hyundai_140n_warsolino';
   const rows = isTram ? TRAM_CONTROLS : BUS_CONTROLS;
 
   return (
@@ -70,11 +75,15 @@ export function SurfaceControlsHelpModal({
             <h2 className="font-display text-lg font-extrabold text-white">
               {vehicleId === 'konstal_105na'
                 ? 'Konstal 105Na „Stopiątka” (#1252+1251)'
-                : vehicleId === 'pesa_120na_swing'
-                  ? 'Pesa 120Na „Swing” (#3148)'
-                  : vehicleId === 'solaris_urbino_18_diesel'
-                    ? 'Solaris Urbino 18 Diesel (#8832 · Przegubowy)'
-                    : 'Solaris Urbino 12 Electric (#5842)'}
+                : vehicleId === 'hyundai_140n_warsolino'
+                  ? 'Hyundai Rotem 140N „Warsolino” (#4205 · Dwukierunkowy)'
+                  : vehicleId === 'pesa_120na_swing'
+                    ? 'Pesa 120Na „Swing” (#3148)'
+                    : vehicleId === 'solaris_urbino_18_diesel'
+                      ? 'Solaris Urbino 18 Diesel (#8832 · Przegubowy)'
+                      : vehicleId === 'ikarus_280'
+                        ? 'Ikarus 280.26 (#5740 · Przegubowiec Manual 5B)'
+                        : 'Solaris Urbino 12 Electric (#5842)'}
             </h2>
           </div>
           <button

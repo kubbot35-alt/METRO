@@ -4,6 +4,7 @@ import type { ITramDriverCardReport } from '../physics/tramPhysicsTypes';
 
 export interface ITramPauseModalProps {
   readonly locale: LanguageId;
+  readonly selectedLine?: '9' | '17';
   readonly onResume: () => void;
   readonly onRestart: () => void;
   readonly onReturnToTitle: () => void;
@@ -12,6 +13,7 @@ export interface ITramPauseModalProps {
 
 export const TramPauseModal: React.FC<ITramPauseModalProps> = ({
   locale,
+  selectedLine = '9',
   onResume,
   onRestart,
   onReturnToTitle,
@@ -22,7 +24,7 @@ export const TramPauseModal: React.FC<ITramPauseModalProps> = ({
     <div className="absolute inset-0 z-30 flex items-center justify-center bg-slate-950/80 p-4 select-none">
       <div className="max-w-md w-full bg-slate-900 border border-amber-400/40 rounded-2xl p-6 shadow-2xl">
         <div className="text-xs font-mono uppercase tracking-widest text-amber-400 mb-1">
-          TRAMWAJE WARSZAWSKIE · LINIA 9
+          TRAMWAJE WARSZAWSKIE · LINIA {selectedLine}
         </div>
         <h2 className="text-2xl font-extrabold text-white mb-4">
           {isEn ? 'Duty Paused' : 'Służba Wstrzymana'}
@@ -40,7 +42,7 @@ export const TramPauseModal: React.FC<ITramPauseModalProps> = ({
             onClick={onRestart}
             className="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-mono text-xs uppercase cursor-pointer"
           >
-            {isEn ? '↺ Restart Line 9 Course' : '↺ Restart kursu Linii 9'}
+            {isEn ? `↺ Restart Line ${selectedLine} Course` : `↺ Restart kursu Linii ${selectedLine}`}
           </button>
           <button
             type="button"
@@ -65,6 +67,7 @@ export const TramPauseModal: React.FC<ITramPauseModalProps> = ({
 export interface ITramDriverCardModalProps {
   readonly report: ITramDriverCardReport;
   readonly locale: LanguageId;
+  readonly selectedLine?: '9' | '17';
   readonly onPlayAgain: () => void;
   readonly onReturnToHub: () => void;
 }
@@ -72,6 +75,7 @@ export interface ITramDriverCardModalProps {
 export const TramDriverCardModal: React.FC<ITramDriverCardModalProps> = ({
   report,
   locale,
+  selectedLine = '9',
   onPlayAgain,
   onReturnToHub,
 }) => {
@@ -85,7 +89,7 @@ export const TramDriverCardModal: React.FC<ITramDriverCardModalProps> = ({
               WTP WARSZAWA · KARTA MOTORNICZEGO
             </div>
             <h2 className="text-2xl font-extrabold text-white">
-              {isEn ? 'Line 9 Course Completed!' : 'Kurs Linii 9 Ukończony!'}
+              {isEn ? `Line ${selectedLine} Course Completed!` : `Kurs Linii ${selectedLine} Ukończony!`}
             </h2>
           </div>
           <div className="w-14 h-14 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-mono font-black text-3xl shadow-lg">
@@ -144,7 +148,7 @@ export const TramDriverCardModal: React.FC<ITramDriverCardModalProps> = ({
             onClick={onPlayAgain}
             className="flex-1 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-xs sm:text-sm uppercase cursor-pointer"
           >
-            {isEn ? '↺ Drive Line 9 Again' : '↺ Nowy kurs Linii 9'}
+            {isEn ? `↺ Drive Line ${selectedLine} Again` : `↺ Nowy kurs Linii ${selectedLine}`}
           </button>
           <button
             type="button"

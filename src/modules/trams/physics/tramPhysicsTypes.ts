@@ -91,6 +91,8 @@ export interface ITramAudioEventFlags {
   readonly sirenAudioActive?: boolean;
   readonly sirenKind?: 'ambulance' | 'firetruck';
   readonly defoggerFanActive?: boolean;
+  readonly collisionAssistPulse?: boolean;
+  readonly warsolinoDoorChimePulse?: boolean;
   readonly paAnnouncementId: number;
   readonly paAnnouncementTextPl: string | null;
   readonly paAnnouncementTextEn: string | null;
@@ -133,6 +135,13 @@ export interface ITramSimulationSnapshot {
   readonly arcFlashIntensity: number;
   readonly doorState: TramDoorState;
   readonly doorOpenRatio: number;
+  readonly leftDoorsOpen?: boolean;
+  readonly rightDoorsOpen?: boolean;
+  readonly leftDoorRatio?: number;
+  readonly rightDoorRatio?: number;
+  readonly activeCab?: 'A' | 'B';
+  readonly collisionAssistWarning?: boolean;
+  readonly stubCrossoverAvailable?: boolean;
   readonly passengerDoorPermit: boolean;
   readonly turnSignal: TramTurnSignal;
   readonly headlightMode: TramHeadlightMode;

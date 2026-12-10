@@ -70,9 +70,28 @@ export function createBusSignalsAndTrafficRig(): IBusSignalsAndTrafficRig {
     signalNodes.push({ id: spec.id, redMat, yellowMat, greenMat, s2ArrowMat });
   }
 
-  // AI Vehicles Pool (20 sculpted cars & MZA buses)
+  // AI Vehicles Pool (20 sculpted cars & MZA buses with window bands and tail lamps)
   const carGeo = createBusRoundedGeometry(1.84, 1.38, 4.3, 0.22, 0.05);
   const mzaBusGeo = createBusRoundedGeometry(2.48, 2.78, 11.6, 0.24, 0.05);
+  const busGlassBandGeo = createBusRoundedGeometry(2.52, 1.15, 11.1, 0.08, 0.02);
+  const busRedSkirtGeo = createBusRoundedGeometry(2.5, 0.68, 11.64, 0.08, 0.02);
+  const carGlassBandGeo = createBusRoundedGeometry(1.74, 0.56, 2.4, 0.1, 0.02);
+  const tailLampGeo = createBusRoundedGeometry(0.28, 0.14, 0.08, 0.02, 0.008);
+  const aiGlassMat = registerBusVram(
+    new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.18, metalness: 0.55 }),
+    'material',
+    'bus-ai-glass',
+  );
+  const aiRedSkirtMat = registerBusVram(
+    new THREE.MeshStandardMaterial({ color: 0xc81e1e, roughness: 0.38, metalness: 0.2 }),
+    'material',
+    'bus-ai-red',
+  );
+  const aiTailMat = registerBusVram(
+    new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissive: 0xef4444, emissiveIntensity: 1.4 }),
+    'material',
+    'bus-ai-tail',
+  );
   const vehGroups: THREE.Group[] = [];
   const vehMats: THREE.MeshStandardMaterial[] = [];
 
@@ -87,6 +106,27 @@ export function createBusSignalsAndTrafficRig(): IBusSignalsAndTrafficRig {
     const mesh = new THREE.Mesh(isBus ? mzaBusGeo : carGeo, mat);
     mesh.position.y = isBus ? 1.48 : 0.78;
     vGrp.add(mesh);
+    if (isBus) {
+      const glassBand = new THREE.Mesh(busGlassBandGeo, aiGlassMat);
+      glassBand.position.y = 1.98;
+      const skirt = new THREE.Mesh(busRedSkirtGeo, aiRedSkirtMat);
+      skirt.position.y = 0.56;
+      vGrp.add(glassBand, skirt);
+      for (const tx of [-0.92, 0.92] as const) {
+        const tl = new THREE.Mesh(tailLampGeo, aiTailMat);
+        tl.position.set(tx, 0.85, 5.82);
+        vGrp.add(tl);
+      }
+    } else {
+      const carGlass = new THREE.Mesh(carGlassBandGeo, aiGlassMat);
+      carGlass.position.set(0, 1.15, -0.1);
+      vGrp.add(carGlass);
+      for (const tx of [-0.66, 0.66] as const) {
+        const tl = new THREE.Mesh(tailLampGeo, aiTailMat);
+        tl.position.set(tx, 0.72, 2.15);
+        vGrp.add(tl);
+      }
+    }
     group.add(vGrp);
     vehGroups.push(vGrp);
     vehMats.push(mat);

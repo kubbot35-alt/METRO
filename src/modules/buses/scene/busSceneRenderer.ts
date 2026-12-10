@@ -1,22 +1,25 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import {
   coreAssetRegistry,
   createLivingIncidentRig,
   createOsm3DWorldRig,
   createWinterSnowParticleRig,
+  defaultHubSaveManager,
   loadCorridorGeoJson,
+  SettingsStorageService,
   subscribeOsmCorridorUpdates,
   type WtpCorridorId,
 } from '../../../core';
+import type { StreetDetailDensityId } from '../../../domain/types';
 import type { BusTimeOfDay, IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 import { evaluateLine175ElevationY, sampleBusRouteSpline } from '../routes/line175SplineMath';
 import {
+  createIkarus280CabRig,
+  createIkarus280ExteriorRig,
   createSolarisUrbino18ExteriorRig,
   createSolarisUrbinoCabRig,
   createSolarisUrbinoExteriorRig,
-  registerBusVram,
   type BusCabControlId,
 } from '../vehicles';
 import { createBusSignalsAndTrafficRig } from './busSignalsAndTrafficRig';
@@ -35,18 +38,75 @@ export interface IBusSceneRenderer {
   dispose(): void;
 }
 
-const TIME_PRESETS: Record<BusTimeOfDay, { readonly elevDeg: number; readonly azimDeg: number; readonly fogHex: number; readonly sunInt: number }> = {
-  morning: { elevDeg: 15, azimDeg: 115, fogHex: 0x8ca9c9, sunInt: 2.35 },
-  noon: { elevDeg: 45, azimDeg: 178, fogHex: 0x9dbbd9, sunInt: 2.85 },
-  sunset: { elevDeg: 4, azimDeg: 250, fogHex: 0x7b5668, sunInt: 1.9 },
-  night: { elevDeg: -12, azimDeg: 290, fogHex: 0x0b101b, sunInt: 0.35 },
+interface ITimeOfDayLightingPreset {
+  readonly elevDeg: number;
+  readonly azimDeg: number;
+  readonly fogHex: number;
+  readonly sunColor: number;
+  readonly sunInt: number;
+  readonly hemiSky: number;
+  readonly hemiGround: number;
+  readonly hemiInt: number;
+  readonly turbidity: number;
+  readonly rayleigh: number;
+}
+
+const TIME_PRESETS: Record<BusTimeOfDay, ITimeOfDayLightingPreset> = {
+  morning: {
+    elevDeg: 20,
+    azimDeg: 124,
+    fogHex: 0xa4bdd6,
+    sunColor: 0xffe4bc,
+    sunInt: 2.2,
+    hemiSky: 0x9ec7ee,
+    hemiGround: 0x354030,
+    hemiInt: 0.74,
+    turbidity: 3.6,
+    rayleigh: 2.1,
+  },
+  noon: {
+    elevDeg: 42,
+    azimDeg: 152,
+    fogHex: 0x9cb8d4,
+    sunColor: 0xfff3de,
+    sunInt: 2.35,
+    hemiSky: 0x95c2ed,
+    hemiGround: 0x323d2d,
+    hemiInt: 0.78,
+    turbidity: 3.2,
+    rayleigh: 2.15,
+  },
+  sunset: {
+    elevDeg: 8,
+    azimDeg: 248,
+    fogHex: 0xb68674,
+    sunColor: 0xffac68,
+    sunInt: 1.95,
+    hemiSky: 0xd99677,
+    hemiGround: 0x2c2522,
+    hemiInt: 0.66,
+    turbidity: 7.8,
+    rayleigh: 2.6,
+  },
+  night: {
+    elevDeg: -10,
+    azimDeg: 290,
+    fogHex: 0x0c1322,
+    sunColor: 0x7ba1d6,
+    sunInt: 0.42,
+    hemiSky: 0x1e2c44,
+    hemiGround: 0x0b0f17,
+    hemiInt: 0.48,
+    turbidity: 2.0,
+    rayleigh: 0.35,
+  },
 };
 
 export function createBusSceneRenderer(container: HTMLElement): IBusSceneRenderer {
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 1800);
+  const camera = new THREE.PerspectiveCamera(56, 16 / 9, 0.08, 1800);
 
-  const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance', antialias: false });
+  const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance', antialias: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.72;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -58,6 +118,7 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
 
   renderer.setPixelRatio(isSoftwareGl ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.shadowMap.enabled = !isSoftwareGl;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   container.innerHTML = '';
   renderer.domElement.className = 'w-full h-full block select-none';
@@ -68,26 +129,46 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
   camera.updateProjectionMatrix();
   renderer.setSize(initW, initH, false);
 
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envRt = pmrem.fromScene(new RoomEnvironment(), 0.04);
-  scene.environment = registerBusVram(envRt.texture, 'texture', 'bus-room-env');
-  pmrem.dispose();
-
+  // Physical THREE.Sky dome + dedicated PMREM sky environment scene for realistic IBL reflections
   const sky = new Sky();
   sky.scale.setScalar(4500);
   scene.add(sky);
 
-  const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.88);
-  const sunLight = new THREE.DirectionalLight(0xfff4e0, 2.5);
-  sunLight.position.set(120, 210, 95);
-  scene.add(hemiLight, sunLight);
+  const envSkyScene = new THREE.Scene();
+  const envSky = new Sky();
+  envSky.scale.setScalar(100);
+  envSkyScene.add(envSky);
 
-  const fog = new THREE.FogExp2(0x9dbbd9, 0.0008);
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+  let currentEnvRt: THREE.WebGLRenderTarget | null = null;
+
+  // Calibrated 2026 Daylight Rig: Cool Sky / Dark Earth Hemisphere + Real Sun Shadow DirectionalLight
+  const hemiLight = new THREE.HemisphereLight(0xaad0f5, 0x364232, 0.88);
+  const sunLight = new THREE.DirectionalLight(0xfff5e4, 2.95);
+  sunLight.castShadow = !isSoftwareGl;
+  sunLight.shadow.mapSize.set(2048, 2048);
+  sunLight.shadow.camera.near = 10;
+  sunLight.shadow.camera.far = 360;
+  const shadowExtent = 70;
+  sunLight.shadow.camera.left = -shadowExtent;
+  sunLight.shadow.camera.right = shadowExtent;
+  sunLight.shadow.camera.top = shadowExtent;
+  sunLight.shadow.camera.bottom = -shadowExtent;
+  sunLight.shadow.bias = -0.00045;
+  sunLight.shadow.normalBias = 0.035;
+  scene.add(hemiLight, sunLight, sunLight.target);
+
+  // Horizon-matched linear atmospheric fog (eliminates hard horizon cut-off!)
+  const fog = new THREE.Fog(0xb9cfe3, 140, 420);
   scene.fog = fog;
+  scene.background = new THREE.Color(0xb9cfe3);
 
   let activeLineId: '175' | '179' = '175';
-  const maxAniso = isSoftwareGl ? 1 : Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const roadRig = createRoadAndBuspasRig();
+  const settingsService = new SettingsStorageService();
+  let lastStreetDensity: StreetDetailDensityId = settingsService.load().streetDetailDensity ?? 'high';
+  const maxAniso = isSoftwareGl ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const roadRig = createRoadAndBuspasRig(lastStreetDensity, maxAniso);
   const stopsRig = createBusStopsAndLandmarksRig();
   const signalsRig = createBusSignalsAndTrafficRig();
   const depotR1Rig = createDepotR1AndLine179Rig();
@@ -98,7 +179,11 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
   });
   const urbino12Rig = createSolarisUrbinoExteriorRig(maxAniso);
   const urbino18Rig = createSolarisUrbino18ExteriorRig(maxAniso);
+  const ikarusRig = createIkarus280ExteriorRig(maxAniso);
   const cabRig = createSolarisUrbinoCabRig();
+  const ikarusCabRig = createIkarus280CabRig();
+  ikarusRig.root.visible = false;
+  ikarusCabRig.group.visible = false;
   const snowRig = createWinterSnowParticleRig('buses', 420);
   const livingIncidentRig = createLivingIncidentRig('buses', 'buses');
 
@@ -110,7 +195,9 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
     depotR1Rig.group,
     urbino12Rig.root,
     urbino18Rig.root,
+    ikarusRig.root,
     cabRig.group,
+    ikarusCabRig.group,
     snowRig.points,
     livingIncidentRig.group,
   );
@@ -123,7 +210,9 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
   let frameCounter = 0;
   let lastRenderClockSec = 0;
   let mirrorsRenderedOnce = false;
+  let activeCabRef = cabRig;
   let disposed = false;
+  const activeSunDir = new THREE.Vector3(0.4, 0.7, 0.5).normalize();
 
   const syncCorridorWorld = (corridorId: WtpCorridorId): void => {
     void loadCorridorGeoJson(corridorId).then((res) => {
@@ -143,8 +232,23 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
+  function applySkyUniforms(
+    targetSky: Sky,
+    sunDir: THREE.Vector3,
+    turbidity: number,
+    rayleigh: number,
+  ): void {
+    const u = targetSky.material.uniforms;
+    if (u['turbidity']) u['turbidity'].value = turbidity;
+    if (u['rayleigh']) u['rayleigh'].value = rayleigh;
+    if (u['mieCoefficient']) u['mieCoefficient'].value = 0.005;
+    if (u['mieDirectionalG']) u['mieDirectionalG'].value = 0.82;
+    if (u['sunPosition']) u['sunPosition'].value.copy(sunDir);
+  }
+
   function updateAtmosphere(snapshot: IBusSimulationSnapshot): void {
     if (snapshot.weather === lastWeather && snapshot.timeOfDay === lastTod) return;
+    const todChanged = snapshot.timeOfDay !== lastTod;
     lastWeather = snapshot.weather;
     lastTod = snapshot.timeOfDay;
     const preset = TIME_PRESETS[snapshot.timeOfDay];
@@ -155,31 +259,69 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
 
     const phi = THREE.MathUtils.degToRad(90 - preset.elevDeg);
     const theta = THREE.MathUtils.degToRad(preset.azimDeg);
-    const sunDir = new THREE.Vector3().setFromSphericalCoords(1, phi, theta);
-    sky.material.uniforms['sunPosition'].value.copy(sunDir);
-    sunLight.position.copy(sunDir).multiplyScalar(220);
-    sunLight.intensity = isRain ? preset.sunInt * 0.65 : isWinter ? preset.sunInt * 0.78 : preset.sunInt;
-    fog.color.setHex(
-      isWinter
+    activeSunDir.setFromSphericalCoords(1, phi, theta).normalize();
+
+    const turb = isRain ? 9.0 : isWinter ? 6.5 : preset.turbidity;
+    const rayl = isRain ? 0.9 : isWinter ? 1.15 : preset.rayleigh;
+    applySkyUniforms(sky, activeSunDir, turb, rayl);
+    applySkyUniforms(envSky, activeSunDir, turb, rayl);
+
+    if (todChanged || !currentEnvRt) {
+      const nextRt = pmrem.fromScene(envSkyScene, 0.04);
+      if (currentEnvRt) currentEnvRt.dispose();
+      currentEnvRt = nextRt;
+      scene.environment = nextRt.texture;
+    }
+
+    sunLight.color.setHex(preset.sunColor);
+    sunLight.intensity = isRain ? preset.sunInt * 0.62 : isWinter ? preset.sunInt * 0.78 : preset.sunInt;
+    hemiLight.color.setHex(isRain ? 0x8ea2b8 : preset.hemiSky);
+    hemiLight.groundColor.setHex(isWinter ? 0x8d9aa6 : preset.hemiGround);
+    hemiLight.intensity = isRain ? preset.hemiInt * 0.85 : preset.hemiInt;
+
+    const fogHex = isWinter
+      ? snapshot.timeOfDay === 'night'
+        ? 0x1a2434
+        : 0xc9d6e3
+      : isRain
         ? snapshot.timeOfDay === 'night'
-          ? 0x1e293b
-          : 0xcbd5e1
-        : isRain
-          ? 0x475569
-          : preset.fogHex,
+          ? 0x121824
+          : 0x6f7e8e
+        : preset.fogHex;
+    fog.color.setHex(fogHex);
+    fog.near = isWinter ? 95 : isRain ? 105 : 140;
+    fog.far = isWinter ? 300 : isRain ? 330 : 420;
+    if (scene.background instanceof THREE.Color) {
+      scene.background.setHex(fogHex);
+    }
+  }
+
+  function updateSunShadowTracking(worldX: number, worldY: number, worldZ: number): void {
+    // Snap target to 2m grid to avoid directional shadow texel shimmer while driving
+    const snapX = Math.round(worldX * 0.5) * 2;
+    const snapY = Math.round(worldY * 0.5) * 2;
+    const snapZ = Math.round(worldZ * 0.5) * 2;
+    sunLight.target.position.set(snapX, snapY, snapZ);
+    const sunDist = 140;
+    const clampedY = Math.max(0.28, activeSunDir.y);
+    sunLight.position.set(
+      snapX + activeSunDir.x * sunDist,
+      snapY + clampedY * sunDist,
+      snapZ + activeSunDir.z * sunDist,
     );
-    fog.density = isWinter ? 0.0017 : isRain ? 0.0014 : 0.00075;
+    sunLight.target.updateMatrixWorld();
   }
 
   function updateCameraPose(snapshot: IBusSimulationSnapshot, elapsedSec: number): void {
     const { worldX, worldY, worldZ, busYawRad, busPitchRad, busRollRad } = snapshot;
     const cosY = Math.cos(busYawRad);
     const sinY = Math.sin(busYawRad);
-    const isUrbino18 = snapshot.selectedVehicle === 'solaris_urbino_18_diesel';
+    const isLongArticulated =
+      snapshot.selectedVehicle === 'solaris_urbino_18_diesel' || snapshot.selectedVehicle === 'ikarus_280';
 
     if (snapshot.phase === 'title') {
       const orbit = busYawRad - 0.54 + Math.sin(elapsedSec * 0.35) * 0.2;
-      const dist = isUrbino18 ? 12.6 : 9.4;
+      const dist = isLongArticulated ? 12.6 : 9.4;
       camera.position.set(
         worldX - Math.sin(orbit) * dist,
         worldY + 2.6,
@@ -191,14 +333,14 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
 
     if (snapshot.cameraMode === 'cab') {
       const lx = -0.52;
-      const lz = -4.22;
+      const lz = snapshot.selectedVehicle === 'ikarus_280' ? -4.32 : -4.22;
       camera.position.set(
         worldX + cosY * lx + sinY * lz,
-        worldY + 1.88,
+        worldY + (snapshot.selectedVehicle === 'ikarus_280' ? 1.92 : 1.88),
         worldZ - sinY * lx + cosY * lz,
       );
       camera.rotation.set(
-        busPitchRad + lookPitchOffset - 0.13,
+        busPitchRad + lookPitchOffset - 0.085,
         busYawRad + lookYawOffset,
         -busRollRad,
         'YXZ',
@@ -228,7 +370,7 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
       camera.rotation.set(w.pitchRad + lookPitchOffset, w.yawRad + lookYawOffset, 0, 'YXZ');
     } else {
       const orbitYaw = busYawRad + lookYawOffset - 0.44;
-      const dist = isUrbino18 ? 14.5 : 11.2;
+      const dist = isLongArticulated ? 14.5 : 11.2;
       camera.position.set(
         worldX - Math.sin(orbitYaw) * dist,
         worldY + 3.0 + lookPitchOffset * 3,
@@ -243,24 +385,45 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
       if (disposed) return;
       frameCounter += 1;
       activeLineId = snapshot.selectedLine;
+      roadRig.setLine(snapshot.selectedLine);
+      stopsRig.setLine(snapshot.selectedLine);
       const nextCorridor: WtpCorridorId = snapshot.selectedLine === '179' ? 'line_179' : 'line_175';
       if (nextCorridor !== lastCorridorId) {
         lastCorridorId = nextCorridor;
         syncCorridorWorld(nextCorridor);
+      }
+      if (frameCounter % 30 === 0) {
+        const nextDensity = settingsService.load().streetDetailDensity ?? 'high';
+        if (nextDensity !== lastStreetDensity) {
+          lastStreetDensity = nextDensity;
+          roadRig.setDetailDensity(nextDensity);
+        }
       }
 
       const safeElapsed = typeof elapsedSec === 'number' && Number.isFinite(elapsedSec) ? elapsedSec : snapshot.elapsedSec;
       const frameDt = lastRenderClockSec > 0 ? Math.max(0.001, Math.min(0.05, safeElapsed - lastRenderClockSec)) : 0.016;
       lastRenderClockSec = safeElapsed;
       const isUrbino18 = snapshot.selectedVehicle === 'solaris_urbino_18_diesel';
-      const activeExterior = isUrbino18 ? urbino18Rig : urbino12Rig;
+      const isIkarus = snapshot.selectedVehicle === 'ikarus_280';
+      const activeExterior = isIkarus ? ikarusRig : isUrbino18 ? urbino18Rig : urbino12Rig;
+      activeCabRef = isIkarus ? ikarusCabRig : cabRig;
 
-      urbino12Rig.root.visible = !isUrbino18;
+      urbino12Rig.root.visible = !isUrbino18 && !isIkarus;
       urbino18Rig.root.visible = isUrbino18;
+      ikarusRig.root.visible = isIkarus;
+      cabRig.group.visible = !isIkarus && snapshot.phase === 'playing' && snapshot.cameraMode === 'cab';
+      ikarusCabRig.group.visible = isIkarus && snapshot.phase === 'playing' && snapshot.cameraMode === 'cab';
+
+      if (isIkarus && frameCounter % 15 === 1) {
+        const liv = defaultHubSaveManager.loadHubProfile().surfaceLiveries.ikarus_280;
+        if (liv) ikarusRig.setLivery?.(liv);
+      }
 
       updateAtmosphere(snapshot);
+      updateSunShadowTracking(snapshot.worldX, snapshot.worldY, snapshot.worldZ);
+      roadRig.update(frameDt, snapshot.timeOfDay === 'night');
       activeExterior.update(snapshot, safeElapsed);
-      cabRig.update(snapshot, safeElapsed);
+      activeCabRef.update(snapshot, safeElapsed);
       stopsRig.update(safeElapsed);
       signalsRig.update(snapshot);
       depotR1Rig.update(snapshot);
@@ -284,14 +447,14 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
         (!mirrorsRenderedOnce || frameCounter % mirrorInterval === 0)
       ) {
         mirrorsRenderedOnce = true;
-        cabRig.group.visible = false;
+        activeCabRef.group.visible = false;
         activeExterior.bodyGroup.visible = true;
-        renderer.setRenderTarget(cabRig.leftMirrorTarget);
-        renderer.render(scene, cabRig.leftMirrorCamera);
-        renderer.setRenderTarget(cabRig.rightMirrorTarget);
-        renderer.render(scene, cabRig.rightMirrorCamera);
+        renderer.setRenderTarget(activeCabRef.leftMirrorTarget);
+        renderer.render(scene, activeCabRef.leftMirrorCamera);
+        renderer.setRenderTarget(activeCabRef.rightMirrorTarget);
+        renderer.render(scene, activeCabRef.rightMirrorCamera);
         renderer.setRenderTarget(null);
-        cabRig.group.visible = true;
+        activeCabRef.group.visible = true;
         activeExterior.bodyGroup.visible = false;
       }
 
@@ -348,7 +511,7 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
       ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
-      const targets = cabRig.interactiveControls.map((c) => c.mesh);
+      const targets = activeCabRef.interactiveControls.map((c) => c.mesh);
       const hits = raycaster.intersectObjects(targets, true);
       for (const hit of hits) {
         let obj: THREE.Object3D | null = hit.object;
@@ -365,8 +528,13 @@ export function createBusSceneRenderer(container: HTMLElement): IBusSceneRendere
       if (disposed) return;
       disposed = true;
       unsubOsm();
+      roadRig.dispose();
       osmWorldRig.dispose();
-      envRt.dispose();
+      if (currentEnvRt) {
+        currentEnvRt.dispose();
+        currentEnvRt = null;
+      }
+      pmrem.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
       if (renderer.domElement.parentNode) {

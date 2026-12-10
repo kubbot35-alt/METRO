@@ -26,7 +26,12 @@ export function BusModals({
       >
         <div className="w-full max-w-md space-y-4 rounded-xl border border-slate-700 bg-[#090d16] p-6 text-slate-100">
           <p className="font-mono-tabular text-[11px] font-bold uppercase tracking-widest text-[#f5c71a]">
-            MZA WARSZAWA · LINIA {snapshot.selectedLine} · {snapshot.selectedVehicle === 'solaris_urbino_18_diesel' ? 'SOLARIS URBINO 18' : 'SOLARIS URBINO 12 ELECTRIC'}
+            MZA WARSZAWA · LINIA {snapshot.selectedLine} ·{' '}
+            {snapshot.selectedVehicle === 'ikarus_280'
+              ? 'IKARUS 280.26'
+              : snapshot.selectedVehicle === 'solaris_urbino_18_diesel'
+                ? 'SOLARIS URBINO 18'
+                : 'SOLARIS URBINO 12 ELECTRIC'}
           </p>
           <h2 className="font-display text-2xl font-bold">
             {tr('Służba wstrzymana', 'Shift Paused')}

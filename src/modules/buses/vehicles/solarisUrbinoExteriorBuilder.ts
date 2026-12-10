@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { ISurfaceVehicleLiveryConfig } from '../../../core';
 import type { IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 import {
   createBusLedMatrixTexture,
@@ -10,6 +11,7 @@ import {
 export interface ISolarisUrbinoExteriorRig {
   readonly root: THREE.Group;
   readonly bodyGroup: THREE.Group;
+  setLivery?(livery: ISurfaceVehicleLiveryConfig): void;
   update(snapshot: IBusSimulationSnapshot, elapsedSec: number): void;
 }
 
@@ -20,12 +22,12 @@ export function createSolarisUrbinoExteriorRig(maxAnisotropy = 4): ISolarisUrbin
 
   const liveryTex = createSolarisMzaLiveryTexture(maxAnisotropy);
   const redMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0xd61f2c, roughness: 0.34, metalness: 0.18 }),
+    new THREE.MeshStandardMaterial({ color: 0xbe1622, roughness: 0.36, metalness: 0.16 }),
     'material',
     'solaris-red',
   );
   const yellowMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0xf5c71a, roughness: 0.32, metalness: 0.16 }),
+    new THREE.MeshStandardMaterial({ color: 0xe5b312, roughness: 0.34, metalness: 0.14 }),
     'material',
     'solaris-yellow',
   );
@@ -167,6 +169,25 @@ export function createSolarisUrbinoExteriorRig(maxAnisotropy = 4): ISolarisUrbin
   const rearRev = new THREE.Mesh(lampGeo, revLightMat);
   rearRev.position.set(0.86, 0.76, 5.92);
   bodyGroup.add(flBlink, frBlink, rearStopL, rearStopR, rearRev);
+
+  // Soft grounded under-chassis contact shadow + real sun shadows on exterior body & wheels
+  const contactShadowGeo = registerBusVram(new THREE.PlaneGeometry(2.85, 12.1), 'geometry', 'solaris-contact-shadow');
+  contactShadowGeo.rotateX(-Math.PI * 0.5);
+  const contactShadowMat = registerBusVram(
+    new THREE.MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.44, depthWrite: false }),
+    'material',
+    'solaris-contact-shadow-mat',
+  );
+  const contactShadowMesh = new THREE.Mesh(contactShadowGeo, contactShadowMat);
+  contactShadowMesh.position.set(0, 0.045, 0);
+  bodyGroup.add(contactShadowMesh);
+
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj !== windshield && obj !== contactShadowMesh) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    }
+  });
 
   return {
     root,

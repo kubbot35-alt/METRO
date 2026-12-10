@@ -23,12 +23,12 @@ export function createSolarisUrbino18ExteriorRig(maxAnisotropy = 4): ISolarisUrb
     'SOLARIS URBINO 18 DIESEL · EURO 6',
   );
   const redMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0xd61f2c, roughness: 0.34, metalness: 0.18 }),
+    new THREE.MeshStandardMaterial({ color: 0xbe1622, roughness: 0.36, metalness: 0.16 }),
     'material',
     'u18-red',
   );
   const yellowMat = registerBusVram(
-    new THREE.MeshStandardMaterial({ color: 0xf5c71a, roughness: 0.32, metalness: 0.16 }),
+    new THREE.MeshStandardMaterial({ color: 0xe5b312, roughness: 0.34, metalness: 0.14 }),
     'material',
     'u18-yellow',
   );
@@ -173,6 +173,30 @@ export function createSolarisUrbino18ExteriorRig(maxAnisotropy = 4): ISolarisUrb
   const rrWheel = new THREE.Mesh(wheelGeo, tireMat);
   rrWheel.position.set(1.12, 0.48, 4.6);
   trailerPivotGroup.add(rlWheel, rrWheel);
+
+  const shadowMat = registerBusVram(
+    new THREE.MeshBasicMaterial({ color: 0x05070a, transparent: true, opacity: 0.44, depthWrite: false }),
+    'material',
+    'u18-contact-shadow-mat',
+  );
+  const frontShadowGeo = registerBusVram(new THREE.PlaneGeometry(2.85, 10.4), 'geometry', 'u18-shadow-a');
+  frontShadowGeo.rotateX(-Math.PI * 0.5);
+  const frontShadow = new THREE.Mesh(frontShadowGeo, shadowMat);
+  frontShadow.position.set(0, 0.045, -0.8);
+  bodyGroup.add(frontShadow);
+
+  const trShadowGeo = registerBusVram(new THREE.PlaneGeometry(2.85, 7.6), 'geometry', 'u18-shadow-b');
+  trShadowGeo.rotateX(-Math.PI * 0.5);
+  const trShadow = new THREE.Mesh(trShadowGeo, shadowMat);
+  trShadow.position.set(0, 0.045, 4.1);
+  trailerPivotGroup.add(trShadow);
+
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh && obj !== windshield && obj !== frontShadow && obj !== trShadow) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    }
+  });
 
   return {
     root,

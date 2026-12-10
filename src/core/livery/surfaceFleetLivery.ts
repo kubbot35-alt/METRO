@@ -1,8 +1,10 @@
 export type SurfaceVehicleId =
   | 'pesa_120na_swing'
   | 'konstal_105na'
+  | 'hyundai_140n_warsolino'
   | 'solaris_urbino_12_electric'
-  | 'solaris_urbino_18_diesel';
+  | 'solaris_urbino_18_diesel'
+  | 'ikarus_280';
 
 export type SurfaceLiveryPresetId =
   | 'classic_wtp'
@@ -72,6 +74,13 @@ export const DEFAULT_SURFACE_LIVERIES: Readonly<Record<SurfaceVehicleId, ISurfac
     primaryHex: '#f5c71a',
     secondaryHex: '#d61f2c',
   },
+  hyundai_140n_warsolino: {
+    vehicleId: 'hyundai_140n_warsolino',
+    fleetNumber: '#4205',
+    presetId: 'classic_wtp',
+    primaryHex: '#f5c71a',
+    secondaryHex: '#d61f2c',
+  },
   solaris_urbino_12_electric: {
     vehicleId: 'solaris_urbino_12_electric',
     fleetNumber: '#5842',
@@ -85,6 +94,13 @@ export const DEFAULT_SURFACE_LIVERIES: Readonly<Record<SurfaceVehicleId, ISurfac
     presetId: 'classic_wtp',
     primaryHex: '#f5c71a',
     secondaryHex: '#d61f2c',
+  },
+  ikarus_280: {
+    vehicleId: 'ikarus_280',
+    fleetNumber: '#5740',
+    presetId: 'historic_cream',
+    primaryHex: '#fef3c7',
+    secondaryHex: '#b91c1c',
   },
 };
 
@@ -121,8 +137,10 @@ export function sanitizeSurfaceLiveriesMap(
   const keys: readonly SurfaceVehicleId[] = [
     'pesa_120na_swing',
     'konstal_105na',
+    'hyundai_140n_warsolino',
     'solaris_urbino_12_electric',
     'solaris_urbino_18_diesel',
+    'ikarus_280',
   ];
   const result = { ...DEFAULT_SURFACE_LIVERIES };
   for (const key of keys) {

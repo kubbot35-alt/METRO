@@ -90,7 +90,7 @@ export const EMPTY_TRAMS_SECTION: ITramsSaveSection = {
   xp: 0,
   totalDistanceKm: 0,
   completedCourses: 0,
-  unlockedTrams: ['pesa_120na_swing', 'konstal_105na'],
+  unlockedTrams: ['pesa_120na_swing', 'konstal_105na', 'hyundai_140n_warsolino'],
   bestEndlessHalfTrips: 0,
   bestEndlessMultiplier: 1.0,
 };
@@ -99,7 +99,7 @@ export const EMPTY_BUSES_SECTION: IBusesSaveSection = {
   xp: 0,
   totalDistanceKm: 0,
   completedCourses: 0,
-  unlockedBuses: ['solaris_urbino_12_electric', 'solaris_urbino_18_diesel'],
+  unlockedBuses: ['solaris_urbino_12_electric', 'solaris_urbino_18_diesel', 'ikarus_280'],
   bestEndlessHalfTrips: 0,
   bestEndlessMultiplier: 1.0,
 };

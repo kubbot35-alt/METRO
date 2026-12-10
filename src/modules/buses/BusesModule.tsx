@@ -45,7 +45,8 @@ export default function BusesModule({
     }
     if (
       initialLaunchPreset?.vehicleId === 'solaris_urbino_18_diesel' ||
-      initialLaunchPreset?.vehicleId === 'solaris_urbino_12_electric'
+      initialLaunchPreset?.vehicleId === 'solaris_urbino_12_electric' ||
+      initialLaunchPreset?.vehicleId === 'ikarus_280'
     ) {
       eng.setVehicle(initialLaunchPreset.vehicleId);
     }
@@ -177,16 +178,23 @@ export default function BusesModule({
                 : 'Line 175: Chopin Airport ↔ Piłsudski Sq.',
             vehicleId: snap.selectedVehicle,
             vehicleLabel:
-              snap.selectedVehicle === 'solaris_urbino_18_diesel'
-                ? 'Solaris Urbino 18 Diesel'
-                : 'Solaris Urbino 12 Electric',
+              snap.selectedVehicle === 'ikarus_280'
+                ? 'Ikarus 280.26'
+                : snap.selectedVehicle === 'solaris_urbino_18_diesel'
+                  ? 'Solaris Urbino 18 Diesel'
+                  : 'Solaris Urbino 12 Electric',
             fleetNumber: liv.fleetNumber,
             speedKmh: snap.speedKmh,
             speedLimitKmh: snap.splineSample.speedLimitKmh,
             gearLabel:
-              snap.selectedVehicle === 'solaris_urbino_18_diesel' && snap.gear === 'D'
-                ? `D${snap.zfGear} (${snap.engineRpm} RPM)`
-                : snap.gear,
+              snap.selectedVehicle === 'ikarus_280' && snap.gear === 'D'
+                ? `${snap.ikarusGear ?? 1}B (${snap.engineRpm} RPM)`
+                : snap.selectedVehicle === 'solaris_urbino_18_diesel' && snap.gear === 'D'
+                  ? `D${snap.zfGear} (${snap.engineRpm} RPM)`
+                  : snap.gear,
+            engineRpm: snap.engineRpm,
+            gearboxMode: snap.selectedVehicle === 'ikarus_280' ? (snap.ikarusGearboxMode ?? 'manual') : undefined,
+            curbImpactActive: snap.curbImpactActive,
             engineRunning: snap.engineRunning,
             batterySocPct: snap.batterySocPct,
             dieselFuelPct: snap.dieselFuelPct,
@@ -396,9 +404,11 @@ export default function BusesModule({
         <SurfacePhotoModeOverlay
           locale={lang}
           vehicleLabel={
-            snapshot.selectedVehicle === 'solaris_urbino_18_diesel'
-              ? `Solaris Urbino 18 Diesel ${activeLivery.fleetNumber}`
-              : `Solaris Urbino 12 Electric ${activeLivery.fleetNumber}`
+            snapshot.selectedVehicle === 'ikarus_280'
+              ? `Ikarus 280.26 ${activeLivery.fleetNumber}`
+              : snapshot.selectedVehicle === 'solaris_urbino_18_diesel'
+                ? `Solaris Urbino 18 Diesel ${activeLivery.fleetNumber}`
+                : `Solaris Urbino 12 Electric ${activeLivery.fleetNumber}`
           }
           lineLabel={`Linia ${snapshot.selectedLine}`}
           fovDeg={photoFovDeg}

@@ -7,13 +7,19 @@ import {
   createOsm3DWorldRig,
   createPantographArcSpriteRig,
   createWinterSnowParticleRig,
+  defaultHubSaveManager,
   loadCorridorGeoJson,
+  SettingsStorageService,
   subscribeOsmCorridorUpdates,
   type WtpCorridorId,
 } from '../../../core';
+import type { StreetDetailDensityId } from '../../../domain/types';
 import type { ITramSimulationSnapshot, TramTimeOfDay } from '../physics/tramPhysicsTypes';
+import type { TramVehicleId } from '../routes/tramRouteTypes';
 import { evaluateElevationY, sampleTramRouteSpline } from '../routes/line9SplineMath';
 import {
+  createHyundai140nCabRig,
+  createHyundai140nExteriorRig,
   createKonstal105NaCabRig,
   createKonstal105NaExteriorRig,
   createPesaSwingCabRig,
@@ -88,8 +94,10 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
   scene.fog = fog;
 
   let activeLineId: '9' | '17' = '9';
+  const settingsService = new SettingsStorageService();
+  let lastStreetDensity: StreetDetailDensityId = settingsService.load().streetDetailDensity ?? 'high';
   const maxAniso = isSoftwareGl ? 1 : Math.min(4, renderer.capabilities.getMaxAnisotropy());
-  const trackRig = createTrackAndCatenaryRig();
+  const trackRig = createTrackAndCatenaryRig(lastStreetDensity);
   const stopsRig = createStopsAndLandmarksRig();
   const signalsRig = createSignalsAndTrafficRig();
   const depotR3Rig = createDepotR3AndLine17Rig();
@@ -102,6 +110,10 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
   const pesaCab = createPesaSwingCabRig();
   const konstalExterior = createKonstal105NaExteriorRig(maxAniso);
   const konstalCab = createKonstal105NaCabRig();
+  const hyundaiExterior = createHyundai140nExteriorRig(maxAniso);
+  const hyundaiCab = createHyundai140nCabRig();
+  hyundaiExterior.root.visible = false;
+  hyundaiCab.group.visible = false;
   const snowRig = createWinterSnowParticleRig('trams');
   const livingIncidentRig = createLivingIncidentRig('trams', 'trams');
   const pantoArcRig = createPantographArcSpriteRig('trams');
@@ -117,6 +129,8 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
     pesaCab.group,
     konstalExterior.root,
     konstalCab.group,
+    hyundaiExterior.root,
+    hyundaiCab.group,
     snowRig.points,
     pantoArcRig.sprite,
   );
@@ -127,7 +141,8 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
   let lastTimeOfDay = '';
   let lastCorridorId: WtpCorridorId = 'line_9';
   let lastFrameElapsedSec = 0;
-  let activeVehicle: 'pesa_120na_swing' | 'konstal_105na' = 'pesa_120na_swing';
+  let frameCounter = 0;
+  let activeVehicle: TramVehicleId = 'pesa_120na_swing';
   let disposed = false;
 
   const syncCorridorWorld = (corridorId: WtpCorridorId): void => {
@@ -182,7 +197,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
 
     if (snapshot.phase === 'title') {
       const orbitAngle = front.yawRad - 0.52 + Math.sin(elapsedSec * 0.35) * 0.22;
-      const dist = 9.2;
+      const dist = snapshot.selectedVehicle === 'hyundai_140n_warsolino' ? 11.2 : 9.2;
       camera.position.set(
         front.x - Math.sin(orbitAngle) * dist,
         front.y + 2.45,
@@ -209,7 +224,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
       camera.rotation.set(w.pitchRad + lookPitchOffset, w.yawRad + lookYawOffset, 0, 'YXZ');
     } else {
       const orbitYaw = front.yawRad + lookYawOffset - 0.42;
-      const dist = 11.5;
+      const dist = snapshot.selectedVehicle === 'hyundai_140n_warsolino' ? 13.5 : 11.5;
       camera.position.set(
         front.x - Math.sin(orbitYaw) * dist,
         front.y + 2.95 + lookPitchOffset * 3,
@@ -222,26 +237,48 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
   return {
     renderFrame(snapshot: ITramSimulationSnapshot, elapsedSec: number): void {
       if (disposed) return;
+      frameCounter += 1;
       const dtSec = lastFrameElapsedSec > 0 ? Math.min(0.05, Math.max(0.001, elapsedSec - lastFrameElapsedSec)) : 0.016;
       lastFrameElapsedSec = elapsedSec;
       activeLineId = snapshot.selectedLine;
+      trackRig.setLine(snapshot.selectedLine);
       const nextCorridor: WtpCorridorId = snapshot.selectedLine === '17' ? 'line_17' : 'line_9';
       if (nextCorridor !== lastCorridorId) {
         lastCorridorId = nextCorridor;
         syncCorridorWorld(nextCorridor);
       }
+      if (frameCounter % 30 === 0) {
+        const nextDensity = settingsService.load().streetDetailDensity ?? 'high';
+        if (nextDensity !== lastStreetDensity) {
+          lastStreetDensity = nextDensity;
+          trackRig.setDetailDensity(nextDensity);
+        }
+      }
 
       activeVehicle = snapshot.selectedVehicle;
       const is105 = activeVehicle === 'konstal_105na';
-      pesaExterior.root.visible = !is105;
-      pesaCab.group.visible = !is105 && snapshot.phase === 'playing' && snapshot.cameraMode === 'cab';
+      const isWarsolino = activeVehicle === 'hyundai_140n_warsolino';
+      const isPesa = !is105 && !isWarsolino;
+      pesaExterior.root.visible = isPesa;
+      pesaCab.group.visible = isPesa && snapshot.phase === 'playing' && snapshot.cameraMode === 'cab';
       konstalExterior.root.visible = is105;
       konstalCab.group.visible = is105 && snapshot.phase === 'playing' && snapshot.cameraMode === 'cab';
+      hyundaiExterior.root.visible = isWarsolino;
+      hyundaiCab.group.visible = isWarsolino && snapshot.phase === 'playing' && snapshot.cameraMode === 'cab';
+
+      if (isWarsolino && frameCounter % 15 === 1) {
+        const liv = defaultHubSaveManager.loadHubProfile().surfaceLiveries.hyundai_140n_warsolino;
+        if (liv) hyundaiExterior.setLivery(liv);
+      }
 
       updateAtmosphere(snapshot);
+      trackRig.update(dtSec, snapshot.timeOfDay === 'night');
       if (is105) {
         konstalExterior.update(snapshot);
         konstalCab.update(snapshot, elapsedSec);
+      } else if (isWarsolino) {
+        hyundaiExterior.update(snapshot, elapsedSec);
+        hyundaiCab.update(snapshot, elapsedSec);
       } else {
         pesaExterior.update(snapshot, elapsedSec);
         pesaCab.update(snapshot, elapsedSec);
@@ -315,7 +352,12 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
       ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(ndc, camera);
-      const controls = activeVehicle === 'konstal_105na' ? konstalCab.interactiveControls : pesaCab.interactiveControls;
+      const controls =
+        activeVehicle === 'konstal_105na'
+          ? konstalCab.interactiveControls
+          : activeVehicle === 'hyundai_140n_warsolino'
+            ? hyundaiCab.interactiveControls
+            : pesaCab.interactiveControls;
       const targets = controls.map((c) => c.mesh);
       const hits = raycaster.intersectObjects(targets, true);
       for (const hit of hits) {
@@ -333,6 +375,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
       if (disposed) return;
       disposed = true;
       unsubOsm();
+      trackRig.dispose();
       osmWorldRig.dispose();
       envRt.dispose();
       renderer.dispose();

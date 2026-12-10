@@ -1,5 +1,6 @@
 import {
   cancelBrowserSpeechSynthesis,
+  playCollisionAssistAlert,
   playDopplerSirenPulse,
   playIronTurnoutScrape,
   playZtmRadioSquelch,
@@ -170,6 +171,27 @@ export function createTramAudioEngine(): ITramAudioEngine {
     });
   }
 
+  function playWarsolinoDoorChime(): void {
+    const audio = ensureContext();
+    const targetGain = masterGain;
+    if (!audio || !targetGain) return;
+    const now = audio.currentTime;
+    const notes = [1174.66, 1567.98];
+    notes.forEach((freq, idx) => {
+      const startAt = now + idx * 0.11;
+      const osc = audio.createOscillator();
+      const g = audio.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, startAt);
+      g.gain.setValueAtTime(0.14, startAt);
+      g.gain.exponentialRampToValueAtTime(0.001, startAt + 0.24);
+      osc.connect(g);
+      g.connect(targetGain);
+      osc.start(startAt);
+      osc.stop(startAt + 0.25);
+    });
+  }
+
   function playFrogClatter(): void {
     const audio = ensureContext();
     if (!audio || !masterGain) return;
@@ -221,6 +243,8 @@ export function createTramAudioEngine(): ITramAudioEngine {
       }
       if (ev.contactorClackPulse) playContactorClack();
       if (ev.doorBuzzerPulse) play105NaDoorBuzzerAndAccordion();
+      if (ev.warsolinoDoorChimePulse) playWarsolinoDoorChime();
+      if (ev.collisionAssistPulse && audio && masterGain) playCollisionAssistAlert(audio, masterGain);
       if (ev.frogClatterPulse) playFrogClatter();
       if (ev.radioSquelchPulse && audio && masterGain) playZtmRadioSquelch(audio, masterGain);
       if (ev.ironScrapePulse && audio && masterGain) playIronTurnoutScrape(audio, masterGain);
@@ -240,16 +264,20 @@ export function createTramAudioEngine(): ITramAudioEngine {
 
       if (audio && igbtOsc && igbtGain && converterGain && squealGain && fanGain) {
         const is105 = snapshot.selectedVehicle === 'konstal_105na';
+        const isWarsolino = snapshot.selectedVehicle === 'hyundai_140n_warsolino';
         const currentRatio = Math.min(1, Math.abs(snapshot.tractionCurrentA) / 550);
         const speedRatio = Math.min(1, snapshot.speedKmh / 65);
         const targetFreq = is105
           ? 110 + speedRatio * 520
-          : 165 + speedRatio * 390 + (snapshot.tractionCurrentA < 0 ? 65 : 0);
-        const targetGain = snapshot.speedKmh > 0.6 ? currentRatio * (is105 ? 0.11 : 0.085) + speedRatio * 0.035 : 0;
+          : isWarsolino
+            ? 320 + speedRatio * 580 + (snapshot.tractionCurrentA < 0 ? 90 : 0)
+            : 165 + speedRatio * 390 + (snapshot.tractionCurrentA < 0 ? 65 : 0);
+        const gainScale = is105 ? 0.11 : isWarsolino ? 0.055 : 0.085;
+        const targetGain = snapshot.speedKmh > 0.6 ? currentRatio * gainScale + speedRatio * (isWarsolino ? 0.022 : 0.035) : 0;
         igbtOsc.frequency.setTargetAtTime(targetFreq, audio.currentTime, 0.05);
         igbtGain.gain.setTargetAtTime(targetGain, audio.currentTime, 0.05);
         converterGain.gain.setTargetAtTime(ev.converterHumActive ? 0.032 : 0, audio.currentTime, 0.08);
-        squealGain.gain.setTargetAtTime(ev.flangeSquealLevel * (is105 ? 0.095 : 0.075), audio.currentTime, 0.06);
+        squealGain.gain.setTargetAtTime(ev.flangeSquealLevel * (is105 ? 0.095 : isWarsolino ? 0.055 : 0.075), audio.currentTime, 0.06);
         fanGain.gain.setTargetAtTime(ev.defoggerFanActive ? 0.018 : 0, audio.currentTime, 0.08);
       }
     },

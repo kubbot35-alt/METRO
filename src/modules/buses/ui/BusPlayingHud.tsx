@@ -68,8 +68,12 @@ export function BusPlayingHud({
             </span>
             <div>
               <p className="font-mono-tabular text-[10px] uppercase text-slate-400">
-                {snapshot.selectedVehicle === 'solaris_urbino_18_diesel' ? 'URBINO 18' : 'URBINO 12'} ·{' '}
-                {tr('Następny', 'Next')} ({Math.max(0, snapshot.distanceToNextStopM).toFixed(0)} m) · {snapshot.clockLabel}
+                {snapshot.selectedVehicle === 'ikarus_280'
+                  ? 'IKARUS 280'
+                  : snapshot.selectedVehicle === 'solaris_urbino_18_diesel'
+                    ? 'URBINO 18'
+                    : 'URBINO 12'}{' '}
+                · {tr('Następny', 'Next')} ({Math.max(0, snapshot.distanceToNextStopM).toFixed(0)} m) · {snapshot.clockLabel}
               </p>
               <p className="font-display text-xs font-bold text-slate-50 flex items-center gap-1.5">
                 {tr(snapshot.nextStop.namePl, snapshot.nextStop.nameEn)}
@@ -88,13 +92,23 @@ export function BusPlayingHud({
             </span>{' '}
             <span className="text-[10px] text-slate-400">
               km/h (lim {snapshot.splineSample.speedLimitKmh}) ·{' '}
-              {snapshot.selectedVehicle === 'solaris_urbino_18_diesel' && snapshot.gear === 'D'
-                ? `D${snapshot.zfGear} (${snapshot.engineRpm} RPM)`
-                : snapshot.gear}
+              {snapshot.selectedVehicle === 'ikarus_280' && snapshot.gear === 'D'
+                ? `${snapshot.ikarusGear ?? 1}B (${snapshot.engineRpm} RPM)`
+                : snapshot.selectedVehicle === 'solaris_urbino_18_diesel' && snapshot.gear === 'D'
+                  ? `D${snapshot.zfGear} (${snapshot.engineRpm} RPM)`
+                  : snapshot.gear}
             </span>
             {snapshot.absActive && (
               <span className="ml-1.5 rounded bg-red-600 px-1.5 py-0.2 text-[9px] font-extrabold text-white">
                 ABS
+              </span>
+            )}
+            {snapshot.curbImpactActive && (
+              <span
+                data-testid="bus-curb-impact-badge"
+                className="ml-1.5 rounded bg-amber-500 px-1.5 py-0.2 text-[9px] font-extrabold text-slate-950"
+              >
+                {tr('KRAWĘŻNIK!', 'CURB HIT!')}
               </span>
             )}
             <p className="text-[10px] text-slate-400">
@@ -107,7 +121,7 @@ export function BusPlayingHud({
           </div>
 
           <div className="border-r border-slate-800 pr-3 font-mono-tabular text-[11px]">
-            {snapshot.selectedVehicle === 'solaris_urbino_18_diesel' ? (
+            {snapshot.selectedVehicle === 'solaris_urbino_18_diesel' || snapshot.selectedVehicle === 'ikarus_280' ? (
               <>
                 <p className={snapshot.dieselRefuelingActive ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold'}>
                   ON: {snapshot.dieselFuelPct.toFixed(1)}% · {snapshot.coolantTempC.toFixed(0)}°C

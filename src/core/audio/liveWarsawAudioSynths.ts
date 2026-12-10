@@ -139,3 +139,68 @@ export function playAbsModulatorPulse(ctx: AudioContext, dest: AudioNode): void 
   osc.start(now);
   osc.stop(now + 0.075);
 }
+
+/**
+ * Plays a low-frequency rubber tire thump and chassis jolt when a bus hits or climbs a raised +14 cm curb.
+ *
+ * @param ctx - Active Web Audio context.
+ * @param dest - Target audio node.
+ */
+export function playTireCurbBump(ctx: AudioContext, dest: AudioNode): void {
+  const now = ctx.currentTime;
+  const thump = ctx.createOscillator();
+  const g = ctx.createGain();
+  thump.type = 'sine';
+  thump.frequency.setValueAtTime(118, now);
+  thump.frequency.exponentialRampToValueAtTime(34, now + 0.16);
+  g.gain.setValueAtTime(0.32, now);
+  g.gain.exponentialRampToValueAtTime(0.002, now + 0.18);
+  thump.connect(g);
+  g.connect(dest);
+  thump.start(now);
+  thump.stop(now + 0.19);
+}
+
+/**
+ * Plays a mechanical linkage clunk and synchro catch for the Ikarus 280 5-speed manual floor shifter.
+ *
+ * @param ctx - Active Web Audio context.
+ * @param dest - Target audio node.
+ * @param grind - True when shifting outside safe RPM window (synchro crunch).
+ */
+export function playIkarusGearShiftClunk(ctx: AudioContext, dest: AudioNode, grind = false): void {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = grind ? 'sawtooth' : 'triangle';
+  osc.frequency.setValueAtTime(grind ? 210 : 140, now);
+  osc.frequency.exponentialRampToValueAtTime(grind ? 95 : 58, now + (grind ? 0.16 : 0.09));
+  gain.gain.setValueAtTime(grind ? 0.24 : 0.19, now);
+  gain.gain.exponentialRampToValueAtTime(0.002, now + (grind ? 0.18 : 0.1));
+  osc.connect(gain);
+  gain.connect(dest);
+  osc.start(now);
+  osc.stop(now + (grind ? 0.19 : 0.11));
+}
+
+/**
+ * Plays a crisp modern double-beep collision assist warning tone for Hyundai 140N Warsolino.
+ *
+ * @param ctx - Active Web Audio context.
+ * @param dest - Target audio node.
+ */
+export function playCollisionAssistAlert(ctx: AudioContext, dest: AudioNode): void {
+  const now = ctx.currentTime;
+  [0, 0.14].forEach((offset) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1920, now + offset);
+    g.gain.setValueAtTime(0.14, now + offset);
+    g.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.09);
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(now + offset);
+    osc.stop(now + offset + 0.1);
+  });
+}

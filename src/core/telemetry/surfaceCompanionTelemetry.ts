@@ -17,9 +17,13 @@ export interface ISurfaceTramCompanionTelemetry {
   readonly lineId: '9' | '17';
   readonly lineNamePl: string;
   readonly lineNameEn: string;
-  readonly vehicleId: 'pesa_120na_swing' | 'konstal_105na';
+  readonly vehicleId: 'pesa_120na_swing' | 'konstal_105na' | 'hyundai_140n_warsolino';
   readonly vehicleLabel: string;
   readonly fleetNumber: string;
+  readonly activeCab?: 'A' | 'B';
+  readonly leftDoorsOpen?: boolean;
+  readonly rightDoorsOpen?: boolean;
+  readonly collisionAssistActive?: boolean;
   readonly speedKmh: number;
   readonly speedLimitKmh: number;
   readonly lineVoltageV: number;
@@ -49,9 +53,12 @@ export interface ISurfaceBusCompanionTelemetry {
   readonly lineId: '175' | '179';
   readonly lineNamePl: string;
   readonly lineNameEn: string;
-  readonly vehicleId: 'solaris_urbino_12_electric' | 'solaris_urbino_18_diesel';
+  readonly vehicleId: 'solaris_urbino_12_electric' | 'solaris_urbino_18_diesel' | 'ikarus_280';
   readonly vehicleLabel: string;
   readonly fleetNumber: string;
+  readonly engineRpm?: number;
+  readonly gearboxMode?: 'manual' | 'semi_auto';
+  readonly curbImpactActive?: boolean;
   readonly speedKmh: number;
   readonly speedLimitKmh: number;
   readonly gearLabel: string;

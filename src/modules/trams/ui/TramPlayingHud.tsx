@@ -19,6 +19,9 @@ export interface ITramPlayingHudProps {
   readonly onBellDown: () => void;
   readonly onBellUp: () => void;
   readonly onToggleDoors: () => void;
+  readonly onToggleLeftDoors?: () => void;
+  readonly onToggleRightDoors?: () => void;
+  readonly onSwitchCab?: () => void;
   readonly onTogglePermit: () => void;
   readonly onTogglePantograph: () => void;
   readonly onResetBreaker: () => void;
@@ -50,6 +53,9 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   onBellDown,
   onBellUp,
   onToggleDoors,
+  onToggleLeftDoors,
+  onToggleRightDoors,
+  onSwitchCab,
   onTogglePermit,
   onTogglePantograph,
   onResetBreaker,
@@ -65,8 +71,9 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   onTrackBrakeUp,
 }) => {
   const isEn = locale === 'en';
+  const isWarsolino = snapshot.selectedVehicle === 'hyundai_140n_warsolino';
   const nextSb = snapshot.nextSbSignal;
-  const sbDist = nextSb ? Math.max(0, Math.round(nextSb.spec.distanceM - snapshot.positionM)) : null;
+  const sbDist = nextSb ? Math.max(0, Math.round(Math.abs(nextSb.spec.distanceM - snapshot.positionM))) : null;
   const alertText = isEn
     ? snapshot.hazardAheadAlertEn || snapshot.statusBannerEn
     : snapshot.hazardAheadAlertPl || snapshot.statusBannerPl;
@@ -97,8 +104,12 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
             </span>
             <div>
               <div className="text-[10px] font-mono uppercase text-amber-400">
-                {snapshot.selectedVehicle === 'konstal_105na' ? '105Na' : 'SWING'} ·{' '}
-                {isEn ? 'NEXT STOP' : 'NASTĘPNY PRZYSTANEK'} · {snapshot.clockLabel}
+                {snapshot.selectedVehicle === 'konstal_105na'
+                  ? '105Na'
+                  : isWarsolino
+                    ? `WARSOLINO · ${isEn ? 'CAB' : 'KAB'} ${snapshot.activeCab ?? 'A'}`
+                    : 'SWING'}{' '}
+                · {isEn ? 'NEXT STOP' : 'NASTĘPNY PRZYSTANEK'} · {snapshot.clockLabel}
               </div>
               <div className="text-sm font-bold text-white">
                 {isEn ? snapshot.nextStop.nameEn : snapshot.nextStop.namePl}{' '}
@@ -127,7 +138,9 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
             <div className="text-[10px] uppercase text-slate-400">
               {snapshot.selectedVehicle === 'konstal_105na'
                 ? `600V DC · STYCZNIK [${snapshot.contactorNotchStep >= 0 ? `+${snapshot.contactorNotchStep}` : snapshot.contactorNotchStep}]`
-                : '600V DC · REKUPERACJA'}
+                : isWarsolino
+                  ? `600V SiC · ${snapshot.collisionAssistWarning ? '⚠ RADAR FCA' : 'RADAR FCA OK'}`
+                  : '600V DC · REKUPERACJA'}
             </div>
             <div className="text-xs font-bold text-emerald-400">
               {snapshot.lineVoltageV}V · {snapshot.tractionCurrentA}A · +{snapshot.ecoRegenKwh.toFixed(2)} kWh
@@ -251,7 +264,14 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
       {/* Center Status / Hazard / Jammed Turnout Action */}
       <div className="mx-auto flex flex-col items-center gap-2 pointer-events-auto">
         {alertText && (
-          <div className="bg-slate-950/95 border border-amber-400/60 text-amber-200 px-5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold shadow-xl">
+          <div
+            data-testid={snapshot.collisionAssistWarning ? 'tram-fca-warning' : undefined}
+            className={`px-5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold shadow-xl border ${
+              snapshot.collisionAssistWarning
+                ? 'bg-red-950/95 border-red-400 text-red-100'
+                : 'bg-slate-950/95 border-amber-400/60 text-amber-200'
+            }`}
+          >
             {alertText}
           </div>
         )}
@@ -305,20 +325,67 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
               {isEn ? '🔔 BELL [Space/B]' : '🔔 DZWONEK [Spacja/B]'}
             </button>
 
-            {/* Doors & Warm Button */}
-            <button
-              type="button"
-              onClick={onToggleDoors}
-              className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
-                snapshot.doorState !== 'closed'
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-300'
-                  : snapshot.canBoardAtStop
-                    ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400'
-                    : 'bg-slate-900 text-slate-300 border-slate-700'
-              }`}
-            >
-              {isEn ? `DOORS (${snapshot.doorState.toUpperCase()}) [D]` : `DRZWI (${snapshot.doorState.toUpperCase()}) [D]`}
-            </button>
+            {/* Doors & Warm Button (or Warsolino Independent Left/Right Doors + Cab A↔B) */}
+            {isWarsolino ? (
+              <>
+                <button
+                  type="button"
+                  data-testid="tram-doors-left-btn"
+                  onClick={onToggleLeftDoors ?? onToggleDoors}
+                  className={`px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
+                    snapshot.leftDoorsOpen
+                      ? 'bg-sky-400 text-slate-950 border-sky-300'
+                      : snapshot.canBoardAtStop
+                        ? 'bg-sky-500/25 text-sky-200 border-sky-400'
+                        : 'bg-slate-900 text-slate-300 border-slate-700'
+                  }`}
+                >
+                  {isEn ? '◀ L DOORS [[]' : '◀ DRZWI L [[]'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="tram-doors-right-btn"
+                  onClick={onToggleRightDoors ?? onToggleDoors}
+                  className={`px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
+                    snapshot.rightDoorsOpen
+                      ? 'bg-emerald-500 text-slate-950 border-emerald-300'
+                      : snapshot.canBoardAtStop
+                        ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400'
+                        : 'bg-slate-900 text-slate-300 border-slate-700'
+                  }`}
+                >
+                  {isEn ? 'R DOORS []] ▶' : 'DRZWI P []] ▶'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="tram-switch-cab-btn"
+                  onClick={onSwitchCab}
+                  className={`px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
+                    snapshot.stubCrossoverAvailable
+                      ? 'bg-amber-400 text-slate-950 border-amber-200'
+                      : 'bg-slate-900 text-amber-300 border-amber-500/40'
+                  }`}
+                >
+                  {isEn
+                    ? `⇄ CAB ${snapshot.activeCab ?? 'A'} [K]`
+                    : `⇄ KABINA ${snapshot.activeCab ?? 'A'} [K]`}
+                </button>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={onToggleDoors}
+                className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
+                  snapshot.doorState !== 'closed'
+                    ? 'bg-emerald-500 text-slate-950 border-emerald-300'
+                    : snapshot.canBoardAtStop
+                      ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400'
+                      : 'bg-slate-900 text-slate-300 border-slate-700'
+                }`}
+              >
+                {isEn ? `DOORS (${snapshot.doorState.toUpperCase()}) [D]` : `DRZWI (${snapshot.doorState.toUpperCase()}) [D]`}
+              </button>
+            )}
 
             <button
               type="button"

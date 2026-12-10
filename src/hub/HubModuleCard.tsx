@@ -64,8 +64,8 @@ function ModuleLiveMetricsRow({
   const fleetLabel = id === 'trams' ? tr('Flota TW', 'TW Fleet') : tr('Flota MZA', 'MZA Fleet');
   const fleetCountValue =
     id === 'trams'
-      ? `${Math.max(2, profile.trams.unlockedTrams.length)} / 2`
-      : `${Math.max(2, profile.buses.unlockedBuses.length)} / 2`;
+      ? `${Math.max(3, profile.trams.unlockedTrams.length)} / 3`
+      : `${Math.max(3, profile.buses.unlockedBuses.length)} / 3`;
   const xpLabel = id === 'trams' ? tr('PD Tramwaje', 'Trams XP') : tr('PD Autobusy', 'Buses XP');
   return (
     <dl className="grid grid-cols-3 gap-3 border-y border-slate-800/80 py-3">

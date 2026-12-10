@@ -211,7 +211,17 @@ export function createOsm3DWorldRig(options: IOsm3DWorldBuildOptions): IOsm3DWor
               : palette.residentialRoadMat;
         const ribbon = buildRibbonBufferGeometry(pts, widthM, yOff, getElevation);
         if (ribbon) {
-          group.add(new THREE.Mesh(registerGeom(ribbon), mat));
+          const m = new THREE.Mesh(registerGeom(ribbon), mat);
+          m.receiveShadow = true;
+          group.add(m);
+        }
+        if (!isTram && (isPrimary || isSecondary)) {
+          const sidewalkRibbon = buildRibbonBufferGeometry(pts, widthM + 4.4, yOff - 0.012, getElevation);
+          if (sidewalkRibbon) {
+            const sm = new THREE.Mesh(registerGeom(sidewalkRibbon), palette.sidewalkRibbonMat);
+            sm.receiveShadow = true;
+            group.add(sm);
+          }
         }
       } else if (feature.geometry.type === 'Polygon' && props.building && buildingCount < maxBuildings) {
         const res = buildSingleExtrudedBuilding(corridorId, feature, getElevation);
@@ -237,7 +247,9 @@ export function createOsm3DWorldRig(options: IOsm3DWorldBuildOptions): IOsm3DWor
           polyGeom.rotateX(-Math.PI / 2);
           polyGeom.translate(0, OSM_LAYER_Y_OFFSET.water_park, 0);
           const mat = props.natural === 'water' ? palette.waterMat : palette.parkMat;
-          group.add(new THREE.Mesh(registerGeom(polyGeom), mat));
+          const pm = new THREE.Mesh(registerGeom(polyGeom), mat);
+          pm.receiveShadow = true;
+          group.add(pm);
         }
       }
     }
@@ -249,6 +261,8 @@ export function createOsm3DWorldRig(options: IOsm3DWorldBuildOptions): IOsm3DWor
       if (mergedGlass) {
         const mesh = new THREE.Mesh(registerGeom(mergedGlass), palette.glassBuildingMat);
         mesh.name = 'osm-batched-glass-buildings';
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         group.add(mesh);
       }
     }
@@ -258,6 +272,8 @@ export function createOsm3DWorldRig(options: IOsm3DWorldBuildOptions): IOsm3DWor
       if (mergedMasonry) {
         const mesh = new THREE.Mesh(registerGeom(mergedMasonry), palette.masonryBuildingMat);
         mesh.name = 'osm-batched-masonry-buildings';
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         group.add(mesh);
       }
     }
@@ -267,6 +283,8 @@ export function createOsm3DWorldRig(options: IOsm3DWorldBuildOptions): IOsm3DWor
       if (mergedRoofs) {
         const mesh = new THREE.Mesh(registerGeom(mergedRoofs), palette.roofMat);
         mesh.name = 'osm-batched-building-roofs';
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
         group.add(mesh);
       }
     }

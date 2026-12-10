@@ -82,12 +82,12 @@ function sanitizeStringArray(raw: unknown): readonly string[] {
 function sanitizeTramsSection(raw: unknown): ITramsSaveSection {
   if (!raw || typeof raw !== 'object') return { ...EMPTY_TRAMS_SECTION };
   const obj = raw as Record<string, unknown>;
-  const trams = sanitizeStringArray(obj.unlockedTrams);
+  const trams = Array.from(new Set([...EMPTY_TRAMS_SECTION.unlockedTrams, ...sanitizeStringArray(obj.unlockedTrams)]));
   return {
     xp: Math.round(safeNonNeg(obj.xp)),
     totalDistanceKm: Number(safeNonNeg(obj.totalDistanceKm).toFixed(2)),
     completedCourses: Math.round(safeNonNeg(obj.completedCourses)),
-    unlockedTrams: trams.length >= 2 ? trams : EMPTY_TRAMS_SECTION.unlockedTrams,
+    unlockedTrams: trams,
     bestEndlessHalfTrips: Math.round(safeNonNeg(obj.bestEndlessHalfTrips)),
     bestEndlessMultiplier: Math.max(1.0, Number(safeNonNeg(obj.bestEndlessMultiplier || 1.0).toFixed(2))),
   };
@@ -96,12 +96,12 @@ function sanitizeTramsSection(raw: unknown): ITramsSaveSection {
 function sanitizeBusesSection(raw: unknown): IBusesSaveSection {
   if (!raw || typeof raw !== 'object') return { ...EMPTY_BUSES_SECTION };
   const obj = raw as Record<string, unknown>;
-  const buses = sanitizeStringArray(obj.unlockedBuses);
+  const buses = Array.from(new Set([...EMPTY_BUSES_SECTION.unlockedBuses, ...sanitizeStringArray(obj.unlockedBuses)]));
   return {
     xp: Math.round(safeNonNeg(obj.xp)),
     totalDistanceKm: Number(safeNonNeg(obj.totalDistanceKm).toFixed(2)),
     completedCourses: Math.round(safeNonNeg(obj.completedCourses)),
-    unlockedBuses: buses.length >= 2 ? buses : EMPTY_BUSES_SECTION.unlockedBuses,
+    unlockedBuses: buses,
     bestEndlessHalfTrips: Math.round(safeNonNeg(obj.bestEndlessHalfTrips)),
     bestEndlessMultiplier: Math.max(1.0, Number(safeNonNeg(obj.bestEndlessMultiplier || 1.0).toFixed(2))),
   };

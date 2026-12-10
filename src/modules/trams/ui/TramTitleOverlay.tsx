@@ -44,6 +44,7 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
 }) => {
   const isEn = locale === 'en';
   const is105Na = snapshot.selectedVehicle === 'konstal_105na';
+  const isWarsolino = snapshot.selectedVehicle === 'hyundai_140n_warsolino';
   const isLine17 = snapshot.selectedLine === '17';
 
   return (
@@ -66,7 +67,7 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
           </svg>
           <div>
             <div className="text-[11px] font-mono uppercase tracking-widest text-amber-400">
-              WTP WARSZAWA · TRAMWAJE WARSZAWSKIE · 2 SKŁADY · 2 LINIE + R-3 MOKOTÓW
+              WTP WARSZAWA · TRAMWAJE WARSZAWSKIE · 3 SKŁADY · 2 LINIE + R-3 MOKOTÓW
             </div>
             <div className="text-sm font-bold text-slate-100">
               {isLine17
@@ -96,12 +97,18 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
             className="px-2.5 py-1 rounded text-slate-950 font-mono font-bold text-xs uppercase tracking-wider"
             style={{ backgroundColor: liveryConfig.primaryHex }}
           >
-            {is105Na ? `KONSTAL 105Na „STOPIĄTKA” ${liveryConfig.fleetNumber}` : `PESA 120Na „SWING” ${liveryConfig.fleetNumber}`}
+            {is105Na
+              ? `KONSTAL 105Na „STOPIĄTKA” ${liveryConfig.fleetNumber}`
+              : isWarsolino
+                ? `HYUNDAI 140N „WARSOLINO” ${liveryConfig.fleetNumber}`
+                : `PESA 120Na „SWING” ${liveryConfig.fleetNumber}`}
           </span>
           <span className="text-xs font-mono text-slate-400">
             {is105Na
               ? '600V DC ROZRUSZNIK OPOROWO-STYCZNIKOWY · 2 WAGONY · PRZETWORNICA WIROWA'
-              : '600V DC IGBT · 5 CZŁONÓW · 100% NISKOPODŁOGOWY'}
+              : isWarsolino
+                ? '600V DC SiC · 5 CZŁONÓW DWUKIERUNKOWY · DRZWI L+P · RADAR FCA'
+                : '600V DC IGBT · 5 CZŁONÓW · 100% NISKOPODŁOGOWY'}
           </span>
         </div>
 
@@ -116,8 +123,8 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
         </h1>
         <p className="text-xs text-slate-300 leading-relaxed mb-3">
           {isEn
-            ? 'Configure your tram fleet, route, and start mode: drive the modern 5-section Pesa 120Na Swing or the legendary 2-car Konstal 105Na with stepped resistor contactors and 4-leaf folding doors. Start directly on the loop or perform a Cold & Dark morning pull-out from R-3 Mokotów Depot.'
-            : 'Skonfiguruj skład, linię i tryb startu: poprowadź nowoczesną 5-członową Pesę 120Na Swing lub kultowy dwuwagonowy skład Konstal 105Na z rozruchem oporowo-stycznikowym i 4-skrzydłowymi harmonijkowymi drzwiami. Rozpocznij od razu na pętli lub wykonaj poranny wyjazd Cold & Dark z Zajezdni R-3 Mokotów.'}
+            ? 'Configure your tram fleet, route, and start mode: drive the modern Pesa 120Na Swing, the legendary 2-car Konstal 105Na, or the bidirectional Hyundai Rotem 140N "Warsolino" with independent Left/Right doors, Cab A↔B terminus turnback, and FCA collision assist.'
+            : 'Skonfiguruj skład, linię i tryb startu: poprowadź nowoczesną Pesę 120Na Swing, kultowy skład Konstal 105Na lub dwukierunkowy Hyundai Rotem 140N „Warsolino” z niezależnymi drzwiami L+P, zmianą kabiny A↔B i asystentem radarowym FCA.'}
         </p>
 
         {/* Fleet, Route & Start Mode Configurator */}
@@ -150,6 +157,18 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
                 }`}
               >
                 Konstal 105Na (#1252+1251)
+              </button>
+              <button
+                type="button"
+                data-testid="select-tram-warsolino"
+                onClick={() => onSelectVehicle('hyundai_140n_warsolino')}
+                className={`py-1.5 px-2.5 rounded-lg text-left text-xs font-mono transition cursor-pointer ${
+                  snapshot.selectedVehicle === 'hyundai_140n_warsolino'
+                    ? 'bg-amber-400 text-slate-950 font-bold'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {isEn ? 'Hyundai 140N Warsolino (#4205 · Bidir.)' : 'Hyundai 140N „Warsolino” (#4205 · 2-kier.)'}
               </button>
             </div>
           </div>
@@ -341,16 +360,16 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
           className="w-full py-3 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide uppercase shadow-lg transition cursor-pointer"
         >
           {isEn
-            ? `▶ START TRAM DUTY – LINE ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`
-            : `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`}
+            ? `▶ START TRAM DUTY – LINE ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : isWarsolino ? 'HYUNDAI 140N WARSOLINO' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`
+            : `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : isWarsolino ? 'HYUNDAI 140N WARSOLINO' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`}
         </button>
       </div>
 
       {/* Flat Bottom Control Reference Bar */}
       <div className="max-w-4xl mx-auto w-full bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-2 text-center text-xs font-mono text-slate-300 pointer-events-auto">
         {isEn
-          ? '[W/S] Traction/Brake · [Space/B] Bell · [D] Doors · [Z] Turnout · [P] Pantograph 600V · [G] Fast Breaker / Depot Gate · [X] Sand · [1-4/C] Cameras'
-          : '[W/S] Zadajnik jazdy/hamowania · [Spacja/B] Dzwonek · [D] Drzwi · [Z] Zwrotnica · [P] Pantograf 600V · [G] Wyłącznik WS / Brama R-3 · [X] Piasek · [1-4/C] Kamery'}
+          ? '[W/S] Traction/Brake · [Space/B] Bell · [D] Doors · [[]/[]] Warsolino L/R Doors · [K] Cab A↔B · [Z] Turnout · [P] 600V · [1-4/C] Cameras'
+          : '[W/S] Zadajnik · [Spacja/B] Dzwonek · [D] Drzwi · [[]/[]] Drzwi L/P Warsolino · [K] Kabina A↔B · [Z] Zwrotnica · [P] 600V · [1-4/C] Kamery'}
       </div>
     </div>
   );

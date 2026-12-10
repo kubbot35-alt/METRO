@@ -2,7 +2,12 @@ import { RESOLUTION_SCALE_OPTIONS } from '../../domain/graphicsCalibration';
 import { getLocalizedQuality } from '../../domain/i18nCatalog';
 import { getMirrorPerformancePolicy } from '../../domain/mirrorCctvSystem';
 import { GRAPHICS_QUALITY_PRESETS } from '../../domain/settingsService';
-import type { GraphicsQualityId, IGameSettings, ResolutionScaleId } from '../../domain/types';
+import type {
+  GraphicsQualityId,
+  IGameSettings,
+  ResolutionScaleId,
+  StreetDetailDensityId,
+} from '../../domain/types';
 import { useI18n } from '../../i18n/LanguageContext';
 import { ToggleSwitchButton } from '../shared/ModalUiPrimitives';
 
@@ -34,6 +39,60 @@ function QualityPresetGrid({ settings, onUpdate }: IProps) {
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function StreetDetailDensityRow({ settings, onUpdate }: IProps) {
+  const { tr } = useI18n();
+  const active: StreetDetailDensityId = settings.streetDetailDensity ?? 'high';
+  const options: readonly { id: StreetDetailDensityId; labelPl: string; labelEn: string; descPl: string; descEn: string }[] = [
+    {
+      id: 'low',
+      labelPl: 'Niska',
+      labelEn: 'Low',
+      descPl: 'Krawężniki, chodniki, główne latarnie i pasy',
+      descEn: 'Curbs, sidewalks, primary lamps & road markings',
+    },
+    {
+      id: 'medium',
+      labelPl: 'Średnia',
+      labelEn: 'Medium',
+      descPl: 'Dodaje znaki drogowe, słupki, MSI i kosze',
+      descEn: 'Adds traffic signs, bollards, MSI plates & bins',
+    },
+    {
+      id: 'high',
+      labelPl: 'Wysoka (Warszawa 3D)',
+      labelEn: 'High (Warsaw 3D)',
+      descPl: 'Pełne detale: pastorały, zaparkowane auta, szafki i piesi',
+      descEn: 'Full streetscape: historic lamps, parked cars & pedestrians',
+    },
+  ];
+  return (
+    <div className="pt-2.5 border-t border-slate-800/80 space-y-1.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium text-slate-200">{tr('Gęstość detali ulicznych (Tramwaje / Autobusy)', 'Streetscape Detail Density (Trams / Buses)')}</span>
+        <span className="text-[10px] font-mono-tabular text-[#f5c71a]">{active.toUpperCase()}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {options.map((opt) => {
+          const selected = active === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              data-testid={`select-street-density-${opt.id}`}
+              aria-pressed={selected}
+              onClick={() => onUpdate({ streetDetailDensity: opt.id })}
+              className={`text-left rounded-md border px-2.5 py-2 cursor-pointer transition-colors ${selected ? 'border-[#f5c71a] bg-[#f5c71a]/12 text-[#f5c71a]' : 'border-slate-700/70 bg-slate-900/70 hover:border-slate-500 text-slate-300'}`}
+            >
+              <div className="font-mono-tabular text-[11px] font-bold">{tr(opt.labelPl, opt.labelEn)}</div>
+              <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">{tr(opt.descPl, opt.descEn)}</p>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
@@ -98,6 +157,7 @@ export function SettingsGraphicsSubTab({ settings, onUpdate }: IProps) {
         <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Jakość i rozdzielczość 4K', 'Quality & 4K Scaling')}</h3>
         <QualityPresetGrid settings={settings} onUpdate={onUpdate} />
         <ResolutionScaleRow settings={settings} onUpdate={onUpdate} />
+        <StreetDetailDensityRow settings={settings} onUpdate={onUpdate} />
       </section>
       <section className="rounded-lg border border-slate-800 bg-[#0a0f18]/85 p-3.5 space-y-2.5">
         <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Post-Processing i kamera', 'Post-Processing & Camera')}</h3>

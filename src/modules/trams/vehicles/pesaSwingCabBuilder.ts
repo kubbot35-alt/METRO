@@ -20,7 +20,10 @@ export type TramCabControlId =
   | 'wipers_btn'
   | 'hvac_toggle'
   | 'defog_toggle'
-  | 'track_brake_mushroom';
+  | 'track_brake_mushroom'
+  | 'doors_left'
+  | 'doors_right'
+  | 'cab_switch';
 
 export interface ITramCabInteractiveControl {
   readonly id: TramCabControlId;

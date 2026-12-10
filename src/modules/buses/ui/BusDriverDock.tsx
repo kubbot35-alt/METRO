@@ -12,11 +12,13 @@ export interface IBusDriverDockProps {
 export function BusDriverDock({ snapshot, engine, onTriggerHorn, onOpenRadio }: IBusDriverDockProps) {
   const { tr } = useI18n();
   const isUrbino18 = snapshot.selectedVehicle === 'solaris_urbino_18_diesel';
+  const isIkarus = snapshot.selectedVehicle === 'ikarus_280';
+  const has4Doors = isUrbino18 || isIkarus;
   const anyDoorOpen =
     snapshot.doors.door1Open ||
     snapshot.doors.door2Open ||
     snapshot.doors.door3Open ||
-    (isUrbino18 && snapshot.doors.door4Open);
+    (has4Doors && snapshot.doors.door4Open);
 
   return (
     <section
@@ -95,6 +97,39 @@ export function BusDriverDock({ snapshot, engine, onTriggerHorn, onOpenRadio }: 
               {g}
             </button>
           ))}
+          {isIkarus && (
+            <div className="flex items-center gap-1 rounded border border-amber-500/40 bg-slate-900/90 px-1.5 py-0.5">
+              <button
+                type="button"
+                data-testid="bus-ikarus-gear-down-btn"
+                onClick={() => engine.shiftIkarusGear(-1)}
+                className="cursor-pointer rounded bg-slate-800 px-1.5 py-1 font-mono-tabular text-[11px] font-bold text-slate-200 hover:bg-slate-700"
+              >
+                -B
+              </button>
+              <span className="px-1 font-mono-tabular text-[11px] font-extrabold text-[#f5c71a]">
+                {snapshot.ikarusGear ?? 1}/5
+              </span>
+              <button
+                type="button"
+                data-testid="bus-ikarus-gear-up-btn"
+                onClick={() => engine.shiftIkarusGear(1)}
+                className="cursor-pointer rounded bg-slate-800 px-1.5 py-1 font-mono-tabular text-[11px] font-bold text-slate-200 hover:bg-slate-700"
+              >
+                +B
+              </button>
+              <button
+                type="button"
+                data-testid="bus-ikarus-mode-btn"
+                onClick={() =>
+                  engine.setIkarusGearboxMode(snapshot.ikarusGearboxMode === 'manual' ? 'semi_auto' : 'manual')
+                }
+                className="cursor-pointer rounded bg-amber-500/20 px-1.5 py-1 font-mono-tabular text-[10px] font-bold text-amber-300 hover:bg-amber-500/30"
+              >
+                {snapshot.ikarusGearboxMode === 'manual' ? 'MAN' : 'SEMI'}
+              </button>
+            </div>
+          )}
           <button
             type="button"
             data-testid="bus-door-all-btn"
@@ -105,9 +140,9 @@ export function BusDriverDock({ snapshot, engine, onTriggerHorn, onOpenRadio }: 
                 : 'border border-slate-700 bg-slate-900 text-slate-200'
             }`}
           >
-            {isUrbino18 ? tr('Drzwi 1-4 [D]', 'Doors 1-4 [D]') : tr('Drzwi 1-3 [D]', 'Doors 1-3 [D]')}
+            {has4Doors ? tr('Drzwi 1-4 [D]', 'Doors 1-4 [D]') : tr('Drzwi 1-3 [D]', 'Doors 1-3 [D]')}
           </button>
-          {(isUrbino18 ? ([1, 2, 3, 4] as const) : ([1, 2, 3] as const)).map((d) => {
+          {(has4Doors ? ([1, 2, 3, 4] as const) : ([1, 2, 3] as const)).map((d) => {
             const open =
               d === 1
                 ? snapshot.doors.door1Open
@@ -130,30 +165,38 @@ export function BusDriverDock({ snapshot, engine, onTriggerHorn, onOpenRadio }: 
               </button>
             );
           })}
-          <button
-            type="button"
-            data-testid="bus-kneel-btn"
-            onClick={() => engine.toggleKneeling()}
-            className={`cursor-pointer rounded px-2.5 py-1.5 font-mono-tabular text-[11px] font-bold ${
-              snapshot.kneelingActive
-                ? 'bg-sky-400 text-slate-950'
-                : 'border border-slate-700 bg-slate-900 text-slate-200'
-            }`}
-          >
-            {tr('Przyklęk [K]', 'Kneel [K]')}
-          </button>
-          <button
-            type="button"
-            data-testid="bus-ramp-btn"
-            onClick={() => engine.toggleWheelchairRamp()}
-            className={`cursor-pointer rounded px-2.5 py-1.5 font-mono-tabular text-[11px] font-bold ${
-              snapshot.wheelchairRampOpen
-                ? 'bg-amber-400 text-slate-950'
-                : 'border border-slate-700 bg-slate-900 text-slate-200'
-            }`}
-          >
-            {tr('Rampa [U]', 'Ramp [U]')}
-          </button>
+          {!isIkarus ? (
+            <>
+              <button
+                type="button"
+                data-testid="bus-kneel-btn"
+                onClick={() => engine.toggleKneeling()}
+                className={`cursor-pointer rounded px-2.5 py-1.5 font-mono-tabular text-[11px] font-bold ${
+                  snapshot.kneelingActive
+                    ? 'bg-sky-400 text-slate-950'
+                    : 'border border-slate-700 bg-slate-900 text-slate-200'
+                }`}
+              >
+                {tr('Przyklęk [K]', 'Kneel [K]')}
+              </button>
+              <button
+                type="button"
+                data-testid="bus-ramp-btn"
+                onClick={() => engine.toggleWheelchairRamp()}
+                className={`cursor-pointer rounded px-2.5 py-1.5 font-mono-tabular text-[11px] font-bold ${
+                  snapshot.wheelchairRampOpen
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'border border-slate-700 bg-slate-900 text-slate-200'
+                }`}
+              >
+                {tr('Rampa [U]', 'Ramp [U]')}
+              </button>
+            </>
+          ) : (
+            <span className="rounded border border-slate-700 bg-slate-900/90 px-2 py-1 font-mono-tabular text-[10px] font-bold text-amber-300">
+              {tr('Wysokopodłogowy', 'High-Floor')}
+            </span>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center justify-end gap-1.5">
@@ -191,7 +234,7 @@ export function BusDriverDock({ snapshot, engine, onTriggerHorn, onOpenRadio }: 
                 : 'border border-slate-700 bg-slate-900 text-slate-200'
             }`}
           >
-            {isUrbino18
+            {isUrbino18 || isIkarus
               ? tr('Tankuj ON [P]', 'Refuel ON [P]')
               : tr('Pantograf 450kW [P]', '450kW Panto [P]')}
           </button>

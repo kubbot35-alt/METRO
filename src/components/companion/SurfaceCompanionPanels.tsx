@@ -136,10 +136,13 @@ export function TramCompanionPanel({
         <div className="rounded-lg border border-slate-700 bg-[#0d1526] p-3">
           <div className="text-[10px] uppercase text-slate-400">{tr('DRZWI / STYCZNIK / HVAC', 'DOORS / CONTACTOR / HVAC')}</div>
           <div className="text-sm font-bold text-emerald-300 mt-0.5">
-            {packet.doorState.toUpperCase()} · [{packet.contactorNotchStep >= 0 ? `+${packet.contactorNotchStep}` : packet.contactorNotchStep}/7]
+            {packet.vehicleId === 'hyundai_140n_warsolino'
+              ? `L:${packet.leftDoorsOpen ? 'OTW' : 'ZAM'} P:${packet.rightDoorsOpen ? 'OTW' : 'ZAM'} · KAB ${packet.activeCab ?? 'A'}`
+              : `${packet.doorState.toUpperCase()} · [${packet.contactorNotchStep >= 0 ? `+${packet.contactorNotchStep}` : packet.contactorNotchStep}/7]`}
           </div>
           <div className="text-[10px] text-slate-300 mt-0.5">
             {Math.round(packet.cabinTempC ?? 20)}°C · {tr('Komfort', 'Comfort')} {Math.round(packet.passengerComfortPct ?? 98)}%
+            {packet.collisionAssistActive ? ' · ⚠ FCA RADAR!' : ''}
             {(packet.shiftMultiplier ?? 1) > 1 ? ` · ${(packet.shiftMultiplier ?? 1).toFixed(2)}x` : ''}
           </div>
         </div>
@@ -188,6 +191,8 @@ export function BusCompanionPanel({
 }) {
   const tr = (pl: string, en: string): string => (lang === 'en' ? en : pl);
   const isUrbino18 = packet.vehicleId === 'solaris_urbino_18_diesel';
+  const isIkarus = packet.vehicleId === 'ikarus_280';
+  const isArticulated = isUrbino18 || isIkarus;
 
   return (
     <section
@@ -198,23 +203,29 @@ export function BusCompanionPanel({
         <div className="rounded-lg border border-slate-700 bg-[#0d1526] p-3">
           <div className="text-[10px] uppercase text-slate-400">{tr('PRĘDKOŚĆ / SKRZYNIA', 'SPEED / GEARBOX')}</div>
           <div className="text-xl font-bold text-cyan-300 mt-0.5">
-            {packet.speedKmh.toFixed(1)} <span className="text-xs text-slate-400">km/h · {packet.gearLabel}</span>
+            {packet.speedKmh.toFixed(1)}{' '}
+            <span className="text-xs text-slate-400">
+              km/h · {packet.gearLabel}
+              {isIkarus && packet.engineRpm ? ` · ${Math.round(packet.engineRpm)} RPM` : ''}
+            </span>
           </div>
         </div>
         <div className="rounded-lg border border-slate-700 bg-[#0d1526] p-3">
           <div className="text-[10px] uppercase text-slate-400">
-            {isUrbino18 ? tr('PALIWO ON % / TEMP.', 'DIESEL ON % / TEMP.') : tr('BATERIA HV SoC %', 'HV BATTERY SoC %')}
+            {isArticulated ? tr('PALIWO ON % / TEMP.', 'DIESEL ON % / TEMP.') : tr('BATERIA HV SoC %', 'HV BATTERY SoC %')}
           </div>
           <div className="text-lg font-bold text-emerald-300 mt-0.5">
-            {isUrbino18
+            {isArticulated
               ? `ON: ${packet.dieselFuelPct.toFixed(1)}% · ${packet.coolantTempC.toFixed(0)}°C`
               : `SoC: ${packet.batterySocPct.toFixed(1)}%`}
           </div>
         </div>
         <div className="rounded-lg border border-slate-700 bg-[#0d1526] p-3">
-          <div className="text-[10px] uppercase text-slate-400">{tr('DRZWI 1–4 & PRZYKLĘK ECAS', 'DOORS 1–4 & ECAS KNEEL')}</div>
+          <div className="text-[10px] uppercase text-slate-400">
+            {isIkarus ? tr('DRZWI 1–4 & PODŁOGA', 'DOORS 1–4 & FLOOR') : tr('DRZWI 1–4 & PRZYKLĘK ECAS', 'DOORS 1–4 & ECAS KNEEL')}
+          </div>
           <div className="text-xs font-bold text-amber-300 mt-1 flex items-center gap-1.5">
-            {packet.doorsOpen.slice(0, isUrbino18 ? 4 : 3).map((open, i) => (
+            {packet.doorsOpen.slice(0, isArticulated ? 4 : 3).map((open, i) => (
               <span
                 key={i}
                 className={`px-1.5 py-0.5 rounded ${open ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}
@@ -222,13 +233,20 @@ export function BusCompanionPanel({
                 D{i + 1}
               </span>
             ))}
-            <span>· {packet.kneelingActive ? 'ECAS ON' : 'ECAS 0'}</span>
+            <span>
+              · {isIkarus ? tr('Wysoka podłoga', 'High-Floor') : packet.kneelingActive ? 'ECAS ON' : 'ECAS 0'}
+            </span>
           </div>
         </div>
         <div className="rounded-lg border border-slate-700 bg-[#0d1526] p-3">
           <div className="text-[10px] uppercase text-slate-400">{tr('KĄT PRZEGUBU / KRAWĘŻNIK', 'ARTICULATION / CURB')}</div>
-          <div className={`text-sm font-bold mt-0.5 ${packet.antiJackknifeActive ? 'text-rose-400' : 'text-sky-300'}`}>
-            {isUrbino18 ? `${packet.articulationAngleDeg.toFixed(1)}°` : '12m SOLO'} · {packet.distanceToCurbM.toFixed(2)} m
+          <div
+            className={`text-sm font-bold mt-0.5 ${
+              packet.curbImpactActive || packet.antiJackknifeActive ? 'text-rose-400' : 'text-sky-300'
+            }`}
+          >
+            {isArticulated ? `${packet.articulationAngleDeg.toFixed(1)}°` : '12m SOLO'} · {packet.distanceToCurbM.toFixed(2)} m
+            {packet.curbImpactActive ? tr(' · KRAWĘŻNIK!', ' · CURB!') : ''}
           </div>
         </div>
         <div className="rounded-lg border border-slate-700 bg-[#0d1526] p-3">

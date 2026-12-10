@@ -24,7 +24,14 @@ import {
   findNextSbSignal,
   toggleNearestTurnoutAhead,
 } from '../routes/sbSignalSystem';
-import type { ITramTurnoutState, TramLineId, TramStartMode, TramVehicleId } from '../routes/tramRouteTypes';
+import type {
+  ITramTurnoutState,
+  TramActiveCabId,
+  TramDoorSide,
+  TramLineId,
+  TramStartMode,
+  TramVehicleId,
+} from '../routes/tramRouteTypes';
 import {
   createInitialAiPedestrians,
   createInitialAiVehicles,
@@ -45,6 +52,39 @@ import type {
 } from './tramPhysicsTypes';
 import { buildTramDriverCardReport } from './tramScoringAndCard';
 import { stepTramTractionAndElectrical } from './tramTractionAndSnapshot';
+
+/**
+ * Evaluates Hyundai 140N Warsolino front radar collision-assist threat status.
+ *
+ * @param vehicleId - Active tram vehicle identifier.
+ * @param positionM - Longitudinal route position in meters.
+ * @param speedKmh - Current tram speed in km/h.
+ * @param routeDirection - Forward (`1`) or return (`-1`) route direction.
+ * @param aiVehicles - Active AI traffic vehicles.
+ * @param aiPedestrians - Active AI crossing pedestrians.
+ * @returns True if an obstacle ahead warrants an FCA radar warning chime.
+ */
+export function evaluateCollisionAssistHazard(
+  vehicleId: TramVehicleId,
+  positionM: number,
+  speedKmh: number,
+  routeDirection: 1 | -1,
+  aiVehicles: readonly IAiRoadVehicleState[],
+  aiPedestrians: readonly IAiPedestrianCrossingState[],
+): boolean {
+  if (vehicleId !== 'hyundai_140n_warsolino' || speedKmh < 14) return false;
+  for (const v of aiVehicles) {
+    if (!v.blockingTrack) continue;
+    const aheadM = (v.sM - positionM) * routeDirection;
+    if (aheadM > 1 && aheadM <= 26) return true;
+  }
+  for (const p of aiPedestrians) {
+    if (!p.encroachingTrack) continue;
+    const aheadM = (p.crossingM - positionM) * routeDirection;
+    if (aheadM > 1 && aheadM <= 20) return true;
+  }
+  return false;
+}
 
 function getBaseHourForTimeOfDay(tod: TramTimeOfDay): number {
   return tod === 'morning' ? 7.5 : tod === 'noon' ? 12.25 : tod === 'sunset' ? 19.25 : 22.5;
@@ -83,6 +123,15 @@ export class TramSimulationEngine {
   private arcFlashIntensity = 0;
   private doorState: TramDoorState = 'closed';
   private doorOpenRatio = 0;
+  private leftDoorsOpen = false;
+  private rightDoorsOpen = false;
+  private leftDoorRatio = 0;
+  private rightDoorRatio = 0;
+  private activeCab: TramActiveCabId = 'A';
+  private collisionAssistWarning = false;
+  private collisionAssistCooldownSec = 0;
+  private collisionAssistPulsePending = false;
+  private warsolinoDoorChimePending = false;
   private passengerDoorPermit = true;
   private turnSignal: TramTurnSignal = 'off';
   private headlightMode: TramHeadlightMode = 'low';
@@ -174,6 +223,15 @@ export class TramSimulationEngine {
     this.wsBreakerTripped = false;
     this.doorState = 'closed';
     this.doorOpenRatio = 0;
+    this.leftDoorsOpen = false;
+    this.rightDoorsOpen = false;
+    this.leftDoorRatio = 0;
+    this.rightDoorRatio = 0;
+    this.activeCab = 'A';
+    this.collisionAssistWarning = false;
+    this.collisionAssistCooldownSec = 0;
+    this.collisionAssistPulsePending = false;
+    this.warsolinoDoorChimePending = false;
     this.wipersOn = this.weather === 'rain' || this.weather === 'winter_ice';
     this.currentStopIndex = coldDark ? 0 : 1;
     this.servedStopIndices = coldDark ? new Set<number>() : new Set<number>([0]);
@@ -320,17 +378,87 @@ export class TramSimulationEngine {
     this.setBanner('Wyłącznik szybki 600V załączony.', '600V Fast Circuit Breaker closed.');
   }
 
-  public toggleDoors(): void {
+  public toggleDoors(side?: TramDoorSide): void {
     if (this.speedKmh > 2.0) {
       this.setBanner('Nie można otworzyć drzwi w czasie jazdy!', 'Cannot open doors while moving!');
       return;
     }
+    if (this.selectedVehicle === 'hyundai_140n_warsolino') {
+      if (side === 'left') {
+        this.leftDoorsOpen = !this.leftDoorsOpen;
+      } else if (side === 'right') {
+        this.rightDoorsOpen = !this.rightDoorsOpen;
+      } else if (side === 'both') {
+        const nextOpen = !(this.leftDoorsOpen || this.rightDoorsOpen);
+        this.leftDoorsOpen = nextOpen;
+        this.rightDoorsOpen = nextOpen;
+      } else {
+        const anyOpen = this.leftDoorsOpen || this.rightDoorsOpen;
+        if (anyOpen) {
+          this.leftDoorsOpen = false;
+          this.rightDoorsOpen = false;
+        } else {
+          this.rightDoorsOpen = true;
+        }
+      }
+      this.warsolinoDoorChimePending = true;
+      const targetOpen = this.leftDoorsOpen || this.rightDoorsOpen;
+      this.doorState = targetOpen ? 'opening' : 'closing';
+      return;
+    }
     if (this.doorState === 'closed' || this.doorState === 'closing') {
       this.doorState = 'opening';
+      this.rightDoorsOpen = true;
     } else {
       this.doorState = 'closing';
+      this.rightDoorsOpen = false;
       if (this.selectedVehicle === 'konstal_105na') this.doorBuzzerPending = true;
     }
+  }
+
+  public toggleLeftDoors(): void {
+    this.toggleDoors('left');
+  }
+
+  public toggleRightDoors(): void {
+    this.toggleDoors('right');
+  }
+
+  public switchActiveCab(): boolean {
+    if (this.selectedVehicle !== 'hyundai_140n_warsolino') return false;
+    if (this.speedKmh > 1.2 || Math.abs(this.controllerNotch) > 0.05) {
+      this.setBanner(
+        'Zatrzymaj tramwaj i ustaw zadajnik na 0 przed zmianą kabiny [A↔B]!',
+        'Stop tram and set controller to 0 before switching cabs [A↔B]!',
+      );
+      return false;
+    }
+    this.activeCab = this.activeCab === 'A' ? 'B' : 'A';
+    const cat = getTramRouteCatalog(this.selectedLine);
+    const nextDir: 1 | -1 = this.activeCab === 'B' ? -1 : 1;
+    const nearEndTerminus = this.positionM >= cat.totalDistanceM - 240;
+    const nearStartTerminus = this.positionM <= cat.stops[0].distanceM + 160;
+    this.endlessShift = {
+      ...this.endlessShift,
+      routeDirection: nextDir,
+      layoverRemainingSec: 0,
+    };
+    if (nearEndTerminus && nextDir === -1) {
+      const lastIdx = cat.stops.length - 1;
+      this.servedStopIndices = new Set<number>([lastIdx]);
+      this.announcedNextStopIndices.clear();
+      this.currentStopIndex = Math.max(0, lastIdx - 1);
+    } else if (nearStartTerminus && nextDir === 1) {
+      this.servedStopIndices = new Set<number>([0]);
+      this.announcedNextStopIndices.clear();
+      this.currentStopIndex = 1;
+    }
+    this.radioSquelchPending = true;
+    this.setBanner(
+      `Kabina ${this.activeCab} aktywna (Hyundai 140N Warsolino) — kierunek jazdy i zwrotnica krzyżowa przestawione!`,
+      `Cab ${this.activeCab} active (Hyundai 140N Warsolino) — driving direction & stub crossover switched!`,
+    );
+    return true;
   }
 
   public togglePassengerDoorPermit(): void { this.passengerDoorPermit = !this.passengerDoorPermit; }
@@ -460,6 +588,11 @@ export class TramSimulationEngine {
     this.doorBuzzerPending = false;
     this.radioSquelchPending = false;
     this.ironScrapePending = false;
+    this.collisionAssistPulsePending = false;
+    this.warsolinoDoorChimePending = false;
+    if (this.collisionAssistCooldownSec > 0) {
+      this.collisionAssistCooldownSec = Math.max(0, this.collisionAssistCooldownSec - dtSec);
+    }
     if (this.phase !== 'playing') return this.getSnapshot();
 
     this.elapsedSec += dtSec;
@@ -580,11 +713,27 @@ export class TramSimulationEngine {
     dtSec: number,
   ): void {
     const doorRate = this.selectedVehicle === 'konstal_105na' ? 1.55 : 1.2;
-    if (this.doorState === 'opening') {
+    if (this.selectedVehicle === 'hyundai_140n_warsolino') {
+      this.leftDoorRatio = this.leftDoorsOpen
+        ? Math.min(1, this.leftDoorRatio + dtSec * doorRate)
+        : Math.max(0, this.leftDoorRatio - dtSec * doorRate);
+      this.rightDoorRatio = this.rightDoorsOpen
+        ? Math.min(1, this.rightDoorRatio + dtSec * doorRate)
+        : Math.max(0, this.rightDoorRatio - dtSec * doorRate);
+      this.doorOpenRatio = Math.max(this.leftDoorRatio, this.rightDoorRatio);
+      const anyTargetOpen = this.leftDoorsOpen || this.rightDoorsOpen;
+      if (anyTargetOpen) {
+        this.doorState = this.doorOpenRatio >= 0.99 ? 'open' : 'opening';
+      } else {
+        this.doorState = this.doorOpenRatio <= 0.01 ? 'closed' : 'closing';
+      }
+    } else if (this.doorState === 'opening') {
       this.doorOpenRatio = Math.min(1, this.doorOpenRatio + dtSec * doorRate);
+      this.rightDoorRatio = this.doorOpenRatio;
       if (this.doorOpenRatio >= 1) this.doorState = 'open';
     } else if (this.doorState === 'closing') {
       this.doorOpenRatio = Math.max(0, this.doorOpenRatio - dtSec * doorRate);
+      this.rightDoorRatio = this.doorOpenRatio;
       if (this.doorOpenRatio <= 0) this.doorState = 'closed';
     }
 
@@ -689,6 +838,20 @@ export class TramSimulationEngine {
       this.bellWarningsIssued += 1;
       this.setBanner('Dzwonek ostrzegawczy [B/Spacja] zadziałał — tor wolny! (+XP)', 'Tram bell warning [B/Space] cleared the track! (+XP)');
     }
+
+    const assistThreat = evaluateCollisionAssistHazard(
+      this.selectedVehicle,
+      this.positionM,
+      this.speedKmh,
+      dir,
+      this.aiVehicles,
+      this.aiPedestrians,
+    );
+    this.collisionAssistWarning = assistThreat;
+    if (assistThreat && this.collisionAssistCooldownSec <= 0) {
+      this.collisionAssistCooldownSec = 1.8;
+      this.collisionAssistPulsePending = true;
+    }
   }
 
   private triggerPa(textPl: string, textEn: string): void {
@@ -766,6 +929,17 @@ export class TramSimulationEngine {
       arcFlashIntensity: Number(this.arcFlashIntensity.toFixed(2)),
       doorState: this.doorState,
       doorOpenRatio: Number(this.doorOpenRatio.toFixed(2)),
+      leftDoorsOpen: this.leftDoorsOpen,
+      rightDoorsOpen: this.rightDoorsOpen,
+      leftDoorRatio: Number(this.leftDoorRatio.toFixed(2)),
+      rightDoorRatio: Number(this.rightDoorRatio.toFixed(2)),
+      activeCab: this.activeCab,
+      collisionAssistWarning: this.collisionAssistWarning,
+      stubCrossoverAvailable:
+        this.selectedVehicle === 'hyundai_140n_warsolino' &&
+        this.speedKmh <= 1.5 &&
+        (this.positionM >= getTramRouteCatalog(this.selectedLine).totalDistanceM - 260 ||
+          this.positionM <= stops[0].distanceM + 180),
       passengerDoorPermit: this.passengerDoorPermit,
       turnSignal: this.turnSignal,
       headlightMode: this.headlightMode,
@@ -787,8 +961,12 @@ export class TramSimulationEngine {
       turnouts: this.turnouts,
       aiVehicles: this.aiVehicles,
       aiPedestrians: this.aiPedestrians,
-      hazardAheadAlertPl: null,
-      hazardAheadAlertEn: null,
+      hazardAheadAlertPl: this.collisionAssistWarning
+        ? 'RADAR FCA WARSOLINO: Przeszkoda na torze — zmniejsz prędkość!'
+        : null,
+      hazardAheadAlertEn: this.collisionAssistWarning
+        ? 'WARSOLINO FCA RADAR: Obstacle ahead on track — reduce speed!'
+        : null,
       statusBannerPl: this.statusBannerPl,
       statusBannerEn: this.statusBannerEn,
       walkAround: this.walkAround,
@@ -813,6 +991,8 @@ export class TramSimulationEngine {
         sirenAudioActive: this.cityEvents.activeKind === 'emergency_vehicle',
         sirenKind: this.cityEvents.emergencyVehicleKind,
         defoggerFanActive: this.cabinEnv.defoggerOn && has600v,
+        collisionAssistPulse: this.collisionAssistPulsePending,
+        warsolinoDoorChimePulse: this.warsolinoDoorChimePending,
         paAnnouncementId: this.paAnnouncementId,
         paAnnouncementTextPl: this.paTextPl,
         paAnnouncementTextEn: this.paTextEn,

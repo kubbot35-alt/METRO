@@ -178,6 +178,8 @@ export type HudVisibilityMode = 'full' | 'minimal' | 'clean';
 
 export type OperationalEventsMode = 'off' | 'low' | 'realistic' | 'frequent';
 
+export type StreetDetailDensityId = 'low' | 'medium' | 'high';
+
 export interface IGameSettings {
   readonly masterVolume: number;
   readonly trainVolume: number;
@@ -190,6 +192,7 @@ export interface IGameSettings {
   readonly voiceAnnouncerEnabled?: boolean;
   readonly graphicsQuality: GraphicsQualityId;
   readonly resolutionScale?: ResolutionScaleId;
+  readonly streetDetailDensity?: StreetDetailDensityId;
   readonly cabFovDeg: number;
   readonly showFps: boolean;
   readonly gamepadVibration: boolean;

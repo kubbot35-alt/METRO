@@ -80,8 +80,9 @@ export function stepTramTractionAndElectrical(
     (inp.depotGateOpenRatio + (targetGate - inp.depotGateOpenRatio) * Math.min(1, inp.dtSec * 1.8)).toFixed(3),
   );
 
-  // Konstal 105Na stepped resistor/contactor traction (-7..+7 discrete steps) vs Pesa Swing smooth IGBT
+  // Konstal 105Na stepped resistor/contactor traction (-7..+7 discrete steps) vs Pesa Swing / Hyundai Warsolino SiC
   const is105Na = inp.vehicleId === 'konstal_105na';
+  const isWarsolino = inp.vehicleId === 'hyundai_140n_warsolino';
   const contactorNotchStep = is105Na ? Math.round(inp.controllerNotch * 7) : Math.round(inp.controllerNotch * 10);
   const contactorClackPulse = is105Na && contactorNotchStep !== inp.prevContactorStep;
   const effectiveNotch = is105Na ? contactorNotchStep / 7 : inp.controllerNotch;
@@ -100,15 +101,15 @@ export function stepTramTractionAndElectrical(
 
   let accel = 0;
   if (inp.trackBrakeActive) {
-    accel = is105Na ? -3.35 : -3.15;
+    accel = is105Na ? -3.35 : -3.2;
   } else if (effectiveNotch > 0 && has600v) {
     const eff = wheelSlipActive ? 0.45 : 1.0;
-    const driveGain = (is105Na ? 1.48 : 1.38) * loadMassFactor;
+    const driveGain = (is105Na ? 1.48 : isWarsolino ? 1.44 : 1.38) * loadMassFactor;
     accel = effectiveNotch * driveGain * eff;
   } else if (effectiveNotch < 0) {
     const eff = wheelSlipActive ? 0.55 : 1.0;
     const winterGripPenalty = inp.weather === 'winter_ice' && !inp.sandingActive ? 0.72 : 1.0;
-    const brakeGain = (is105Na ? 1.85 : 1.65) * loadMassFactor * winterGripPenalty;
+    const brakeGain = (is105Na ? 1.85 : isWarsolino ? 1.72 : 1.65) * loadMassFactor * winterGripPenalty;
     accel = effectiveNotch * brakeGain * eff;
   }
 
@@ -137,14 +138,14 @@ export function stepTramTractionAndElectrical(
   const speedKmh = Number((nextSpeedMs * 3.6).toFixed(2));
   const trackBrakeActive = speedKmh < 0.2 ? false : inp.trackBrakeActive;
 
-  const powerKw = has600v ? effectiveNotch * Math.max(10, speedKmh) * (is105Na ? 9.1 : 8.2) : 0;
+  const powerKw = has600v ? effectiveNotch * Math.max(10, speedKmh) * (is105Na ? 9.1 : isWarsolino ? 7.8 : 8.2) : 0;
   let ecoEnergyUsedKwh = inp.ecoEnergyUsedKwh;
   let ecoRegenKwh = inp.ecoRegenKwh;
   if (powerKw > 0) {
     ecoEnergyUsedKwh += (powerKw * inp.dtSec) / 3600;
   } else if (effectiveNotch < -0.05 && speedKmh > 4 && has600v) {
-    // Classic 105Na resistor braking dissipates more heat, Pesa Swing IGBT recovers 68%
-    const regenEff = is105Na ? 0.28 : 0.68;
+    // Classic 105Na dissipates heat (28%), Swing recovers 68%, Hyundai Warsolino SiC inverter recovers 74%
+    const regenEff = is105Na ? 0.28 : isWarsolino ? 0.74 : 0.68;
     ecoRegenKwh += (Math.abs(powerKw) * regenEff * inp.dtSec) / 3600;
   }
 

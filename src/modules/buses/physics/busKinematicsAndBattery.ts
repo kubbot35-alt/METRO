@@ -5,6 +5,7 @@ import {
   getBusRouteCatalog,
   type BusLineId,
   type BusVehicleId,
+  type IkarusGearboxMode,
 } from '../routes';
 import type {
   BusGear,
@@ -23,12 +24,16 @@ export interface IBusKinematicState {
   readonly accelerationMs2: number;
   readonly absActive: boolean;
   readonly absPulse: boolean;
+  readonly curbImpactActive?: boolean;
+  readonly curbImpactPulse?: boolean;
+  readonly curbSuspensionOffsetM?: number;
   readonly frontWheelAngleRad: number;
   readonly steeringWheelDeg: number;
   readonly wheelRotationRad: number;
   readonly rearAxleCutInM: number;
   readonly zfGear: 1 | 2 | 3 | 4 | 5 | 6;
   readonly zfGearShiftPulse: boolean;
+  readonly ikarusGear?: 1 | 2 | 3 | 4 | 5;
   readonly engineRpm: number;
   readonly dieselFuelPct: number;
   readonly coolantTempC: number;
@@ -51,6 +56,8 @@ export interface IBusKinematicInput {
   readonly steerInput: -1 | 0 | 1 | number;
   readonly retarderStage: 0 | 1 | 2 | 3;
   readonly gear: BusGear;
+  readonly ikarusGear?: 1 | 2 | 3 | 4 | 5;
+  readonly ikarusGearboxMode?: IkarusGearboxMode;
   readonly parkingBrake: boolean;
   readonly roofPantographUp: boolean;
   readonly kneelingActive: boolean;
@@ -100,6 +107,64 @@ export function resolveZfAutomaticGearAndRpm(
   const bandRatio = Math.max(0, Math.min(1, (absV - lowV) / Math.max(4, highV - lowV)));
   const rpm = Math.round(650 + bandRatio * 1050 + throttle * 420);
   return { zfGear: gear, engineRpm: Math.min(2200, rpm), shifted: gear !== prevGear };
+}
+
+/**
+ * Resolves Ikarus 280 5-speed Csepel/ASH75 manual or semi-automatic gearbox RPM, torque factor, and rev limiter.
+ *
+ * @param speedKmh - Current bus road speed in km/h.
+ * @param throttle - Normalized accelerator input (0..1).
+ * @param engineRunning - Whether the Rába-MAN D2156 diesel is running.
+ * @param selectedGear - Driver-selected manual gear (`1..5`).
+ * @param mode - `'manual'` (player controls shifts) or `'semi_auto'` (auto-assists shifts).
+ * @returns Resulting gear, engine RPM (`620..2400`), torque multiplier, and over-rev indicator.
+ */
+export function resolveIkarusManualTransmission(
+  speedKmh: number,
+  throttle: number,
+  engineRunning: boolean,
+  selectedGear: 1 | 2 | 3 | 4 | 5,
+  mode: IkarusGearboxMode,
+): {
+  readonly gear: 1 | 2 | 3 | 4 | 5;
+  readonly engineRpm: number;
+  readonly torqueMultiplier: number;
+  readonly overRevLimited: boolean;
+  readonly lugging: boolean;
+} {
+  if (!engineRunning) {
+    return { gear: selectedGear, engineRpm: 0, torqueMultiplier: 0, overRevLimited: false, lugging: false };
+  }
+  const absV = Math.abs(speedKmh);
+  const topSpeeds: readonly number[] = [18, 30, 46, 60, 74];
+  let gear = selectedGear;
+  if (mode === 'semi_auto') {
+    const autoThresholds: readonly number[] = [0, 12, 24, 38, 52];
+    for (let i = autoThresholds.length - 1; i >= 0; i -= 1) {
+      if (absV >= (autoThresholds[i] ?? 0)) {
+        gear = (i + 1) as 1 | 2 | 3 | 4 | 5;
+        break;
+      }
+    }
+  }
+  const gearTopV = topSpeeds[gear - 1] ?? 18;
+  const ratio = absV / gearTopV;
+  const rawRpm = Math.round(620 + ratio * 1580 + throttle * 70);
+  const engineRpm = Math.max(620, Math.min(2450, rawRpm));
+  const lugging = gear >= 2 && absV > 2 && (engineRpm < 950 || ratio < 0.22);
+  const overRevLimited = engineRpm >= 2250;
+  let torqueMultiplier = 1.0;
+  if (overRevLimited) torqueMultiplier = 0.14;
+  else if (lugging) torqueMultiplier = 0.56;
+  else if (engineRpm >= 1200 && engineRpm <= 1950) torqueMultiplier = 1.12;
+
+  return {
+    gear,
+    engineRpm,
+    torqueMultiplier,
+    overRevLimited,
+    lugging,
+  };
 }
 
 export function stepArticulatedTrailerKinematics(
@@ -155,7 +220,9 @@ export function stepSolarisKinematicsAndBattery(
 ): IBusKinematicState {
   const { prev, dtSec, vehicleId, lineId } = input;
   const dir: 1 | -1 = input.routeDirection ?? 1;
-  const isUrbino18 = vehicleId === 'solaris_urbino_18_diesel';
+  const isIkarus280 = vehicleId === 'ikarus_280';
+  const isArticulated = vehicleId === 'solaris_urbino_18_diesel' || isIkarus280;
+  const isDiesel = isArticulated;
   const maxRouteM = getBusRouteCatalog(lineId).totalDistanceM;
   const proj = evaluateBusProjection(prev.sM, prev.lateralOffsetM, prev.busYawRad, lineId, dir);
 
@@ -163,13 +230,13 @@ export function stepSolarisKinematicsAndBattery(
     input.doors.door1Open ||
     input.doors.door2Open ||
     input.doors.door3Open ||
-    (isUrbino18 && input.doors.door4Open) ||
+    (isArticulated && input.doors.door4Open) ||
     input.doors.door1Ratio > 0.02 ||
     input.doors.door2Ratio > 0.02 ||
     input.doors.door3Ratio > 0.02 ||
-    (isUrbino18 && input.doors.door4Ratio > 0.02);
+    (isArticulated && input.doors.door4Ratio > 0.02);
 
-  const charger = !isUrbino18 ? findActiveChargerZone(prev.sM, prev.lateralOffsetM, lineId) : null;
+  const charger = !isDiesel ? findActiveChargerZone(prev.sM, prev.lateralOffsetM, lineId) : null;
   const fastChargingActive =
     Boolean(charger) &&
     input.roofPantographUp &&
@@ -177,7 +244,7 @@ export function stepSolarisKinematicsAndBattery(
     input.parkingBrake &&
     Math.abs(prev.speedKmh) < 0.5;
 
-  const dieselZone = isUrbino18 ? findActiveDieselStationZone(prev.sM, prev.lateralOffsetM) : null;
+  const dieselZone = isDiesel ? findActiveDieselStationZone(prev.sM, prev.lateralOffsetM) : null;
   const dieselRefuelingActive =
     Boolean(dieselZone) &&
     input.gear === 'N' &&
@@ -208,7 +275,7 @@ export function stepSolarisKinematicsAndBattery(
           : 0.74
         : 1.0;
 
-  const jackknifeLock = isUrbino18 && input.gear === 'R' && prev.antiJackknifeActive;
+  const jackknifeLock = isArticulated && input.gear === 'R' && prev.antiJackknifeActive;
   const immobilised =
     !input.engineRunning ||
     input.parkingBrake ||
@@ -219,7 +286,9 @@ export function stepSolarisKinematicsAndBattery(
     dieselRefuelingActive ||
     jackknifeLock;
 
+  // Ikarus 280 pre-dates modern ABS
   const absActive =
+    !isIkarus280 &&
     !immobilised &&
     input.brake >= 0.45 &&
     Math.abs(prev.speedKmh) > 6 &&
@@ -229,24 +298,35 @@ export function stepSolarisKinematicsAndBattery(
   const absModWave = absActive ? 0.88 + Math.sin(prev.sM * 5.8 + prev.wheelRotationRad * 4) * 0.12 : 1.0;
   const absPulse = absActive && Math.sin(prev.sM * 5.8 + prev.wheelRotationRad * 4) > 0.72;
 
+  const ikarusTx = isIkarus280
+    ? resolveIkarusManualTransmission(
+        prev.speedKmh,
+        input.throttle,
+        input.engineRunning,
+        input.ikarusGear ?? 1,
+        input.ikarusGearboxMode ?? 'manual',
+      )
+    : null;
+
   let accelMs2 = 0;
   const hvacKw = input.hvacPowerDrawKw ?? 0;
   let powerKw = (input.engineRunning ? 8 : 1) + hvacKw;
   const loadMassPenalty = 1 - Math.max(0, Math.min(1, input.passengerLoadMassRatio ?? 0.4)) * 0.12;
-  const massFactor = (isUrbino18 ? 0.84 : 1.0) * loadMassPenalty;
+  const massFactor = (isIkarus280 ? 0.78 : isArticulated ? 0.84 : 1.0) * loadMassPenalty;
 
   if (immobilised) {
     accelMs2 = prev.speedKmh > 0.1 ? -3.4 : prev.speedKmh < -0.1 ? 3.4 : 0;
   } else {
     const gearDir = input.gear === 'D' ? 1 : input.gear === 'R' ? -1 : 0;
-    const driveAccel = gearDir * input.throttle * 1.48 * massFactor * adhesion;
+    const ikarusTorque = ikarusTx && gearDir > 0 ? ikarusTx.torqueMultiplier : 1.0;
+    const driveAccel = gearDir * input.throttle * 1.48 * massFactor * adhesion * ikarusTorque;
     const retarderDecel =
-      input.throttle < 0.05 && Math.abs(prev.speedKmh) > 3 ? input.retarderStage * 0.42 : 0;
+      input.throttle < 0.05 && Math.abs(prev.speedKmh) > 3 ? input.retarderStage * (isIkarus280 ? 0.25 : 0.42) : 0;
     const serviceBrakeDecel = input.brake * 2.95 * adhesion * absModWave;
     const totalBrake = retarderDecel + serviceBrakeDecel;
     accelMs2 = driveAccel - (prev.speedKmh >= 0 ? 1 : -1) * totalBrake;
     if (input.throttle > 0.02 && gearDir !== 0) {
-      powerKw = 14 + input.throttle * (isUrbino18 ? 240 : 195) + hvacKw;
+      powerKw = 14 + input.throttle * (isArticulated ? 240 : 195) + hvacKw;
     } else if (totalBrake > 0.1 && Math.abs(prev.speedKmh) > 4) {
       powerKw = -Math.min(165, retarderDecel * 68 + serviceBrakeDecel * 35) + hvacKw;
     }
@@ -282,9 +362,26 @@ export function stepSolarisKinematicsAndBattery(
   );
   const minLat = dir === -1 ? -(nextSample.curbRightOffsetM + 0.22) : -nextSample.roadWidthM * 0.45;
   const maxLat = dir === -1 ? nextSample.roadWidthM * 0.45 : nextSample.curbRightOffsetM + 0.18;
-  const nextLatM = Math.max(
+  let nextLatM = Math.max(
     minLat,
     Math.min(maxLat, prev.lateralOffsetM - dir * Math.sin(clampedRelHeading) * nextMs * dtSec),
+  );
+
+  // Raised +0.14m Curb Impact & Climbing Physics (engaged when crossing past the outer curb face)
+  const activeCurbLimit = nextSample.curbRightOffsetM + 0.12;
+  const hittingCurb =
+    Math.abs(nextSpeedKmh) > 4.2 &&
+    ((dir === 1 && nextLatM >= activeCurbLimit) || (dir === -1 && nextLatM <= -activeCurbLimit));
+  const curbImpactPulse = hittingCurb && !prev.curbImpactActive;
+  let finalSpeedKmh = nextSpeedKmh;
+  if (hittingCurb) {
+    const curbDampFactor = curbImpactPulse ? 0.9 : Math.max(0.97, 1 - 0.08 * dtSec);
+    finalSpeedKmh = Number((nextSpeedKmh * curbDampFactor).toFixed(2));
+    nextLatM = dir === 1 ? Math.min(nextLatM, activeCurbLimit + 0.08) : Math.max(nextLatM, -activeCurbLimit - 0.08);
+  }
+  const targetCurbSusp = hittingCurb ? 0.085 : 0;
+  const curbSuspensionOffsetM = Number(
+    ((prev.curbSuspensionOffsetM ?? 0) + (targetCurbSusp - (prev.curbSuspensionOffsetM ?? 0)) * Math.min(1, dtSec * 12)).toFixed(3),
   );
 
   const art = stepArticulatedTrailerKinematics(
@@ -292,24 +389,27 @@ export function stepSolarisKinematicsAndBattery(
     nextYawRad,
     nextSteerRad,
     nextSample.curvature * dir,
-    nextMs,
+    finalSpeedKmh / 3.6,
     input.gear,
-    isUrbino18,
+    isArticulated,
     dtSec,
   );
 
-  const cutInFactor = isUrbino18 ? 1.12 : 0.62;
+  const cutInFactor = isArticulated ? 1.12 : 0.62;
   const rearAxleCutInM = Number(
     (Math.abs(Math.sin(nextSteerRad)) * cutInFactor + Math.abs(art.articulationAngleDeg) * 0.012).toFixed(2),
   );
-  const wheelRotationRad = (prev.wheelRotationRad + (nextMs / 0.48) * dtSec) % (Math.PI * 2);
+  const wheelRotationRad = (prev.wheelRotationRad + (finalSpeedKmh / 3.6 / 0.48) * dtSec) % (Math.PI * 2);
 
-  const zf = resolveZfAutomaticGearAndRpm(nextSpeedKmh, input.throttle, input.engineRunning, prev.zfGear);
+  const zf = resolveZfAutomaticGearAndRpm(finalSpeedKmh, input.throttle, input.engineRunning, prev.zfGear);
+  const activeGear = isIkarus280 && ikarusTx ? ikarusTx.gear : zf.zfGear;
+  const activeRpm = isIkarus280 && ikarusTx ? ikarusTx.engineRpm : zf.engineRpm;
+
   let nextFuelPct = prev.dieselFuelPct;
   if (dieselRefuelingActive && dieselZone) {
     nextFuelPct = Math.min(100, nextFuelPct + dieselZone.flowRatePctPerSec * dtSec);
-  } else if (isUrbino18 && input.engineRunning) {
-    nextFuelPct = Math.max(4, nextFuelPct - (0.004 + input.throttle * 0.022 + hvacKw * 0.00025) * dtSec);
+  } else if (isDiesel && input.engineRunning) {
+    nextFuelPct = Math.max(4, nextFuelPct - (0.004 + input.throttle * 0.024 + hvacKw * 0.00025) * dtSec);
   }
   const targetCoolant = input.engineRunning ? 85 : 38;
   const coolantTempC = Number(
@@ -322,13 +422,13 @@ export function stepSolarisKinematicsAndBattery(
     powerKw = -charger.powerKw;
     const chargedKwh = (charger.powerKw * dtSec) / 3600;
     nextSoc = Math.min(100, nextSoc + (chargedKwh / BATTERY_CAPACITY_KWH) * 100 * 14);
-  } else if (!isUrbino18) {
+  } else if (!isDiesel) {
     const deltaKwh = (powerKw * dtSec) / 3600;
     nextSoc = Math.max(5, Math.min(100, nextSoc - (deltaKwh / BATTERY_CAPACITY_KWH) * 100));
     if (powerKw < 0) nextRegen += Math.abs(deltaKwh);
   }
 
-  const targetKneelM = input.kneelingActive ? 0.08 : 0;
+  const targetKneelM = !isIkarus280 && input.kneelingActive ? 0.08 : 0;
   const rawKneelM = prev.kneelingOffsetM + (targetKneelM - prev.kneelingOffsetM) * Math.min(1, dtSec * 4.2);
   const kneelingOffsetM = Math.abs(targetKneelM - rawKneelM) < 0.0025 ? targetKneelM : Number(rawKneelM.toFixed(3));
   const airPressureBar = Number(
@@ -342,17 +442,21 @@ export function stepSolarisKinematicsAndBattery(
     trailerYawRad: art.trailerYawRad,
     articulationAngleDeg: art.articulationAngleDeg,
     antiJackknifeActive: art.antiJackknifeActive,
-    speedKmh: nextSpeedKmh,
+    speedKmh: finalSpeedKmh,
     accelerationMs2: Number(netAccel.toFixed(2)),
     absActive,
     absPulse,
+    curbImpactActive: hittingCurb,
+    curbImpactPulse,
+    curbSuspensionOffsetM,
     frontWheelAngleRad: Number(nextSteerRad.toFixed(4)),
     steeringWheelDeg,
     wheelRotationRad: Number(wheelRotationRad.toFixed(3)),
     rearAxleCutInM,
     zfGear: zf.zfGear,
-    zfGearShiftPulse: isUrbino18 && zf.shifted,
-    engineRpm: zf.engineRpm,
+    zfGearShiftPulse: vehicleId === 'solaris_urbino_18_diesel' && zf.shifted,
+    ikarusGear: Math.min(5, Math.max(1, activeGear)) as 1 | 2 | 3 | 4 | 5,
+    engineRpm: activeRpm,
     dieselFuelPct: Number(nextFuelPct.toFixed(2)),
     coolantTempC,
     dieselRefuelingActive,
@@ -364,3 +468,4 @@ export function stepSolarisKinematicsAndBattery(
     fastChargingActive,
   };
 }
+
