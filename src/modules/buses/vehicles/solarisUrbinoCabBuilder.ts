@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import {
+  createSurfaceCabInterior,
+  createWindshieldRainOverlay,
+} from '../../../core';
 import type { IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 import { createCockpitVinylPbrTextures } from '../scene/warsawRoadAndTerrainTextures';
 import {
@@ -42,11 +46,13 @@ export interface IBusCabInteractiveControl {
 
 export interface ISolarisUrbinoCabRig {
   readonly group: THREE.Group;
+  readonly gadgetAnchor: THREE.Group;
   readonly interactiveControls: readonly IBusCabInteractiveControl[];
   readonly leftMirrorTarget: THREE.WebGLRenderTarget;
   readonly rightMirrorTarget: THREE.WebGLRenderTarget;
   readonly leftMirrorCamera: THREE.PerspectiveCamera;
   readonly rightMirrorCamera: THREE.PerspectiveCamera;
+  setMirrorResolution(width: number, height: number): void;
   update(snapshot: IBusSimulationSnapshot, elapsedSec: number): void;
 }
 
@@ -472,6 +478,31 @@ export function createSolarisUrbinoCabRig(): ISolarisUrbinoCabRig {
   addSwitch('stop_brake_btn', 'Hamulec przystankowy', 'Bus Stop Brake', 0xf87171, 0.35, 1.498, -5.151, -0.22);
   addSwitch('panto_charge_btn', 'Pantograf 450 kW / Tankowanie ON [P]', '450 kW Pantograph / ON Refuel [P]', 0xa78bfa, 0.42, 1.496, -5.164, -0.22);
 
+  // Passenger saloon interior behind driver (visible on shoulder-check / look-around)
+  const interior = createSurfaceCabInterior({
+    moduleTag: 'buses',
+    labelPrefix: 'solaris',
+    widthM: 2.34,
+    floorY: 0.42,
+    partitionZ: -3.45,
+    saloonDepthM: 5.8,
+    seatRows: 4,
+    isRetro: false,
+  });
+  group.add(interior.group);
+
+  // Subtle windshield raindrop/streak overlay (invisible when dry!)
+  const rainOverlay = createWindshieldRainOverlay('buses', 'solaris-cab', 2.16, 1.18);
+  rainOverlay.mesh.position.set(0, 2.04, -5.505);
+  rainOverlay.mesh.rotation.x = -0.09;
+  group.add(rainOverlay.mesh);
+
+  // Dashboard `.GLB` Gadget Anchor (mug / mascot / plaque sits on center-right dash)
+  const gadgetAnchor = new THREE.Group();
+  gadgetAnchor.name = 'solaris-cab-gadget-anchor';
+  gadgetAnchor.position.set(0.32, 1.50, -5.36);
+  group.add(gadgetAnchor);
+
   let lastPaintKey = '';
 
   const setLed = (id: BusCabControlId, active: boolean): void => {
@@ -481,16 +512,30 @@ export function createSolarisUrbinoCabRig(): ISolarisUrbinoCabRig {
 
   return {
     group,
+    gadgetAnchor,
     interactiveControls,
     leftMirrorTarget,
     rightMirrorTarget,
     leftMirrorCamera,
     rightMirrorCamera,
+    setMirrorResolution(width: number, height: number): void {
+      const w = Math.max(64, Math.min(384, Math.round(width)));
+      const h = Math.max(64, Math.min(256, Math.round(height)));
+      if (leftMirrorTarget.width !== w || leftMirrorTarget.height !== h) {
+        leftMirrorTarget.setSize(w, h);
+        rightMirrorTarget.setSize(w, h);
+      }
+    },
     update(snapshot: IBusSimulationSnapshot, elapsedSec: number): void {
       group.position.set(snapshot.worldX, snapshot.worldY, snapshot.worldZ);
       group.rotation.set(snapshot.busPitchRad, snapshot.busYawRad, -snapshot.busRollRad, 'YXZ');
 
       steeringPivot.rotation.z = -THREE.MathUtils.degToRad(snapshot.steeringWheelDeg);
+      const isWet = snapshot.weather === 'rain' || snapshot.weather === 'winter_ice';
+      rainOverlay.update(isWet, snapshot.wipersOn, elapsedSec);
+      interior.setNightMode(snapshot.timeOfDay === 'night' || snapshot.timeOfDay === 'sunset');
+      interior.setTicketValidated(snapshot.passengerMode.ticketValidated);
+      interior.setStopRequested(snapshot.passengerMode.stopButtonPressed);
 
       // Subtle automotive LED indicator status on switches
       setLed('engine_start_btn', snapshot.engineRunning);

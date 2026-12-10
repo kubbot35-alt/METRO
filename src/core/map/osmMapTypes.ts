@@ -10,7 +10,7 @@ export interface IWorldPoint2D {
   readonly z: number;
 }
 
-export type WtpCorridorId = 'line_9' | 'line_17' | 'line_175' | 'line_179' | 'warsaw_hub';
+export type WtpCorridorId = 'line_9' | 'line_17' | 'line_175' | 'line_179' | 'line_n37' | 'warsaw_hub';
 
 export type OsmTileStyleId = 'carto_dark' | 'osm_classic' | 'offline_vector';
 

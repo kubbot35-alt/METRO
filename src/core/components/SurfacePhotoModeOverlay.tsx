@@ -7,8 +7,19 @@ export interface ISurfacePhotoModeOverlayProps {
   readonly lineLabel: string;
   readonly fovDeg: number;
   readonly onChangeFovDeg: (fovDeg: number) => void;
+  readonly rollDeg?: number;
+  readonly onChangeRollDeg?: (rollDeg: number) => void;
+  readonly solarHour?: number;
+  readonly onChangeSolarHour?: (hour: number) => void;
   readonly onCapturePng: () => string | null;
   readonly onClosePhotoMode: () => void;
+}
+
+function formatHourLabel(hour: number): string {
+  const wrapped = ((hour % 24) + 24) % 24;
+  const h = Math.floor(wrapped);
+  const m = Math.round((wrapped - h) * 60) % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
 }
 
 export function SurfacePhotoModeOverlay({
@@ -17,6 +28,10 @@ export function SurfacePhotoModeOverlay({
   lineLabel,
   fovDeg,
   onChangeFovDeg,
+  rollDeg = 0,
+  onChangeRollDeg,
+  solarHour,
+  onChangeSolarHour,
   onCapturePng,
   onClosePhotoMode,
 }: ISurfacePhotoModeOverlayProps) {
@@ -38,8 +53,8 @@ export function SurfacePhotoModeOverlay({
     }
     setSavedNotice(
       isEn
-        ? 'Photo saved (.PNG) with WTP Warszawa v2.0 watermark!'
-        : 'Zapisano zrzut (.PNG) z kadru DSLR WTP Warszawa v2.0!',
+        ? 'Clean 4K/HD DSLR frame saved (.PNG, no HUD)!'
+        : 'Zapisano czysty kadr DSLR (.PNG, bez HUD)!',
     );
   };
 
@@ -65,8 +80,8 @@ export function SurfacePhotoModeOverlay({
           <span className="font-bold text-slate-100">
             {vehicleLabel} · {lineLabel}
           </span>
-          <span className="text-slate-400">
-            {isEn ? 'Drag mouse on canvas to pan camera' : 'Przeciągnij myszką po ekranie, aby obracać kadr'}
+          <span className="text-slate-400 hidden sm:inline">
+            {isEn ? 'Drag canvas to orbit / pan frame' : 'Przeciągnij ekran, aby obracać kadr'}
           </span>
         </div>
 
@@ -80,23 +95,61 @@ export function SurfacePhotoModeOverlay({
         </button>
       </div>
 
-      {/* Bottom DSLR Lens & Shutter Bar */}
-      <div className="pointer-events-auto relative z-10 mx-auto flex w-full max-w-2xl flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-950/95 px-4 py-3 text-xs font-mono-tabular">
-        <label className="flex items-center gap-2.5 text-slate-200">
-          <span className="font-bold text-amber-300">
-            {isEn ? `Focal FOV: ${Math.round(fovDeg)}°` : `Ogniskowa FOV: ${Math.round(fovDeg)}°`}
-          </span>
-          <input
-            type="range"
-            data-testid="surface-photo-fov-slider"
-            min={28}
-            max={85}
-            step={1}
-            value={Math.round(fovDeg)}
-            onChange={(e) => onChangeFovDeg(Number(e.target.value))}
-            className="w-36 accent-amber-400 cursor-pointer"
-          />
-        </label>
+      {/* Bottom DSLR Lens, Solar Time, Roll & Shutter Bar */}
+      <div className="pointer-events-auto relative z-10 mx-auto flex w-full max-w-4xl flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-950/95 px-4 py-3 text-xs font-mono-tabular">
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex items-center gap-2 text-slate-200">
+            <span className="font-bold text-amber-300">
+              {isEn ? `FOV: ${Math.round(fovDeg)}°` : `FOV: ${Math.round(fovDeg)}°`}
+            </span>
+            <input
+              type="range"
+              data-testid="surface-photo-fov-slider"
+              min={25}
+              max={85}
+              step={1}
+              value={Math.round(fovDeg)}
+              onChange={(e) => onChangeFovDeg(Number(e.target.value))}
+              className="w-28 accent-amber-400 cursor-pointer"
+            />
+          </label>
+
+          {onChangeRollDeg && (
+            <label className="flex items-center gap-2 text-slate-200">
+              <span className="font-bold text-sky-300">
+                {isEn ? `Tilt: ${Math.round(rollDeg)}°` : `Przechył: ${Math.round(rollDeg)}°`}
+              </span>
+              <input
+                type="range"
+                data-testid="surface-photo-roll-slider"
+                min={-20}
+                max={20}
+                step={1}
+                value={Math.round(rollDeg)}
+                onChange={(e) => onChangeRollDeg(Number(e.target.value))}
+                className="w-24 accent-sky-400 cursor-pointer"
+              />
+            </label>
+          )}
+
+          {onChangeSolarHour && typeof solarHour === 'number' && (
+            <label className="flex items-center gap-2 text-slate-200">
+              <span className="font-bold text-emerald-300">
+                {isEn ? `Sun: ${formatHourLabel(solarHour)}` : `Pora: ${formatHourLabel(solarHour)}`}
+              </span>
+              <input
+                type="range"
+                data-testid="surface-photo-hour-slider"
+                min={0}
+                max={24}
+                step={0.25}
+                value={solarHour}
+                onChange={(e) => onChangeSolarHour(Number(e.target.value))}
+                className="w-28 accent-emerald-400 cursor-pointer"
+              />
+            </label>
+          )}
+        </div>
 
         <div className="flex items-center gap-2">
           {savedNotice && (
@@ -110,7 +163,7 @@ export function SurfacePhotoModeOverlay({
             onClick={handleSaveShot}
             className="cursor-pointer rounded-lg bg-[#f5c71a] px-4 py-1.5 font-bold text-slate-950 hover:bg-amber-300"
           >
-            {isEn ? '📸 Save Screenshot (.PNG)' : '📸 Zapisz Zdjęcie (.PNG)'}
+            {isEn ? '📸 Save 4K/HD PNG' : '📸 Zapisz PNG (bez HUD)'}
           </button>
         </div>
       </div>

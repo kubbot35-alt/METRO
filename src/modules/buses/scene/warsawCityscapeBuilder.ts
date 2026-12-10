@@ -5,6 +5,8 @@ import {
   LINE_175_TOTAL_DISTANCE_M,
   LINE_179_STOPS,
   LINE_179_TOTAL_DISTANCE_M,
+  LINE_N37_STOPS,
+  LINE_N37_TOTAL_DISTANCE_M,
   sampleBusRouteSpline,
   type BusLineId,
 } from '../routes';
@@ -569,9 +571,15 @@ export function createWarsawCityscapeRig(
   const group = new THREE.Group();
   group.name = `warsaw-cityscape-${lineId}`;
 
-  const totalLen = lineId === '175' ? LINE_175_TOTAL_DISTANCE_M : LINE_179_TOTAL_DISTANCE_M;
-  const stops = lineId === '175' ? LINE_175_STOPS : LINE_179_STOPS;
-  const rand = seededRand(lineId === '175' ? 17588 : 17988);
+  const totalLen =
+    lineId === '175'
+      ? LINE_175_TOTAL_DISTANCE_M
+      : lineId === 'N37'
+        ? LINE_N37_TOTAL_DISTANCE_M
+        : LINE_179_TOTAL_DISTANCE_M;
+  const stops =
+    lineId === '175' ? LINE_175_STOPS : lineId === 'N37' ? LINE_N37_STOPS : LINE_179_STOPS;
+  const rand = seededRand(lineId === '175' ? 17588 : lineId === 'N37' ? 37988 : 17988);
 
   const materials: Record<FacadeArchetype, IFacadeMaterialSet> = {
     modernistBlock: buildFacadeMaterial('modernistBlock', aniso),
@@ -634,6 +642,11 @@ export function createWarsawCityscapeRig(
       // Leave clear space right in front of Chopin Airport Terminal A on right side near s = 15..140
       if (lineId === '175' && side === 1 && s > 10 && s < 145) {
         s = 148;
+        continue;
+      }
+      // Leave clear plaza space for Dw. Centralny Night Gathering Hub (Pętla Zlotowa) near s = 3340..3520
+      if (lineId === 'N37' && s > 3330 && s < 3540) {
+        s = 3545;
         continue;
       }
 

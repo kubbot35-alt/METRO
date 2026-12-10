@@ -13,6 +13,19 @@ import {
   WARSAW_ORIGIN_LON,
 } from './WarsawGeoProjection';
 
+export interface IOsmLiveMarker {
+  readonly id: string;
+  readonly lat: number;
+  readonly lon: number;
+  readonly label: string;
+  readonly subLabel?: string;
+  readonly colorHex: string;
+  readonly kind?: 'vehicle' | 'junction' | 'incident' | 'depot';
+  readonly selected?: boolean;
+  readonly pulse?: boolean;
+  readonly onClick?: () => void;
+}
+
 export interface IOsmTileMapProps {
   readonly centerLat?: number;
   readonly centerLon?: number;
@@ -22,6 +35,7 @@ export interface IOsmTileMapProps {
   readonly forceOffline?: boolean;
   readonly geoJson?: IOsmGeoJsonCollection;
   readonly routeOverlays?: readonly IOsmMapRouteOverlay[];
+  readonly liveMarkers?: readonly IOsmLiveMarker[];
   readonly selectedOverlayId?: string;
   readonly onSelectOverlay?: (id: string) => void;
   readonly vehiclePos?: IGeoPoint;
@@ -37,6 +51,7 @@ export const OsmTileMap: React.FC<IOsmTileMapProps> = ({
   forceOffline = false,
   geoJson,
   routeOverlays,
+  liveMarkers,
   selectedOverlayId,
   onSelectOverlay,
   vehiclePos,
@@ -147,7 +162,7 @@ export const OsmTileMap: React.FC<IOsmTileMapProps> = ({
       />
 
       {/* Clickable Route & Depot Pins in Hub Mode */}
-      {!compactHud && routeOverlays && (
+      {!compactHud && routeOverlays && !liveMarkers && (
         <div className="pointer-events-none absolute inset-0">
           {routeOverlays.map((ov) => {
             const canvas = canvasRef.current;
@@ -174,6 +189,44 @@ export const OsmTileMap: React.FC<IOsmTileMapProps> = ({
                 }`}
               >
                 {ov.code}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Live OCC Vehicle, SB Junction & Incident Markers */}
+      {!compactHud && liveMarkers && liveMarkers.length > 0 && (
+        <div className="pointer-events-none absolute inset-0">
+          {liveMarkers.map((mk) => {
+            const canvas = canvasRef.current;
+            const cw = canvas?.clientWidth || 720;
+            const ch = canvas?.clientHeight || heightPx;
+            const pt = latLonToWebMercatorTile(mk.lat, mk.lon, zoom);
+            const sx = cw * 0.5 + (pt.globalPxX - centerMerc.globalPxX);
+            const sy = ch * 0.5 + (pt.globalPxY - centerMerc.globalPxY);
+            if (sx < 12 || sx > cw - 12 || sy < 12 || sy > ch - 12) return null;
+            return (
+              <button
+                key={mk.id}
+                type="button"
+                data-testid={`osm-live-marker-${mk.id}`}
+                onClick={mk.onClick}
+                style={{
+                  left: `${sx}px`,
+                  top: `${sy}px`,
+                  backgroundColor: mk.selected ? '#f5c71a' : mk.colorHex,
+                }}
+                className={`pointer-events-auto -translate-x-1/2 -translate-y-1/2 absolute rounded-md px-1.5 py-0.5 font-mono-tabular text-[10px] font-black shadow-lg border cursor-pointer transition whitespace-nowrap ${
+                  mk.selected
+                    ? 'text-slate-950 border-white scale-110 z-20 ring-2 ring-amber-300'
+                    : 'text-white border-slate-950/90 z-10 hover:scale-105'
+                } ${mk.pulse ? 'animate-pulse' : ''}`}
+              >
+                <span>{mk.label}</span>
+                {mk.subLabel && (
+                  <span className="ml-1 opacity-85 font-semibold text-[9px]">{mk.subLabel}</span>
+                )}
               </button>
             );
           })}

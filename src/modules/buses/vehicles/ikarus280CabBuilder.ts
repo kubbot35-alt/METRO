@@ -1,4 +1,8 @@
 import * as THREE from 'three';
+import {
+  createSurfaceCabInterior,
+  createWindshieldRainOverlay,
+} from '../../../core';
 import type { IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 import { createCockpitVinylPbrTextures } from '../scene/warsawRoadAndTerrainTextures';
 import {
@@ -322,20 +326,59 @@ export function createIkarus280CabRig(): ISolarisUrbinoCabRig {
   makeRetroSwitch('turn_right', 'Kierunkowskaz P [E]', 'Right Turn [E]', 0xf59e0b, -0.76, 1.50, -5.16);
   makeRetroSwitch('hazard_btn', 'Światła awaryjne', 'Hazard Lights', 0xef4444, -0.70, 1.50, -5.16, hazardMat);
 
+  // Retro 1980s Warsaw Ikarus passenger saloon behind driver
+  const interior = createSurfaceCabInterior({
+    moduleTag: 'buses',
+    labelPrefix: 'ikarus',
+    widthM: 2.34,
+    floorY: 0.56,
+    partitionZ: -3.55,
+    saloonDepthM: 5.8,
+    seatRows: 4,
+    isRetro: true,
+  });
+  group.add(interior.group);
+
+  // Subtle windshield raindrop/streak overlay
+  const rainOverlay = createWindshieldRainOverlay('buses', 'ikarus-cab', 2.16, 1.18);
+  rainOverlay.mesh.position.set(0, 2.06, -5.505);
+  rainOverlay.mesh.rotation.x = -0.05;
+  group.add(rainOverlay.mesh);
+
+  // Dashboard `.GLB` Gadget Anchor
+  const gadgetAnchor = new THREE.Group();
+  gadgetAnchor.name = 'ikarus-cab-gadget-anchor';
+  gadgetAnchor.position.set(0.32, 1.50, -5.34);
+  group.add(gadgetAnchor);
+
   let lastPaintBucket = -1;
 
   return {
     group,
+    gadgetAnchor,
     interactiveControls,
     leftMirrorTarget,
     rightMirrorTarget,
     leftMirrorCamera,
     rightMirrorCamera,
+    setMirrorResolution(width: number, height: number): void {
+      const w = Math.max(64, Math.min(384, Math.round(width)));
+      const h = Math.max(64, Math.min(256, Math.round(height)));
+      if (leftMirrorTarget.width !== w || leftMirrorTarget.height !== h) {
+        leftMirrorTarget.setSize(w, h);
+        rightMirrorTarget.setSize(w, h);
+      }
+    },
     update(snapshot: IBusSimulationSnapshot, elapsedSec: number): void {
       group.position.set(snapshot.worldX, snapshot.worldY, snapshot.worldZ);
       group.rotation.set(snapshot.busPitchRad, snapshot.busYawRad, -snapshot.busRollRad, 'YXZ');
 
       steeringPivot.rotation.z = -THREE.MathUtils.degToRad(snapshot.steeringWheelDeg);
+      const isWet = snapshot.weather === 'rain' || snapshot.weather === 'winter_ice';
+      rainOverlay.update(isWet, snapshot.wipersOn, elapsedSec);
+      interior.setNightMode(snapshot.timeOfDay === 'night' || snapshot.timeOfDay === 'sunset');
+      interior.setTicketValidated(snapshot.passengerMode.ticketValidated);
+      interior.setStopRequested(snapshot.passengerMode.stopButtonPressed);
 
       const g = snapshot.ikarusGear ?? 1;
       const leverPitch = g % 2 === 1 ? -0.18 : 0.18;

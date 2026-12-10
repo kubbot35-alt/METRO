@@ -44,13 +44,16 @@ export interface ISurfaceTramCompanionTelemetry {
   readonly activeEventLabel?: string | null;
   readonly completedHalfTrips?: number;
   readonly shiftMultiplier?: number;
+  readonly academyTrialLabel?: string | null;
+  readonly academyScorePct?: number | null;
+  readonly occStatusSummary?: string | null;
   readonly stops: readonly ISurfaceStopEntryTelemetry[];
 }
 
 export interface ISurfaceBusCompanionTelemetry {
   readonly activeModule: 'buses';
   readonly timestampMs: number;
-  readonly lineId: '175' | '179';
+  readonly lineId: '175' | '179' | 'N37';
   readonly lineNamePl: string;
   readonly lineNameEn: string;
   readonly vehicleId: 'solaris_urbino_12_electric' | 'solaris_urbino_18_diesel' | 'ikarus_280';
@@ -84,6 +87,12 @@ export interface ISurfaceBusCompanionTelemetry {
   readonly activeEventLabel?: string | null;
   readonly completedHalfTrips?: number;
   readonly shiftMultiplier?: number;
+  readonly nightGatheringCountdownSec?: number | null;
+  readonly nightGatheringTargetClock?: string | null;
+  readonly nightGatheringPhase?: string | null;
+  readonly academyTrialLabel?: string | null;
+  readonly academyScorePct?: number | null;
+  readonly occStatusSummary?: string | null;
   readonly stops: readonly ISurfaceStopEntryTelemetry[];
 }
 

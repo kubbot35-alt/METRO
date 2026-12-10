@@ -2,14 +2,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   coreAssetRegistry,
   defaultHubSaveManager,
+  getAcademyTrialById,
   isEditableElementTarget,
   safeExitPointerLock,
   SurfaceCompanionBroadcaster,
   SurfaceControlsHelpModal,
+  SurfaceOccPanel,
   SurfacePhotoModeOverlay,
   SurfaceZtmRadioModal,
   useI18n,
+  type IOccJumpInTarget,
+  type IPassengerTransferOption,
   type ISurfaceVehicleLiveryConfig,
+  type SurfaceLicenseId,
 } from '../../core';
 import type { IHubModuleLaunchPreset } from '../../hub/hubTypes';
 import { createBusAudioEngine, type IBusAudioEngine } from './audio';
@@ -22,12 +27,14 @@ import { dispatchBusCabControlClick, handleBusKeyDown } from './ui/busInputContr
 export interface IBusesModuleProps {
   readonly initialQuickDriveLine175?: boolean;
   readonly initialLaunchPreset?: IHubModuleLaunchPreset;
+  readonly onLaunchPreset?: (preset: IHubModuleLaunchPreset) => void;
   readonly onReturnToHub: () => void;
 }
 
 export default function BusesModule({
   initialQuickDriveLine175 = false,
   initialLaunchPreset,
+  onLaunchPreset,
   onReturnToHub,
 }: IBusesModuleProps) {
   const { lang } = useI18n();
@@ -37,10 +44,15 @@ export default function BusesModule({
   const audioRef = useRef<IBusAudioEngine | null>(null);
   const companionRef = useRef<SurfaceCompanionBroadcaster | null>(null);
   const xpRecordedRef = useRef<boolean>(false);
+  const recordedLicenseRef = useRef<string | null>(null);
 
   const [snapshot, setSnapshot] = useState<IBusSimulationSnapshot>(() => {
     const eng = engineRef.current;
-    if (initialLaunchPreset?.lineId === '179' || initialLaunchPreset?.lineId === '175') {
+    if (
+      initialLaunchPreset?.lineId === '179' ||
+      initialLaunchPreset?.lineId === '175' ||
+      initialLaunchPreset?.lineId === 'N37'
+    ) {
       eng.setLine(initialLaunchPreset.lineId);
     }
     if (
@@ -56,18 +68,45 @@ export default function BusesModule({
     ) {
       eng.setStartMode(initialLaunchPreset.startMode);
     }
-    if (initialQuickDriveLine175 || initialLaunchPreset?.quickDrive) {
-      eng.startCourse();
+    if (initialLaunchPreset?.jumpInWeather) {
+      eng.setWeather(initialLaunchPreset.jumpInWeather);
+    }
+    if (initialLaunchPreset?.jumpInTimeOfDay) {
+      eng.setTimeOfDay(initialLaunchPreset.jumpInTimeOfDay);
+    }
+    if (
+      initialQuickDriveLine175 ||
+      initialLaunchPreset?.quickDrive ||
+      initialLaunchPreset?.academyTrialId ||
+      initialLaunchPreset?.passengerMode
+    ) {
+      eng.startCourse({
+        jumpInS: initialLaunchPreset?.jumpInS,
+        jumpInSpeedKmh: initialLaunchPreset?.jumpInSpeedKmh,
+        academyTrialId: initialLaunchPreset?.academyTrialId as SurfaceLicenseId | undefined,
+        passengerMode: initialLaunchPreset?.passengerMode,
+      });
     }
     return eng.getSnapshot();
   });
   const [liveries, setLiveries] = useState(() => defaultHubSaveManager.loadHubProfile().surfaceLiveries);
+  const [unlockedLicenses, setUnlockedLicenses] = useState<readonly SurfaceLicenseId[]>(
+    () => defaultHubSaveManager.loadHubProfile().surfaceLicenses ?? [],
+  );
   const [dockVisible, setDockVisible] = useState<boolean>(true);
   const [muted, setMuted] = useState<boolean>(false);
   const [photoModeActive, setPhotoModeActive] = useState<boolean>(false);
   const [photoFovDeg, setPhotoFovDeg] = useState<number>(58);
+  const [photoRollDeg, setPhotoRollDeg] = useState<number>(0);
+  const [photoSolarHour, setPhotoSolarHour] = useState<number>(13);
   const [helpModalOpen, setHelpModalOpen] = useState<boolean>(false);
   const [radioModalOpen, setRadioModalOpen] = useState<boolean>(false);
+  const [occModalOpen, setOccModalOpen] = useState<boolean>(false);
+  const dragRef = useRef<{ active: boolean; lastX: number; lastY: number }>({
+    active: false,
+    lastX: 0,
+    lastY: 0,
+  });
 
   const activeLivery: ISurfaceVehicleLiveryConfig = liveries[snapshot.selectedVehicle];
 
@@ -95,7 +134,17 @@ export default function BusesModule({
     safeExitPointerLock();
     setPhotoModeActive((prev) => {
       const next = !prev;
-      if (!next) rendererRef.current?.setCameraFov(58);
+      if (!next) {
+        setPhotoFovDeg(58);
+        setPhotoRollDeg(0);
+        rendererRef.current?.setCameraFov(58);
+        rendererRef.current?.setCameraRollDeg(0);
+        rendererRef.current?.setPhotoSolarHour(null);
+      } else {
+        const curTod = engineRef.current.getSnapshot().timeOfDay;
+        const initHour = curTod === 'morning' ? 8.5 : curTod === 'sunset' ? 18.5 : curTod === 'night' ? 22.5 : 13;
+        setPhotoSolarHour(initHour);
+      }
       return next;
     });
   }, []);
@@ -160,22 +209,43 @@ export default function BusesModule({
         xpRecordedRef.current = false;
       }
 
+      if (
+        snap.academyTrial.active &&
+        snap.academyTrial.status === 'passed' &&
+        snap.academyTrial.trialId &&
+        recordedLicenseRef.current !== snap.academyTrial.trialId
+      ) {
+        recordedLicenseRef.current = snap.academyTrial.trialId;
+        const spec = getAcademyTrialById(snap.academyTrial.trialId);
+        const updatedProfile = defaultHubSaveManager.recordSurfaceLicense(
+          'buses',
+          snap.academyTrial.trialId,
+          spec?.xpReward ?? 260,
+        );
+        setUnlockedLicenses(updatedProfile.surfaceLicenses ?? []);
+      }
+
       if (snap.phase === 'playing') {
         const cat = getBusRouteCatalog(snap.selectedLine);
         const liv = defaultHubSaveManager.loadHubProfile().surfaceLiveries[snap.selectedVehicle];
+        const trialSpec = snap.academyTrial.trialId ? getAcademyTrialById(snap.academyTrial.trialId) : undefined;
         companion.publishIfDue(
           {
             activeModule: 'buses',
             timestampMs: nowMs,
             lineId: snap.selectedLine,
             lineNamePl:
-              snap.selectedLine === '179'
-                ? 'Linia 179: Ursynów Płn. ↔ Os. Kabaty'
-                : 'Linia 175: Lotnisko Chopina ↔ Pl. Piłsudskiego',
+              snap.selectedLine === 'N37'
+                ? 'Linia Nocna N37: Os. Kabaty ↔ Dw. Centralny (ZLOT)'
+                : snap.selectedLine === '179'
+                  ? 'Linia 179: Ursynów Płn. ↔ Os. Kabaty'
+                  : 'Linia 175: Lotnisko Chopina ↔ Pl. Piłsudskiego',
             lineNameEn:
-              snap.selectedLine === '179'
-                ? 'Line 179: Ursynów N. ↔ Os. Kabaty'
-                : 'Line 175: Chopin Airport ↔ Piłsudski Sq.',
+              snap.selectedLine === 'N37'
+                ? 'Night Line N37: Os. Kabaty ↔ Central Station (ZLOT)'
+                : snap.selectedLine === '179'
+                  ? 'Line 179: Ursynów N. ↔ Os. Kabaty'
+                  : 'Line 175: Chopin Airport ↔ Piłsudski Sq.',
             vehicleId: snap.selectedVehicle,
             vehicleLabel:
               snap.selectedVehicle === 'ikarus_280'
@@ -222,6 +292,19 @@ export default function BusesModule({
             activeEventLabel: snap.cityEvents.activeKind,
             completedHalfTrips: snap.endlessShift.completedHalfTrips,
             shiftMultiplier: snap.endlessShift.shiftMultiplier,
+            nightGatheringCountdownSec:
+              snap.selectedLine === 'N37' ? snap.nightGathering.countdownSec : null,
+            nightGatheringTargetClock:
+              snap.selectedLine === 'N37' ? snap.nightGathering.targetClockLabel : null,
+            nightGatheringPhase:
+              snap.selectedLine === 'N37' ? snap.nightGathering.phase : null,
+            academyTrialLabel: trialSpec ? trialSpec.titlePl : null,
+            academyScorePct: snap.academyTrial.active ? snap.academyTrial.scorePct : null,
+            occStatusSummary: snap.passengerMode.enabled
+              ? snap.passengerMode.ticketValidated
+                ? 'PASAŻER · BILET SKASOWANY ✓'
+                : 'PASAŻER · SKASUJ BILET'
+              : null,
             stops: cat.stops.map((s) => ({
               id: s.id,
               namePl: s.namePl,
@@ -264,6 +347,13 @@ export default function BusesModule({
       window.cancelAnimationFrame(rafId);
       window.removeEventListener('resize', handleResize);
       delete win.__advance;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
       companion.close();
       audio.dispose();
       sceneRenderer.dispose();
@@ -303,11 +393,29 @@ export default function BusesModule({
   const handleCanvasPointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
     const renderer = rendererRef.current;
     if (!renderer) return;
-    const target = renderer.raycastCabControl(e.clientX, e.clientY);
-    if (target) {
-      dispatchBusCabControlClick(engineRef.current, target, triggerHorn);
-      setSnapshot(engineRef.current.getSnapshot());
+    if (snapshot.phase === 'playing' && !photoModeActive) {
+      const target = renderer.raycastCabControl(e.clientX, e.clientY);
+      if (target) {
+        dispatchBusCabControlClick(engineRef.current, target, triggerHorn);
+        setSnapshot(engineRef.current.getSnapshot());
+        return;
+      }
     }
+    dragRef.current = { active: true, lastX: e.clientX, lastY: e.clientY };
+  };
+
+  const handleCanvasPointerMove = (e: React.PointerEvent<HTMLDivElement>): void => {
+    const st = dragRef.current;
+    if (!st.active) return;
+    const dx = e.clientX - st.lastX;
+    const dy = e.clientY - st.lastY;
+    st.lastX = e.clientX;
+    st.lastY = e.clientY;
+    rendererRef.current?.adjustCameraLook(-dx * 0.004, -dy * 0.004);
+  };
+
+  const handleCanvasPointerUp = (): void => {
+    dragRef.current.active = false;
   };
 
   const engine = engineRef.current;
@@ -321,13 +429,17 @@ export default function BusesModule({
         ref={canvasHostRef}
         data-testid="buses-canvas-host"
         onPointerDown={handleCanvasPointerDown}
-        className="h-full w-full"
+        onPointerMove={handleCanvasPointerMove}
+        onPointerUp={handleCanvasPointerUp}
+        onPointerLeave={handleCanvasPointerUp}
+        className="h-full w-full cursor-grab active:cursor-grabbing"
       />
 
       {snapshot.phase === 'title' && (
         <BusTitleOverlay
           snapshot={snapshot}
           liveryConfig={activeLivery}
+          unlockedLicenses={unlockedLicenses}
           onLiveryConfigUpdated={handleLiveryUpdated}
           onSelectVehicle={(v) => {
             engine.setVehicle(v);
@@ -354,7 +466,18 @@ export default function BusesModule({
             setSnapshot(engine.getSnapshot());
           }}
           onStartShift={() => {
+            recordedLicenseRef.current = null;
             engine.startCourse();
+            setSnapshot(engine.getSnapshot());
+          }}
+          onStartAcademyTrial={(trialId) => {
+            recordedLicenseRef.current = null;
+            engine.startCourse({ academyTrialId: trialId });
+            setSnapshot(engine.getSnapshot());
+          }}
+          onStartPassengerMode={() => {
+            recordedLicenseRef.current = null;
+            engine.startCourse({ passengerMode: true });
             setSnapshot(engine.getSnapshot());
           }}
           onReturnToHub={onReturnToHub}
@@ -373,6 +496,19 @@ export default function BusesModule({
           onOpenRadio={toggleRadioModal}
           onOpenPhotoMode={togglePhotoMode}
           onOpenHelpModal={toggleHelpModal}
+          onPassengerTransfer={(hub: IPassengerTransferOption) => {
+            if (onLaunchPreset) {
+              onLaunchPreset({
+                moduleId: hub.targetModuleId,
+                lineId: hub.targetLineId,
+                vehicleId: hub.targetVehicleId,
+                quickDrive: true,
+                passengerMode: true,
+                jumpInTimeOfDay: hub.targetLineId === 'N37' ? 'night' : 'noon',
+              });
+            }
+          }}
+          onSyncSnapshot={() => setSnapshot(engine.getSnapshot())}
           onReturnToHub={onReturnToHub}
         />
       )}
@@ -400,6 +536,53 @@ export default function BusesModule({
         />
       )}
 
+      {occModalOpen && (
+        <div
+          data-testid="bus-occ-modal-overlay"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-3 sm:p-6 overflow-y-auto"
+        >
+          <div className="w-full max-w-6xl">
+            <SurfaceOccPanel
+              isModal
+              onClose={() => setOccModalOpen(false)}
+              onJumpIn={(target: IOccJumpInTarget) => {
+                setOccModalOpen(false);
+                if (onLaunchPreset) {
+                  onLaunchPreset({
+                    moduleId: target.moduleId,
+                    lineId: target.lineId,
+                    vehicleId: target.vehicleId,
+                    quickDrive: true,
+                    jumpInS: target.jumpInS,
+                    jumpInSpeedKmh: target.jumpInSpeedKmh,
+                    jumpInWeather: target.jumpInWeather,
+                    jumpInTimeOfDay: target.jumpInTimeOfDay,
+                  });
+                } else if (target.moduleId === 'buses') {
+                  if (target.lineId === '175' || target.lineId === '179' || target.lineId === 'N37') {
+                    engine.setLine(target.lineId);
+                  }
+                  if (
+                    target.vehicleId === 'solaris_urbino_12_electric' ||
+                    target.vehicleId === 'solaris_urbino_18_diesel' ||
+                    target.vehicleId === 'ikarus_280'
+                  ) {
+                    engine.setVehicle(target.vehicleId);
+                  }
+                  engine.setWeather(target.jumpInWeather);
+                  engine.setTimeOfDay(target.jumpInTimeOfDay);
+                  engine.startCourse({
+                    jumpInS: target.jumpInS,
+                    jumpInSpeedKmh: target.jumpInSpeedKmh,
+                  });
+                  setSnapshot(engine.getSnapshot());
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {photoModeActive && (
         <SurfacePhotoModeOverlay
           locale={lang}
@@ -416,11 +599,24 @@ export default function BusesModule({
             setPhotoFovDeg(nextFov);
             rendererRef.current?.setCameraFov(nextFov);
           }}
+          rollDeg={photoRollDeg}
+          onChangeRollDeg={(nextRoll) => {
+            setPhotoRollDeg(nextRoll);
+            rendererRef.current?.setCameraRollDeg(nextRoll);
+          }}
+          solarHour={photoSolarHour}
+          onChangeSolarHour={(nextHour) => {
+            setPhotoSolarHour(nextHour);
+            rendererRef.current?.setPhotoSolarHour(nextHour);
+          }}
           onCapturePng={() => rendererRef.current?.capturePhotoDataUrl() ?? null}
           onClosePhotoMode={() => {
             setPhotoModeActive(false);
             setPhotoFovDeg(58);
+            setPhotoRollDeg(0);
             rendererRef.current?.setCameraFov(58);
+            rendererRef.current?.setCameraRollDeg(0);
+            rendererRef.current?.setPhotoSolarHour(null);
           }}
         />
       )}
@@ -439,7 +635,9 @@ export default function BusesModule({
           engine.togglePause();
           setSnapshot(engine.getSnapshot());
         }}
+        onOpenOcc={() => setOccModalOpen(true)}
         onRestartCourse={() => {
+          recordedLicenseRef.current = null;
           engine.startCourse();
           setSnapshot(engine.getSnapshot());
         }}

@@ -92,6 +92,12 @@ function parseStreetDetailDensity(value: unknown): StreetDetailDensityId {
     : (DEFAULT_GAME_SETTINGS.streetDetailDensity ?? 'high');
 }
 
+function parseMirrorQuality(value: unknown): 'low' | 'medium' | 'high' {
+  return value === 'low' || value === 'medium' || value === 'high'
+    ? value
+    : (DEFAULT_GAME_SETTINGS.mirrorQuality ?? 'medium');
+}
+
 function parseBool(value: unknown, fallback: boolean): boolean {
   return typeof value === 'boolean' ? value : fallback;
 }
@@ -129,6 +135,8 @@ export function sanitizeGameSettings(raw: unknown): IGameSettings {
     graphicsQuality,
     resolutionScale: parseResolutionScale(obj.resolutionScale),
     streetDetailDensity: parseStreetDetailDensity(obj.streetDetailDensity),
+    mirrorQuality: parseMirrorQuality(obj.mirrorQuality),
+    cabCameraMotionScale: Math.round(clampNum(obj.cabCameraMotionScale, 0, 1.5, DEFAULT_GAME_SETTINGS.cabCameraMotionScale ?? 1.0) * 100) / 100,
     cabFovDeg: Math.round(clampNum(obj.cabFovDeg, 60, 95, DEFAULT_GAME_SETTINGS.cabFovDeg)),
     showFps: parseBool(obj.showFps, DEFAULT_GAME_SETTINGS.showFps),
     gamepadVibration: parseBool(obj.gamepadVibration, DEFAULT_GAME_SETTINGS.gamepadVibration),

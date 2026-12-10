@@ -1,7 +1,29 @@
-export type BusLineId = '175' | '179';
+export type BusLineId = '175' | '179' | 'N37';
 export type BusVehicleId = 'solaris_urbino_12_electric' | 'solaris_urbino_18_diesel' | 'ikarus_280';
 export type BusStartMode = 'loop_quick' | 'depot_r1_cold_dark' | 'continuous_24h';
 export type IkarusGearboxMode = 'manual' | 'semi_auto';
+
+export type NightGatheringPhase = 'approaching' | 'boarding_zlot' | 'departing_convoy';
+
+export interface INightZlotBusState {
+  readonly lineCode: 'N31' | 'N34' | 'N35' | 'N42' | 'N88';
+  readonly destinationPl: string;
+  readonly destinationEn: string;
+  readonly bayIndex: number;
+  readonly doorsOpen: boolean;
+  readonly leftBlinkerOn: boolean;
+  readonly departureProgressM: number;
+}
+
+export interface INightGatheringState {
+  readonly active: boolean;
+  readonly targetClockLabel: string; // e.g. '00:15' or '00:45'
+  readonly countdownSec: number;
+  readonly phase: NightGatheringPhase;
+  readonly playerInGatheringBay: boolean;
+  readonly arrivedOnTime: boolean;
+  readonly aiBuses: readonly INightZlotBusState[];
+}
 
 export type BusStopId =
   | 'lotnisko_chopina'
@@ -22,7 +44,15 @@ export type BusStopId =
   | 'cynamonowa_nz'
   | 'metro_natolin'
   | 'wawozowa'
-  | 'os_kabaty';
+  | 'os_kabaty'
+  | 'al_ken_natolin_nz'
+  | 'al_ken_ursynow_nz'
+  | 'metro_wilanowska_nz'
+  | 'dolna_nz'
+  | 'pl_unii_nz'
+  | 'metro_politechnika_nz'
+  | 'centrum_nz'
+  | 'dw_centralny_zlot';
 
 export type BusRoadSurfaceType =
   | 'depot_r1_apron'

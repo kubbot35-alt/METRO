@@ -4,9 +4,17 @@ import type { BusCabControlId } from '../vehicles';
 
 export function dispatchBusCabControlClick(
   engine: BusSimulationEngine,
-  target: BusCabControlId,
+  target: BusCabControlId | 'ztm_validator' | 'passenger_stop',
   onTriggerHorn: () => void,
 ): void {
+  if (target === 'ztm_validator') {
+    engine.validatePassengerTicket();
+    return;
+  }
+  if (target === 'passenger_stop') {
+    engine.pressPassengerStop();
+    return;
+  }
   switch (target) {
     case 'steering_wheel':
       engine.setSteerInput(0);
@@ -126,6 +134,38 @@ export function handleBusKeyDown(
     return;
   }
 
+  if (snap.passengerMode.enabled) {
+    if (key === 'e') {
+      e.preventDefault();
+      if (snap.passengerMode.phase === 'waiting_at_stop') {
+        engine.boardAsPassenger();
+      } else {
+        engine.validatePassengerTicket();
+      }
+      return;
+    }
+    if (e.key === ' ' || key === 'x') {
+      e.preventDefault();
+      if (snap.passengerMode.phase === 'onboard') {
+        engine.pressPassengerStop();
+      }
+      return;
+    }
+    if (key === 'v' || key === 'c') {
+      if (snap.passengerMode.phase === 'onboard') {
+        engine.cyclePassengerSeatView();
+      }
+      return;
+    }
+    if (snap.walkAround.active) {
+      if (key === 'w') engine.moveWalkAround(0.55, 0, 0, 0);
+      else if (key === 's') engine.moveWalkAround(-0.55, 0, 0, 0);
+      else if (key === 'a') engine.moveWalkAround(0, -0.45, 0, 0);
+      else if (key === 'd') engine.moveWalkAround(0, 0.45, 0, 0);
+    }
+    return;
+  }
+
   if (snap.walkAround.active) {
     if (key === 'w') engine.moveWalkAround(0.55, 0, 0, 0);
     else if (key === 's') engine.moveWalkAround(-0.55, 0, 0, 0);
@@ -177,5 +217,6 @@ export function handleBusKeyDown(
   else if (key === '2') engine.setCameraMode('exterior');
   else if (key === '3') engine.setCameraMode('curb_doors');
   else if (key === '4') engine.setCameraMode('junction_look');
+  else if (key === '5') engine.setCameraMode('cinematic');
   else if (key === 'c') engine.setCameraMode('walk');
 }

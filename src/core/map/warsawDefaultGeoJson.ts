@@ -15,7 +15,8 @@ const CORRIDOR_STOP_COUNTS: Record<WtpCorridorId, number> = {
   line_17: 9,
   line_175: 11,
   line_179: 8,
-  warsaw_hub: 37,
+  line_n37: 9,
+  warsaw_hub: 46,
 };
 
 function makeBoxPolygonGps(
@@ -165,7 +166,9 @@ export function getDefaultWarsawCorridorGeoJson(corridorId: WtpCorridorId): IOsm
         ? { len: 3100, tram: true, buspas: false }
         : corridorId === 'line_175'
           ? { len: 3420, tram: false, buspas: true }
-          : { len: 3340, tram: false, buspas: true };
+          : corridorId === 'line_n37'
+            ? { len: 3550, tram: false, buspas: false }
+            : { len: 3340, tram: false, buspas: true };
   const features = [
     ...buildCorridorRoadAndTrackFeatures(corridorId, spec.len, spec.tram, spec.buspas),
     ...buildCorridorBuildingsAndWaterFeatures(corridorId, spec.len),
@@ -214,6 +217,7 @@ export const WARSAW_HUB_OSM_OVERLAYS: readonly IOsmMapRouteOverlay[] = [
   { id: 'route-tram-17', code: '17', colorHex: '#ea580c', kind: 'route', labelLat: 52.2045, labelLon: 21.0045, points: [{ lat: 52.1825, lon: 21.0018 }, { lat: 52.1985, lon: 21.0028 }, { lat: 52.2165, lon: 21.0055 }, { lat: 52.2335, lon: 20.9985 }] },
   { id: 'route-bus-175', code: '175', colorHex: '#a855f7', kind: 'route', labelLat: 52.1965, labelLon: 20.9865, points: [{ lat: 52.1695, lon: 20.9715 }, { lat: 52.2065, lon: 20.9852 }, { lat: 52.2285, lon: 21.0035 }, { lat: 52.2412, lon: 21.0135 }] },
   { id: 'route-bus-179', code: '179', colorHex: '#06b6d4', kind: 'route', labelLat: 52.1485, labelLon: 21.0485, points: [{ lat: 52.1615, lon: 21.0285 }, { lat: 52.1495, lon: 21.0465 }, { lat: 52.1315, lon: 21.0655 }] },
+  { id: 'route-bus-n37', code: 'N37', colorHex: '#1e293b', kind: 'route', labelLat: 52.1920, labelLon: 21.0245, points: [{ lat: 52.1315, lon: 21.0655 }, { lat: 52.1818, lon: 21.0225 }, { lat: 52.2125, lon: 21.0218 }, { lat: 52.2288, lon: 21.0033 }] },
   { id: 'depot-stp-kabaty', code: 'STP KABATY', colorHex: '#1d4ed8', kind: 'depot', labelLat: 52.1235, labelLon: 21.0715, points: [{ lat: 52.1235, lon: 21.0715 }] },
   { id: 'depot-stp-karolin', code: 'STP KAROLIN', colorHex: '#b91c1c', kind: 'depot', labelLat: 52.2195, labelLon: 20.8815, points: [{ lat: 52.2195, lon: 20.8815 }] },
   { id: 'depot-r3-mokotow', code: 'R-3 MOKOTÓW', colorHex: '#d97706', kind: 'depot', labelLat: 52.1865, labelLon: 21.0045, points: [{ lat: 52.1865, lon: 21.0045 }] },

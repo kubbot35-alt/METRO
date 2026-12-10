@@ -1,20 +1,33 @@
 import {
+  alightPassengerAtHub,
   appendRadioLog,
+  boardPassengerVehicle,
+  computePassengerAiAutopilot,
   computeRushHourProfile,
   computeShiftMultiplier,
+  createAcademyRuntimeState,
   createInitialCabinEnvironment,
   createInitialCityEventState,
   createInitialEndlessShiftState,
+  createPassengerModeState,
+  cyclePassengerSeat,
   dispatchNrPatrolCall,
+  evaluateTramAcademyStep,
+  getAcademyTrialById,
+  pressPassengerStopButton,
   resolveTimeOfDayFromHour,
   stepCabinEnvironment,
   stepDynamicEventDirector,
   triggerDynamicCityEvent,
+  validateZtmTicket,
   type DynamicCityEventKind,
+  type IAcademyTrialRuntimeState,
   type ICabinEnvironmentState,
   type IDynamicCityEventState,
   type IEndlessShiftState,
+  type IPassengerModeState,
   type SurfaceEventFrequency,
+  type SurfaceLicenseId,
 } from '../../../core';
 import { getTramRouteCatalog } from '../routes/line17Catalog';
 import { isInsideSectionInsulator, sampleTramRouteSpline } from '../routes/line9SplineMath';
@@ -144,6 +157,8 @@ export class TramSimulationEngine {
   private doorBuzzerPending = false;
   private radioSquelchPending = false;
   private ironScrapePending = false;
+  private ztmValidatorPulsePending = false;
+  private passengerStopPulsePending = false;
   private currentStopIndex = 0;
   private servedStopIndices = new Set<number>([0]);
   private announcedNextStopIndices = new Set<number>();
@@ -164,6 +179,8 @@ export class TramSimulationEngine {
   private cabinEnv: ICabinEnvironmentState = createInitialCabinEnvironment('clear', 'morning', false);
   private cityEvents: IDynamicCityEventState = createInitialCityEventState('realistic', '07:30:00');
   private endlessShift: IEndlessShiftState = createInitialEndlessShiftState(false);
+  private academyTrial: IAcademyTrialRuntimeState = createAcademyRuntimeState(null, 'trams');
+  private passengerMode: IPassengerModeState = createPassengerModeState(false);
   private statusBannerPl: string | null = null;
   private statusBannerEn: string | null = null;
   private bannerTimerSec = 0;
@@ -193,6 +210,10 @@ export class TramSimulationEngine {
     readonly lineId?: TramLineId;
     readonly startMode?: TramStartMode;
     readonly eventFrequency?: SurfaceEventFrequency;
+    readonly jumpInS?: number;
+    readonly jumpInSpeedKmh?: number;
+    readonly academyTrialId?: SurfaceLicenseId;
+    readonly passengerMode?: boolean;
   }): void {
     if (options?.weather) this.weather = options.weather;
     if (options?.timeOfDay) this.timeOfDay = options.timeOfDay;
@@ -201,19 +222,49 @@ export class TramSimulationEngine {
     if (options?.startMode) this.startMode = options.startMode;
     if (options?.eventFrequency) this.eventFrequency = options.eventFrequency;
 
+    const trialSpec = options?.academyTrialId ? getAcademyTrialById(options.academyTrialId) : undefined;
+    if (trialSpec && trialSpec.moduleId === 'trams') {
+      if (
+        trialSpec.vehicleId === 'pesa_120na_swing' ||
+        trialSpec.vehicleId === 'konstal_105na' ||
+        trialSpec.vehicleId === 'hyundai_140n_warsolino'
+      ) {
+        this.selectedVehicle = trialSpec.vehicleId;
+      }
+      if (trialSpec.lineId === '9' || trialSpec.lineId === '17') {
+        this.selectedLine = trialSpec.lineId;
+      }
+      this.weather = trialSpec.weather === 'rain' ? 'rain' : trialSpec.weather === 'snow' ? 'winter_ice' : 'clear';
+      this.timeOfDay = trialSpec.timeOfDay === 'night' ? 'night' : 'morning';
+      this.startMode = 'loop_quick';
+    }
+
     const cat = getTramRouteCatalog(this.selectedLine);
-    const coldDark = this.startMode === 'depot_r3_cold_dark';
-    const endless = this.startMode === 'continuous_24h';
+    const isPassenger = Boolean(options?.passengerMode);
+    const coldDark = !trialSpec && !isPassenger && this.startMode === 'depot_r3_cold_dark';
+    const endless = !trialSpec && !isPassenger && this.startMode === 'continuous_24h';
+    const startSM =
+      typeof options?.jumpInS === 'number'
+        ? Math.max(cat.stops[0].distanceM, Math.min(cat.totalDistanceM - 120, options.jumpInS))
+        : trialSpec
+          ? Math.max(cat.stops[0].distanceM, trialSpec.targetStopS - 190)
+          : coldDark
+            ? 28
+            : cat.stops[0].distanceM;
+
     this.initialTimeOfDay = this.timeOfDay;
     this.phase = 'playing';
-    this.cameraMode = 'cab';
+    this.cameraMode = isPassenger ? 'walk' : 'cab';
     this.elapsedSec = 0;
-    this.positionM = coldDark ? 28 : cat.stops[0].distanceM;
+    this.positionM = startSM;
     this.totalDistanceTravelledM = 0;
-    this.speedKmh = 0;
+    this.speedKmh =
+      typeof options?.jumpInSpeedKmh === 'number' && !isPassenger && !trialSpec
+        ? Math.max(0, Math.min(52, options.jumpInSpeedKmh))
+        : 0;
     this.accelerationMs2 = 0;
-    this.controllerNotch = 0;
-    this.lastControllerNotch = 0;
+    this.controllerNotch = this.speedKmh > 5 ? 0.25 : 0;
+    this.lastControllerNotch = this.controllerNotch;
     this.contactorNotchStep = 0;
     this.depotGateOpenRatio = coldDark ? 0 : 1;
     this.trackBrakeActive = false;
@@ -221,20 +272,31 @@ export class TramSimulationEngine {
     this.pantographUp = !coldDark;
     this.pantographHeightM = coldDark ? 3.68 : 5.35;
     this.wsBreakerTripped = false;
-    this.doorState = 'closed';
-    this.doorOpenRatio = 0;
+    this.doorState = isPassenger ? 'open' : 'closed';
+    this.doorOpenRatio = isPassenger ? 1 : 0;
     this.leftDoorsOpen = false;
-    this.rightDoorsOpen = false;
+    this.rightDoorsOpen = isPassenger;
     this.leftDoorRatio = 0;
-    this.rightDoorRatio = 0;
+    this.rightDoorRatio = isPassenger ? 1 : 0;
     this.activeCab = 'A';
     this.collisionAssistWarning = false;
     this.collisionAssistCooldownSec = 0;
     this.collisionAssistPulsePending = false;
     this.warsolinoDoorChimePending = false;
+    this.ztmValidatorPulsePending = false;
+    this.passengerStopPulsePending = false;
     this.wipersOn = this.weather === 'rain' || this.weather === 'winter_ice';
-    this.currentStopIndex = coldDark ? 0 : 1;
-    this.servedStopIndices = coldDark ? new Set<number>() : new Set<number>([0]);
+
+    let initNextStopIdx = coldDark ? 0 : 1;
+    for (let i = 0; i < cat.stops.length; i += 1) {
+      if (cat.stops[i].distanceM > startSM + 25) {
+        initNextStopIdx = i;
+        break;
+      }
+    }
+    this.currentStopIndex = initNextStopIdx;
+    this.servedStopIndices = new Set<number>();
+    for (let i = 0; i < initNextStopIdx; i += 1) this.servedStopIndices.add(i);
     this.announcedNextStopIndices.clear();
     this.dwellRemainingSec = 0;
     const rush = computeRushHourProfile(getBaseHourForTimeOfDay(this.timeOfDay));
@@ -254,12 +316,43 @@ export class TramSimulationEngine {
     this.aiPedestrians = createInitialAiPedestrians();
     this.endlessShift = createInitialEndlessShiftState(endless);
     this.cabinEnv = createInitialCabinEnvironment(this.weather, this.timeOfDay, coldDark);
-    this.cityEvents = createInitialCityEventState(this.eventFrequency, this.getClockLabel());
-    this.walkAround.active = false;
+    this.cityEvents = createInitialCityEventState(trialSpec || isPassenger ? 'off' : this.eventFrequency, this.getClockLabel());
+    this.academyTrial = createAcademyRuntimeState(trialSpec?.id ?? null, 'trams');
+    this.passengerMode = createPassengerModeState(isPassenger, cat.stops[0].namePl, cat.stops[0].nameEn);
+
+    if (isPassenger) {
+      const smp = sampleTramRouteSpline(this.positionM, this.selectedLine);
+      this.walkAround = {
+        active: true,
+        x: smp.x + 2.8,
+        y: smp.y + 1.68,
+        z: smp.z + 1.5,
+        yawRad: smp.yawRad + 0.55,
+        pitchRad: 0,
+      };
+    } else {
+      this.walkAround.active = false;
+    }
+
     this.radioSquelchPending = false;
     this.ironScrapePending = false;
 
-    if (coldDark) {
+    if (trialSpec) {
+      this.setBanner(
+        `AKADEMIA TW · ${trialSpec.titlePl} — ${trialSpec.objectivePl}`,
+        `TW ACADEMY · ${trialSpec.titleEn} — ${trialSpec.objectiveEn}`,
+      );
+    } else if (isPassenger) {
+      this.setBanner(
+        `TRYB PASAŻERA WTP: Czekasz na przystanku ${cat.stops[0].namePl}. Kliknij [Wsiądź] lub [E] i skasuj bilet w żółtym kasowniku ZTM!`,
+        `WTP PASSENGER MODE: Waiting at ${cat.stops[0].nameEn}. Press [Board] or [E] and validate your ticket!`,
+      );
+    } else if (typeof options?.jumpInS === 'number') {
+      this.setBanner(
+        `PRZEJĘTO SKŁAD Z CENTRALI OCC 2.0 (Linia ${this.selectedLine} · ${Math.round(this.speedKmh)} km/h)!`,
+        `JUMP-IN COMPLETE FROM OCC 2.0 (Line ${this.selectedLine} · ${Math.round(this.speedKmh)} km/h)!`,
+      );
+    } else if (coldDark) {
       this.setBanner(
         'ZAJEZDNIA R-3 MOKOTÓW (COLD & DARK): Podnieś pantograf [P], włącz ogrzewanie [O] i wyjedź na trasę!',
         'R-3 MOKOTÓW DEPOT (COLD & DARK): Raise pantograph [P], switch on HVAC [O] and depart!',
@@ -283,6 +376,65 @@ export class TramSimulationEngine {
     }
   }
 
+  public boardAsPassenger(): void {
+    if (!this.passengerMode.enabled) return;
+    this.passengerMode = boardPassengerVehicle(this.passengerMode);
+    this.walkAround.active = false;
+    this.cameraMode = 'passenger';
+    this.doorState = 'closing';
+    this.rightDoorsOpen = false;
+    this.setBanner(
+      'Wsiadłeś do tramwaju! Kliknij żółty kasownik ZTM (lub [E]), aby skasować bilet.',
+      'Boarded the tram! Click the yellow ZTM validator (or press [E]) to validate your ticket.',
+    );
+  }
+
+  public validatePassengerTicket(): void {
+    const wasValidated = this.passengerMode.ticketValidated;
+    this.passengerMode = validateZtmTicket(this.passengerMode, this.elapsedSec);
+    if (!wasValidated && this.passengerMode.ticketValidated) {
+      this.ztmValidatorPulsePending = true;
+      this.setBanner(
+        'BILET SKASOWANY ✓ (Kasownik ZTM · pik-bzzzt). Motorniczy AI prowadzi skład!',
+        'TICKET VALIDATED ✓ (ZTM Validator · beep-buzz). AI motorman operating the tram!',
+      );
+    }
+  }
+
+  public pressPassengerStop(): void {
+    const wasPressed = this.passengerMode.stopButtonPressed;
+    this.passengerMode = pressPassengerStopButton(this.passengerMode);
+    if (!wasPressed && this.passengerMode.stopButtonPressed) {
+      this.passengerStopPulsePending = true;
+      this.setBanner(
+        'PRZYCISK STOP ZGŁOSZONY! Motorniczy AI otworzy drzwi na najbliższym przystanku.',
+        'STOP REQUESTED! AI motorman will open doors at the next stop.',
+      );
+    }
+  }
+
+  public cyclePassengerSeatView(): void {
+    if (!this.passengerMode.enabled) return;
+    this.passengerMode = cyclePassengerSeat(this.passengerMode);
+  }
+
+  public alightAsPassenger(): void {
+    if (!this.passengerMode.enabled) return;
+    const cat = getTramRouteCatalog(this.selectedLine);
+    const stop = cat.stops[Math.max(0, Math.min(this.currentStopIndex, cat.stops.length - 1))];
+    this.passengerMode = alightPassengerAtHub(this.passengerMode, stop.namePl, stop.nameEn);
+    const smp = sampleTramRouteSpline(this.positionM, this.selectedLine);
+    this.walkAround = {
+      active: true,
+      x: smp.x + 2.8,
+      y: smp.y + 1.68,
+      z: smp.z + 1.5,
+      yawRad: smp.yawRad + 0.55,
+      pitchRad: 0,
+    };
+    this.cameraMode = 'walk';
+  }
+
   public returnToTitle(): void {
     this.phase = 'title';
     this.speedKmh = 0;
@@ -290,6 +442,8 @@ export class TramSimulationEngine {
     this.bellActive = false;
     this.trackBrakeActive = false;
     this.walkAround.active = false;
+    this.academyTrial = createAcademyRuntimeState(null, 'trams');
+    this.passengerMode = createPassengerModeState(false);
   }
 
   public togglePause(): void {
@@ -590,6 +744,8 @@ export class TramSimulationEngine {
     this.ironScrapePending = false;
     this.collisionAssistPulsePending = false;
     this.warsolinoDoorChimePending = false;
+    this.ztmValidatorPulsePending = false;
+    this.passengerStopPulsePending = false;
     if (this.collisionAssistCooldownSec > 0) {
       this.collisionAssistCooldownSec = Math.max(0, this.collisionAssistCooldownSec - dtSec);
     }
@@ -605,6 +761,52 @@ export class TramSimulationEngine {
       this.endlessShift = { ...this.endlessShift, layoverRemainingSec: nextLayover };
       if (nextLayover === 0) {
         this.setBanner('Odjazd z pętli w kurs powrotny! Powodzenia.', 'Cleared for return trip departure from loop!');
+      }
+    }
+
+    // Passenger Mode AI Motorman autopilot
+    if (this.passengerMode.enabled) {
+      const stops = getTramRouteCatalog(this.selectedLine).stops;
+      const targetStop = stops[Math.max(0, Math.min(this.currentStopIndex, stops.length - 1))];
+      const distToStop = Math.abs(targetStop.distanceM - this.positionM);
+      const nextSb = findNextSbSignal(this.positionM, evaluateAllSbSignals(this.elapsedSec, this.selectedLine), this.endlessShift.routeDirection);
+      const sbRedDist = nextSb && nextSb.aspect === 'stop' ? Math.abs(nextSb.spec.distanceM - this.positionM) : null;
+      if (this.passengerMode.phase === 'onboard') {
+        const auto = computePassengerAiAutopilot({
+          phase: this.passengerMode.phase,
+          speedLimitKmh: sampleTramRouteSpline(this.positionM, this.selectedLine).speedLimitKmh,
+          distToNextStopM: distToStop,
+          nextStopIsOnDemand: false,
+          stopButtonPressed: this.passengerMode.stopButtonPressed,
+          redSignalAheadDistM: sbRedDist,
+          dwellRemainingSec: this.dwellRemainingSec,
+        });
+        if (auto.shouldOpenDoors && this.speedKmh < 0.8) {
+          this.doorState = 'opening';
+          this.rightDoorsOpen = true;
+          this.controllerNotch = 0;
+          if (this.passengerMode.stopButtonPressed) {
+            this.passengerMode = { ...this.passengerMode, stopButtonPressed: false };
+          }
+        } else if (!auto.shouldOpenDoors && this.doorState !== 'closed' && this.dwellRemainingSec <= 0) {
+          this.doorState = 'closing';
+          this.rightDoorsOpen = false;
+          this.controllerNotch = 0;
+        } else if (this.doorState === 'closed' && this.doorOpenRatio <= 0.02) {
+          const speedErr = auto.targetSpeedKmh - this.speedKmh;
+          if (speedErr > 2.0) {
+            this.controllerNotch = Math.min(0.75, speedErr * 0.05);
+          } else if (speedErr < -1.5) {
+            this.controllerNotch = Math.max(-0.75, speedErr * 0.06);
+          } else {
+            this.controllerNotch = 0;
+          }
+        } else {
+          this.controllerNotch = 0;
+        }
+      } else {
+        this.controllerNotch = -0.6;
+        this.speedKmh = 0;
       }
     }
 
@@ -700,6 +902,31 @@ export class TramSimulationEngine {
     this.cityEvents = evStep.state;
     if (evStep.bannerPl && evStep.bannerEn) {
       this.setBanner(evStep.bannerPl, evStep.bannerEn);
+    }
+
+    if (this.academyTrial.active) {
+      const prevStatus = this.academyTrial.status;
+      this.academyTrial = evaluateTramAcademyStep(
+        this.academyTrial,
+        {
+          sM: this.positionM,
+          speedKmh: this.speedKmh,
+          trackBrakeActive: this.trackBrakeActive,
+          doorsOpen: this.doorState !== 'closed' || this.doorOpenRatio > 0.2,
+          inDeadZone600V: inInsulator,
+          tractionNotch: this.controllerNotch,
+          manualPointSwitched: this.cityEvents.manualTurnoutThrows > 0 || this.turnouts.some((t) => t.currentDirection === 'loop'),
+          activeCabEnd: this.activeCab,
+        },
+        dtSec,
+      );
+      if (prevStatus !== 'passed' && this.academyTrial.status === 'passed') {
+        this.radioSquelchPending = true;
+        this.setBanner(
+          'EGZAMIN TW R-3 MOKOTÓW ZDANY! Przyznano Oficjalną Licencję Motorniczego TW!',
+          'TW R-3 MOKOTÓW EXAM PASSED! Official Warsaw Tramways License Granted!',
+        );
+      }
     }
 
     this.stepDoorsStopsAndSignals(prevPosM, rushHour.trafficDensityMultiplier, rushHour.passengerDemandMultiplier, dtSec);
@@ -975,6 +1202,8 @@ export class TramSimulationEngine {
       cityEvents: this.cityEvents,
       endlessShift: this.endlessShift,
       rushHour,
+      academyTrial: this.academyTrial,
+      passengerMode: this.passengerMode,
       audioEvents: {
         bellPulse: this.bellPulsePending,
         bellContinuous: this.bellActive,
@@ -993,6 +1222,8 @@ export class TramSimulationEngine {
         defoggerFanActive: this.cabinEnv.defoggerOn && has600v,
         collisionAssistPulse: this.collisionAssistPulsePending,
         warsolinoDoorChimePulse: this.warsolinoDoorChimePending,
+        ztmValidatorPulse: this.ztmValidatorPulsePending,
+        passengerStopPulse: this.passengerStopPulsePending,
         paAnnouncementId: this.paAnnouncementId,
         paAnnouncementTextPl: this.paTextPl,
         paAnnouncementTextEn: this.paTextEn,

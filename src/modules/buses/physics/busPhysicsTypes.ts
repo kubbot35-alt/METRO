@@ -1,7 +1,9 @@
 import type {
+  IAcademyTrialRuntimeState,
   ICabinEnvironmentState,
   IDynamicCityEventState,
   IEndlessShiftState,
+  IPassengerModeState,
   IRushHourProfile,
   SurfaceEventFrequency,
 } from '../../../core';
@@ -13,13 +15,14 @@ import type {
   IBusSplineProjection,
   IBusStopSpec,
   IDieselRefuelStationZone,
+  INightGatheringState,
   IPantographChargerZone,
   IRoadTrafficSignalState,
   IkarusGearboxMode,
 } from '../routes/busRouteTypes';
 
 export type BusPhase = 'title' | 'playing' | 'paused' | 'gameover';
-export type BusCameraMode = 'cab' | 'exterior' | 'curb_doors' | 'junction_look' | 'walk';
+export type BusCameraMode = 'cab' | 'exterior' | 'curb_doors' | 'junction_look' | 'cinematic' | 'walk' | 'passenger';
 export type BusGear = 'D' | 'N' | 'R';
 export type BusTurnSignal = 'off' | 'left' | 'right' | 'hazard';
 export type BusHeadlightMode = 'day_led' | 'low' | 'high';
@@ -113,6 +116,9 @@ export interface IBusAudioEventFlags {
   readonly curbBumpPulse?: boolean;
   readonly ikarusShiftPulse?: boolean;
   readonly ikarusShiftGrind?: boolean;
+  readonly ztmValidatorPulse?: boolean;
+  readonly passengerStopPulse?: boolean;
+  readonly nightCentralAmbientActive?: boolean;
 }
 
 export interface IBusWalkAroundState {
@@ -208,4 +214,7 @@ export interface IBusSimulationSnapshot {
   readonly cityEvents: IDynamicCityEventState;
   readonly endlessShift: IEndlessShiftState;
   readonly rushHour: IRushHourProfile;
+  readonly nightGathering: INightGatheringState;
+  readonly academyTrial: IAcademyTrialRuntimeState;
+  readonly passengerMode: IPassengerModeState;
 }

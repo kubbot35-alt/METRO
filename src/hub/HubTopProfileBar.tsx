@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import {
   getLocalizedRank,
   getRankProgress,
+  useFirebaseAuth,
   useI18n,
   type IHubSaveProfile,
   type IWtpLiveSnapshot,
@@ -50,6 +51,8 @@ export function HubTopProfileBar({
   onOpenBackup,
 }: IHubTopProfileBarProps) {
   const { lang, setLanguage, tr } = useI18n();
+  const { user, isSigningIn, syncStatus, signInWithGoogle, signOutUser, syncProfileNow } =
+    useFirebaseAuth();
   const [clockWarsaw, setClockWarsaw] = useState<string>(() => formatWarsawClock(new Date()));
 
   useEffect(() => {
@@ -124,7 +127,42 @@ export function HubTopProfileBar({
               </div>
             </div>
 
-            <div className="flex items-center gap-2 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {user ? (
+                <>
+                  <button
+                    type="button"
+                    data-testid="hub-cloud-sync-btn"
+                    onClick={() => void syncProfileNow(profile)}
+                    disabled={syncStatus === 'syncing'}
+                    className="px-3 py-2 rounded-lg border border-emerald-500/50 bg-emerald-950/45 hover:bg-emerald-900/60 text-xs font-semibold text-emerald-200 cursor-pointer whitespace-nowrap shrink-0 transition-colors disabled:opacity-60"
+                  >
+                    {syncStatus === 'syncing'
+                      ? tr('Zapisuję...', 'Syncing...')
+                      : tr('Chmura ✓', 'Cloud ✓')}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="hub-firebase-signout-btn"
+                    onClick={() => void signOutUser()}
+                    className="px-2.5 py-2 rounded-lg border border-slate-700/80 bg-slate-900/80 hover:border-rose-400/70 text-xs font-semibold text-slate-200 cursor-pointer whitespace-nowrap shrink-0 transition-colors"
+                  >
+                    {tr('Wyloguj', 'Sign out')}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="hub-firebase-signin-btn"
+                  onClick={() => void signInWithGoogle()}
+                  disabled={isSigningIn}
+                  className="px-3 py-2 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/30 text-xs font-semibold text-sky-100 cursor-pointer whitespace-nowrap shrink-0 transition-colors disabled:opacity-60"
+                >
+                  {isSigningIn
+                    ? tr('Logowanie...', 'Signing in...')
+                    : tr('Konto Google (Chmura)', 'Google Sign-In (Cloud)')}
+                </button>
+              )}
               <button
                 type="button"
                 data-testid="hub-lang-toggle"

@@ -1,6 +1,7 @@
 export * from './trackAndCatenaryBuilder';
 export * from './stopsAndLandmarksBuilder';
 export * from './signalsAndTrafficRig';
+export * from './tramManeuveringYardRig';
 export * from './tramSceneRenderer';
 
 export interface ITramSceneLightingPreset {

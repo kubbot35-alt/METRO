@@ -33,6 +33,7 @@ import {
   type IHubSaveProfile,
   type IMetroSaveSection,
   type ITramsSaveSection,
+  type SurfaceLicenseId,
 } from './hubSaveTypes';
 
 export interface ISaveManager {
@@ -45,6 +46,11 @@ export interface ISaveManager {
     distanceKmDelta?: number,
     meta?: IHubCourseCompletionMeta,
   ): IHubSaveProfile;
+  recordSurfaceLicense(
+    moduleId: 'trams' | 'buses',
+    licenseId: SurfaceLicenseId,
+    xpBonus?: number,
+  ): IHubSaveProfile;
   updateSurfaceVehicleLivery(
     vehicleId: SurfaceVehicleId,
     patch: {
@@ -55,6 +61,17 @@ export interface ISaveManager {
     },
   ): IHubSaveProfile;
   completeDailyContractModule(moduleId: TransportModuleId, now?: Date): IHubSaveProfile;
+  mergeCloudProfileSnapshot(cloud: {
+    readonly driverName: string;
+    readonly tramsXp: number;
+    readonly busesXp: number;
+    readonly surfaceLicenses: readonly string[];
+    readonly multimodalBadges: readonly string[];
+    readonly dailyContractDate: string;
+    readonly dailyCompletedModules: readonly TransportModuleId[];
+    readonly dailyBonusClaimed: boolean;
+    readonly multimodalStreakDays: number;
+  }): IHubSaveProfile;
   exportHubProfileJson(now?: Date): string;
   importHubProfileJson(rawJson: string): IHubBackupImportResult;
 }
@@ -77,6 +94,20 @@ function sanitizeStringArray(raw: unknown): readonly string[] {
   return Array.from(
     new Set(raw.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)),
   );
+}
+
+const VALID_SURFACE_LICENSES = new Set<string>([
+  'mza_curb_kneel',
+  'mza_articulated_reverse',
+  'mza_wet_abs_brake',
+  'mza_night_n37_exam',
+  'tw_konstal_no_track_brake',
+  'tw_dead_zone_manual_switch',
+  'tw_hyundai_bidirectional',
+]);
+
+function sanitizeSurfaceLicenses(raw: unknown): readonly SurfaceLicenseId[] {
+  return sanitizeStringArray(raw).filter((x): x is SurfaceLicenseId => VALID_SURFACE_LICENSES.has(x));
 }
 
 function sanitizeTramsSection(raw: unknown): ITramsSaveSection {
@@ -219,6 +250,7 @@ interface IComposeHubArgs {
   readonly drivenVehicles: readonly string[];
   readonly coldDarkDepotsCompleted: readonly string[];
   readonly flawlessRunsCount: number;
+  readonly surfaceLicenses: readonly SurfaceLicenseId[];
   readonly storedBadges: readonly string[];
   readonly now: Date;
 }
@@ -235,6 +267,7 @@ function composeHubProfile(args: IComposeHubArgs): IHubSaveProfile {
     drivenVehicles,
     coldDarkDepotsCompleted,
     flawlessRunsCount,
+    surfaceLicenses,
     storedBadges,
     now,
   } = args;
@@ -264,6 +297,7 @@ function composeHubProfile(args: IComposeHubArgs): IHubSaveProfile {
     drivenVehicles,
     coldDarkDepotsCompleted,
     flawlessRunsCount,
+    surfaceLicenses,
     metro,
     trams,
     buses,
@@ -310,6 +344,7 @@ export class HubSaveManager implements ISaveManager {
         ? [...coldDarkDepots, 'stp_metro']
         : coldDarkDepots;
     const flawlessRunsCount = Math.round(safeNonNeg(existing?.flawlessRunsCount));
+    const surfaceLicenses = sanitizeSurfaceLicenses(existing?.surfaceLicenses);
     const storedBadges = sanitizeStringArray(existing?.multimodalBadges);
 
     const profile = composeHubProfile({
@@ -323,6 +358,7 @@ export class HubSaveManager implements ISaveManager {
       drivenVehicles,
       coldDarkDepotsCompleted: mergedDepots,
       flawlessRunsCount,
+      surfaceLicenses,
       storedBadges,
       now,
     });
@@ -418,6 +454,32 @@ export class HubSaveManager implements ISaveManager {
       drivenVehicles: driven,
       coldDarkDepotsCompleted: depots,
       flawlessRunsCount: flawless,
+      surfaceLicenses: cur.surfaceLicenses,
+      storedBadges: cur.multimodalBadges,
+      now: new Date(),
+    });
+    writeStoredHub(this.storage, updated);
+    return updated;
+  }
+
+  public recordSurfaceLicense(
+    moduleId: 'trams' | 'buses',
+    licenseId: SurfaceLicenseId,
+    xpBonus = 450,
+  ): IHubSaveProfile {
+    const cur = this.syncFromActiveStorage();
+    const alreadyHas = cur.surfaceLicenses.includes(licenseId);
+    const nextLicenses = alreadyHas ? cur.surfaceLicenses : [...cur.surfaceLicenses, licenseId];
+    const safeBonus = alreadyHas ? Math.round(Math.max(0, xpBonus) * 0.25) : Math.round(Math.max(0, xpBonus));
+    const nextTrams =
+      moduleId === 'trams' ? { ...cur.trams, xp: cur.trams.xp + safeBonus } : cur.trams;
+    const nextBuses =
+      moduleId === 'buses' ? { ...cur.buses, xp: cur.buses.xp + safeBonus } : cur.buses;
+    const updated = composeHubProfile({
+      ...cur,
+      trams: nextTrams,
+      buses: nextBuses,
+      surfaceLicenses: nextLicenses,
       storedBadges: cur.multimodalBadges,
       now: new Date(),
     });
@@ -484,6 +546,72 @@ export class HubSaveManager implements ISaveManager {
       trams: nextTrams,
       dailyContractsState: nextDaily,
       storedBadges: cur.multimodalBadges,
+      now,
+    });
+    writeStoredHub(this.storage, updated);
+    return updated;
+  }
+
+  public mergeCloudProfileSnapshot(cloud: {
+    readonly driverName: string;
+    readonly tramsXp: number;
+    readonly busesXp: number;
+    readonly surfaceLicenses: readonly string[];
+    readonly multimodalBadges: readonly string[];
+    readonly dailyContractDate: string;
+    readonly dailyCompletedModules: readonly TransportModuleId[];
+    readonly dailyBonusClaimed: boolean;
+    readonly multimodalStreakDays: number;
+  }): IHubSaveProfile {
+    const now = new Date();
+    const cur = this.syncFromActiveStorage(now);
+    const mergedLicenses = sanitizeSurfaceLicenses([
+      ...cur.surfaceLicenses,
+      ...cloud.surfaceLicenses,
+    ]);
+    const mergedBadges = Array.from(
+      new Set([...cur.multimodalBadges, ...cloud.multimodalBadges]),
+    );
+    const nextTrams: ITramsSaveSection = {
+      ...cur.trams,
+      xp: Math.max(cur.trams.xp, Math.round(safeNonNeg(cloud.tramsXp))),
+    };
+    const nextBuses: IBusesSaveSection = {
+      ...cur.buses,
+      xp: Math.max(cur.buses.xp, Math.round(safeNonNeg(cloud.busesXp))),
+    };
+    const sameDailyDate = cur.dailyContractsState.dateKeyWarsaw === cloud.dailyContractDate;
+    const mergedDailyModules = sameDailyDate
+      ? Array.from(
+          new Set<TransportModuleId>([
+            ...cur.dailyContractsState.completedModules,
+            ...cloud.dailyCompletedModules,
+          ]),
+        )
+      : cur.dailyContractsState.completedModules;
+    const nextDaily: IDailyMultimodalState = {
+      dateKeyWarsaw: cur.dailyContractsState.dateKeyWarsaw,
+      completedModules: mergedDailyModules,
+      bonusClaimed:
+        cur.dailyContractsState.bonusClaimed || (sameDailyDate && Boolean(cloud.dailyBonusClaimed)),
+      multimodalStreakDays: Math.max(
+        cur.dailyContractsState.multimodalStreakDays,
+        Math.round(safeNonNeg(cloud.multimodalStreakDays)),
+      ),
+    };
+    const preferredName =
+      cur.driverName !== 'Kierowca WTP'
+        ? cur.driverName
+        : cloud.driverName.trim().slice(0, 32) || cur.driverName;
+
+    const updated = composeHubProfile({
+      ...cur,
+      driverName: preferredName,
+      trams: nextTrams,
+      buses: nextBuses,
+      dailyContractsState: nextDaily,
+      surfaceLicenses: mergedLicenses,
+      storedBadges: mergedBadges,
       now,
     });
     writeStoredHub(this.storage, updated);
@@ -560,6 +688,7 @@ export class HubSaveManager implements ISaveManager {
       drivenVehicles: sanitizeStringArray(hp.drivenVehicles),
       coldDarkDepotsCompleted: sanitizeStringArray(hp.coldDarkDepotsCompleted),
       flawlessRunsCount: Math.round(safeNonNeg(hp.flawlessRunsCount)),
+      surfaceLicenses: sanitizeSurfaceLicenses(hp.surfaceLicenses),
       storedBadges: sanitizeStringArray(hp.multimodalBadges),
       now,
     });

@@ -179,6 +179,7 @@ export type HudVisibilityMode = 'full' | 'minimal' | 'clean';
 export type OperationalEventsMode = 'off' | 'low' | 'realistic' | 'frequent';
 
 export type StreetDetailDensityId = 'low' | 'medium' | 'high';
+export type MirrorQualityId = 'low' | 'medium' | 'high';
 
 export interface IGameSettings {
   readonly masterVolume: number;
@@ -193,6 +194,8 @@ export interface IGameSettings {
   readonly graphicsQuality: GraphicsQualityId;
   readonly resolutionScale?: ResolutionScaleId;
   readonly streetDetailDensity?: StreetDetailDensityId;
+  readonly mirrorQuality?: MirrorQualityId;
+  readonly cabCameraMotionScale?: number;
   readonly cabFovDeg: number;
   readonly showFps: boolean;
   readonly gamepadVibration: boolean;

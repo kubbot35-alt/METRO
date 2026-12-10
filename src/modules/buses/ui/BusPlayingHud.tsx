@@ -1,4 +1,11 @@
-import { OsmCabinGpsWidget, useI18n } from '../../../core';
+import { useState } from 'react';
+import {
+  getAcademyTrialById,
+  OsmCabinGpsWidget,
+  useI18n,
+  WARSAW_PASSENGER_TRANSFER_HUBS,
+  type IPassengerTransferOption,
+} from '../../../core';
 import type { BusSimulationEngine } from '../physics/busSimulationEngine';
 import type { BusCameraMode, IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 import { BusDriverDock } from './BusDriverDock';
@@ -14,10 +21,12 @@ export interface IBusPlayingHudProps {
   readonly onOpenRadio: () => void;
   readonly onOpenPhotoMode: () => void;
   readonly onOpenHelpModal: () => void;
+  readonly onPassengerTransfer?: (opt: IPassengerTransferOption) => void;
+  readonly onSyncSnapshot?: () => void;
   readonly onReturnToHub: () => void;
 }
 
-const CAMERA_ORDER: readonly BusCameraMode[] = ['cab', 'exterior', 'curb_doors', 'junction_look', 'walk'];
+const CAMERA_ORDER: readonly BusCameraMode[] = ['cab', 'exterior', 'curb_doors', 'junction_look', 'cinematic', 'walk'];
 
 export function BusPlayingHud({
   snapshot,
@@ -30,13 +39,22 @@ export function BusPlayingHud({
   onOpenRadio,
   onOpenPhotoMode,
   onOpenHelpModal,
+  onPassengerTransfer,
+  onSyncSnapshot,
   onReturnToHub,
 }: IBusPlayingHudProps) {
   const { tr } = useI18n();
+  const [transferDrawerOpen, setTransferDrawerOpen] = useState<boolean>(false);
   const nextSig = snapshot.nextTrafficSignal;
   const overSpeed = snapshot.speedKmh > snapshot.splineSample.speedLimitKmh + 2;
   const edgeFog = snapshot.cabinEnv.windshieldEdgeFog;
   const fogAlpha = Math.min(0.42, Number((edgeFog * 0.42).toFixed(2)));
+  const activeTrialSpec = snapshot.academyTrial.trialId
+    ? getAcademyTrialById(snapshot.academyTrial.trialId)
+    : undefined;
+  const zlotMins = Math.floor(snapshot.nightGathering.countdownSec / 60);
+  const zlotSecs = Math.floor(snapshot.nightGathering.countdownSec % 60);
+  const zlotCountdownLabel = `${String(zlotMins).padStart(2, '0')}:${String(zlotSecs).padStart(2, '0')}`;
 
   const cycleCamera = (): void => {
     const idx = CAMERA_ORDER.indexOf(snapshot.cameraMode);
@@ -191,7 +209,7 @@ export function BusPlayingHud({
               onClick={cycleCamera}
               className="cursor-pointer rounded-lg border border-slate-700 bg-[#080c15]/95 px-2 py-1.5 font-mono-tabular text-[11px] font-bold text-slate-100 hover:border-[#f5c71a] whitespace-nowrap"
             >
-              {tr('Kamera [1-4/C]:', 'Cam [1-4/C]:')} {snapshot.cameraMode.toUpperCase()}
+              {tr('Kamera [1-5/C]:', 'Cam [1-5/C]:')} {snapshot.cameraMode.toUpperCase()}
             </button>
             <button
               type="button"
@@ -243,7 +261,13 @@ export function BusPlayingHud({
           </div>
 
           <OsmCabinGpsWidget
-            corridorId={snapshot.selectedLine === '179' ? 'line_179' : 'line_175'}
+            corridorId={
+              snapshot.selectedLine === 'N37'
+                ? 'line_n37'
+                : snapshot.selectedLine === '179'
+                  ? 'line_179'
+                  : 'line_175'
+            }
             sM={snapshot.sM}
             lateralOffsetM={snapshot.lateralOffsetM}
             headingYawRad={snapshot.busYawRad}
@@ -254,25 +278,232 @@ export function BusPlayingHud({
         </div>
       </div>
 
-      {/* Status banner */}
-      {(snapshot.statusBannerPl || snapshot.canBoardAtStop) && (
-        <div className="mx-auto max-w-2xl rounded-lg border border-[#f5c71a]/70 bg-[#080c15]/95 px-4 py-2 text-center font-mono-tabular text-xs font-bold text-[#f5c71a]">
-          {snapshot.statusBannerPl
-            ? tr(snapshot.statusBannerPl, snapshot.statusBannerEn ?? snapshot.statusBannerPl)
-            : tr(
-                `Strefa przystanku ${snapshot.nextStop.namePl} (krawężnik ${snapshot.projection.distanceToCurbM.toFixed(2)}m) — otwórz drzwi [D] oraz włącz przyklęk ECAS [K].`,
-                `Stop zone ${snapshot.nextStop.nameEn} (curb ${snapshot.projection.distanceToCurbM.toFixed(2)}m) — open doors [D] and engage ECAS kneeling [K].`,
-              )}
-        </div>
-      )}
+      {/* Top-Center Special Mode Banners: Night N37 Zlot + MZA Academy Yard Exam (anchored above horizon so 3D gauges stay unobstructed) */}
+      <div className="mx-auto mb-auto mt-1 flex w-full max-w-2xl flex-col items-center gap-1.5">
+        {snapshot.selectedLine === 'N37' && (
+          <div
+            data-testid="bus-n37-zlot-banner"
+            className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-lg border border-indigo-400/70 bg-[#070b1a]/95 px-4 py-1.5 font-mono-tabular text-xs text-indigo-100"
+          >
+            <span className="rounded bg-indigo-500 px-2 py-0.5 text-[10px] font-extrabold text-white">
+              {tr('ZLOT NOCNY · DW. CENTRALNY', 'NIGHT GATHERING · CENTRAL ST.')}
+            </span>
+            <span>
+              {tr('Odjazd', 'Departure')} <strong className="text-amber-300">{snapshot.nightGathering.targetClockLabel}</strong>
+            </span>
+            <span className="text-base font-extrabold text-[#f5c71a]">{zlotCountdownLabel}</span>
+            <span className="text-[11px] text-slate-300">
+              {snapshot.nightGathering.phase === 'departing_convoy'
+                ? tr('KONWÓJ NOCNY RUSZA! (N31/N34/N35/N42/N88)', 'NIGHT CONVOY DEPARTING! (N31/N34/N35/N42/N88)')
+                : snapshot.nightGathering.phase === 'boarding_zlot'
+                  ? tr('Przesiadki na peronach 1–4 · Włącz lewy kierunkowskaz!', 'Transfers at bays 1–4 · Engage left blinker!')
+                  : tr('Dojazd do Pętli Zlotowej (wszystkie pośrednie NŻ)', 'Approaching Zlot Hub (all intermediate stops NŻ)')}
+            </span>
+          </div>
+        )}
 
-      {dockVisible && (
-        <BusDriverDock
-          snapshot={snapshot}
-          engine={engine}
-          onTriggerHorn={onTriggerHorn}
-          onOpenRadio={onOpenRadio}
-        />
+        {snapshot.academyTrial.active && activeTrialSpec && (
+          <div
+            data-testid="bus-academy-exam-hud"
+            className="pointer-events-auto w-full rounded-lg border border-emerald-400/80 bg-[#071512]/95 px-4 py-2.5 text-slate-100"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-mono-tabular text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                  {tr(activeTrialSpec.depotLabelPl, activeTrialSpec.depotLabelEn)} · {tr('EGZAMIN LICENCYJNY', 'LICENSE EXAM')}
+                </p>
+                <p className="font-display text-sm font-extrabold text-white">
+                  {tr(activeTrialSpec.titlePl, activeTrialSpec.titleEn)}
+                </p>
+              </div>
+              <div className="flex items-center gap-3 font-mono-tabular text-xs">
+                <span className="rounded bg-slate-900 px-2 py-1 text-amber-300">
+                  {tr('Pachołki:', 'Cones:')} {snapshot.academyTrial.coneStrikes}
+                </span>
+                <span className="rounded bg-emerald-500 px-2.5 py-1 font-extrabold text-slate-950">
+                  {snapshot.academyTrial.scorePct}%
+                </span>
+              </div>
+            </div>
+            <p className="mt-1 font-mono-tabular text-xs text-emerald-200">
+              {tr(snapshot.academyTrial.stepProgressLabelPl, snapshot.academyTrial.stepProgressLabelEn)}
+            </p>
+            {snapshot.academyTrial.status === 'passed' && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-700/60 pt-2">
+                <span className="font-display text-xs font-extrabold text-emerald-300">
+                  {tr(
+                    `EGZAMIN ZDANY! Przyznano Licencję MZA (+${activeTrialSpec.xpReward} XP)`,
+                    `EXAM PASSED! Official MZA License Granted (+${activeTrialSpec.xpReward} XP)`,
+                  )}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => engine.returnToTitle()}
+                  className="cursor-pointer rounded bg-emerald-400 px-3 py-1 font-mono-tabular text-[11px] font-extrabold text-slate-950"
+                >
+                  {tr('Wybierz kolejną próbę', 'Next Trial')}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Status banner */}
+        {(snapshot.statusBannerPl || snapshot.canBoardAtStop) && !snapshot.passengerMode.enabled && (
+          <div className="rounded-lg border border-[#f5c71a]/70 bg-[#080c15]/95 px-4 py-2 text-center font-mono-tabular text-xs font-bold text-[#f5c71a]">
+            {snapshot.statusBannerPl
+              ? tr(snapshot.statusBannerPl, snapshot.statusBannerEn ?? snapshot.statusBannerPl)
+              : tr(
+                  `Strefa przystanku ${snapshot.nextStop.namePl} (krawężnik ${snapshot.projection.distanceToCurbM.toFixed(2)}m) — otwórz drzwi [D] oraz włącz przyklęk ECAS [K].`,
+                  `Stop zone ${snapshot.nextStop.nameEn} (curb ${snapshot.projection.distanceToCurbM.toFixed(2)}m) — open doors [D] and engage ECAS kneeling [K].`,
+                )}
+          </div>
+        )}
+      </div>
+
+      {snapshot.passengerMode.enabled ? (
+        <div
+          data-testid="bus-passenger-hud"
+          className="pointer-events-auto mx-auto w-full max-w-3xl space-y-2 rounded-xl border border-sky-400/70 bg-[#080d19]/95 p-3 text-slate-100"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div>
+              <p className="font-mono-tabular text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                {tr('TRYB PASAŻERA WTP · KIEROWCA AI MZA PROWADZI POJAZD', 'WTP PASSENGER MODE · MZA AI DRIVER OPERATING')}
+              </p>
+              <p className="font-display text-sm font-bold text-white">
+                {snapshot.passengerMode.phase === 'waiting_at_stop'
+                  ? tr(
+                      `Czekasz na przystanku: ${snapshot.passengerMode.currentStopNamePl} — wsiądź do autobusu!`,
+                      `Waiting at stop: ${snapshot.passengerMode.currentStopNameEn} — board the bus!`,
+                    )
+                  : tr(
+                      `Podróż Linią ${snapshot.selectedLine} · Następny: ${snapshot.nextStop.namePl}${snapshot.nextStop.isOnDemand ? ' (NŻ)' : ''}`,
+                      `Riding Line ${snapshot.selectedLine} · Next: ${snapshot.nextStop.nameEn}${snapshot.nextStop.isOnDemand ? ' (REQ)' : ''}`,
+                    )}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 font-mono-tabular text-xs">
+              <span
+                data-testid="passenger-ticket-badge"
+                className={`rounded px-2.5 py-1 font-extrabold ${
+                  snapshot.passengerMode.ticketValidated
+                    ? 'bg-emerald-500 text-slate-950'
+                    : 'bg-amber-400 text-slate-950'
+                }`}
+              >
+                {snapshot.passengerMode.ticketValidated
+                  ? tr('BILET SKASOWANY ✓', 'TICKET VALIDATED ✓')
+                  : tr('SKASUJ BILET ZTM', 'VALIDATE ZTM TICKET')}
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {snapshot.passengerMode.phase === 'waiting_at_stop' ? (
+              <button
+                type="button"
+                data-testid="passenger-board-btn"
+                onClick={() => {
+                  engine.boardAsPassenger();
+                  onSyncSnapshot?.();
+                }}
+                className="cursor-pointer rounded-lg bg-[#f5c71a] px-4 py-2 font-display text-xs font-extrabold uppercase text-slate-950 hover:bg-amber-300"
+              >
+                {tr('▶ Wsiądź do autobusu [E]', '▶ Board Bus [E]')}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  data-testid="passenger-validate-ticket-btn"
+                  onClick={() => {
+                    engine.validatePassengerTicket();
+                    onSyncSnapshot?.();
+                  }}
+                  className={`cursor-pointer rounded-lg px-3.5 py-2 font-mono-tabular text-xs font-extrabold uppercase ${
+                    snapshot.passengerMode.ticketValidated
+                      ? 'border border-emerald-500 bg-emerald-500/20 text-emerald-300'
+                      : 'bg-[#f5c71a] text-slate-950 hover:bg-amber-300'
+                  }`}
+                >
+                  {snapshot.passengerMode.ticketValidated
+                    ? tr('✓ Kasownik ZTM: OK', '✓ ZTM Validator: OK')
+                    : tr('🎫 Skasuj bilet w żółtym kasowniku [E]', '🎫 Validate Ticket [E]')}
+                </button>
+                <button
+                  type="button"
+                  data-testid="passenger-stop-btn"
+                  onClick={() => {
+                    engine.pressPassengerStop();
+                    onSyncSnapshot?.();
+                  }}
+                  className={`cursor-pointer rounded-lg px-3.5 py-2 font-mono-tabular text-xs font-extrabold uppercase ${
+                    snapshot.passengerMode.stopButtonPressed
+                      ? 'bg-red-600 text-white ring-2 ring-red-300'
+                      : 'border border-red-500/80 bg-red-600/20 text-red-200 hover:bg-red-600/40'
+                  }`}
+                >
+                  {snapshot.passengerMode.stopButtonPressed
+                    ? tr('● STOP ZGŁOSZONY (NŻ)', '● STOP REQUESTED (REQ)')
+                    : tr('Przycisk STOP na poręczy [Spacja]', 'Handrail STOP Button [Space]')}
+                </button>
+                <button
+                  type="button"
+                  data-testid="passenger-seat-btn"
+                  onClick={() => {
+                    engine.cyclePassengerSeatView();
+                    onSyncSnapshot?.();
+                  }}
+                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono-tabular text-xs font-bold text-slate-200 hover:border-sky-400"
+                >
+                  {tr(`Miejsce #${snapshot.passengerMode.seatIndex + 1} [V]`, `Seat #${snapshot.passengerMode.seatIndex + 1} [V]`)}
+                </button>
+                <button
+                  type="button"
+                  data-testid="passenger-transfer-toggle-btn"
+                  onClick={() => setTransferDrawerOpen((prev) => !prev)}
+                  className="ml-auto cursor-pointer rounded-lg border border-sky-500/80 bg-sky-500/15 px-3 py-2 font-mono-tabular text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+                >
+                  {tr('⇄ Wysiądź i Przesiadka WTP', '⇄ Alight & WTP Transfer')}
+                </button>
+              </>
+            )}
+          </div>
+
+          {transferDrawerOpen && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-slate-800 pt-2">
+              {WARSAW_PASSENGER_TRANSFER_HUBS.map((hub) => (
+                <button
+                  key={hub.id}
+                  type="button"
+                  data-testid={`transfer-${hub.id}`}
+                  onClick={() => {
+                    engine.alightAsPassenger();
+                    onPassengerTransfer?.(hub);
+                  }}
+                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left hover:border-[#f5c71a]"
+                >
+                  <p className="font-mono-tabular text-[10px] font-bold uppercase text-[#f5c71a]">
+                    {tr(hub.hubNamePl, hub.hubNameEn)}
+                  </p>
+                  <p className="font-display text-xs font-bold text-slate-100">
+                    {tr(hub.labelPl, hub.labelEn)}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : (
+        dockVisible && (
+          <BusDriverDock
+            snapshot={snapshot}
+            engine={engine}
+            onTriggerHorn={onTriggerHorn}
+            onOpenRadio={onOpenRadio}
+          />
+        )
       )}
     </div>
   );

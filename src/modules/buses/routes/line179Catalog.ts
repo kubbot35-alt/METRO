@@ -11,6 +11,12 @@ import {
   LINE_175_TOTAL_DISTANCE_M,
   LINE_175_TRAFFIC_SIGNALS,
 } from './line175Catalog';
+import {
+  LINE_N37_CHARGER_ZONES,
+  LINE_N37_STOPS,
+  LINE_N37_TOTAL_DISTANCE_M,
+  LINE_N37_TRAFFIC_SIGNALS,
+} from './lineN37Catalog';
 
 export const LINE_179_TOTAL_DISTANCE_M = 3450;
 export const R1_WORONICZA_BARRIER_GATE_M = 58;
@@ -191,6 +197,14 @@ export function getBusRouteCatalog(lineId: BusLineId): {
   readonly chargerZones: readonly IPantographChargerZone[];
   readonly trafficSignals: readonly IRoadTrafficSignalSpec[];
 } {
+  if (lineId === 'N37') {
+    return {
+      totalDistanceM: LINE_N37_TOTAL_DISTANCE_M,
+      stops: LINE_N37_STOPS,
+      chargerZones: LINE_N37_CHARGER_ZONES,
+      trafficSignals: LINE_N37_TRAFFIC_SIGNALS,
+    };
+  }
   if (lineId === '179') {
     return {
       totalDistanceM: LINE_179_TOTAL_DISTANCE_M,

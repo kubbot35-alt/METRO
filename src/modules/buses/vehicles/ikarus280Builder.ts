@@ -18,21 +18,26 @@ function createIkarusRouteBoardTexture(lineLabel: string): THREE.CanvasTexture {
   canvas.height = 192;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#f8fafc';
+    const isNight = lineLabel.startsWith('N');
+    ctx.fillStyle = isNight ? '#090d16' : '#f8fafc';
     ctx.fillRect(0, 0, 512, 192);
-    ctx.strokeStyle = '#0f172a';
+    ctx.strokeStyle = isNight ? '#f8fafc' : '#0f172a';
     ctx.lineWidth = 8;
     ctx.strokeRect(6, 6, 500, 180);
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 96px sans-serif';
+    ctx.fillStyle = isNight ? '#ffffff' : '#0f172a';
+    ctx.font = 'bold 92px sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(lineLabel, 130, 96);
-    ctx.fillStyle = '#b91c1c';
+    ctx.fillStyle = isNight ? '#f5c71a' : '#b91c1c';
     ctx.fillRect(245, 22, 6, 148);
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 30px sans-serif';
-    ctx.fillText(lineLabel === '179' ? 'OS. KABATY' : 'PL. PIŁSUDSKIEGO', 380, 96);
+    ctx.fillStyle = isNight ? '#fef08a' : '#0f172a';
+    ctx.font = 'bold 28px sans-serif';
+    ctx.fillText(
+      isNight ? 'DW. CENTRALNY' : lineLabel === '179' ? 'OS. KABATY' : 'PL. PIŁSUDSKIEGO',
+      380,
+      96,
+    );
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -138,6 +143,16 @@ export function createIkarus280ExteriorRig(maxAnisotropy = 4): IIkarus280Exterio
     new THREE.MeshStandardMaterial({ map: createIkarusRouteBoardTexture('179'), roughness: 0.5 }),
     'material',
     'ikarus-board-179',
+  );
+  const boardN37Mat = registerBusVram(
+    new THREE.MeshStandardMaterial({
+      map: createIkarusRouteBoardTexture('N37'),
+      emissive: 0xfef3c7,
+      emissiveIntensity: 0.65,
+      roughness: 0.4,
+    }),
+    'material',
+    'ikarus-board-n37',
   );
 
   // High-floor chassis Section A (floor height ~0.92m above asphalt)
@@ -302,10 +317,12 @@ export function createIkarus280ExteriorRig(maxAnisotropy = 4): IIkarus280Exterio
     update(snapshot: IBusSimulationSnapshot, _elapsedSec: number): void {
       root.position.set(snapshot.worldX, snapshot.worldY, snapshot.worldZ);
       root.rotation.set(snapshot.busPitchRad, snapshot.busYawRad, 0, 'YXZ');
-      bodyGroup.visible = snapshot.phase === 'title' || snapshot.cameraMode !== 'cab';
+      bodyGroup.visible =
+        snapshot.phase === 'title' || (snapshot.cameraMode !== 'cab' && snapshot.cameraMode !== 'passenger');
       bodyGroup.rotation.z = -snapshot.busRollRad;
 
-      routeBoard.material = snapshot.selectedLine === '179' ? board179Mat : board175Mat;
+      routeBoard.material =
+        snapshot.selectedLine === 'N37' ? boardN37Mat : snapshot.selectedLine === '179' ? board179Mat : board175Mat;
 
       const artRad = -THREE.MathUtils.degToRad(snapshot.articulationAngleDeg);
       trailerPivotGroup.rotation.y = artRad;

@@ -11,12 +11,21 @@ export type HubVehicleSoundpackSlotKey =
   | 'bus:solaris_urbino_18:city_horn'
   | 'bus:ikarus_280:raba_engine_loop'
   | 'bus:ikarus_280:raba_axle_whine_loop'
-  | 'bus:ikarus_280:folding_door_hiss';
+  | 'bus:ikarus_280:folding_door_hiss'
+  | 'wtp:passenger:ztm_ticket_validator'
+  | 'wtp:passenger:stop_button_click'
+  | 'wtp:night:central_gathering_ambient'
+  | 'wtp:occ:dispatch_notification';
 
 export interface IHubSoundpackSlotDescriptor {
   readonly key: HubVehicleSoundpackSlotKey;
   readonly module: 'trams' | 'buses';
-  readonly vehicleId: 'konstal_105na' | 'hyundai_140n_warsolino' | 'solaris_urbino_18' | 'ikarus_280';
+  readonly vehicleId:
+    | 'konstal_105na'
+    | 'hyundai_140n_warsolino'
+    | 'solaris_urbino_18'
+    | 'ikarus_280'
+    | 'wtp_shared';
   readonly labelPl: string;
   readonly labelEn: string;
   readonly hintPl: string;
@@ -133,6 +142,46 @@ export const HUB_SOUNDPACK_SLOTS: readonly IHubSoundpackSlotDescriptor[] = [
     labelEn: 'Hyundai 140N Warsolino · Cab & L/R Door Chime',
     hintPl: 'Dyskretny sygnał odblokowania drzwi lewych/prawych',
     hintEn: 'Crisp chime on left/right side door release',
+    loop: false,
+  },
+  {
+    key: 'wtp:passenger:ztm_ticket_validator',
+    module: 'buses',
+    vehicleId: 'wtp_shared',
+    labelPl: 'Tryb Pasażera · Kasownik ZTM („pik-bzzzt”)',
+    labelEn: 'Passenger Mode · ZTM Ticket Validator ("pik-bzzzt")',
+    hintPl: 'Charakterystyczny dźwięk kasowania biletu ZTM Warszawa',
+    hintEn: 'Signature Warsaw ZTM thermal ticket validator beep & stamp',
+    loop: false,
+  },
+  {
+    key: 'wtp:passenger:stop_button_click',
+    module: 'buses',
+    vehicleId: 'wtp_shared',
+    labelPl: 'Tryb Pasażera · Przycisk STOP na poręczy',
+    labelEn: 'Passenger Mode · Handrail STOP Button Click',
+    hintPl: 'Kliknięcie żądania zatrzymania na przystanku NŻ',
+    hintEn: 'Tactile click + chime when requesting an On-Demand (NŻ) stop',
+    loop: false,
+  },
+  {
+    key: 'wtp:night:central_gathering_ambient',
+    module: 'buses',
+    vehicleId: 'wtp_shared',
+    labelPl: 'Nocna Warszawa · Ambient Zlotu na Dw. Centralnym',
+    labelEn: 'Night Warsaw · Central Station Gathering Ambient',
+    hintPl: 'Spokojny nocny szum miasta i silników autobusów nocnych na jałowym biegu',
+    hintEn: 'Calm nocturnal city air and idling night buses at Central Station',
+    loop: true,
+  },
+  {
+    key: 'wtp:occ:dispatch_notification',
+    module: 'trams',
+    vehicleId: 'wtp_shared',
+    labelPl: 'Centrala Ruchu ZTM (OCC) · Sygnał dyspozytorski',
+    labelEn: 'ZTM Dispatch Center (OCC) · Notification Ping',
+    hintPl: 'Subtelny sygnał potwierdzenia priorytetu SB lub wysłania NR',
+    hintEn: 'Subtle ping for SB Green Wave priority or NR dispatch',
     loop: false,
   },
 ];

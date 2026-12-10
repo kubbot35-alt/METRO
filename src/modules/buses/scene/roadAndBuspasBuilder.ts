@@ -11,6 +11,9 @@ import {
   LINE_179_CHARGER_ZONES,
   LINE_179_STOPS,
   LINE_179_TOTAL_DISTANCE_M,
+  LINE_N37_CHARGER_ZONES,
+  LINE_N37_STOPS,
+  LINE_N37_TOTAL_DISTANCE_M,
   sampleBusRouteSpline,
   sampleLine175Spline,
   type BusLineId,
@@ -99,8 +102,10 @@ export function createRoadAndBuspasRig(
   const group = new THREE.Group();
   const line175Group = new THREE.Group();
   const line179Group = new THREE.Group();
+  const lineN37Group = new THREE.Group();
   line179Group.visible = false;
-  group.add(line175Group, line179Group);
+  lineN37Group.visible = false;
+  group.add(line175Group, line179Group, lineN37Group);
 
   const pbr = createWarsawRoadAndTerrainTextures(maxAnisotropy);
 
@@ -232,6 +237,21 @@ export function createRoadAndBuspasRig(
     line179Group.add(m);
   }
 
+  // 2b. Line N37 Night Corridor (Os. Kabaty -> Al. KEN -> Puławska -> Marszałkowska -> Dw. Centralny)
+  const roadN37Asphalt = buildRoadSurfaceRibbon(
+    'N37',
+    0,
+    LINE_N37_TOTAL_DISTANCE_M,
+    13.4,
+    0.02,
+    18,
+  );
+  if (roadN37Asphalt) {
+    const m = new THREE.Mesh(registerBusVram(roadN37Asphalt, 'geometry', 'road-n37-asphalt'), asphaltMat);
+    m.receiveShadow = true;
+    lineN37Group.add(m);
+  }
+
   // 3. Authentic Warsaw Streetscape Rigs (raised +0.14m sidewalks, curb bevels, DDR cycle lanes, lamps, MSI signs, crosswalks, pedestrians)
   const streetscape175Rig: IWarsawStreetscapeRig = createWarsawStreetscapeRig({
     moduleTag: 'buses',
@@ -281,11 +301,37 @@ export function createRoadAndBuspasRig(
   });
   line179Group.add(streetscape179Rig.group);
 
-  // 4. Dense 2-Tier Warsaw Cityscape & Multi-Lobe Natural Deciduous Trees / Hedges (Line 175 & Line 179)
+  const streetscapeN37Rig: IWarsawStreetscapeRig = createWarsawStreetscapeRig({
+    moduleTag: 'buses',
+    corridorName: 'line_n37',
+    totalLengthM: LINE_N37_TOTAL_DISTANCE_M,
+    roadHalfWidthM: 6.7,
+    sidewalkStyle: 'paving_slabs',
+    hasCycleLane: true,
+    isHistoricZone: false,
+    detailDensity: initialDensity,
+    msiSigns: [
+      { streetPl: 'AL. KEN · KABATY', districtPl: 'URSYNÓW' },
+      { streetPl: 'AL. WILANOWSKA', districtPl: 'MOKOTÓW' },
+      { streetPl: 'UL. PUŁAWSKA', districtPl: 'MOKOTÓW' },
+      { streetPl: 'UL. MARSZAŁKOWSKA', districtPl: 'ŚRÓDMIEŚCIE' },
+      { streetPl: 'DWORZEC CENTRALNY', districtPl: 'ŚRÓDMIEŚCIE' },
+    ],
+    stopMarkers: LINE_N37_STOPS.map((st) => ({ sM: st.distanceM, namePl: st.namePl })),
+    getPoseAtS: (sM) => {
+      const smp = sampleBusRouteSpline(sM, 'N37');
+      return { x: smp.x, y: smp.y, z: smp.z, yawRad: smp.yawRad };
+    },
+  });
+  lineN37Group.add(streetscapeN37Rig.group);
+
+  // 4. Dense 2-Tier Warsaw Cityscape & Multi-Lobe Natural Deciduous Trees / Hedges (Lines 175, 179 & N37)
   const cityscape175Rig: IWarsawCityscapeRig = createWarsawCityscapeRig('175', maxAnisotropy);
   const cityscape179Rig: IWarsawCityscapeRig = createWarsawCityscapeRig('179', maxAnisotropy);
+  const cityscapeN37Rig: IWarsawCityscapeRig = createWarsawCityscapeRig('N37', maxAnisotropy);
   line175Group.add(cityscape175Rig.group);
   line179Group.add(cityscape179Rig.group);
+  lineN37Group.add(cityscapeN37Rig.group);
 
   // 5. Sleek Realistic 450 kW MZA Pantograph Fast Chargers (slender anthracite steel masts + subtle bay line)
   const mastMat = registerBusVram(
@@ -359,8 +405,11 @@ export function createRoadAndBuspasRig(
 
   buildChargerGroup(line175Group, LINE_175_CHARGER_ZONES, '175');
   buildChargerGroup(line179Group, LINE_179_CHARGER_ZONES, '179');
+  buildChargerGroup(lineN37Group, LINE_N37_CHARGER_ZONES, 'N37');
 
   let activeLine: BusLineId = '175';
+  let lastRain = false;
+  let lastWinter = false;
 
   return {
     group,
@@ -368,28 +417,43 @@ export function createRoadAndBuspasRig(
       activeLine = lineId;
       line175Group.visible = lineId === '175';
       line179Group.visible = lineId === '179';
+      lineN37Group.visible = lineId === 'N37';
     },
     setWetness(isRain: boolean, isWinter = false): void {
-      asphaltMat.roughness = isRain || isWinter ? 0.34 : 0.92;
-      asphaltMat.metalness = isRain || isWinter ? 0.24 : 0.06;
+      lastRain = isRain;
+      lastWinter = isWinter;
+      asphaltMat.roughness = isRain || isWinter ? 0.34 : activeLine === 'N37' ? 0.56 : 0.92;
+      asphaltMat.metalness = isRain || isWinter ? 0.24 : activeLine === 'N37' ? 0.16 : 0.06;
       asphaltMat.color.setHex(isWinter ? 0xdbe4ef : 0xffffff);
       cobbleMat.roughness = isRain || isWinter ? 0.38 : 0.86;
       groundMat.color.setHex(isWinter ? 0xe6edf5 : 0xffffff);
       cityscape175Rig.setWinterMode(isWinter);
       cityscape179Rig.setWinterMode(isWinter);
-      const wet01 = isWinter ? 0.85 : isRain ? 0.9 : 0;
+      cityscapeN37Rig.setWinterMode(isWinter);
+      const wet01 = isWinter ? 0.85 : isRain ? 0.9 : activeLine === 'N37' ? 0.45 : 0;
       streetscape175Rig.setWetness(wet01);
       streetscape179Rig.setWetness(wet01);
+      streetscapeN37Rig.setWetness(wet01);
     },
     setDetailDensity(density: StreetDetailDensityId): void {
       streetscape175Rig.setDetailDensity(density);
       streetscape179Rig.setDetailDensity(density);
+      streetscapeN37Rig.setDetailDensity(density);
     },
     update(dtSec: number, isNight: boolean): void {
+      // Subtle nocturnal damp-asphalt reflection sheen for Night Warsaw atmosphere
+      if (!lastRain && !lastWinter) {
+        asphaltMat.roughness = isNight ? 0.56 : 0.92;
+        asphaltMat.metalness = isNight ? 0.16 : 0.06;
+      }
       if (activeLine === '175') {
         streetscape175Rig.setNightMode(isNight);
         streetscape175Rig.update(dtSec, isNight);
         cityscape175Rig.setNightMode(isNight);
+      } else if (activeLine === 'N37') {
+        streetscapeN37Rig.setNightMode(isNight);
+        streetscapeN37Rig.update(dtSec, isNight);
+        cityscapeN37Rig.setNightMode(isNight);
       } else {
         streetscape179Rig.setNightMode(isNight);
         streetscape179Rig.update(dtSec, isNight);
@@ -399,8 +463,10 @@ export function createRoadAndBuspasRig(
     dispose(): void {
       streetscape175Rig.dispose();
       streetscape179Rig.dispose();
+      streetscapeN37Rig.dispose();
       cityscape175Rig.dispose();
       cityscape179Rig.dispose();
+      cityscapeN37Rig.dispose();
     },
   };
 }

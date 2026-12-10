@@ -7,6 +7,7 @@ import {
   HUB_SAVE_VERSION,
   releaseManagedWtpLiveService,
   SettingsStorageService,
+  SurfaceOccPanel,
   useI18n,
   type IGamepadStatus,
   type IGameSettings,
@@ -190,6 +191,18 @@ export function WtpHubScreen({
                   `3. Career & Daily Contracts (${profile.dailyContractsState.completedModules.length}/3)`,
                 )}
               </button>
+              <button
+                type="button"
+                data-testid="hub-tab-occ"
+                onClick={() => setActiveSection('occ')}
+                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide transition ${
+                  activeSection === 'occ'
+                    ? 'border-[#f5c71a] bg-[#f5c71a] text-slate-950 shadow-lg'
+                    : 'border-emerald-500/60 bg-emerald-950/50 text-emerald-200 hover:border-emerald-400'
+                }`}
+              >
+                {tr('4. Centrala Ruchu ZTM (OCC 2.0)', '4. ZTM Control Center (OCC 2.0)')}
+              </button>
             </div>
           </section>
 
@@ -222,6 +235,23 @@ export function WtpHubScreen({
               profile={profile}
               onProfileChange={onProfileChange}
               onLaunchWithPreset={handleLaunchFromPreset}
+            />
+          )}
+
+          {activeSection === 'occ' && (
+            <SurfaceOccPanel
+              onJumpIn={(target) =>
+                handleLaunchFromPreset({
+                  moduleId: target.moduleId,
+                  lineId: target.lineId,
+                  vehicleId: target.vehicleId,
+                  quickDrive: true,
+                  jumpInS: target.jumpInS,
+                  jumpInSpeedKmh: target.jumpInSpeedKmh,
+                  jumpInWeather: target.jumpInWeather,
+                  jumpInTimeOfDay: target.jumpInTimeOfDay,
+                })
+              }
             />
           )}
 

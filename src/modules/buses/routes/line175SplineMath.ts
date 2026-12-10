@@ -28,6 +28,13 @@ function smoothStep(edge0: number, edge1: number, x: number): number {
 }
 
 export function evaluateLine175LateralX(s: number, lineId: BusLineId = '175'): number {
+  if (lineId === 'N37') {
+    // Os. Kabaty -> Al. KEN -> Puławska gentle sweep -> Marszałkowska -> Dw. Centralny straight gathering plaza
+    const pulawskaCurve = smoothStep(1200, 1750, s) * -22;
+    const marszalkowskaAlign = smoothStep(2450, 2950, s) * 18;
+    const zlotStraight = 1 - smoothStep(3220, 3360, s);
+    return pulawskaCurve + marszalkowskaAlign + Math.sin(s / 430) * 9.5 * zlotStraight;
+  }
   if (lineId === '179') {
     // R-1 Woronicza depot exit curve onto Ursynów corridor
     const depotMerge = smoothStep(18, 95, s) * 14;
@@ -53,6 +60,9 @@ export function evaluateLine175LateralX(s: number, lineId: BusLineId = '175'): n
 }
 
 export function evaluateLine175ElevationY(s: number, lineId: BusLineId = '175'): number {
+  if (lineId === 'N37') {
+    return Number(Math.max(0, Math.sin(s / 640) * 0.5).toFixed(3));
+  }
   if (lineId === '179') {
     const metroOverpass = Math.sin(s / 520) * 0.65;
     return Number(Math.max(0, metroOverpass).toFixed(3));
@@ -63,6 +73,12 @@ export function evaluateLine175ElevationY(s: number, lineId: BusLineId = '175'):
 }
 
 export function resolveBusSurfaceType(s: number, lineId: BusLineId = '175'): BusRoadSurfaceType {
+  if (lineId === 'N37') {
+    if (s < 70) return 'depot_r1_apron';
+    if (s < 160 || s > 3320) return 'terminus_loop';
+    if (s > 1400 && s < 2850) return 'buspas_arterial';
+    return 'downtown_asphalt';
+  }
   if (lineId === '179') {
     if (s < 75) return 'depot_r1_apron';
     if (s < 160 || s > 3260) return 'terminus_loop';
@@ -88,7 +104,7 @@ export function resolveBusRoadProfile(
   readonly curbRightOffsetM: number;
   readonly speedLimitKmh: number;
 } {
-  const stops = lineId === '179' ? getBusRouteCatalog('179').stops : LINE_175_STOPS;
+  const stops = getBusRouteCatalog(lineId).stops;
   let bayExtra = 0;
   for (const stop of stops) {
     const dist = Math.abs(s - stop.distanceM);
@@ -228,7 +244,7 @@ export function findActiveChargerZone(
   lateralOffsetM: number,
   lineId: BusLineId = '175',
 ): IPantographChargerZone | null {
-  const zones = lineId === '179' ? getBusRouteCatalog('179').chargerZones : LINE_175_CHARGER_ZONES;
+  const zones = getBusRouteCatalog(lineId).chargerZones;
   for (const zone of zones) {
     if (
       Math.abs(sM - zone.centerS) <= zone.toleranceLongM &&

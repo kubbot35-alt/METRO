@@ -76,6 +76,7 @@ const CORRIDOR_ANCHORS: Record<WtpCorridorId, ICorridorAnchorSpec> = {
   line_17: { startLat: 52.1825, startLon: 21.0018, bearingRad: 0.04 },
   line_175: { startLat: 52.1695, startLon: 20.9715, bearingRad: 0.34 },
   line_179: { startLat: 52.1615, startLon: 21.0285, bearingRad: 2.38 },
+  line_n37: { startLat: 52.1315, startLon: 21.0655, bearingRad: -0.34 },
   warsaw_hub: { startLat: WARSAW_ORIGIN_LAT, startLon: WARSAW_ORIGIN_LON, bearingRad: 0 },
 };
 
@@ -136,6 +137,13 @@ export function resolveOsmStreetNameForCorridor(corridorId: WtpCorridorId, sM: n
     if (sM < 220) return 'ul. Jastrzębowskiego (Ursynów Płn.)';
     if (sM < 2850) return 'Al. Komisji Edukacji Narodowej (KEN)';
     return 'ul. Wąwozowa / Os. Kabaty';
+  }
+  if (corridorId === 'line_n37') {
+    if (sM < 680) return 'Al. KEN / Os. Kabaty (Nocna N37)';
+    if (sM < 1550) return 'Al. Wilanowska / Metro Wilanowska';
+    if (sM < 2450) return 'ul. Puławska / Pl. Unii Lubelskiej';
+    if (sM < 3180) return 'ul. Marszałkowska / Centrum';
+    return 'Dworzec Centralny — Pętla Zlotowa (N37)';
   }
   return 'Warszawa – Śródmieście (WTP)';
 }

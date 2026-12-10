@@ -1,7 +1,9 @@
 import type {
+  IAcademyTrialRuntimeState,
   ICabinEnvironmentState,
   IDynamicCityEventState,
   IEndlessShiftState,
+  IPassengerModeState,
   IRushHourProfile,
   SurfaceEventFrequency,
 } from '../../../core';
@@ -16,7 +18,7 @@ import type {
 } from '../routes/tramRouteTypes';
 
 export type TramPhase = 'title' | 'playing' | 'paused' | 'gameover';
-export type TramCameraMode = 'cab' | 'exterior' | 'pantograph' | 'mirror' | 'walk';
+export type TramCameraMode = 'cab' | 'exterior' | 'pantograph' | 'mirror' | 'cinematic' | 'walk' | 'passenger';
 export type TramWeatherMode = 'clear' | 'rain' | 'autumn_leaves' | 'winter_ice';
 export type TramTimeOfDay = 'morning' | 'noon' | 'sunset' | 'night';
 export type TramTurnSignal = 'off' | 'left' | 'right' | 'hazard';
@@ -45,6 +47,7 @@ export interface IAiRoadVehicleState {
   readonly colorHex: number;
   readonly blockingTrack: boolean;
   readonly yieldedToBell: boolean;
+  readonly braking?: boolean;
 }
 
 export interface IAiPedestrianCrossingState {
@@ -93,6 +96,8 @@ export interface ITramAudioEventFlags {
   readonly defoggerFanActive?: boolean;
   readonly collisionAssistPulse?: boolean;
   readonly warsolinoDoorChimePulse?: boolean;
+  readonly ztmValidatorPulse?: boolean;
+  readonly passengerStopPulse?: boolean;
   readonly paAnnouncementId: number;
   readonly paAnnouncementTextPl: string | null;
   readonly paAnnouncementTextEn: string | null;
@@ -173,6 +178,8 @@ export interface ITramSimulationSnapshot {
   readonly cityEvents: IDynamicCityEventState;
   readonly endlessShift: IEndlessShiftState;
   readonly rushHour: IRushHourProfile;
+  readonly academyTrial: IAcademyTrialRuntimeState;
+  readonly passengerMode: IPassengerModeState;
   readonly audioEvents: ITramAudioEventFlags;
   readonly driverCard: ITramDriverCardReport | null;
 }

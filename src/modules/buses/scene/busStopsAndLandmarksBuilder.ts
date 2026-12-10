@@ -3,6 +3,7 @@ import { createManagedWtpLiveService, releaseManagedWtpLiveService } from '../..
 import {
   LINE_175_STOPS,
   LINE_179_STOPS,
+  LINE_N37_STOPS,
   sampleBusRouteSpline,
   sampleLine175Spline,
   type BusLineId,
@@ -35,17 +36,23 @@ function createBusStopSipTexture(stop: IBusStopSpec, lineId: BusLineId): THREE.C
     releaseManagedWtpLiveService(wtpSvc);
     const mult = snap.activeGameplayEffect.aiHeadwayMultiplier;
     const rows =
-      lineId === '179'
+      lineId === 'N37'
         ? [
-            { line: '179', dest: 'Os. Kabaty (Al. KEN)', min: Math.max(1, Math.round(2 * mult)) },
-            { line: '192', dest: 'Metro Wilanowska', min: 5 },
-            { line: '503', dest: 'Konwiktorska', min: 8 },
+            { line: 'N37', dest: 'Dw. Centralny (Zlot)', min: Math.max(1, Math.round(2 * mult)) },
+            { line: 'N31', dest: 'Sadyba (Zlot :15)', min: 4 },
+            { line: 'N34', dest: 'Os. Kabaty (Zlot :15)', min: 6 },
           ]
-        : [
-            { line: '175', dest: 'Pl. Piłsudskiego', min: Math.max(1, Math.round(2 * mult)) },
-            { line: '188', dest: 'Gocławek Wschodni', min: 6 },
-            { line: '180', dest: 'Wilanów (Trakt Król.)', min: 9 },
-          ];
+        : lineId === '179'
+          ? [
+              { line: '179', dest: 'Os. Kabaty (Al. KEN)', min: Math.max(1, Math.round(2 * mult)) },
+              { line: '192', dest: 'Metro Wilanowska', min: 5 },
+              { line: '503', dest: 'Konwiktorska', min: 8 },
+            ]
+          : [
+              { line: '175', dest: 'Pl. Piłsudskiego', min: Math.max(1, Math.round(2 * mult)) },
+              { line: '188', dest: 'Gocławek Wschodni', min: 6 },
+              { line: '180', dest: 'Wilanów (Trakt Król.)', min: 9 },
+            ];
     ctx.font = 'bold 23px "JetBrains Mono", monospace';
     rows.forEach((r, idx) => {
       const y = 110 + idx * 45;
@@ -104,8 +111,10 @@ export function createBusStopsAndLandmarksRig(): IBusStopsAndLandmarksRig {
   const group = new THREE.Group();
   const line175Group = new THREE.Group();
   const line179Group = new THREE.Group();
+  const lineN37Group = new THREE.Group();
   line179Group.visible = false;
-  group.add(line175Group, line179Group);
+  lineN37Group.visible = false;
+  group.add(line175Group, line179Group, lineN37Group);
 
   // Authentic Warsaw bus shelter materials (anthracite steel, tinted glass, warm wood bench, realistic muted yellow)
   const steelFrameMat = registerBusVram(
@@ -311,6 +320,7 @@ export function createBusStopsAndLandmarksRig(): IBusStopsAndLandmarksRig {
 
   buildStopsForLine(line175Group, LINE_175_STOPS, '175');
   buildStopsForLine(line179Group, LINE_179_STOPS, '179');
+  buildStopsForLine(lineN37Group, LINE_N37_STOPS.slice(0, -1), 'N37');
 
   // 1. Chopin Airport Terminal A (Line 175 only): architectural glass facade set cleanly BACK behind sidewalk
   //    with high slim canopy (y+7.8m) so ZERO dark ceiling slab hangs over the bus windshield!
@@ -384,6 +394,7 @@ export function createBusStopsAndLandmarksRig(): IBusStopsAndLandmarksRig {
     setLine(lineId: BusLineId): void {
       line175Group.visible = lineId === '175';
       line179Group.visible = lineId === '179';
+      lineN37Group.visible = lineId === 'N37';
     },
     update(elapsedSec: number): void {
       const waveAngle = -0.75 + Math.sin(elapsedSec * 5.5) * 0.45;

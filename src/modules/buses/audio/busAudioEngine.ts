@@ -3,8 +3,11 @@ import {
   playAbsModulatorPulse,
   playDopplerSirenPulse,
   playIkarusGearShiftClunk,
+  playNightCentralAmbientPulse,
+  playPassengerStopClick,
   playTireCurbBump,
   playZtmRadioSquelch,
+  playZtmTicketValidatorBeep,
   sharedAudioBus,
   tryPlayHubSoundpackOneShot,
   type LanguageId,
@@ -58,6 +61,7 @@ export function createBusAudioEngine(): IBusAudioEngine {
   let lastReverseBeepMs = 0;
   let lastSirenMs = 0;
   let lastAbsMs = 0;
+  let lastNightAmbientMs = 0;
   let sirenHigh = false;
   let lastPaId = 0;
   let blinkerToggle = false;
@@ -184,6 +188,22 @@ export function createBusAudioEngine(): IBusAudioEngine {
       }
       if (ev.ikarusShiftPulse && audio && masterGain) {
         playIkarusGearShiftClunk(audio, masterGain, Boolean(ev.ikarusShiftGrind));
+      }
+      if (ev.ztmValidatorPulse && audio && masterGain) {
+        void tryPlayHubSoundpackOneShot(audio, masterGain, 'wtp:passenger:ztm_ticket_validator').then((played) => {
+          if (!played && audio && masterGain) playZtmTicketValidatorBeep(audio, masterGain);
+        });
+      }
+      if (ev.passengerStopPulse && audio && masterGain) {
+        void tryPlayHubSoundpackOneShot(audio, masterGain, 'wtp:passenger:stop_button_click').then((played) => {
+          if (!played && audio && masterGain) playPassengerStopClick(audio, masterGain);
+        });
+      }
+      if (ev.nightCentralAmbientActive && nowMs - lastNightAmbientMs > 6200 && audio && masterGain) {
+        lastNightAmbientMs = nowMs;
+        void tryPlayHubSoundpackOneShot(audio, masterGain, 'wtp:night:central_gathering_ambient').then((played) => {
+          if (!played && audio && masterGain) playNightCentralAmbientPulse(audio, masterGain);
+        });
       }
       if (ev.sirenAudioActive && nowMs - lastSirenMs > 390 && audio && masterGain) {
         lastSirenMs = nowMs;

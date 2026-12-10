@@ -4,6 +4,7 @@ import type { IBusSimulationSnapshot } from '../physics/busPhysicsTypes';
 export interface IBusModalsProps {
   readonly snapshot: IBusSimulationSnapshot;
   readonly onResume: () => void;
+  readonly onOpenOcc?: () => void;
   readonly onRestartCourse: () => void;
   readonly onReturnToTitle: () => void;
   readonly onReturnToHub: () => void;
@@ -12,6 +13,7 @@ export interface IBusModalsProps {
 export function BusModals({
   snapshot,
   onResume,
+  onOpenOcc,
   onRestartCourse,
   onReturnToTitle,
   onReturnToHub,
@@ -51,6 +53,16 @@ export function BusModals({
             >
               {tr('Wznów jazdę [Esc]', 'Resume Shift [Esc]')}
             </button>
+            {onOpenOcc && (
+              <button
+                type="button"
+                data-testid="bus-pause-open-occ-btn"
+                onClick={onOpenOcc}
+                className="w-full cursor-pointer rounded-lg border border-sky-500/80 bg-sky-500/15 py-2 font-mono-tabular text-xs font-extrabold uppercase text-sky-200 hover:bg-sky-500/25"
+              >
+                {tr('📡 Centrala Ruchu ZTM (OCC 2.0 · Jump-In)', '📡 ZTM Control Center (OCC 2.0 · Jump-In)')}
+              </button>
+            )}
             <button
               type="button"
               onClick={onRestartCourse}

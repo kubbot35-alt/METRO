@@ -62,6 +62,24 @@ export function createSolarisUrbinoExteriorRig(maxAnisotropy = 4): ISolarisUrbin
     'material',
     'solaris-led',
   );
+  const led179Mat = registerBusVram(
+    new THREE.MeshStandardMaterial({
+      map: createBusLedMatrixTexture('179  OS. KABATY'),
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.85,
+    }),
+    'material',
+    'solaris-led-179',
+  );
+  const ledN37Mat = registerBusVram(
+    new THREE.MeshStandardMaterial({
+      map: createBusLedMatrixTexture('N37  DW. CENTRALNY'),
+      emissive: 0xfef3c7,
+      emissiveIntensity: 1.15,
+    }),
+    'material',
+    'solaris-led-n37',
+  );
   const plateMat = registerBusVram(
     new THREE.MeshStandardMaterial({ map: liveryTex, roughness: 0.35 }),
     'material',
@@ -195,9 +213,12 @@ export function createSolarisUrbinoExteriorRig(maxAnisotropy = 4): ISolarisUrbin
     update(snapshot: IBusSimulationSnapshot, elapsedSec: number): void {
       root.position.set(snapshot.worldX, snapshot.worldY, snapshot.worldZ);
       root.rotation.set(snapshot.busPitchRad, snapshot.busYawRad, 0, 'YXZ');
-      // Hide exterior shell when inside 3D cab so windshield is 100% unobstructed
-      bodyGroup.visible = snapshot.phase === 'title' || snapshot.cameraMode !== 'cab';
+      // Hide exterior shell when inside 3D cab or passenger saloon so views are 100% unobstructed
+      bodyGroup.visible =
+        snapshot.phase === 'title' || (snapshot.cameraMode !== 'cab' && snapshot.cameraMode !== 'passenger');
       bodyGroup.rotation.z = -snapshot.busRollRad;
+      frontLed.material =
+        snapshot.selectedLine === 'N37' ? ledN37Mat : snapshot.selectedLine === '179' ? led179Mat : ledMat;
 
       frontLeftPivot.rotation.y = -snapshot.frontWheelAngleRad;
       frontRightPivot.rotation.y = -snapshot.frontWheelAngleRad;

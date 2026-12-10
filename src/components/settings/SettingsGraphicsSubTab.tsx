@@ -5,6 +5,7 @@ import { GRAPHICS_QUALITY_PRESETS } from '../../domain/settingsService';
 import type {
   GraphicsQualityId,
   IGameSettings,
+  MirrorQualityId,
   ResolutionScaleId,
   StreetDetailDensityId,
 } from '../../domain/types';
@@ -97,6 +98,42 @@ function StreetDetailDensityRow({ settings, onUpdate }: IProps) {
   );
 }
 
+function MirrorQualityRow({ settings, onUpdate }: IProps) {
+  const { tr } = useI18n();
+  const active: MirrorQualityId = settings.mirrorQuality ?? 'medium';
+  const options: readonly { id: MirrorQualityId; labelPl: string; labelEn: string; res: string }[] = [
+    { id: 'low', labelPl: 'Niska (FPS+)', labelEn: 'Low (FPS+)', res: '128×85' },
+    { id: 'medium', labelPl: 'Średnia', labelEn: 'Medium', res: '192×128' },
+    { id: 'high', labelPl: 'Wysoka (HD)', labelEn: 'High (HD)', res: '256×170' },
+  ];
+  return (
+    <div className="pt-2.5 border-t border-slate-800/80 space-y-1.5">
+      <div className="flex items-center justify-between text-xs">
+        <span className="font-medium text-slate-200">{tr('Jakość lusterek wstecznych (Tramwaje / Autobusy)', 'Rearview Mirror Quality (Trams / Buses)')}</span>
+        <span className="text-[10px] font-mono-tabular text-[#f5c71a]">{active.toUpperCase()}</span>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {options.map((opt) => {
+          const selected = active === opt.id;
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              data-testid={`select-mirror-quality-${opt.id}`}
+              aria-pressed={selected}
+              onClick={() => onUpdate({ mirrorQuality: opt.id })}
+              className={`text-left rounded-md border px-2.5 py-2 cursor-pointer transition-colors ${selected ? 'border-[#f5c71a] bg-[#f5c71a]/12 text-[#f5c71a]' : 'border-slate-700/70 bg-slate-900/70 hover:border-slate-500 text-slate-300'}`}
+            >
+              <div className="font-mono-tabular text-[11px] font-bold">{tr(opt.labelPl, opt.labelEn)}</div>
+              <p className="text-[10px] text-slate-400 mt-0.5 leading-snug">{opt.res}</p>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 function ResolutionScaleRow({ settings, onUpdate }: IProps) {
   const { lang, tr } = useI18n();
   const active = settings.resolutionScale;
@@ -158,6 +195,7 @@ export function SettingsGraphicsSubTab({ settings, onUpdate }: IProps) {
         <QualityPresetGrid settings={settings} onUpdate={onUpdate} />
         <ResolutionScaleRow settings={settings} onUpdate={onUpdate} />
         <StreetDetailDensityRow settings={settings} onUpdate={onUpdate} />
+        <MirrorQualityRow settings={settings} onUpdate={onUpdate} />
       </section>
       <section className="rounded-lg border border-slate-800 bg-[#0a0f18]/85 p-3.5 space-y-2.5">
         <h3 className="text-[11px] font-mono-tabular uppercase tracking-[0.16em] text-[#f5c71a] font-bold">{tr('Post-Processing i kamera', 'Post-Processing & Camera')}</h3>
@@ -172,6 +210,14 @@ export function SettingsGraphicsSubTab({ settings, onUpdate }: IProps) {
               <span data-testid="fov-value-label" className="font-mono-tabular font-bold text-[#f5c71a]">{settings.cabFovDeg}°</span>
             </div>
             <input id="setting-cab-fov" data-testid="slider-cab-fov" type="range" min={60} max={95} step={1} value={settings.cabFovDeg} onChange={(e) => onUpdate({ cabFovDeg: Number(e.target.value) })} className="w-full accent-[#f5c71a] cursor-pointer" />
+          </div>
+          <div className="pt-2 border-t border-slate-800/70">
+            <div className="flex items-center justify-between text-xs mb-1">
+              <label htmlFor="setting-cab-motion" className="text-slate-100 font-medium">{tr('Fizyka zawieszenia / Ruch kamery w kabinie', 'Suspension Physics / Cab Camera Motion')}</label>
+              <span data-testid="cab-motion-value-label" className="font-mono-tabular font-bold text-[#f5c71a]">{Math.round((settings.cabCameraMotionScale ?? 1.0) * 100)}%</span>
+            </div>
+            <input id="setting-cab-motion" data-testid="slider-cab-motion-scale" type="range" min={0} max={150} step={5} value={Math.round((settings.cabCameraMotionScale ?? 1.0) * 100)} onChange={(e) => onUpdate({ cabCameraMotionScale: Number(e.target.value) / 100 })} className="w-full accent-[#f5c71a] cursor-pointer" />
+            <p className="text-[10px] text-slate-400 mt-0.5">{tr('Nurek przodu przy hamowaniu, przechył na zakrętach i drgania kostki / zwrotnic (0% wyłącza)', 'Braking dive, cornering roll, and cobble/turnout jolts (0% disables)')}</p>
           </div>
           <div className="pt-2 border-t border-slate-800/70">
             <div className="flex items-center justify-between text-xs mb-1">

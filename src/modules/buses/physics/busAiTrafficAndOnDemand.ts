@@ -106,48 +106,9 @@ export function stepBusAiTrafficAndPedestrians(
   readonly blinkerYieldTriggered: boolean;
 } {
   let blinkerYieldTriggered = false;
-  const busPullingOutFromBay = busLateralM > 2.1 && busTurnSignal === 'left';
+  const busPullingOutFromBay = busLateralM > 1.8 && busTurnSignal === 'left';
   const maxRouteM = getBusRouteCatalog(lineId).totalDistanceM;
   const rushSpeedFactor = rushDensityMultiplier > 1.25 ? 0.72 : rushDensityMultiplier < 0.7 ? 1.18 : 1.0;
-
-  const nextVehicles = vehicles.map((veh) => {
-    let targetSpeed = (veh.kind === 'mza_bus' ? 36 : 44) * rushSpeedFactor;
-    let yielded = veh.yieldedToBusBlinker;
-
-    if (veh.direction === 1) {
-      const distBehindBus = busSM - veh.sM;
-      if (busPullingOutFromBay && distBehindBus > 2 && distBehindBus < 42) {
-        targetSpeed = 0;
-        if (!yielded) {
-          yielded = true;
-          blinkerYieldTriggered = true;
-        }
-      } else if (distBehindBus > 0 && distBehindBus < 22 && Math.abs(veh.laneOffsetM - busLateralM) < 2.1) {
-        targetSpeed = 0;
-      }
-
-      for (const sig of signals) {
-        const dSig = sig.spec.distanceM - veh.sM;
-        if (dSig > 1 && dSig < 26 && (sig.phase === 'red' || sig.phase === 'yellow')) {
-          targetSpeed = 0;
-        }
-      }
-    }
-
-    const nextSpeed =
-      veh.speedKmh + (targetSpeed - veh.speedKmh) * Math.min(1, dtSec * 3.2);
-    let nextS = veh.sM + veh.direction * (nextSpeed / 3.6) * dtSec;
-    if (nextS > maxRouteM - 30) nextS = 90;
-    if (nextS < 50) nextS = maxRouteM - 60;
-
-    return {
-      ...veh,
-      sM: Number(nextS.toFixed(2)),
-      speedKmh: Number(nextSpeed.toFixed(1)),
-      braking: targetSpeed < veh.speedKmh - 4,
-      yieldedToBusBlinker: yielded,
-    };
-  });
 
   const nextPedestrians = pedestrians.map((ped, idx) => {
     const dist = ped.crossingM - busSM;
@@ -158,6 +119,84 @@ export function stepBusAiTrafficAndPedestrians(
       ...ped,
       lateralOffsetM: Number(nextLat.toFixed(2)),
       inCrosswalk: Math.abs(nextLat) < 3.1,
+    };
+  });
+
+  const nextVehicles = vehicles.map((veh, idx) => {
+    const cruiseSpeed = (veh.kind === 'mza_bus' ? 36 : 44) * rushSpeedFactor;
+    let targetSpeed = cruiseSpeed;
+    let yielded = veh.yieldedToBusBlinker;
+    let mustBrake = false;
+
+    if (veh.direction === 1) {
+      // 1. Yield to player MZA bus exiting stop bay with left blinker [Q]
+      const distBehindBus = busSM - veh.sM;
+      if (busPullingOutFromBay && distBehindBus > 2 && distBehindBus < 46) {
+        targetSpeed = 0;
+        mustBrake = true;
+        if (!yielded) {
+          yielded = true;
+          blinkerYieldTriggered = true;
+        }
+      } else if (distBehindBus > 0 && distBehindBus < 30 && Math.abs(veh.laneOffsetM - busLateralM) < 2.25) {
+        // Safe progressive following distance behind player bus
+        targetSpeed = distBehindBus < 18 ? 0 : Math.min(targetSpeed, (distBehindBus - 16) * 2.2);
+        mustBrake = true;
+      }
+
+      // 2. Stop smoothly at red / yellow traffic signals
+      for (const sig of signals) {
+        const dSig = sig.spec.distanceM - veh.sM;
+        if (dSig > 1 && dSig < 28 && (sig.phase === 'red' || sig.phase === 'yellow')) {
+          targetSpeed = 0;
+          mustBrake = true;
+        }
+      }
+
+      // 3. Yield to pedestrians currently inside crosswalk
+      for (const ped of nextPedestrians) {
+        if (!ped.inCrosswalk) continue;
+        const dPed = ped.crossingM - veh.sM;
+        if (dPed > 2 && dPed < 24) {
+          targetSpeed = 0;
+          mustBrake = true;
+        }
+      }
+    }
+
+    // 4. Maintain safe following gap behind other AI vehicles in the same lane & direction
+    for (let j = 0; j < vehicles.length; j += 1) {
+      if (j === idx) continue;
+      const other = vehicles[j];
+      if (other.direction !== veh.direction || Math.abs(other.laneOffsetM - veh.laneOffsetM) > 1.4) continue;
+      const gap = veh.direction === 1 ? other.sM - veh.sM : veh.sM - other.sM;
+      const minGap = other.kind === 'mza_bus' || veh.kind === 'mza_bus' ? 24 : 16;
+      if (gap > 0 && gap < minGap + 12) {
+        if (gap < minGap) {
+          targetSpeed = 0;
+          mustBrake = true;
+        } else {
+          targetSpeed = Math.min(targetSpeed, other.speedKmh);
+          if (targetSpeed < veh.speedKmh - 2) mustBrake = true;
+        }
+      }
+    }
+
+    const rate = targetSpeed < veh.speedKmh ? 4.8 : 2.6;
+    const nextSpeed = Math.max(
+      0,
+      veh.speedKmh + (targetSpeed - veh.speedKmh) * Math.min(1, dtSec * rate),
+    );
+    let nextS = veh.sM + veh.direction * (nextSpeed / 3.6) * dtSec;
+    if (nextS > maxRouteM - 30) nextS = 90;
+    if (nextS < 50) nextS = maxRouteM - 60;
+
+    return {
+      ...veh,
+      sM: Number(nextS.toFixed(2)),
+      speedKmh: Number(nextSpeed.toFixed(1)),
+      braking: mustBrake || targetSpeed < veh.speedKmh - 2.5 || nextSpeed < 1.5,
+      yieldedToBusBlinker: yielded,
     };
   });
 

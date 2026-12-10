@@ -1,6 +1,8 @@
 export * from './roadAndBuspasBuilder';
 export * from './busStopsAndLandmarksBuilder';
 export * from './busSignalsAndTrafficRig';
+export * from './nightCentralGatheringRig';
+export * from './busManeuveringYardRig';
 export * from './busSceneRenderer';
 
 export interface IBusSceneDescriptor {

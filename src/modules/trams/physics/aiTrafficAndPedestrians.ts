@@ -24,9 +24,10 @@ export function createInitialAiVehicles(): readonly IAiRoadVehicleState[] {
       laneOffsetM,
       direction: dir,
       speedKmh: isBus ? 38 : 48,
-      colorHex: isBus ? 0xd61f2c : AI_VEHICLE_COLORS[i % AI_VEHICLE_COLORS.length],
+      colorHex: isBus ? 0xf5c71a : AI_VEHICLE_COLORS[i % AI_VEHICLE_COLORS.length],
       blockingTrack: i === 4 || i === 12,
       yieldedToBell: false,
+      braking: false,
     });
   }
   return vehicles;
@@ -69,7 +70,7 @@ export function stepAiTrafficAndPedestrians(
   let activeHazardKind: 'pedestrian' | 'vehicle' | null = null;
   const rushSpeedFactor = rushDensityMultiplier > 1.25 ? 0.72 : rushDensityMultiplier < 0.6 ? 1.2 : 1.0;
 
-  const nextVehicles = vehicles.map((v) => {
+  const nextVehicles = vehicles.map((v, idx) => {
     const distAhead = v.sM - tramPositionM;
     const inBellRange = distAhead >= 6 && distAhead <= 95;
     const yielded = v.yieldedToBell || (bellActive && inBellRange && v.blockingTrack);
@@ -80,12 +81,41 @@ export function stepAiTrafficAndPedestrians(
     if (blocking) activeHazardKind = 'vehicle';
 
     const redStop = shouldStopAtJunction(v.sM, v.direction, signals);
-    const targetSpeed = redStop || blocking ? 0 : Math.round((v.kind === 'bus' ? 38 : 48) * rushSpeedFactor);
-    const nextS = (v.sM + v.direction * (targetSpeed / 3.6) * dtSec + LINE_9_TOTAL_DISTANCE_M) % LINE_9_TOTAL_DISTANCE_M;
+    let targetSpeed = redStop || blocking ? 0 : Math.round((v.kind === 'bus' ? 38 : 48) * rushSpeedFactor);
+    let mustBrake = redStop || blocking;
+
+    // Safe following gap behind other same-lane AI vehicles
+    for (let j = 0; j < vehicles.length; j += 1) {
+      if (j === idx) continue;
+      const other = vehicles[j];
+      if (other.direction !== v.direction || Math.abs(other.laneOffsetM - v.laneOffsetM) > 1.6) continue;
+      const gap = v.direction === 1 ? other.sM - v.sM : v.sM - other.sM;
+      const minGap = other.kind === 'bus' || v.kind === 'bus' ? 24 : 16;
+      if (gap > 0 && gap < minGap + 10) {
+        if (gap < minGap) {
+          targetSpeed = 0;
+          mustBrake = true;
+        } else {
+          targetSpeed = Math.min(targetSpeed, other.speedKmh);
+          if (targetSpeed < v.speedKmh - 2) mustBrake = true;
+        }
+      }
+    }
+
+    const rate = targetSpeed < v.speedKmh ? 4.5 : 2.8;
+    const nextSpeed = Math.max(0, v.speedKmh + (targetSpeed - v.speedKmh) * Math.min(1, dtSec * rate));
+    const nextS = (v.sM + v.direction * (nextSpeed / 3.6) * dtSec + LINE_9_TOTAL_DISTANCE_M) % LINE_9_TOTAL_DISTANCE_M;
     const targetLane = blocking ? (v.direction === 1 ? 1.15 : -1.15) : (v.direction === 1 ? 5.8 : -5.8);
     const laneOffsetM = Number((v.laneOffsetM + (targetLane - v.laneOffsetM) * Math.min(1, dtSec * 3.5)).toFixed(2));
 
-    return { ...v, sM: Number(nextS.toFixed(2)), speedKmh: targetSpeed, laneOffsetM, yieldedToBell: yielded };
+    return {
+      ...v,
+      sM: Number(nextS.toFixed(2)),
+      speedKmh: Number(nextSpeed.toFixed(1)),
+      laneOffsetM,
+      yieldedToBell: yielded,
+      braking: mustBrake || targetSpeed < v.speedKmh - 2.5 || nextSpeed < 1.5,
+    };
   });
 
   const nextPedestrians = pedestrians.map((p) => {

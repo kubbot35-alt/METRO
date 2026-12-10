@@ -3,7 +3,9 @@ import {
   playCollisionAssistAlert,
   playDopplerSirenPulse,
   playIronTurnoutScrape,
+  playPassengerStopClick,
   playZtmRadioSquelch,
+  playZtmTicketValidatorBeep,
   sharedAudioBus,
   tryPlayHubSoundpackOneShot,
   type LanguageId,
@@ -248,6 +250,20 @@ export function createTramAudioEngine(): ITramAudioEngine {
       if (ev.frogClatterPulse) playFrogClatter();
       if (ev.radioSquelchPulse && audio && masterGain) playZtmRadioSquelch(audio, masterGain);
       if (ev.ironScrapePulse && audio && masterGain) playIronTurnoutScrape(audio, masterGain);
+      if (ev.ztmValidatorPulse && audio && masterGain) {
+        const a = audio;
+        const g = masterGain;
+        void tryPlayHubSoundpackOneShot(a, g, 'wtp:passenger:ztm_ticket_validator').then((played) => {
+          if (!played) playZtmTicketValidatorBeep(a, g);
+        });
+      }
+      if (ev.passengerStopPulse && audio && masterGain) {
+        const a = audio;
+        const g = masterGain;
+        void tryPlayHubSoundpackOneShot(a, g, 'wtp:passenger:stop_button_click').then((played) => {
+          if (!played) playPassengerStopClick(a, g);
+        });
+      }
       if (ev.sirenAudioActive && audio && masterGain && nowMs - lastSirenPulseMs > 420) {
         lastSirenPulseMs = nowMs;
         sirenHighTone = !sirenHighTone;

@@ -1,0 +1,280 @@
+{
+  "entities": {
+    "DriverProfile": {
+      "title": "DriverProfile",
+      "description": "Private career profile and multimodal progression snapshot for a WTP Warsaw Simulator Hub operator.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$",
+          "description": "Immutable Firebase Auth UID matching the document ID."
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "description": "Operator display callsign shown in WTP Hub."
+        },
+        "totalXp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "globalRankId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "isMasterDispatcherUnlocked": {
+          "type": "boolean"
+        },
+        "metroXp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000
+        },
+        "tramsXp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000
+        },
+        "busesXp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000000
+        },
+        "totalDistanceKm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "completedCourses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "surfaceLicenses": {
+          "type": "array",
+          "maxItems": 7,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          }
+        },
+        "multimodalBadges": {
+          "type": "array",
+          "maxItems": 10,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 48
+          }
+        },
+        "dailyContractDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "dailyCompletedModules": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "string",
+            "enum": ["metro", "trams", "buses"]
+          }
+        },
+        "dailyBonusClaimed": {
+          "type": "boolean"
+        },
+        "multimodalStreakDays": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 36500
+        },
+        "saveVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "driverName",
+        "totalXp",
+        "globalRankId",
+        "isMasterDispatcherUnlocked",
+        "metroXp",
+        "tramsXp",
+        "busesXp",
+        "totalDistanceKm",
+        "completedCourses",
+        "surfaceLicenses",
+        "multimodalBadges",
+        "dailyContractDate",
+        "dailyCompletedModules",
+        "dailyBonusClaimed",
+        "multimodalStreakDays",
+        "saveVersion",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public, PII-free operator ranking card for signed-in WTP Warsaw Hub drivers.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "driverName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "totalXp": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000000
+        },
+        "globalRankId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "isMasterDispatcherUnlocked": {
+          "type": "boolean"
+        },
+        "licensesCount": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 7
+        },
+        "totalDistanceKm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1000000
+        },
+        "completedCourses": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "driverName",
+        "totalXp",
+        "globalRankId",
+        "isMasterDispatcherUnlocked",
+        "licensesCount",
+        "totalDistanceKm",
+        "completedCourses",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ShiftRunLog": {
+      "title": "ShiftRunLog",
+      "description": "Append-only log entry of a completed transit shift stored under the owner's profile.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_-]+$"
+        },
+        "moduleId": {
+          "type": "string",
+          "enum": ["metro", "trams", "buses"]
+        },
+        "lineId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 16,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "vehicleId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 48,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "distanceKm": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5000
+        },
+        "xpEarned": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 50000
+        },
+        "flawless": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "moduleId",
+        "lineId",
+        "vehicleId",
+        "distanceKm",
+        "xpEarned",
+        "flawless",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/DriverProfile"
+      },
+      "description": "Private owner-only career profile document keyed by Firebase Auth UID."
+    },
+    "/leaderboard/{userId}": {
+      "schema": {
+        "$ref": "#/entities/LeaderboardEntry"
+      },
+      "description": "PII-free public ranking document readable via bounded queries by signed-in users and writable only by the matching owner."
+    },
+    "/users/{userId}/runs/{runId}": {
+      "schema": {
+        "$ref": "#/entities/ShiftRunLog"
+      },
+      "description": "Append-only shift history subcollection owned by the operator."
+    }
+  }
+}

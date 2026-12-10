@@ -21,6 +21,8 @@ export const DEFAULT_GAME_SETTINGS: IGameSettings = {
   graphicsQuality: 'high',
   resolutionScale: undefined,
   streetDetailDensity: 'high',
+  mirrorQuality: 'medium',
+  cabCameraMotionScale: 1.0,
   cabFovDeg: 64,
   showFps: false,
   gamepadVibration: true,

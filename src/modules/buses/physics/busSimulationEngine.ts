@@ -1,22 +1,36 @@
 import {
+  alightPassengerAtHub,
   appendRadioLog,
+  boardPassengerVehicle,
+  computePassengerAiAutopilot,
   computeRushHourProfile,
   computeShiftMultiplier,
+  createAcademyRuntimeState,
   createInitialCabinEnvironment,
   createInitialCityEventState,
   createInitialEndlessShiftState,
+  createPassengerModeState,
+  cyclePassengerSeat,
   dispatchNrPatrolCall,
+  evaluateBusAcademyStep,
+  getAcademyTrialById,
+  pressPassengerStopButton,
   resolveTimeOfDayFromHour,
   stepCabinEnvironment,
   stepDynamicEventDirector,
   triggerDynamicCityEvent,
+  validateZtmTicket,
   type DynamicCityEventKind,
+  type IAcademyTrialRuntimeState,
   type ICabinEnvironmentState,
   type IDynamicCityEventState,
   type IEndlessShiftState,
+  type IPassengerModeState,
   type SurfaceEventFrequency,
+  type SurfaceLicenseId,
 } from '../../../core';
 import {
+  createInitialNightGatheringState,
   evaluateAllRoadSignals,
   evaluateBusProjection,
   findActiveChargerZone,
@@ -25,10 +39,12 @@ import {
   getBusRouteCatalog,
   R1_WORONICZA_BARRIER_GATE_M,
   sampleBusRouteSpline,
+  stepNightGatheringState,
   type BusLineId,
   type BusStartMode,
   type BusVehicleId,
   type IkarusGearboxMode,
+  type INightGatheringState,
 } from '../routes';
 import {
   buildOnDemandRequestsMap,
@@ -166,6 +182,12 @@ export class BusSimulationEngine {
   private cabinEnv: ICabinEnvironmentState = createInitialCabinEnvironment('clear', 'morning', false);
   private cityEvents: IDynamicCityEventState = createInitialCityEventState('realistic', '07:36:00');
   private endlessShift: IEndlessShiftState = createInitialEndlessShiftState(false);
+  private nightGathering: INightGatheringState = createInitialNightGatheringState(false);
+  private academyTrial: IAcademyTrialRuntimeState = createAcademyRuntimeState(null, 'buses');
+  private passengerMode: IPassengerModeState = createPassengerModeState(false);
+  private ztmValidatorPulsePending = false;
+  private passengerStopPulsePending = false;
+  private onDemandServedCount = 0;
   private statusBannerPl: string | null = null;
   private statusBannerEn: string | null = null;
   private bannerTimerSec = 0;
@@ -247,6 +269,63 @@ export class BusSimulationEngine {
     this.phase = 'gameover';
   }
 
+  public validatePassengerTicket(): void {
+    if (!this.passengerMode.enabled) return;
+    if (this.passengerMode.phase !== 'onboard') {
+      this.boardAsPassenger();
+    }
+    this.passengerMode = validateZtmTicket(this.passengerMode, this.elapsedSec);
+    this.ztmValidatorPulsePending = true;
+    this.setBanner(
+      'Kasownik ZTM: BILET SKASOWANY ✓ (Miłej podróży Warszawskim Transportem Publicznym!)',
+      'ZTM Validator: TICKET VALIDATED ✓ (Enjoy your Warsaw Public Transport ride!)',
+    );
+  }
+
+  public pressPassengerStop(): void {
+    if (!this.passengerMode.enabled) return;
+    if (this.passengerMode.phase !== 'onboard') return;
+    this.passengerMode = pressPassengerStopButton(this.passengerMode);
+    this.passengerStopPulsePending = true;
+    this.stopBellPulsePending = true;
+    this.setBanner(
+      'Przycisk STOP wciśnięty! Kierowca AI zatrzyma autobus na najbliższym przystanku NŻ.',
+      'STOP button pressed! AI driver will stop at the next On-Demand stop.',
+    );
+  }
+
+  public boardAsPassenger(): void {
+    if (!this.passengerMode.enabled) return;
+    this.passengerMode = boardPassengerVehicle(this.passengerMode);
+    this.walkAround.active = false;
+    this.cameraMode = 'passenger';
+    this.setBanner(
+      'Wszedłeś do autobusu! Skasuj bilet w żółtym kasowniku ZTM [E] lub kliknij go w 3D.',
+      'Boarded the bus! Validate your ticket at the yellow ZTM validator [E] or click it in 3D.',
+    );
+  }
+
+  public alightAsPassenger(): void {
+    if (!this.passengerMode.enabled) return;
+    const stops = getBusRouteCatalog(this.selectedLine).stops;
+    const st = stops[Math.max(0, Math.min(this.currentStopIndex, stops.length - 1))];
+    this.passengerMode = alightPassengerAtHub(this.passengerMode, st.namePl, st.nameEn);
+    this.cameraMode = 'walk';
+    this.walkAround = {
+      active: true,
+      x: this.kinematics.lateralOffsetM + 2.1,
+      y: 1.68,
+      z: -this.kinematics.sM,
+      yawRad: this.kinematics.busYawRad - Math.PI * 0.5,
+      pitchRad: 0,
+    };
+  }
+
+  public cyclePassengerSeatView(): void {
+    if (!this.passengerMode.enabled) return;
+    this.passengerMode = cyclePassengerSeat(this.passengerMode);
+  }
+
   public startCourse(opts?: {
     readonly vehicleId?: BusVehicleId;
     readonly lineId?: BusLineId;
@@ -254,33 +333,64 @@ export class BusSimulationEngine {
     readonly weather?: BusWeatherMode;
     readonly timeOfDay?: BusTimeOfDay;
     readonly eventFrequency?: SurfaceEventFrequency;
+    readonly jumpInS?: number;
+    readonly jumpInSpeedKmh?: number;
+    readonly academyTrialId?: SurfaceLicenseId | null;
+    readonly passengerMode?: boolean;
   }): void {
-    if (opts?.vehicleId) this.selectedVehicle = opts.vehicleId;
-    if (opts?.lineId) this.selectedLine = opts.lineId;
-    if (opts?.startMode) this.startMode = opts.startMode;
-    if (opts?.weather) this.weather = opts.weather;
-    if (opts?.timeOfDay) this.timeOfDay = opts.timeOfDay;
+    const trialSpec = opts?.academyTrialId ? getAcademyTrialById(opts.academyTrialId) : undefined;
+    if (trialSpec && trialSpec.moduleId === 'buses') {
+      this.selectedVehicle = trialSpec.vehicleId as BusVehicleId;
+      this.selectedLine = trialSpec.lineId as BusLineId;
+      this.startMode = 'loop_quick';
+      this.weather = trialSpec.weather === 'snow' ? 'winter_ice' : trialSpec.weather;
+      this.timeOfDay = trialSpec.timeOfDay === 'night' ? 'night' : 'noon';
+    } else {
+      if (opts?.vehicleId) this.selectedVehicle = opts.vehicleId;
+      if (opts?.lineId) this.selectedLine = opts.lineId;
+      if (opts?.startMode) this.startMode = opts.startMode;
+      if (opts?.weather) this.weather = opts.weather;
+      if (opts?.timeOfDay) {
+        this.timeOfDay = opts.timeOfDay;
+      } else if (this.selectedLine === 'N37') {
+        this.timeOfDay = 'night';
+      }
+    }
     if (opts?.eventFrequency) this.eventFrequency = opts.eventFrequency;
 
     const catalog = getBusRouteCatalog(this.selectedLine);
-    const isColdDark = this.startMode === 'depot_r1_cold_dark';
-    const isContinuous = this.startMode === 'continuous_24h';
-    const startSM = isColdDark ? 26 : catalog.stops[0].distanceM;
+    const isColdDark = this.startMode === 'depot_r1_cold_dark' && !trialSpec && !opts?.passengerMode;
+    const isContinuous = this.startMode === 'continuous_24h' && !trialSpec && !opts?.passengerMode;
+    const isPassenger = Boolean(opts?.passengerMode);
+    const startSM =
+      typeof opts?.jumpInS === 'number'
+        ? Math.max(40, Math.min(catalog.totalDistanceM - 60, opts.jumpInS))
+        : trialSpec
+          ? trialSpec.id === 'mza_articulated_reverse'
+            ? 96
+            : trialSpec.id === 'mza_night_n37_exam'
+              ? 3040
+              : 54
+          : isColdDark
+            ? 26
+            : catalog.stops[0].distanceM;
     const startSample = sampleBusRouteSpline(startSM, this.selectedLine);
+    const initialSpeed =
+      typeof opts?.jumpInSpeedKmh === 'number' ? Math.max(0, Math.min(58, opts.jumpInSpeedKmh)) : 0;
 
     this.phase = 'playing';
-    this.cameraMode = 'cab';
+    this.cameraMode = isPassenger ? 'walk' : 'cab';
     this.elapsedSec = 0;
     this.engineRunning = !isColdDark;
     this.depotBarrierOpenRatio = isColdDark ? 0 : 1;
     this.kinematics = {
       sM: startSM,
-      lateralOffsetM: isColdDark ? 2.95 : 3.05,
+      lateralOffsetM: isColdDark ? 2.95 : trialSpec ? 1.85 : 3.05,
       busYawRad: startSample.yawRad,
       trailerYawRad: startSample.yawRad,
       articulationAngleDeg: 0,
       antiJackknifeActive: false,
-      speedKmh: 0,
+      speedKmh: initialSpeed,
       accelerationMs2: 0,
       absActive: false,
       absPulse: false,
@@ -288,9 +398,9 @@ export class BusSimulationEngine {
       steeringWheelDeg: 0,
       wheelRotationRad: 0,
       rearAxleCutInM: 0,
-      zfGear: 1,
+      zfGear: initialSpeed > 25 ? 3 : 1,
       zfGearShiftPulse: false,
-      engineRpm: isColdDark ? 0 : 650,
+      engineRpm: isColdDark ? 0 : initialSpeed > 15 ? 1280 : 650,
       dieselFuelPct: isColdDark ? 68.0 : 88.0,
       coolantTempC: isColdDark ? 38.0 : 85.0,
       dieselRefuelingActive: false,
@@ -314,24 +424,29 @@ export class BusSimulationEngine {
     this.kneelingActive = false;
     this.wheelchairRampOpen = false;
     this.doors = {
-      door1Open: false,
-      door2Open: false,
+      door1Open: isPassenger,
+      door2Open: isPassenger,
       door3Open: false,
       door4Open: false,
-      door1Ratio: 0,
-      door2Ratio: 0,
+      door1Ratio: isPassenger ? 1 : 0,
+      door2Ratio: isPassenger ? 1 : 0,
       door3Ratio: 0,
       door4Ratio: 0,
       passengerPermit: true,
-      stopBrakeEngaged: false,
+      stopBrakeEngaged: isPassenger,
     };
     this.turnSignal = 'off';
+    this.headlightMode = this.timeOfDay === 'night' || this.selectedLine === 'N37' ? 'low' : 'day_led';
     this.wipersOn = this.weather === 'rain' || this.weather === 'winter_ice';
-    this.currentStopIndex = isColdDark ? 0 : 1;
-    this.servedStops = new Set<number>(isColdDark ? [] : [0]);
+    const nextIdx = catalog.stops.findIndex((st) => st.distanceM > startSM + 12);
+    this.currentStopIndex = nextIdx >= 0 ? nextIdx : Math.max(0, catalog.stops.length - 1);
+    this.servedStops = new Set<number>(
+      catalog.stops.filter((st) => st.index < this.currentStopIndex).map((st) => st.index),
+    );
     this.announcedStops.clear();
     this.stopBellNotifiedStops.clear();
     this.dwellRemainingSec = 0;
+    this.onDemandServedCount = 0;
     this.passengersOnboard = isColdDark
       ? 0
       : this.selectedVehicle === 'solaris_urbino_18_diesel' || this.selectedVehicle === 'ikarus_280'
@@ -353,9 +468,44 @@ export class BusSimulationEngine {
     const bootClock = formatClock(resolveBaseHour(this.timeOfDay), 0);
     this.cityEvents = createInitialCityEventState(this.eventFrequency, bootClock);
     this.endlessShift = createInitialEndlessShiftState(isContinuous);
-    this.walkAround.active = false;
+    this.nightGathering = createInitialNightGatheringState(this.selectedLine === 'N37');
+    this.academyTrial = createAcademyRuntimeState(trialSpec ? trialSpec.id : null, 'buses');
+    this.passengerMode = createPassengerModeState(
+      isPassenger,
+      catalog.stops[0].namePl,
+      catalog.stops[0].nameEn,
+    );
+    if (isPassenger) {
+      const wx = startSample.x + Math.cos(startSample.yawRad) * (this.kinematics.lateralOffsetM + 2.35);
+      const wz = startSample.z - Math.sin(startSample.yawRad) * (this.kinematics.lateralOffsetM + 2.35);
+      this.walkAround = {
+        active: true,
+        x: wx,
+        y: startSample.y + 1.66,
+        z: wz,
+        yawRad: startSample.yawRad + Math.PI * 0.5,
+        pitchRad: 0,
+      };
+    } else {
+      this.walkAround.active = false;
+    }
 
-    if (isColdDark) {
+    if (isPassenger) {
+      this.setBanner(
+        'TRYB PASAŻERA WTP: Autobus AI otworzył drzwi! Wsiądź [E] lub kliknij „Wsiądź do pojazdu”, skasuj bilet w kasowniku i użyj przycisku STOP.',
+        'WTP PASSENGER MODE: AI bus opened doors! Board [E] or click "Board Vehicle", validate your ticket & press STOP before on-demand stops.',
+      );
+    } else if (trialSpec) {
+      this.setBanner(
+        `AKADEMIA MZA: ${trialSpec.titlePl} — ${trialSpec.objectivePl}`,
+        `MZA ACADEMY: ${trialSpec.titleEn} — ${trialSpec.objectiveEn}`,
+      );
+    } else if (typeof opts?.jumpInS === 'number') {
+      this.setBanner(
+        `PRZEJĘCIE POJAZDU Z CENTRALI OCC (JUMP-IN): Linia ${this.selectedLine} · ${Math.round(startSM)} m · ${Math.round(initialSpeed)} km/h!`,
+        `OCC CONTROL JUMP-IN ACTIVE: Line ${this.selectedLine} · ${Math.round(startSM)} m · ${Math.round(initialSpeed)} km/h!`,
+      );
+    } else if (isColdDark) {
       this.setBanner(
         'Zajezdnia MZA R-1 Woronicza (Cold & Dark): Uruchom silnik / zasilanie [G], zatankuj ON, zwolnij hamulec ręczny [Spacja], włącz bieg [D] i wyjedź przez szlaban!',
         'MZA R-1 Woronicza Depot (Cold & Dark): Start engine/power [G], refuel ON diesel, release parking brake [Space], shift to [D] and pull out past the barrier!',
@@ -364,6 +514,11 @@ export class BusSimulationEngine {
       this.setBanner(
         'Ciągła Służba 24h aktywna! Obsługuj półkursy „Tam i z powrotem” — mnożnik PD rośnie do 2.0x. Zakończ w dowolnej chwili przez Radio [R].',
         'Endless 24h Shift active! Drive outbound & return half-trips — XP multiplier scales up to 2.0x. End anytime via Radio [R].',
+      );
+    } else if (this.selectedLine === 'N37') {
+      this.triggerPa(
+        'Linia nocna N37, kierunek: Dworzec Centralny – Pętla Zlotowa. Wszystkie przystanki pośrednie na trasie są przystankami na żądanie.',
+        'Night Line N37 towards Central Station Night Gathering. All intermediate stops are On-Demand.',
       );
     } else if (this.selectedLine === '179') {
       this.triggerPa(
@@ -674,10 +829,64 @@ export class BusSimulationEngine {
     this.radioSquelchPulsePending = false;
     this.ikarusShiftPulsePending = false;
     this.ikarusShiftGrindPending = false;
+    this.ztmValidatorPulsePending = false;
+    this.passengerStopPulsePending = false;
 
     if (this.phase !== 'playing') return this.getSnapshot();
 
     this.elapsedSec += dtSec;
+
+    // Passenger Mode AI Chauffeur autopilot: steers along lane, honors STOP button for NŻ stops, opens/closes doors
+    if (this.passengerMode.enabled) {
+      const cat = getBusRouteCatalog(this.selectedLine);
+      const nextStop = cat.stops[Math.max(0, Math.min(this.currentStopIndex, cat.stops.length - 1))];
+      const distToStop = nextStop.distanceM - this.kinematics.sM;
+      const sampleNow = sampleBusRouteSpline(this.kinematics.sM, this.selectedLine);
+      const sigs = evaluateAllRoadSignals(this.elapsedSec, this.selectedLine);
+      const nextSig = findNextRoadSignal(this.kinematics.sM, sigs, this.endlessShift.routeDirection);
+      const redAhead =
+        nextSig && (nextSig.phase === 'red' || nextSig.phase === 'yellow')
+          ? nextSig.spec.distanceM - this.kinematics.sM
+          : null;
+      const cmd = computePassengerAiAutopilot({
+        phase: this.passengerMode.phase,
+        speedLimitKmh: sampleNow.speedLimitKmh,
+        distToNextStopM: distToStop,
+        nextStopIsOnDemand: nextStop.isOnDemand,
+        stopButtonPressed: this.passengerMode.stopButtonPressed,
+        redSignalAheadDistM: redAhead,
+        dwellRemainingSec: this.dwellRemainingSec,
+      });
+      this.gear = 'D';
+      this.parkingBrake = false;
+      this.engineRunning = true;
+      const targetLat = cmd.shouldOpenDoors || distToStop < 40 ? 3.05 : 2.35;
+      const latErr = targetLat - this.kinematics.lateralOffsetM;
+      this.steerInput = Math.max(-0.55, Math.min(0.55, latErr * 0.25));
+      if (cmd.shouldOpenDoors && Math.abs(this.kinematics.speedKmh) < 1.2) {
+        this.throttleInput = 0;
+        this.brakeInput = 0.85;
+        this.doors = { ...this.doors, door1Open: true, door2Open: true, stopBrakeEngaged: true };
+        if (this.passengerMode.stopButtonPressed && Math.abs(distToStop) <= 10) {
+          this.passengerMode = { ...this.passengerMode, stopButtonPressed: false };
+        }
+      } else {
+        if (this.doors.door1Open || this.doors.door2Open) {
+          this.doors = {
+            ...this.doors,
+            door1Open: false,
+            door2Open: false,
+            door3Open: false,
+            door4Open: false,
+            stopBrakeEngaged: false,
+          };
+        }
+        const err = cmd.targetSpeedKmh - this.kinematics.speedKmh;
+        this.throttleInput = err > 1 ? Math.min(0.75, err * 0.08) : 0;
+        this.brakeInput = err < -1 ? Math.min(0.85, -err * 0.08) : 0;
+      }
+    }
+
     if (this.bannerTimerSec > 0) {
       this.bannerTimerSec = Math.max(0, this.bannerTimerSec - dtSec);
       if (this.bannerTimerSec === 0) {
@@ -788,6 +997,48 @@ export class BusSimulationEngine {
 
     this.stepDoorsAndStopService(dtSec, rushHour.passengerDemandMultiplier);
     this.stepSignalsAndAiTraffic(prevSM, dtSec, rushHour.trafficDensityMultiplier);
+
+    if (this.selectedLine === 'N37') {
+      this.nightGathering = stepNightGatheringState(
+        this.nightGathering,
+        dtSec,
+        this.kinematics.sM,
+        this.kinematics.speedKmh,
+      );
+    }
+
+    if (this.academyTrial.active && this.academyTrial.status === 'in_progress') {
+      const proj = evaluateBusProjection(
+        this.kinematics.sM,
+        this.kinematics.lateralOffsetM,
+        this.kinematics.busYawRad,
+        this.selectedLine,
+        this.endlessShift.routeDirection,
+      );
+      const anyDoor =
+        this.doors.door1Open || this.doors.door2Open || this.doors.door3Open || this.doors.door4Open;
+      const prevStatus = this.academyTrial.status;
+      this.academyTrial = evaluateBusAcademyStep(
+        this.academyTrial,
+        {
+          sM: this.kinematics.sM,
+          lateralOffsetM: this.kinematics.lateralOffsetM,
+          speedKmh: this.kinematics.speedKmh,
+          distanceToCurbM: proj.distanceToCurbM,
+          kneelingActive: this.kneelingActive,
+          doorsOpen: anyDoor,
+          absActive: this.kinematics.absActive,
+          articulationAngleRad: (this.kinematics.articulationAngleDeg * Math.PI) / 180,
+          onDemandHandledCount: this.onDemandServedCount,
+          arrivedAtZlotOnTime: this.nightGathering.arrivedOnTime,
+        },
+        dtSec,
+      );
+      if (this.academyTrial.status !== prevStatus) {
+        this.setBanner(this.academyTrial.stepProgressLabelPl, this.academyTrial.stepProgressLabelEn);
+      }
+    }
+
     return this.getSnapshot();
   }
 
@@ -847,6 +1098,7 @@ export class BusSimulationEngine {
     if (canBoard && anyDoorOpen && !this.servedStops.has(targetStop.index)) {
       if (this.dwellRemainingSec <= 0) {
         this.dwellRemainingSec = targetStop.dwellSec;
+        if (targetStop.isOnDemand) this.onDemandServedCount += 1;
         const proj = evaluateBusProjection(
           this.kinematics.sM,
           this.kinematics.lateralOffsetM,
@@ -1159,6 +1411,9 @@ export class BusSimulationEngine {
         curbBumpPulse: Boolean(this.kinematics.curbImpactPulse),
         ikarusShiftPulse: this.ikarusShiftPulsePending,
         ikarusShiftGrind: this.ikarusShiftGrindPending,
+        ztmValidatorPulse: this.ztmValidatorPulsePending,
+        passengerStopPulse: this.passengerStopPulsePending,
+        nightCentralAmbientActive: this.selectedLine === 'N37' && this.nightGathering.playerInGatheringBay,
       },
       driverCard,
       eventFrequency: this.eventFrequency,
@@ -1166,6 +1421,9 @@ export class BusSimulationEngine {
       cityEvents: this.cityEvents,
       endlessShift: this.endlessShift,
       rushHour,
+      nightGathering: this.nightGathering,
+      academyTrial: this.academyTrial,
+      passengerMode: this.passengerMode,
     };
   }
 }

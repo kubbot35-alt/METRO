@@ -215,8 +215,19 @@ export function createPesaSwingExteriorRig(maxAnisotropy = 4): IPesaSwingExterio
   wheelGeo.rotateZ(Math.PI * 0.5);
   const bellowsGeo = createRoundedPanelGeometry(2.18, 2.28, 0.88, 0.16, 0.04);
 
+  const contactShadowMat = registerTramVram(
+    new THREE.MeshBasicMaterial({ color: 0x05070b, transparent: true, opacity: 0.42, depthWrite: false }),
+    'material',
+    'pesa-contact-shadow',
+  );
+  const contactShadowGeo = registerTramVram(new THREE.PlaneGeometry(2.72, 5.9), 'geometry', 'pesa-cshadow-geo');
+  contactShadowGeo.rotateX(-Math.PI * 0.5);
+
   for (let i = 0; i < 5; i += 1) {
     const { sectionGroup, doorMeshes } = buildSectionCarbody(i, palette);
+    const cShadow = new THREE.Mesh(contactShadowGeo, contactShadowMat);
+    cShadow.position.y = 0.04;
+    sectionGroup.add(cShadow);
     allRightDoors.push(...doorMeshes);
     if (i === 0 || i === 2 || i === 4) {
       const bogie = new THREE.Group();
@@ -237,11 +248,19 @@ export function createPesaSwingExteriorRig(maxAnisotropy = 4): IPesaSwingExterio
       rightBlinker.position.set(1.02, 0.95, -3.55);
       sectionGroup.add(leftBlinker, rightBlinker);
     }
+    sectionGroup.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o !== cShadow) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
     root.add(sectionGroup);
     sectionGroups.push(sectionGroup);
 
     if (i < 4) {
       const bellows = new THREE.Mesh(bellowsGeo, bellowsMat);
+      bellows.castShadow = true;
+      bellows.receiveShadow = true;
       root.add(bellows);
       bellowsMeshes.push(bellows);
     }
@@ -272,8 +291,10 @@ export function createPesaSwingExteriorRig(maxAnisotropy = 4): IPesaSwingExterio
     root,
     update(snapshot: ITramSimulationSnapshot, elapsedSec: number): void {
       const poses = snapshot.articulatedSections;
-      // Hide section 0 solid exterior shell when inside the 3D cab so the cab windshield has an unobstructed forward view
-      sectionGroups[0].visible = snapshot.phase === 'title' || snapshot.cameraMode !== 'cab';
+      // Hide section 0 solid exterior shell when inside the 3D cab or passenger saloon
+      sectionGroups[0].visible =
+        snapshot.phase === 'title' ||
+        (snapshot.cameraMode !== 'cab' && snapshot.cameraMode !== 'passenger');
 
       for (let i = 0; i < poses.length; i += 1) {
         const pose = poses[i];

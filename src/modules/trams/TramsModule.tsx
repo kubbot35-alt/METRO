@@ -1,14 +1,19 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   defaultHubSaveManager,
+  getAcademyTrialById,
   isEditableElementTarget,
   safeExitPointerLock,
   SurfaceCompanionBroadcaster,
   SurfaceControlsHelpModal,
+  SurfaceOccPanel,
   SurfacePhotoModeOverlay,
   SurfaceZtmRadioModal,
   useI18n,
+  type IOccJumpInTarget,
+  type IPassengerTransferOption,
   type ISurfaceVehicleLiveryConfig,
+  type SurfaceLicenseId,
 } from '../../core';
 import type { IHubModuleLaunchPreset } from '../../hub/hubTypes';
 import { createTramAudioEngine, type ITramAudioEngine } from './audio';
@@ -30,14 +35,16 @@ import {
 export interface ITramsModuleProps {
   readonly initialQuickDriveLine9?: boolean;
   readonly initialLaunchPreset?: IHubModuleLaunchPreset;
+  readonly onLaunchPreset?: (preset: IHubModuleLaunchPreset) => void;
   readonly onReturnToHub: () => void;
 }
 
-const CAMERA_CYCLE: readonly TramCameraMode[] = ['cab', 'exterior', 'pantograph', 'mirror'];
+const CAMERA_CYCLE: readonly TramCameraMode[] = ['cab', 'exterior', 'pantograph', 'mirror', 'cinematic'];
 
 export default function TramsModule({
   initialQuickDriveLine9 = false,
   initialLaunchPreset,
+  onLaunchPreset,
   onReturnToHub,
 }: ITramsModuleProps) {
   const { lang: language } = useI18n();
@@ -47,6 +54,7 @@ export default function TramsModule({
   const audioRef = useRef<ITramAudioEngine | null>(null);
   const companionRef = useRef<SurfaceCompanionBroadcaster | null>(null);
   const recordedGameoverRef = useRef<boolean>(false);
+  const recordedLicenseRef = useRef<string | null>(null);
 
   const [snapshot, setSnapshot] = useState<ITramSimulationSnapshot>(() => {
     const eng = engineRef.current;
@@ -66,18 +74,40 @@ export default function TramsModule({
     ) {
       eng.setStartMode(initialLaunchPreset.startMode);
     }
-    if (initialQuickDriveLine9 || initialLaunchPreset?.quickDrive) {
-      eng.startCourse();
+    if (initialLaunchPreset?.jumpInWeather) {
+      eng.setWeather(initialLaunchPreset.jumpInWeather);
+    }
+    if (initialLaunchPreset?.jumpInTimeOfDay) {
+      eng.setTimeOfDay(initialLaunchPreset.jumpInTimeOfDay);
+    }
+    if (
+      initialQuickDriveLine9 ||
+      initialLaunchPreset?.quickDrive ||
+      initialLaunchPreset?.academyTrialId ||
+      initialLaunchPreset?.passengerMode
+    ) {
+      eng.startCourse({
+        jumpInS: initialLaunchPreset?.jumpInS,
+        jumpInSpeedKmh: initialLaunchPreset?.jumpInSpeedKmh,
+        academyTrialId: initialLaunchPreset?.academyTrialId as SurfaceLicenseId | undefined,
+        passengerMode: initialLaunchPreset?.passengerMode,
+      });
     }
     return eng.getSnapshot();
   });
   const [liveries, setLiveries] = useState(() => defaultHubSaveManager.loadHubProfile().surfaceLiveries);
+  const [unlockedLicenses, setUnlockedLicenses] = useState<readonly SurfaceLicenseId[]>(
+    () => defaultHubSaveManager.loadHubProfile().surfaceLicenses ?? [],
+  );
   const [muted, setMuted] = useState<boolean>(false);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
   const [photoModeActive, setPhotoModeActive] = useState<boolean>(false);
   const [photoFovDeg, setPhotoFovDeg] = useState<number>(58);
+  const [photoRollDeg, setPhotoRollDeg] = useState<number>(0);
+  const [photoSolarHour, setPhotoSolarHour] = useState<number>(13);
   const [helpModalOpen, setHelpModalOpen] = useState<boolean>(false);
   const [radioModalOpen, setRadioModalOpen] = useState<boolean>(false);
+  const [occModalOpen, setOccModalOpen] = useState<boolean>(false);
 
   const activeLivery: ISurfaceVehicleLiveryConfig = liveries[snapshot.selectedVehicle];
 
@@ -85,9 +115,17 @@ export default function TramsModule({
     setLiveries((prev) => ({ ...prev, [nextCfg.vehicleId]: nextCfg }));
   }, []);
 
-  const executeCabControl = useCallback((ctrl: TramCabControlId): void => {
+  const executeCabControl = useCallback((ctrl: TramCabControlId | 'ztm_validator' | 'passenger_stop'): void => {
     const eng = engineRef.current;
     const audio = audioRef.current;
+    if (ctrl === 'ztm_validator') {
+      eng.validatePassengerTicket();
+      return;
+    }
+    if (ctrl === 'passenger_stop') {
+      eng.pressPassengerStop();
+      return;
+    }
     if (ctrl === 'tram_bell') {
       eng.setBellActive(true);
       audio?.triggerManualBellTap();
@@ -131,7 +169,31 @@ export default function TramsModule({
     } else if (snapshot.phase === 'playing') {
       recordedGameoverRef.current = false;
     }
-  }, [snapshot.phase, snapshot.driverCard, snapshot.selectedVehicle, snapshot.startMode]);
+
+    if (
+      snapshot.academyTrial.active &&
+      snapshot.academyTrial.status === 'passed' &&
+      snapshot.academyTrial.trialId &&
+      recordedLicenseRef.current !== snapshot.academyTrial.trialId
+    ) {
+      recordedLicenseRef.current = snapshot.academyTrial.trialId;
+      const spec = getAcademyTrialById(snapshot.academyTrial.trialId);
+      const updated = defaultHubSaveManager.recordSurfaceLicense(
+        'trams',
+        snapshot.academyTrial.trialId,
+        spec?.xpReward ?? 280,
+      );
+      setUnlockedLicenses(updated.surfaceLicenses ?? []);
+    }
+  }, [
+    snapshot.phase,
+    snapshot.driverCard,
+    snapshot.selectedVehicle,
+    snapshot.startMode,
+    snapshot.academyTrial.active,
+    snapshot.academyTrial.status,
+    snapshot.academyTrial.trialId,
+  ]);
 
   useEffect(() => {
     const host = canvasHostRef.current;
@@ -180,6 +242,7 @@ export default function TramsModule({
               ? 'go_branch'
               : 'go_straight';
       if (snap.phase === 'playing') {
+        const trialSpec = snap.academyTrial.trialId ? getAcademyTrialById(snap.academyTrial.trialId) : undefined;
         companion.publishIfDue(
           {
             activeModule: 'trams',
@@ -227,6 +290,13 @@ export default function TramsModule({
             leftDoorsOpen: snap.leftDoorsOpen,
             rightDoorsOpen: snap.rightDoorsOpen,
             collisionAssistActive: snap.collisionAssistWarning,
+            academyTrialLabel: trialSpec ? trialSpec.titlePl : null,
+            academyScorePct: snap.academyTrial.active ? snap.academyTrial.scorePct : null,
+            occStatusSummary: snap.passengerMode.enabled
+              ? snap.passengerMode.ticketValidated
+                ? 'PASAŻER · BILET SKASOWANY ✓'
+                : 'PASAŻER · SKASUJ BILET'
+              : null,
             stops: cat.stops.map((s) => ({
               id: s.id,
               namePl: s.namePl,
@@ -264,6 +334,13 @@ export default function TramsModule({
       active = false;
       delete w.__advance;
       window.removeEventListener('resize', handleResize);
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+        } catch {
+          // ignore
+        }
+      }
       companion.close();
       audioEngine.dispose();
       sceneRenderer.dispose();
@@ -285,7 +362,17 @@ export default function TramsModule({
         safeExitPointerLock();
         setPhotoModeActive((prev) => {
           const next = !prev;
-          if (!next) rendererRef.current?.setCameraFov(58);
+          if (!next) {
+            setPhotoFovDeg(58);
+            setPhotoRollDeg(0);
+            rendererRef.current?.setCameraFov(58);
+            rendererRef.current?.setCameraRollDeg(0);
+            rendererRef.current?.setPhotoSolarHour(null);
+          } else {
+            const curTod = eng.getSnapshot().timeOfDay;
+            const initHour = curTod === 'morning' ? 8.5 : curTod === 'sunset' ? 18.5 : curTod === 'night' ? 22.5 : 13;
+            setPhotoSolarHour(initHour);
+          }
           return next;
         });
         return;
@@ -294,9 +381,13 @@ export default function TramsModule({
       if (e.key === 'Escape') {
         safeExitPointerLock();
         setPhotoModeActive(false);
+        setPhotoFovDeg(58);
+        setPhotoRollDeg(0);
         setHelpModalOpen(false);
         setRadioModalOpen(false);
         rendererRef.current?.setCameraFov(58);
+        rendererRef.current?.setCameraRollDeg(0);
+        rendererRef.current?.setPhotoSolarHour(null);
         if (snap.phase === 'playing' || snap.phase === 'paused') {
           e.preventDefault();
           eng.togglePause();
@@ -319,6 +410,26 @@ export default function TramsModule({
         audioRef.current?.triggerRadioSquelch();
         setRadioModalOpen((prev) => !prev);
         return;
+      }
+      if (snap.passengerMode.enabled) {
+        if (code === 'KeyE') {
+          e.preventDefault();
+          if (snap.passengerMode.phase === 'waiting_at_stop') eng.boardAsPassenger();
+          else eng.validatePassengerTicket();
+          setSnapshot(eng.getSnapshot());
+          return;
+        }
+        if (code === 'Space') {
+          e.preventDefault();
+          if (snap.passengerMode.phase === 'onboard') eng.pressPassengerStop();
+          setSnapshot(eng.getSnapshot());
+          return;
+        }
+        if (code === 'KeyV') {
+          if (snap.passengerMode.phase === 'onboard') eng.cyclePassengerSeatView();
+          setSnapshot(eng.getSnapshot());
+          return;
+        }
       }
       if (code === 'KeyW' || code === 'ArrowUp') {
         e.preventDefault();
@@ -359,6 +470,7 @@ export default function TramsModule({
       else if (code === 'Digit2') eng.setCameraMode('exterior');
       else if (code === 'Digit3') eng.setCameraMode('pantograph');
       else if (code === 'Digit4') eng.setCameraMode('mirror');
+      else if (code === 'Digit5') eng.setCameraMode('cinematic');
       else if (code === 'KeyC') eng.toggleWalkAround();
       setSnapshot(eng.getSnapshot());
     };
@@ -437,9 +549,21 @@ export default function TramsModule({
           snapshot={snapshot}
           locale={language}
           liveryConfig={activeLivery}
+          unlockedLicenses={unlockedLicenses}
           onLiveryConfigUpdated={handleLiveryUpdated}
           onStartService={() => {
+            recordedLicenseRef.current = null;
             engineRef.current.startCourse();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onStartAcademyTrial={(trialId) => {
+            recordedLicenseRef.current = null;
+            engineRef.current.startCourse({ academyTrialId: trialId });
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onStartPassengerMode={() => {
+            recordedLicenseRef.current = null;
+            engineRef.current.startCourse({ passengerMode: true });
             setSnapshot(engineRef.current.getSnapshot());
           }}
           onSelectVehicle={(v) => {
@@ -496,6 +620,9 @@ export default function TramsModule({
           }}
           onOpenPhotoMode={() => {
             safeExitPointerLock();
+            const curTod = engineRef.current.getSnapshot().timeOfDay;
+            const initHour = curTod === 'morning' ? 8.5 : curTod === 'sunset' ? 18.5 : curTod === 'night' ? 22.5 : 13;
+            setPhotoSolarHour(initHour);
             setPhotoModeActive(true);
           }}
           onOpenHelpModal={() => {
@@ -508,6 +635,10 @@ export default function TramsModule({
             setSnapshot(engineRef.current.getSnapshot());
           }}
           onReturnToHub={onReturnToHub}
+          onReturnToTitle={() => {
+            engineRef.current.returnToTitle();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
           onSetNotch={(n) => {
             engineRef.current.setControllerNotch(n);
             setSnapshot(engineRef.current.getSnapshot());
@@ -587,6 +718,35 @@ export default function TramsModule({
             setSnapshot(engineRef.current.getSnapshot());
           }}
           onTrackBrakeUp={() => undefined}
+          onPassengerBoard={() => {
+            engineRef.current.boardAsPassenger();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onPassengerValidateTicket={() => {
+            engineRef.current.validatePassengerTicket();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onPassengerPressStop={() => {
+            engineRef.current.pressPassengerStop();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onPassengerCycleSeat={() => {
+            engineRef.current.cyclePassengerSeatView();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onPassengerTransfer={(hub: IPassengerTransferOption) => {
+            engineRef.current.alightAsPassenger();
+            if (onLaunchPreset) {
+              onLaunchPreset({
+                moduleId: hub.targetModuleId,
+                lineId: hub.targetLineId,
+                vehicleId: hub.targetVehicleId,
+                quickDrive: true,
+                passengerMode: true,
+                jumpInTimeOfDay: hub.targetLineId === 'N37' ? 'night' : 'noon',
+              });
+            }
+          }}
         />
       )}
 
@@ -613,6 +773,53 @@ export default function TramsModule({
         />
       )}
 
+      {occModalOpen && (
+        <div
+          data-testid="tram-occ-modal-overlay"
+          className="fixed inset-0 z-40 flex items-center justify-center bg-black/80 p-3 sm:p-6 overflow-y-auto"
+        >
+          <div className="w-full max-w-6xl">
+            <SurfaceOccPanel
+              isModal
+              onClose={() => setOccModalOpen(false)}
+              onJumpIn={(target: IOccJumpInTarget) => {
+                setOccModalOpen(false);
+                if (onLaunchPreset) {
+                  onLaunchPreset({
+                    moduleId: target.moduleId,
+                    lineId: target.lineId,
+                    vehicleId: target.vehicleId,
+                    quickDrive: true,
+                    jumpInS: target.jumpInS,
+                    jumpInSpeedKmh: target.jumpInSpeedKmh,
+                    jumpInWeather: target.jumpInWeather,
+                    jumpInTimeOfDay: target.jumpInTimeOfDay,
+                  });
+                } else if (target.moduleId === 'trams') {
+                  if (target.lineId === '9' || target.lineId === '17') {
+                    engineRef.current.setLine(target.lineId);
+                  }
+                  if (
+                    target.vehicleId === 'pesa_120na_swing' ||
+                    target.vehicleId === 'konstal_105na' ||
+                    target.vehicleId === 'hyundai_140n_warsolino'
+                  ) {
+                    engineRef.current.setVehicle(target.vehicleId);
+                  }
+                  engineRef.current.setWeather(target.jumpInWeather);
+                  engineRef.current.setTimeOfDay(target.jumpInTimeOfDay);
+                  engineRef.current.startCourse({
+                    jumpInS: target.jumpInS,
+                    jumpInSpeedKmh: target.jumpInSpeedKmh,
+                  });
+                  setSnapshot(engineRef.current.getSnapshot());
+                }
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       {photoModeActive && (
         <SurfacePhotoModeOverlay
           locale={language}
@@ -629,11 +836,24 @@ export default function TramsModule({
             setPhotoFovDeg(nextFov);
             rendererRef.current?.setCameraFov(nextFov);
           }}
+          rollDeg={photoRollDeg}
+          onChangeRollDeg={(nextRoll) => {
+            setPhotoRollDeg(nextRoll);
+            rendererRef.current?.setCameraRollDeg(nextRoll);
+          }}
+          solarHour={photoSolarHour}
+          onChangeSolarHour={(nextHour) => {
+            setPhotoSolarHour(nextHour);
+            rendererRef.current?.setPhotoSolarHour(nextHour);
+          }}
           onCapturePng={() => rendererRef.current?.capturePhotoDataUrl() ?? null}
           onClosePhotoMode={() => {
             setPhotoModeActive(false);
             setPhotoFovDeg(58);
+            setPhotoRollDeg(0);
             rendererRef.current?.setCameraFov(58);
+            rendererRef.current?.setCameraRollDeg(0);
+            rendererRef.current?.setPhotoSolarHour(null);
           }}
         />
       )}
@@ -654,7 +874,9 @@ export default function TramsModule({
             engineRef.current.togglePause();
             setSnapshot(engineRef.current.getSnapshot());
           }}
+          onOpenOcc={() => setOccModalOpen(true)}
           onRestart={() => {
+            recordedLicenseRef.current = null;
             engineRef.current.startCourse();
             setSnapshot(engineRef.current.getSnapshot());
           }}

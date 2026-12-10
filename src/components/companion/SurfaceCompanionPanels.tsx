@@ -148,6 +148,29 @@ export function TramCompanionPanel({
         </div>
       </div>
 
+      {(packet.academyTrialLabel || packet.occStatusSummary) && (
+        <div
+          data-testid="companion-tram-krok9-strip"
+          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 font-mono-tabular text-xs"
+        >
+          {packet.academyTrialLabel && (
+            <div className="rounded-lg border border-sky-500/50 bg-sky-950/35 px-3 py-2 flex items-center justify-between">
+              <span className="font-bold text-sky-200">
+                {tr('AKADEMIA TW R-3:', 'TW R-3 ACADEMY:')} {packet.academyTrialLabel}
+              </span>
+              {typeof packet.academyScorePct === 'number' && (
+                <span className="font-extrabold text-amber-300">{Math.round(packet.academyScorePct)}%</span>
+              )}
+            </div>
+          )}
+          {packet.occStatusSummary && (
+            <div className="rounded-lg border border-emerald-500/45 bg-emerald-950/30 px-3 py-2 text-emerald-200 font-bold">
+              {packet.occStatusSummary}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-8 rounded-xl border border-slate-700 bg-[#0b111e] p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -260,6 +283,41 @@ export function BusCompanionPanel({
         </div>
       </div>
 
+      {(packet.lineId === 'N37' || packet.academyTrialLabel || packet.occStatusSummary) && (
+        <div
+          data-testid="companion-bus-krok9-strip"
+          className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 font-mono-tabular text-xs"
+        >
+          {packet.lineId === 'N37' && (
+            <div className="rounded-lg border border-amber-400/60 bg-indigo-950/55 px-3 py-2 flex items-center justify-between">
+              <span className="font-bold text-amber-200">
+                {tr('ZLOT DW. CENTRALNY', 'DW. CENTRALNY ZLOT')} ({packet.nightGatheringTargetClock ?? '00:15'})
+              </span>
+              <span className="font-black text-amber-300">
+                {typeof packet.nightGatheringCountdownSec === 'number'
+                  ? `${Math.max(0, Math.ceil(packet.nightGatheringCountdownSec))}s`
+                  : packet.nightGatheringPhase ?? 'N37'}
+              </span>
+            </div>
+          )}
+          {packet.academyTrialLabel && (
+            <div className="rounded-lg border border-sky-500/50 bg-sky-950/35 px-3 py-2 flex items-center justify-between">
+              <span className="font-bold text-sky-200 truncate">
+                {tr('AKADEMIA MZA:', 'MZA ACADEMY:')} {packet.academyTrialLabel}
+              </span>
+              {typeof packet.academyScorePct === 'number' && (
+                <span className="font-extrabold text-amber-300 ml-2">{Math.round(packet.academyScorePct)}%</span>
+              )}
+            </div>
+          )}
+          {packet.occStatusSummary && (
+            <div className="rounded-lg border border-emerald-500/45 bg-emerald-950/30 px-3 py-2 text-emerald-200 font-bold">
+              {packet.occStatusSummary}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-8 rounded-xl border border-slate-700 bg-[#0b111e] p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -283,7 +341,13 @@ export function BusCompanionPanel({
         </div>
         <div className="lg:col-span-4 flex justify-center">
           <OsmCabinGpsWidget
-            corridorId={packet.lineId === '179' ? 'line_179' : 'line_175'}
+            corridorId={
+              packet.lineId === 'N37'
+                ? 'line_n37'
+                : packet.lineId === '179'
+                  ? 'line_179'
+                  : 'line_175'
+            }
             sM={Math.max(70, 1250 - packet.distanceToNextStopM)}
             headingYawRad={0}
             nextStopName={tr(packet.nextStopNamePl, packet.nextStopNameEn)}

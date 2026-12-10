@@ -204,3 +204,120 @@ export function playCollisionAssistAlert(ctx: AudioContext, dest: AudioNode): vo
     osc.stop(now + offset + 0.1);
   });
 }
+
+/**
+ * Plays the iconic Warsaw ZTM ticket validator sound ("pik-bzzzt"):
+ * crisp high confirmation beep followed by thermal/mechanical stamp buzz.
+ */
+export function playZtmTicketValidatorBeep(ctx: AudioContext, dest: AudioNode): void {
+  const now = ctx.currentTime;
+  // 1. Crisp "pik!" confirmation beep (2480 Hz)
+  const beep = ctx.createOscillator();
+  const beepGain = ctx.createGain();
+  beep.type = 'sine';
+  beep.frequency.setValueAtTime(2480, now);
+  beepGain.gain.setValueAtTime(0.22, now);
+  beepGain.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+  beep.connect(beepGain);
+  beepGain.connect(dest);
+  beep.start(now);
+  beep.stop(now + 0.09);
+
+  // 2. Authentic "bzzzt" micro-printer motor & punch pulse
+  const motor = ctx.createOscillator();
+  const motorFilter = ctx.createBiquadFilter();
+  const motorGain = ctx.createGain();
+  motor.type = 'sawtooth';
+  motor.frequency.setValueAtTime(145, now + 0.08);
+  motor.frequency.linearRampToValueAtTime(182, now + 0.22);
+  motor.frequency.linearRampToValueAtTime(125, now + 0.34);
+  motorFilter.type = 'bandpass';
+  motorFilter.frequency.value = 920;
+  motorFilter.Q.value = 1.8;
+  motorGain.gain.setValueAtTime(0.001, now + 0.075);
+  motorGain.gain.linearRampToValueAtTime(0.16, now + 0.105);
+  motorGain.gain.setValueAtTime(0.14, now + 0.28);
+  motorGain.gain.exponentialRampToValueAtTime(0.001, now + 0.37);
+  motor.connect(motorFilter);
+  motorFilter.connect(motorGain);
+  motorGain.connect(dest);
+  motor.start(now + 0.075);
+  motor.stop(now + 0.38);
+}
+
+/**
+ * Plays a crisp tactile red STOP handrail button click + cabin notification ping.
+ */
+export function playPassengerStopClick(ctx: AudioContext, dest: AudioNode): void {
+  const now = ctx.currentTime;
+  // Mechanical tactile switch snap
+  const snap = ctx.createOscillator();
+  const sGain = ctx.createGain();
+  snap.type = 'triangle';
+  snap.frequency.setValueAtTime(840, now);
+  snap.frequency.exponentialRampToValueAtTime(220, now + 0.025);
+  sGain.gain.setValueAtTime(0.2, now);
+  sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+  snap.connect(sGain);
+  sGain.connect(dest);
+  snap.start(now);
+  snap.stop(now + 0.032);
+
+  // Soft two-note cabin STOP chime
+  const chime = ctx.createOscillator();
+  const cGain = ctx.createGain();
+  chime.type = 'sine';
+  chime.frequency.setValueAtTime(1320, now + 0.03);
+  chime.frequency.setValueAtTime(1046, now + 0.12);
+  cGain.gain.setValueAtTime(0.13, now + 0.03);
+  cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+  chime.connect(cGain);
+  cGain.connect(dest);
+  chime.start(now + 0.03);
+  chime.stop(now + 0.34);
+}
+
+/**
+ * Plays a subtle, clean ZTM OCC 2.0 dispatcher confirmation ping.
+ */
+export function playOccDispatchNotification(ctx: AudioContext, dest: AudioNode): void {
+  const now = ctx.currentTime;
+  [
+    { t: 0, f: 880 },
+    { t: 0.09, f: 1174.66 },
+  ].forEach(({ t, f }) => {
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(f, now + t);
+    g.gain.setValueAtTime(0.11, now + t);
+    g.gain.exponentialRampToValueAtTime(0.001, now + t + 0.16);
+    osc.connect(g);
+    g.connect(dest);
+    osc.start(now + t);
+    osc.stop(now + t + 0.17);
+  });
+}
+
+/**
+ * Plays a gentle nocturnal Warsaw Central Station diesel-idle & quiet night air swell.
+ */
+export function playNightCentralAmbientPulse(ctx: AudioContext, dest: AudioNode): void {
+  const now = ctx.currentTime;
+  const hum = ctx.createOscillator();
+  const filter = ctx.createBiquadFilter();
+  const g = ctx.createGain();
+  hum.type = 'sawtooth';
+  hum.frequency.setValueAtTime(52, now);
+  filter.type = 'lowpass';
+  filter.frequency.value = 140;
+  g.gain.setValueAtTime(0.001, now);
+  g.gain.linearRampToValueAtTime(0.045, now + 0.45);
+  g.gain.exponentialRampToValueAtTime(0.001, now + 1.8);
+  hum.connect(filter);
+  filter.connect(g);
+  g.connect(dest);
+  hum.start(now);
+  hum.stop(now + 1.85);
+}
+

@@ -2,11 +2,32 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig} from 'vite';
+import {defineConfig, loadEnv} from 'vite';
 
 export default defineConfig(({mode}) => {
+  const env = loadEnv(mode, process.cwd(), '');
+  const pickPublicFirebaseEnv = (viteKey: string, secretKey: string): string =>
+    (env[viteKey] || env[secretKey] || '').trim();
+
   return {
     base: './',
+    define: {
+      __WTP_FIREBASE_ENV__: JSON.stringify({
+        apiKey: pickPublicFirebaseEnv('VITE_FIREBASE_API_KEY', 'FIREBASE_API_KEY'),
+        authDomain: pickPublicFirebaseEnv('VITE_FIREBASE_AUTH_DOMAIN', 'FIREBASE_AUTH_DOMAIN'),
+        projectId: pickPublicFirebaseEnv('VITE_FIREBASE_PROJECT_ID', 'FIREBASE_PROJECT_ID'),
+        storageBucket: pickPublicFirebaseEnv('VITE_FIREBASE_STORAGE_BUCKET', 'FIREBASE_STORAGE_BUCKET'),
+        messagingSenderId: pickPublicFirebaseEnv(
+          'VITE_FIREBASE_MESSAGING_SENDER_ID',
+          'FIREBASE_MESSAGING_SENDER_ID',
+        ),
+        appId: pickPublicFirebaseEnv('VITE_FIREBASE_APP_ID', 'FIREBASE_APP_ID'),
+        firestoreDatabaseId: pickPublicFirebaseEnv(
+          'VITE_FIREBASE_DATABASE_ID',
+          'FIREBASE_DATABASE_ID',
+        ),
+      }),
+    },
     esbuild:
       mode === 'production'
         ? {

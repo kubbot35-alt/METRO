@@ -16,10 +16,22 @@ export * from './input/inputTargetGuard';
 export * from './components/ErrorBoundary';
 export * from './components/PerformanceMonitorOverlay';
 export * from './components/SurfaceControlsHelpModal';
+export * from './components/SurfaceGlbModStudioWidget';
 export * from './components/SurfaceLiveryStudioWidget';
 export * from './components/SurfacePhotoModeOverlay';
 export * from './components/SurfaceZtmRadioModal';
 export * from './map';
+export * from './map/warsawCityscapeCore';
+export * from './mods/surfaceGlbModStore';
+export * from './mods/surfaceGlbRuntimeRig';
+export * from './physics/surfaceSuspensionPhysics';
+export * from './vehicles/cabInteriorAndNightBeam';
+export * from './occ/surfaceOccEngine';
+export * from './occ/SurfaceOccPanel';
+export * from './academy/surfaceAcademyTypes';
+export * from './academy/surfaceAcademyEvaluator';
+export * from './academy/passengerModeCore';
+export * from './firebase';
 export {
   DEFAULT_GAME_SETTINGS,
   SettingsStorageService,

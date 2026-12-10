@@ -80,16 +80,38 @@ export function createBusLedMatrixTexture(text = '175  PL. PIŁSUDSKIEGO'): THRE
   canvas.height = 128;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = '#07090e';
+    const isNightLine = /^N\d{2}/i.test(text.trim());
+    ctx.fillStyle = isNightLine ? '#020408' : '#07090e';
     ctx.fillRect(0, 0, 512, 128);
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 4;
+    ctx.strokeStyle = isNightLine ? '#f8fafc' : '#1e293b';
+    ctx.lineWidth = isNightLine ? 5 : 4;
     ctx.strokeRect(4, 4, 504, 120);
-    ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 44px "JetBrains Mono", monospace';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(text, 256, 66);
+    if (isNightLine) {
+      // Authentic Warsaw night bus high-contrast white line box + crisp amber destination
+      const parts = text.trim().split(/\s+/);
+      const code = parts[0] ?? 'N37';
+      const dest = parts.slice(1).join(' ') || 'DW. CENTRALNY';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(10, 12, 122, 104);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(10, 12, 122, 104);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 46px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(code, 71, 66);
+
+      ctx.fillStyle = '#fde047';
+      ctx.font = 'bold 34px "JetBrains Mono", monospace';
+      ctx.fillText(dest, 322, 66);
+    } else {
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 44px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 256, 66);
+    }
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -187,14 +209,22 @@ export function paintSolarisENavCanvas(
 ): void {
   ctx.fillStyle = '#090e18';
   ctx.fillRect(0, 0, 384, 256);
-  ctx.fillStyle = '#f5c71a';
+  const isNightN37 = snap.selectedLine === 'N37';
+  ctx.fillStyle = isNightN37 ? '#0f172a' : '#f5c71a';
   ctx.fillRect(0, 0, 384, 42);
-  ctx.fillStyle = '#0f172a';
+  ctx.fillStyle = isNightN37 ? '#fde047' : '#0f172a';
   ctx.font = 'bold 20px "Chakra Petch", sans-serif';
-  ctx.fillText(`E-ROZKŁAD MZA · LINIA ${snap.selectedLine}`, 14, 28);
+  ctx.fillText(
+    isNightN37 ? `NOCNA LINIA N37 · ZLOT ${snap.nightGathering.targetClockLabel}` : `E-ROZKŁAD MZA · LINIA ${snap.selectedLine}`,
+    14,
+    28,
+  );
 
-  const arrow =
-    snap.splineSample.surfaceType === 'ursynow_roundabout'
+  const arrow = isNightN37
+    ? snap.nightGathering.phase === 'departing_convoy'
+      ? '⚡ ZLOT: ODJAZD ZBIORCZY!'
+      : `🌙 ZLOT ZA ${Math.max(0, Math.ceil(snap.nightGathering.countdownSec))} s`
+    : snap.splineSample.surfaceType === 'ursynow_roundabout'
       ? '↻ RONDO URSYNOWSKIE'
       : snap.nextStop.id === 'foksal_nz' && snap.distanceToNextStopM > 180
         ? '↰ LEWO: NOWY ŚWIAT'
@@ -203,7 +233,7 @@ export function paintSolarisENavCanvas(
           : snap.selectedLine === '179'
             ? '↑ AL. KEN (URSYNÓW)'
             : '↑ PROSTO (BUSPAS)';
-  ctx.fillStyle = '#38bdf8';
+  ctx.fillStyle = isNightN37 ? '#fde047' : '#38bdf8';
   ctx.font = 'bold 21px "JetBrains Mono", monospace';
   ctx.fillText(arrow, 16, 82);
 

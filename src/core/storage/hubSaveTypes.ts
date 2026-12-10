@@ -11,6 +11,15 @@ export const HUB_PROFILE_STORAGE_KEY = 'wtp_warszawa_hub_profile_v2';
 
 export type HubSaveVersion = typeof HUB_SAVE_VERSION;
 
+export type SurfaceLicenseId =
+  | 'mza_curb_kneel'
+  | 'mza_articulated_reverse'
+  | 'mza_wet_abs_brake'
+  | 'mza_night_n37_exam'
+  | 'tw_konstal_no_track_brake'
+  | 'tw_dead_zone_manual_switch'
+  | 'tw_hyundai_bidirectional';
+
 export interface IMetroSaveSection {
   readonly xp: number;
   readonly totalDistanceKm: number;
@@ -61,6 +70,7 @@ export interface IHubSaveProfile {
   readonly drivenVehicles: readonly string[];
   readonly coldDarkDepotsCompleted: readonly string[];
   readonly flawlessRunsCount: number;
+  readonly surfaceLicenses: readonly SurfaceLicenseId[];
   readonly metro: IMetroSaveSection;
   readonly trams: ITramsSaveSection;
   readonly buses: IBusesSaveSection;

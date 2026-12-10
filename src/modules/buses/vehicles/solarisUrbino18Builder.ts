@@ -72,6 +72,15 @@ export function createSolarisUrbino18ExteriorRig(maxAnisotropy = 4): ISolarisUrb
     'material',
     'u18-led-175',
   );
+  const ledN37Mat = registerBusVram(
+    new THREE.MeshStandardMaterial({
+      map: createBusLedMatrixTexture('N37  DW. CENTRALNY'),
+      emissive: 0xfef3c7,
+      emissiveIntensity: 1.15,
+    }),
+    'material',
+    'u18-led-n37',
+  );
   const plateMat = registerBusVram(
     new THREE.MeshStandardMaterial({ map: liveryTex, roughness: 0.35 }),
     'material',
@@ -204,10 +213,12 @@ export function createSolarisUrbino18ExteriorRig(maxAnisotropy = 4): ISolarisUrb
     update(snapshot: IBusSimulationSnapshot, _elapsedSec: number): void {
       root.position.set(snapshot.worldX, snapshot.worldY, snapshot.worldZ);
       root.rotation.set(snapshot.busPitchRad, snapshot.busYawRad, 0, 'YXZ');
-      bodyGroup.visible = snapshot.phase === 'title' || snapshot.cameraMode !== 'cab';
+      bodyGroup.visible =
+        snapshot.phase === 'title' || (snapshot.cameraMode !== 'cab' && snapshot.cameraMode !== 'passenger');
       bodyGroup.rotation.z = -snapshot.busRollRad;
 
-      frontLed.material = snapshot.selectedLine === '179' ? led179Mat : led175Mat;
+      frontLed.material =
+        snapshot.selectedLine === 'N37' ? ledN37Mat : snapshot.selectedLine === '179' ? led179Mat : led175Mat;
 
       const artRad = -THREE.MathUtils.degToRad(snapshot.articulationAngleDeg);
       trailerPivotGroup.rotation.y = artRad;

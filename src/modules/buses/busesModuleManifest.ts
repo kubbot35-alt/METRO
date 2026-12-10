@@ -12,11 +12,11 @@ export const BUSES_MODULE_METADATA: ITransportModuleMetadata = {
   titlePl: 'Autobusy MZA / WTP',
   titleEn: 'MZA / WTP Buses',
   subtitlePl:
-    '3 grywalne autobusy (Solaris Urbino 12 Electric #5842, przegubowy Urbino 18 Diesel #8832 oraz kultowy Ikarus 280.26 #5740 z 5-biegowym manualem), 2 trasy (Linia 175 + Linia 179) oraz Zajezdnia R-1 Woronicza.',
+    '3 grywalne autobusy (Solaris Urbino 12E #5842, przegubowy Urbino 18 #8832 i Ikarus 280.26 #5740 z 5-biegowym manualem), 3 linie (175, 179 oraz Nocna N37 ze Zlotem na Dw. Centralnym), Plac Manewrowy MZA R-1 i Tryb Pasażera.',
   subtitleEn:
-    '3 playable buses (Solaris Urbino 12 Electric #5842, articulated Urbino 18 Diesel #8832 & classic Ikarus 280.26 #5740 with 5-speed manual), 2 routes (Line 175 + Line 179) & R-1 Woronicza Depot.',
-  statusLabelPl: 'v2.0 AKTYWNE (3 POJAZDY · 2 LINIE + R-1)',
-  statusLabelEn: 'v2.0 ACTIVE (3 BUSES · 2 LINES + R-1)',
+    '3 playable buses (Solaris Urbino 12E #5842, articulated Urbino 18 #8832 & Ikarus 280.26 #5740 with 5-speed manual), 3 lines (175, 179 & Night N37 with Dw. Centralny Gathering), MZA R-1 Academy Yard & Passenger Mode.',
+  statusLabelPl: 'v2.0 AKTYWNE (3 POJAZDY · 3 LINIE + N37 + R-1)',
+  statusLabelEn: 'v2.0 ACTIVE (3 BUSES · 3 LINES + N37 + R-1)',
   status: 'active',
   version: '2.0.0',
   plannedVehicles: [
@@ -24,8 +24,8 @@ export const BUSES_MODULE_METADATA: ITransportModuleMetadata = {
     'Solaris Urbino 18 Diesel (#8832)',
     'Ikarus 280.26 (#5740)',
   ],
-  routeSummaryPl: '3 Pojazdy · 2 Linie (Linia 175 + Linia 179) · Zajezdnia R-1 Woronicza',
-  routeSummaryEn: '3 Buses · 2 Lines (Line 175 + Line 179) · R-1 Woronicza Depot',
+  routeSummaryPl: '3 Pojazdy · Linie 175, 179, Nocna N37 (Zlot) · Akademia R-1 · Tryb Pasażera',
+  routeSummaryEn: '3 Buses · Lines 175, 179, Night N37 (Zlot) · R-1 Academy · Passenger Mode',
   accentHex: '#38bdf8',
 };
 

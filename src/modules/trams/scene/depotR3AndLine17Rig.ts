@@ -12,36 +12,31 @@ export interface IDepotR3AndLine17Rig {
   update(snapshot: ITramSimulationSnapshot): void;
 }
 
+/**
+ * Zajezdnia Tramwajowa R-3 Mokotów hall, parallel storage tracks, and bi-parting sliding depot doors.
+ * Shown strictly during `depot_r3_cold_dark` pull-out runs so Line 17 quick-start opens cleanly onto
+ * the full 2026 Warsaw streetscape & PBR cityscape.
+ */
 export function createDepotR3AndLine17Rig(): IDepotR3AndLine17Rig {
   const group = new THREE.Group();
 
   const brickMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x7c2d12, roughness: 0.72, metalness: 0.12 }),
+    new THREE.MeshStandardMaterial({ color: 0x7c3420, roughness: 0.82, metalness: 0.08 }),
     'material',
     'r3-brick',
   );
   const steelMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.65 }),
+    new THREE.MeshStandardMaterial({ color: 0x263140, roughness: 0.48, metalness: 0.62 }),
     'material',
     'r3-steel',
   );
   const gateYellowMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0xf5c71a, roughness: 0.38, metalness: 0.25 }),
+    new THREE.MeshStandardMaterial({ color: 0xe6b91c, roughness: 0.42, metalness: 0.22 }),
     'material',
     'r3-gate-mat',
   );
-  const officeGlassMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x0ea5e9, roughness: 0.18, metalness: 0.78 }),
-    'material',
-    'sluzewiec-glass',
-  );
-  const foliageMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.78 }),
-    'material',
-    'mokotow-trees',
-  );
 
-  // 1. Zajezdnia Tramwajowa R-3 Mokotów Hall, Parallel Storage Tracks & Bi-Parting Depot Doors (s = 8..62m)
+  // Zajezdnia Tramwajowa R-3 Mokotów Hall & Parallel Yard Tracks (s = 8..62m)
   const depotRoot = new THREE.Group();
   const depotSample = sampleTramRouteSpline(35, '17');
   depotRoot.position.set(depotSample.x, depotSample.y, depotSample.z);
@@ -54,15 +49,14 @@ export function createDepotR3AndLine17Rig(): IDepotR3AndLine17Rig {
   hallRoof.position.set(0, 6.3, 0);
   depotRoot.add(hallWallL, hallWallR, hallRoof);
 
-  // Parallel yard storage tracks beside departure bay
-  const yardTrackGeo = createRoundedPanelGeometry(2.6, 0.14, 50, 0.04, 0.01);
+  const yardTrackGeo = createRoundedPanelGeometry(2.6, 0.12, 50, 0.04, 0.01);
   for (const offset of [-4.8, 4.8]) {
     const yt = new THREE.Mesh(yardTrackGeo, steelMat);
     yt.position.set(offset, 0.05, 0);
     depotRoot.add(yt);
   }
 
-  // Bi-parting horizontal sliding depot doors at R3_MOKOTOW_DEPOT_GATE_M (clear overhead catenary wire!)
+  // Bi-parting horizontal sliding depot doors at R3_MOKOTOW_DEPOT_GATE_M
   const gateSample = sampleTramRouteSpline(R3_MOKOTOW_DEPOT_GATE_M, '17');
   const gatePortalGroup = new THREE.Group();
   gatePortalGroup.position.set(gateSample.x, gateSample.y, gateSample.z);
@@ -102,46 +96,28 @@ export function createDepotR3AndLine17Rig(): IDepotR3AndLine17Rig {
   );
   signBoard.position.set(0, 5.9, 0);
   gatePortalGroup.add(pillarL, pillarR, depotDoorLeft, depotDoorRight, signBoard);
+
+  depotRoot.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  gatePortalGroup.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
   group.add(depotRoot, gatePortalGroup);
-
-  // 2. Line 17 Corridor Landmarks: Służewiec Office Towers + Pole Mokotowskie Park Trees
-  const line17Group = new THREE.Group();
-  for (let i = 0; i < 8; i += 1) {
-    const s = 180 + i * 115;
-    const smp = sampleTramRouteSpline(s, '17');
-    const side = i % 2 === 0 ? -1 : 1;
-    const h = 24 + (i % 3) * 12;
-    const bldg = new THREE.Mesh(createRoundedPanelGeometry(20, h, 22, 0.6, 0.15), officeGlassMat);
-    bldg.position.set(smp.x + side * 34, h * 0.5, smp.z);
-    line17Group.add(bldg);
-  }
-
-  const treeCrownGeo = registerTramVram(new THREE.SphereGeometry(2.4, 10, 8), 'geometry', 'mokotow-crown');
-  const treeInst = new THREE.InstancedMesh(treeCrownGeo, foliageMat, 40);
-  treeInst.frustumCulled = false;
-  const dummy = new THREE.Object3D();
-  for (let i = 0; i < 40; i += 1) {
-    const s = 1320 + i * 18;
-    const smp = sampleTramRouteSpline(s, '17');
-    const side = i % 2 === 0 ? -1 : 1;
-    dummy.position.set(smp.x + side * 8.5, smp.y + 3.6, smp.z);
-    dummy.updateMatrix();
-    treeInst.setMatrixAt(i, dummy.matrix);
-  }
-  treeInst.instanceMatrix.needsUpdate = true;
-  line17Group.add(treeInst);
-  group.add(line17Group);
 
   return {
     group,
     update(snapshot: ITramSimulationSnapshot): void {
-      const showDepot = snapshot.startMode === 'depot_r3_cold_dark' || snapshot.selectedLine === '17';
+      const showDepot = snapshot.startMode === 'depot_r3_cold_dark';
       depotRoot.visible = showDepot;
       gatePortalGroup.visible = showDepot;
-      line17Group.visible = snapshot.selectedLine === '17';
-
-      const isWinter = snapshot.weather === 'winter_ice';
-      foliageMat.color.setHex(isWinter ? 0xe2e8f0 : 0x15803d);
+      if (!showDepot) return;
 
       const gateSampleNow = sampleTramRouteSpline(R3_MOKOTOW_DEPOT_GATE_M, snapshot.selectedLine);
       gatePortalGroup.position.set(gateSampleNow.x, gateSampleNow.y, gateSampleNow.z);

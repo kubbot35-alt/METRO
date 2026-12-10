@@ -1,24 +1,30 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
+  getAcademyTrialsForModule,
   OsmGeoJsonImporterWidget,
+  SurfaceGlbModStudioWidget,
   SurfaceLiveryStudioWidget,
   type ISurfaceVehicleLiveryConfig,
   type LanguageId,
+  type SurfaceEventFrequency,
+  type SurfaceLicenseId,
 } from '../../../core';
 import type {
   ITramSimulationSnapshot,
   TramTimeOfDay,
   TramWeatherMode,
 } from '../physics/tramPhysicsTypes';
-import type { SurfaceEventFrequency } from '../../../core';
 import type { TramLineId, TramStartMode, TramVehicleId } from '../routes/tramRouteTypes';
 
 export interface ITramTitleOverlayProps {
   readonly snapshot: ITramSimulationSnapshot;
   readonly locale: LanguageId;
   readonly liveryConfig: ISurfaceVehicleLiveryConfig;
+  readonly unlockedLicenses: readonly SurfaceLicenseId[];
   readonly onLiveryConfigUpdated: (next: ISurfaceVehicleLiveryConfig) => void;
   readonly onStartService: () => void;
+  readonly onStartAcademyTrial: (trialId: SurfaceLicenseId) => void;
+  readonly onStartPassengerMode: () => void;
   readonly onSelectVehicle: (vehicleId: TramVehicleId) => void;
   readonly onSelectLine: (lineId: TramLineId) => void;
   readonly onSelectStartMode: (startMode: TramStartMode) => void;
@@ -32,8 +38,11 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
   snapshot,
   locale,
   liveryConfig,
+  unlockedLicenses,
   onLiveryConfigUpdated,
   onStartService,
+  onStartAcademyTrial,
+  onStartPassengerMode,
   onSelectVehicle,
   onSelectLine,
   onSelectStartMode,
@@ -43,6 +52,8 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
   onReturnToHub,
 }) => {
   const isEn = locale === 'en';
+  const [studioTab, setStudioTab] = useState<'livery_osm' | 'academy' | 'glb_mods'>('livery_osm');
+  const tramTrials = getAcademyTrialsForModule('trams');
   const is105Na = snapshot.selectedVehicle === 'konstal_105na';
   const isWarsolino = snapshot.selectedVehicle === 'hyundai_140n_warsolino';
   const isLine17 = snapshot.selectedLine === '17';
@@ -91,7 +102,7 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
       </div>
 
       {/* Center Hero Title & Configurator Card */}
-      <div className="max-w-3xl mx-auto w-full bg-slate-950/90 border border-amber-400/35 rounded-2xl p-4 sm:p-5 shadow-2xl pointer-events-auto">
+      <div className="max-w-3xl mx-auto w-full max-h-[76vh] overflow-y-auto metro-scroll bg-slate-950/90 border border-amber-400/35 rounded-2xl p-4 sm:p-5 shadow-2xl pointer-events-auto">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
           <span
             className="px-2.5 py-1 rounded text-slate-950 font-mono font-bold text-xs uppercase tracking-wider"
@@ -341,35 +352,123 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5 mb-3">
-          <SurfaceLiveryStudioWidget
-            locale={locale}
-            vehicleId={snapshot.selectedVehicle}
-            config={liveryConfig}
-            onConfigUpdated={onLiveryConfigUpdated}
-          />
-          <OsmGeoJsonImporterWidget
-            corridorId={snapshot.selectedLine === '17' ? 'line_17' : 'line_9'}
-          />
+        <div className="space-y-2 mb-3">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              data-testid="tram-studio-tab-livery"
+              onClick={() => setStudioTab('livery_osm')}
+              className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+                studioTab === 'livery_osm'
+                  ? 'bg-amber-400 text-slate-950'
+                  : 'border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+              }`}
+            >
+              {isEn ? 'Liveries & OSM Map' : 'Malowania & Mapa OSM'}
+            </button>
+            <button
+              type="button"
+              data-testid="tram-studio-tab-academy"
+              onClick={() => setStudioTab('academy')}
+              className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+                studioTab === 'academy'
+                  ? 'bg-emerald-400 text-slate-950'
+                  : 'border border-emerald-700/70 bg-slate-900 text-emerald-300 hover:border-emerald-400'
+              }`}
+            >
+              {isEn ? 'TW Academy · R-3 Yard (3 Trials)' : 'Akademia TW · Plac R-3 (3 próby)'}
+            </button>
+            <button
+              type="button"
+              data-testid="tram-studio-tab-glb"
+              onClick={() => setStudioTab('glb_mods')}
+              className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[10px] font-bold uppercase ${
+                studioTab === 'glb_mods'
+                  ? 'bg-amber-400 text-slate-950'
+                  : 'border border-slate-700 bg-slate-900 text-slate-300 hover:border-slate-500'
+              }`}
+            >
+              {isEn ? '3D Mods / .GLB' : 'Mody 3D / .GLB'}
+            </button>
+          </div>
+          {studioTab === 'livery_osm' ? (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
+              <SurfaceLiveryStudioWidget
+                locale={locale}
+                vehicleId={snapshot.selectedVehicle}
+                config={liveryConfig}
+                onConfigUpdated={onLiveryConfigUpdated}
+              />
+              <OsmGeoJsonImporterWidget
+                corridorId={snapshot.selectedLine === '17' ? 'line_17' : 'line_9'}
+              />
+            </div>
+          ) : studioTab === 'academy' ? (
+            <div
+              data-testid="tram-academy-trials-grid"
+              className="grid grid-cols-1 sm:grid-cols-3 gap-2 rounded-xl border border-emerald-700/50 bg-slate-900/90 p-2.5"
+            >
+              {tramTrials.map((trial) => {
+                const earned = unlockedLicenses.includes(trial.id);
+                return (
+                  <button
+                    key={trial.id}
+                    type="button"
+                    data-testid={`start-academy-${trial.id}`}
+                    onClick={() => onStartAcademyTrial(trial.id)}
+                    className="cursor-pointer rounded-lg border border-slate-700 bg-slate-950 p-2.5 text-left hover:border-emerald-400 transition"
+                  >
+                    <div className="flex items-center justify-between gap-1.5">
+                      <span className="text-xs font-bold text-slate-100">
+                        {isEn ? trial.titleEn : trial.titlePl}
+                      </span>
+                      <span
+                        className={`rounded px-1.5 py-0.5 font-mono text-[9px] font-extrabold uppercase shrink-0 ${
+                          earned ? 'bg-emerald-500 text-slate-950' : 'bg-amber-500/20 text-amber-300'
+                        }`}
+                      >
+                        {earned ? (isEn ? 'LICENSED ✓' : 'LICENCJA ✓') : `+${trial.xpReward} XP`}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-slate-400 leading-snug">
+                      {isEn ? trial.objectiveEn : trial.objectivePl}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <SurfaceGlbModStudioWidget locale={locale} vehicleId={snapshot.selectedVehicle} />
+          )}
         </div>
 
-        <button
-          type="button"
-          data-start="true"
-          onClick={onStartService}
-          className="w-full py-3 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide uppercase shadow-lg transition cursor-pointer"
-        >
-          {isEn
-            ? `▶ START TRAM DUTY – LINE ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : isWarsolino ? 'HYUNDAI 140N WARSOLINO' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`
-            : `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : isWarsolino ? 'HYUNDAI 140N WARSOLINO' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`}
-        </button>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <button
+            type="button"
+            data-start="true"
+            onClick={onStartService}
+            className="sm:col-span-2 w-full py-3 px-5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm sm:text-base tracking-wide uppercase shadow-lg transition cursor-pointer"
+          >
+            {isEn
+              ? `▶ START TRAM DUTY – LINE ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : isWarsolino ? 'HYUNDAI 140N WARSOLINO' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`
+              : `▶ ROZPOCZNIJ SŁUŻBĘ – LINIA ${snapshot.selectedLine} (${is105Na ? 'KONSTAL 105Na' : isWarsolino ? 'HYUNDAI 140N WARSOLINO' : 'PESA 120Na SWING'} ${liveryConfig.fleetNumber})`}
+          </button>
+          <button
+            type="button"
+            data-testid="tram-passenger-mode-btn"
+            onClick={onStartPassengerMode}
+            className="w-full py-3 px-4 rounded-xl border border-sky-400/80 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-extrabold text-xs sm:text-sm tracking-wide uppercase transition cursor-pointer"
+          >
+            {isEn ? '🎫 RIDE AS PASSENGER' : '🎫 JEDŹ JAKO PASAŻER'}
+          </button>
+        </div>
       </div>
 
       {/* Flat Bottom Control Reference Bar */}
       <div className="max-w-4xl mx-auto w-full bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-2 text-center text-xs font-mono text-slate-300 pointer-events-auto">
         {isEn
-          ? '[W/S] Traction/Brake · [Space/B] Bell · [D] Doors · [[]/[]] Warsolino L/R Doors · [K] Cab A↔B · [Z] Turnout · [P] 600V · [1-4/C] Cameras'
-          : '[W/S] Zadajnik · [Spacja/B] Dzwonek · [D] Drzwi · [[]/[]] Drzwi L/P Warsolino · [K] Kabina A↔B · [Z] Zwrotnica · [P] 600V · [1-4/C] Kamery'}
+          ? '[W/S] Traction/Brake · [Space/B] Bell · [D] Doors · [[]/[]] Warsolino L/R Doors · [K] Cab A↔B · [Z] Turnout · [P] 600V · [1-5/C] Cameras'
+          : '[W/S] Zadajnik · [Spacja/B] Dzwonek · [D] Drzwi · [[]/[]] Drzwi L/P Warsolino · [K] Kabina A↔B · [Z] Zwrotnica · [P] 600V · [1-5/C] Kamery'}
       </div>
     </div>
   );

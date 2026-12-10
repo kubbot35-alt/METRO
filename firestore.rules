@@ -1,0 +1,322 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1: Strict Default-Deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Auth & Ownership Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedEmail() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedEmail() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // Primitive Validation Helpers
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidNonBlankString(val, minLen, maxLen) {
+      return isValidString(val, minLen, maxLen) && val.trim().size() >= minLen;
+    }
+
+    function isValidInt(val, minVal, maxVal) {
+      return val is int && val >= minVal && val <= maxVal;
+    }
+
+    function isValidNumber(val, minVal, maxVal) {
+      return val is number && val >= minVal && val <= maxVal;
+    }
+
+    function isValidBoundedList(val, maxItems) {
+      return val is list && val.size() <= maxItems;
+    }
+
+    function isValidSurfaceLicensesList(val) {
+      return isValidBoundedList(val, 7)
+        && val.hasOnly([
+          'mza_curb_kneel',
+          'mza_articulated_reverse',
+          'mza_wet_abs_brake',
+          'mza_night_n37_exam',
+          'tw_konstal_no_track_brake',
+          'tw_dead_zone_manual_switch',
+          'tw_hyundai_bidirectional'
+        ]);
+    }
+
+    function isValidMultimodalBadgesList(val) {
+      return isValidBoundedList(val, 10)
+        && val.hasOnly([
+          'master_rails_and_asphalt',
+          'prl_classic_and_modern',
+          'flawless_service',
+          'king_of_depots'
+        ]);
+    }
+
+    function isValidDailyModulesList(val) {
+      return isValidBoundedList(val, 3)
+        && val.hasOnly(['metro', 'trams', 'buses']);
+    }
+
+    // Entity Validators
+    function isValidDriverProfile(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'driverName',
+          'totalXp',
+          'globalRankId',
+          'isMasterDispatcherUnlocked',
+          'metroXp',
+          'tramsXp',
+          'busesXp',
+          'totalDistanceKm',
+          'completedCourses',
+          'surfaceLicenses',
+          'multimodalBadges',
+          'dailyContractDate',
+          'dailyCompletedModules',
+          'dailyBonusClaimed',
+          'multimodalStreakDays',
+          'saveVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'driverName',
+          'totalXp',
+          'globalRankId',
+          'isMasterDispatcherUnlocked',
+          'metroXp',
+          'tramsXp',
+          'busesXp',
+          'totalDistanceKm',
+          'completedCourses',
+          'surfaceLicenses',
+          'multimodalBadges',
+          'dailyContractDate',
+          'dailyCompletedModules',
+          'dailyBonusClaimed',
+          'multimodalStreakDays',
+          'saveVersion',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidNonBlankString(data.driverName, 1, 32)
+        && isValidInt(data.metroXp, 0, 5000000)
+        && isValidInt(data.tramsXp, 0, 5000000)
+        && isValidInt(data.busesXp, 0, 5000000)
+        && isValidInt(data.totalXp, 0, 10000000)
+        && data.totalXp == (data.metroXp + data.tramsXp + data.busesXp)
+        && isValidString(data.globalRankId, 1, 40)
+        && data.globalRankId.matches('^[a-z0-9_]+$')
+        && data.isMasterDispatcherUnlocked is bool
+        && isValidNumber(data.totalDistanceKm, 0, 1000000)
+        && isValidInt(data.completedCourses, 0, 100000)
+        && isValidSurfaceLicensesList(data.surfaceLicenses)
+        && isValidMultimodalBadgesList(data.multimodalBadges)
+        && isValidString(data.dailyContractDate, 10, 10)
+        && data.dailyContractDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && isValidDailyModulesList(data.dailyCompletedModules)
+        && data.dailyBonusClaimed is bool
+        && isValidInt(data.multimodalStreakDays, 0, 36500)
+        && isValidString(data.saveVersion, 1, 24)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'driverName',
+          'totalXp',
+          'globalRankId',
+          'isMasterDispatcherUnlocked',
+          'licensesCount',
+          'totalDistanceKm',
+          'completedCourses',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'driverName',
+          'totalXp',
+          'globalRankId',
+          'isMasterDispatcherUnlocked',
+          'licensesCount',
+          'totalDistanceKm',
+          'completedCourses',
+          'createdAt',
+          'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && isValidNonBlankString(data.driverName, 1, 32)
+        && isValidInt(data.totalXp, 0, 10000000)
+        && isValidString(data.globalRankId, 1, 40)
+        && data.globalRankId.matches('^[a-z0-9_]+$')
+        && data.isMasterDispatcherUnlocked is bool
+        && isValidInt(data.licensesCount, 0, 7)
+        && isValidNumber(data.totalDistanceKm, 0, 1000000)
+        && isValidInt(data.completedCourses, 0, 100000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidShiftRunLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'moduleId',
+          'lineId',
+          'vehicleId',
+          'distanceKm',
+          'xpEarned',
+          'flawless',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'moduleId',
+          'lineId',
+          'vehicleId',
+          'distanceKm',
+          'xpEarned',
+          'flawless',
+          'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.moduleId in ['metro', 'trams', 'buses']
+        && isValidString(data.lineId, 1, 16)
+        && data.lineId.matches('^[A-Za-z0-9_-]+$')
+        && isValidString(data.vehicleId, 1, 48)
+        && data.vehicleId.matches('^[A-Za-z0-9_-]+$')
+        && isValidNumber(data.distanceKm, 0, 5000)
+        && isValidInt(data.xpEarned, 0, 50000)
+        && data.flawless is bool
+        && data.createdAt is timestamp;
+    }
+
+    // Collection 1: Private Driver Profiles (/users/{userId})
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidDriverProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidDriverProfile(incoming(), userId)
+        && isValidId(userId)
+        && isOwner(userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'driverName',
+          'totalXp',
+          'globalRankId',
+          'isMasterDispatcherUnlocked',
+          'metroXp',
+          'tramsXp',
+          'busesXp',
+          'totalDistanceKm',
+          'completedCourses',
+          'surfaceLicenses',
+          'multimodalBadges',
+          'dailyContractDate',
+          'dailyCompletedModules',
+          'dailyBonusClaimed',
+          'multimodalStreakDays',
+          'saveVersion',
+          'updatedAt'
+        ])
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+
+      // Subcollection: Append-only Shift Run Logs (/users/{userId}/runs/{runId})
+      match /runs/{runId} {
+        allow get: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+        allow list: if isValidId(userId)
+          && isOwner(userId)
+          && request.query.limit != null
+          && request.query.limit <= 50;
+
+        allow create: if isValidId(userId)
+          && isValidId(runId)
+          && isOwner(userId)
+          && exists(/databases/$(database)/documents/users/$(userId))
+          && isValidShiftRunLog(incoming(), userId)
+          && incoming().createdAt == request.time;
+
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(runId) && isOwner(userId);
+      }
+    }
+
+    // Collection 2: PII-Free Public WTP Leaderboard (/leaderboard/{userId})
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && isVerifiedEmail();
+      allow list: if isVerifiedEmail()
+        && request.query.limit != null
+        && request.query.limit <= 25;
+
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && existsAfter(/databases/$(database)/documents/users/$(userId))
+        && getAfter(/databases/$(database)/documents/users/$(userId)).data.totalXp == incoming().totalXp
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidLeaderboardEntry(incoming(), userId)
+        && isValidId(userId)
+        && isOwner(userId)
+        && existsAfter(/databases/$(database)/documents/users/$(userId))
+        && getAfter(/databases/$(database)/documents/users/$(userId)).data.totalXp == incoming().totalXp
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'driverName',
+          'totalXp',
+          'globalRankId',
+          'isMasterDispatcherUnlocked',
+          'licensesCount',
+          'totalDistanceKm',
+          'completedCourses',
+          'updatedAt'
+        ])
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+  }
+}

@@ -6,6 +6,7 @@ export interface ITramPauseModalProps {
   readonly locale: LanguageId;
   readonly selectedLine?: '9' | '17';
   readonly onResume: () => void;
+  readonly onOpenOcc?: () => void;
   readonly onRestart: () => void;
   readonly onReturnToTitle: () => void;
   readonly onReturnToHub: () => void;
@@ -15,6 +16,7 @@ export const TramPauseModal: React.FC<ITramPauseModalProps> = ({
   locale,
   selectedLine = '9',
   onResume,
+  onOpenOcc,
   onRestart,
   onReturnToTitle,
   onReturnToHub,
@@ -37,6 +39,16 @@ export const TramPauseModal: React.FC<ITramPauseModalProps> = ({
           >
             {isEn ? '▶ Resume Tram Duty [Esc]' : '▶ Wznów służbę [Esc]'}
           </button>
+          {onOpenOcc && (
+            <button
+              type="button"
+              data-testid="tram-pause-open-occ-btn"
+              onClick={onOpenOcc}
+              className="w-full py-2.5 rounded-xl border border-sky-500/80 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 font-mono text-xs font-extrabold uppercase cursor-pointer"
+            >
+              {isEn ? '📡 ZTM Control Center (OCC 2.0 · Jump-In)' : '📡 Centrala Ruchu ZTM (OCC 2.0 · Jump-In)'}
+            </button>
+          )}
           <button
             type="button"
             onClick={onRestart}

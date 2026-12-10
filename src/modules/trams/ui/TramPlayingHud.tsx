@@ -1,5 +1,11 @@
-import React from 'react';
-import { OsmCabinGpsWidget, type LanguageId } from '../../../core';
+import React, { useState } from 'react';
+import {
+  getAcademyTrialById,
+  OsmCabinGpsWidget,
+  WARSAW_PASSENGER_TRANSFER_HUBS,
+  type IPassengerTransferOption,
+  type LanguageId,
+} from '../../../core';
 import type { ITramSimulationSnapshot, TramCameraMode } from '../physics/tramPhysicsTypes';
 
 export interface ITramPlayingHudProps {
@@ -35,6 +41,12 @@ export interface ITramPlayingHudProps {
   readonly onManualTurnoutThrow: () => void;
   readonly onTrackBrakeDown: () => void;
   readonly onTrackBrakeUp: () => void;
+  readonly onReturnToTitle?: () => void;
+  readonly onPassengerBoard?: () => void;
+  readonly onPassengerValidateTicket?: () => void;
+  readonly onPassengerPressStop?: () => void;
+  readonly onPassengerCycleSeat?: () => void;
+  readonly onPassengerTransfer?: (hub: IPassengerTransferOption) => void;
 }
 
 export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
@@ -69,8 +81,15 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   onManualTurnoutThrow,
   onTrackBrakeDown,
   onTrackBrakeUp,
+  onReturnToTitle,
+  onPassengerBoard,
+  onPassengerValidateTicket,
+  onPassengerPressStop,
+  onPassengerCycleSeat,
+  onPassengerTransfer,
 }) => {
   const isEn = locale === 'en';
+  const [transferDrawerOpen, setTransferDrawerOpen] = useState<boolean>(false);
   const isWarsolino = snapshot.selectedVehicle === 'hyundai_140n_warsolino';
   const nextSb = snapshot.nextSbSignal;
   const sbDist = nextSb ? Math.max(0, Math.round(Math.abs(nextSb.spec.distanceM - snapshot.positionM))) : null;
@@ -81,6 +100,9 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   const fogAlpha = Math.min(0.42, Number((edgeFog * 0.42).toFixed(2)));
   const canManualThrow =
     snapshot.cityEvents.activeKind === 'jammed_turnout' && snapshot.walkAround.active;
+  const activeTrialSpec = snapshot.academyTrial.trialId
+    ? getAcademyTrialById(snapshot.academyTrial.trialId)
+    : undefined;
 
   return (
     <div className="absolute inset-0 z-10 flex flex-col justify-between p-4 pointer-events-none select-none">
@@ -198,7 +220,7 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
               onClick={onCycleCamera}
               className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
             >
-              {isEn ? `Cam: ${snapshot.cameraMode.toUpperCase()} [1-4/C]` : `Kamera: ${snapshot.cameraMode.toUpperCase()} [1-4/C]`}
+              {isEn ? `Cam: ${snapshot.cameraMode.toUpperCase()} [1-5/C]` : `Kamera: ${snapshot.cameraMode.toUpperCase()} [1-5/C]`}
             </button>
             <button
               type="button"
@@ -261,9 +283,50 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
         </div>
       </div>
 
-      {/* Center Status / Hazard / Jammed Turnout Action */}
-      <div className="mx-auto flex flex-col items-center gap-2 pointer-events-auto">
-        {alertText && (
+      {/* Top-Center Status / Academy Exam / Hazard / Jammed Turnout Action (anchored above horizon) */}
+      <div className="mx-auto mb-auto mt-1 flex w-full max-w-2xl flex-col items-center gap-1.5 pointer-events-auto">
+        {snapshot.academyTrial.active && activeTrialSpec && (
+          <div
+            data-testid="tram-academy-exam-hud"
+            className="w-full rounded-xl border border-emerald-400/80 bg-[#071512]/95 px-4 py-2.5 text-slate-100 shadow-xl"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
+                  {isEn ? activeTrialSpec.depotLabelEn : activeTrialSpec.depotLabelPl} · {isEn ? 'LICENSE EXAM' : 'EGZAMIN LICENCYJNY'}
+                </p>
+                <p className="text-sm font-extrabold text-white">
+                  {isEn ? activeTrialSpec.titleEn : activeTrialSpec.titlePl}
+                </p>
+              </div>
+              <span className="rounded bg-emerald-500 px-2.5 py-1 font-mono text-xs font-extrabold text-slate-950">
+                {snapshot.academyTrial.scorePct}%
+              </span>
+            </div>
+            <p className="mt-1 font-mono text-xs text-emerald-200">
+              {isEn ? snapshot.academyTrial.stepProgressLabelEn : snapshot.academyTrial.stepProgressLabelPl}
+            </p>
+            {snapshot.academyTrial.status === 'passed' && (
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-700/60 pt-2">
+                <span className="text-xs font-extrabold text-emerald-300">
+                  {isEn
+                    ? `EXAM PASSED! Official TW License Granted (+${activeTrialSpec.xpReward} XP)`
+                    : `EGZAMIN ZDANY! Przyznano Licencję TW (+${activeTrialSpec.xpReward} XP)`}
+                </span>
+                {onReturnToTitle && (
+                  <button
+                    type="button"
+                    onClick={onReturnToTitle}
+                    className="cursor-pointer rounded bg-emerald-400 px-3 py-1 font-mono text-[11px] font-extrabold text-slate-950"
+                  >
+                    {isEn ? 'Next Trial' : 'Kolejna próba'}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {alertText && !snapshot.passengerMode.enabled && (
           <div
             data-testid={snapshot.collisionAssistWarning ? 'tram-fca-warning' : undefined}
             className={`px-5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold shadow-xl border ${
@@ -289,8 +352,130 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
         )}
       </div>
 
-      {/* Bottom Collapsible Control Dock */}
-      {!dockCollapsed ? (
+      {/* Bottom Dock: Passenger Mode Bar OR Motorniczy Control Dock */}
+      {snapshot.passengerMode.enabled ? (
+        <div
+          data-testid="tram-passenger-hud"
+          className="pointer-events-auto mx-auto w-full max-w-3xl space-y-2 rounded-xl border border-sky-400/70 bg-slate-950/95 p-3 text-slate-100 shadow-2xl"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+            <div>
+              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-400">
+                {isEn ? 'WTP PASSENGER MODE · TW AI MOTORMAN OPERATING' : 'TRYB PASAŻERA WTP · MOTORNICZY AI TW PROWADZI SKŁAD'}
+              </p>
+              <p className="text-sm font-bold text-white">
+                {snapshot.passengerMode.phase === 'waiting_at_stop'
+                  ? isEn
+                    ? `Waiting at stop: ${snapshot.passengerMode.currentStopNameEn} — board the tram!`
+                    : `Czekasz na przystanku: ${snapshot.passengerMode.currentStopNamePl} — wsiądź do tramwaju!`
+                  : isEn
+                    ? `Riding Line ${snapshot.selectedLine} · Next: ${snapshot.nextStop.nameEn}`
+                    : `Podróż Linią ${snapshot.selectedLine} · Następny: ${snapshot.nextStop.namePl}`}
+              </p>
+            </div>
+            <span
+              data-testid="tram-passenger-ticket-badge"
+              className={`rounded px-2.5 py-1 font-mono text-xs font-extrabold ${
+                snapshot.passengerMode.ticketValidated
+                  ? 'bg-emerald-500 text-slate-950'
+                  : 'bg-amber-400 text-slate-950'
+              }`}
+            >
+              {snapshot.passengerMode.ticketValidated
+                ? isEn
+                  ? 'TICKET VALIDATED ✓'
+                  : 'BILET SKASOWANY ✓'
+                : isEn
+                  ? 'VALIDATE ZTM TICKET'
+                  : 'SKASUJ BILET ZTM'}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {snapshot.passengerMode.phase === 'waiting_at_stop' ? (
+              <button
+                type="button"
+                data-testid="tram-passenger-board-btn"
+                onClick={onPassengerBoard}
+                className="cursor-pointer rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold uppercase text-slate-950 hover:bg-amber-300"
+              >
+                {isEn ? '▶ Board Tram [E]' : '▶ Wsiądź do tramwaju [E]'}
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  data-testid="tram-passenger-validate-btn"
+                  onClick={onPassengerValidateTicket}
+                  className={`cursor-pointer rounded-lg px-3.5 py-2 font-mono text-xs font-extrabold uppercase ${
+                    snapshot.passengerMode.ticketValidated
+                      ? 'border border-emerald-500 bg-emerald-500/20 text-emerald-300'
+                      : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
+                  }`}
+                >
+                  {snapshot.passengerMode.ticketValidated
+                    ? isEn
+                      ? '✓ ZTM Validator: OK'
+                      : '✓ Kasownik ZTM: OK'
+                    : isEn
+                      ? '🎫 Validate Ticket [E]'
+                      : '🎫 Skasuj bilet ZTM [E]'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="tram-passenger-stop-btn"
+                  onClick={onPassengerPressStop}
+                  className={`cursor-pointer rounded-lg px-3.5 py-2 font-mono text-xs font-extrabold uppercase ${
+                    snapshot.passengerMode.stopButtonPressed
+                      ? 'bg-red-600 text-white ring-2 ring-red-300'
+                      : 'border border-red-500/80 bg-red-600/20 text-red-200 hover:bg-red-600/40'
+                  }`}
+                >
+                  {snapshot.passengerMode.stopButtonPressed
+                    ? isEn
+                      ? '● STOP REQUESTED'
+                      : '● STOP ZGŁOSZONY'
+                    : isEn
+                      ? 'Handrail STOP [Space]'
+                      : 'Przycisk STOP [Spacja]'}
+                </button>
+                <button
+                  type="button"
+                  onClick={onPassengerCycleSeat}
+                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs font-bold text-slate-200 hover:border-sky-400"
+                >
+                  {isEn ? `Seat #${snapshot.passengerMode.seatIndex + 1} [V]` : `Miejsce #${snapshot.passengerMode.seatIndex + 1} [V]`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTransferDrawerOpen((prev) => !prev)}
+                  className="ml-auto cursor-pointer rounded-lg border border-sky-500/80 bg-sky-500/15 px-3 py-2 font-mono text-xs font-bold text-sky-200 hover:bg-sky-500/25"
+                >
+                  {isEn ? '⇄ Alight & WTP Transfer' : '⇄ Wysiądź i Przesiadka WTP'}
+                </button>
+              </>
+            )}
+          </div>
+          {transferDrawerOpen && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-slate-800 pt-2">
+              {WARSAW_PASSENGER_TRANSFER_HUBS.map((hub) => (
+                <button
+                  key={hub.id}
+                  type="button"
+                  onClick={() => onPassengerTransfer?.(hub)}
+                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left hover:border-amber-400"
+                >
+                  <p className="font-mono text-[10px] font-bold uppercase text-amber-400">
+                    {isEn ? hub.hubNameEn : hub.hubNamePl}
+                  </p>
+                  <p className="text-xs font-bold text-slate-100">
+                    {isEn ? hub.labelEn : hub.labelPl}
+                  </p>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      ) : !dockCollapsed ? (
         <div className="max-w-5xl mx-auto w-full bg-slate-950/92 border border-slate-800 rounded-2xl p-3 shadow-2xl pointer-events-auto">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {/* Traction / Brake Joystick Slider */}

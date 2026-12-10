@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
-import { LINE_9_SB_SIGNALS, LINE_9_TURNOUTS, sampleLine9Spline } from '../routes';
+import { LINE_9_SB_SIGNALS, LINE_9_TURNOUTS, sampleLine9Spline, sampleTramRouteSpline } from '../routes';
 import { createRoundedPanelGeometry, registerTramVram } from '../vehicles/tramVehicleAssets';
 
 export interface ISignalsAndTrafficRig {
@@ -17,6 +17,12 @@ interface ISbSignalMeshNode {
 interface ITurnoutMeshNode {
   readonly id: string;
   readonly barMesh: THREE.Mesh;
+}
+
+interface ITramAiVehicleVisual {
+  readonly group: THREE.Group;
+  readonly bodyMat: THREE.MeshStandardMaterial;
+  readonly brakeMat: THREE.MeshStandardMaterial;
 }
 
 export function createSignalsAndTrafficRig(): ISignalsAndTrafficRig {
@@ -42,8 +48,10 @@ export function createSignalsAndTrafficRig(): ISignalsAndTrafficRig {
 
     const post = new THREE.Mesh(postGeo, housingMat);
     post.position.set(2.15, 1.6, 0);
+    post.castShadow = true;
     const box = new THREE.Mesh(housingGeo, housingMat);
     box.position.set(2.15, 3.35, 0);
+    box.castShadow = true;
 
     const stopBarMat = registerTramVram(
       new THREE.MeshStandardMaterial({ color: 0xfef3c7, emissive: 0xfbbf24, emissiveIntensity: 0 }),
@@ -91,15 +99,21 @@ export function createSignalsAndTrafficRig(): ISignalsAndTrafficRig {
     turnoutNodes.push({ id: sw.id, barMesh });
   }
 
-  // AI Vehicles Pool (20 vehicles: sculpted cars & MZA buses with window bands and tail lamps)
-  const carGeo = createRoundedPanelGeometry(1.82, 1.38, 4.2, 0.22, 0.05);
+  // AI Vehicles Pool (20 sculpted cars & MZA buses with wheels, headlights, dynamic STOP brake lamps & shadows)
+  const carGeo = createRoundedPanelGeometry(1.82, 1.18, 4.2, 0.22, 0.05);
+  const carCabinGeo = createRoundedPanelGeometry(1.64, 0.56, 2.25, 0.14, 0.03);
   const busGeo = createRoundedPanelGeometry(2.45, 2.75, 11.4, 0.24, 0.05);
   const aiBusGlassGeo = createRoundedPanelGeometry(2.49, 1.12, 10.9, 0.08, 0.02);
   const aiBusRedGeo = createRoundedPanelGeometry(2.47, 0.66, 11.44, 0.08, 0.02);
-  const aiCarGlassGeo = createRoundedPanelGeometry(1.72, 0.56, 2.35, 0.1, 0.02);
-  const aiTailGeo = createRoundedPanelGeometry(0.28, 0.14, 0.08, 0.02, 0.008);
+  const aiTailGeo = createRoundedPanelGeometry(0.28, 0.13, 0.08, 0.02, 0.008);
+  const aiHeadGeo = createRoundedPanelGeometry(0.28, 0.12, 0.08, 0.02, 0.008);
+  const carWheelGeo = registerTramVram(new THREE.CylinderGeometry(0.32, 0.32, 0.22, 12), 'geometry', 'tram-ai-cwheel');
+  carWheelGeo.rotateZ(Math.PI * 0.5);
+  const busWheelGeo = registerTramVram(new THREE.CylinderGeometry(0.46, 0.46, 0.26, 12), 'geometry', 'tram-ai-bwheel');
+  busWheelGeo.rotateZ(Math.PI * 0.5);
+
   const aiGlassMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.18, metalness: 0.55 }),
+    new THREE.MeshStandardMaterial({ color: 0x0b1220, roughness: 0.16, metalness: 0.6 }),
     'material',
     'tram-ai-glass',
   );
@@ -108,13 +122,18 @@ export function createSignalsAndTrafficRig(): ISignalsAndTrafficRig {
     'material',
     'tram-ai-red',
   );
-  const aiTailMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0xff2a2a, emissive: 0xef4444, emissiveIntensity: 1.4 }),
+  const aiWheelMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.85, metalness: 0.12 }),
     'material',
-    'tram-ai-tail',
+    'tram-ai-wheel-mat',
   );
-  const vehicleGroups: THREE.Group[] = [];
-  const vehicleBodyMats: THREE.MeshStandardMaterial[] = [];
+  const aiHeadMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: 0xfff3cc, emissiveIntensity: 1.5 }),
+    'material',
+    'tram-ai-headlamp',
+  );
+
+  const visuals: ITramAiVehicleVisual[] = [];
 
   for (let i = 0; i < 20; i += 1) {
     const isBus = i % 5 === 0;
@@ -122,39 +141,66 @@ export function createSignalsAndTrafficRig(): ISignalsAndTrafficRig {
     const mat = registerTramVram(
       new THREE.MeshStandardMaterial({
         color: isBus ? 0xf5c71a : 0x38bdf8,
-        roughness: 0.35,
+        roughness: 0.34,
         metalness: 0.25,
       }),
       'material',
       `ai-veh-${i}`,
     );
+    const brakeMat = registerTramVram(
+      new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0xff2222, emissiveIntensity: 0.8 }),
+      'material',
+      `ai-brake-${i}`,
+    );
+
     const mesh = new THREE.Mesh(isBus ? busGeo : carGeo, mat);
-    mesh.position.y = isBus ? 1.48 : 0.78;
+    mesh.position.y = isBus ? 1.5 : 0.72;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
     vGroup.add(mesh);
+
     if (isBus) {
       const glassBand = new THREE.Mesh(aiBusGlassGeo, aiGlassMat);
-      glassBand.position.y = 1.98;
+      glassBand.position.y = 2.0;
       const redSkirt = new THREE.Mesh(aiBusRedGeo, aiRedMat);
-      redSkirt.position.y = 0.56;
+      redSkirt.position.y = 0.58;
       vGroup.add(glassBand, redSkirt);
+      for (const wz of [-3.4, 3.3] as const) {
+        for (const wx of [-1.16, 1.16] as const) {
+          const w = new THREE.Mesh(busWheelGeo, aiWheelMat);
+          w.position.set(wx, 0.46, wz);
+          vGroup.add(w);
+        }
+      }
       for (const tx of [-0.9, 0.9] as const) {
-        const tl = new THREE.Mesh(aiTailGeo, aiTailMat);
-        tl.position.set(tx, 0.85, 5.72);
-        vGroup.add(tl);
+        const tl = new THREE.Mesh(aiTailGeo, brakeMat);
+        tl.position.set(tx, 0.88, 5.72);
+        const hl = new THREE.Mesh(aiHeadGeo, aiHeadMat);
+        hl.position.set(tx, 0.82, -5.72);
+        vGroup.add(tl, hl);
       }
     } else {
-      const carGlass = new THREE.Mesh(aiCarGlassGeo, aiGlassMat);
-      carGlass.position.set(0, 1.15, -0.1);
+      const carGlass = new THREE.Mesh(carCabinGeo, aiGlassMat);
+      carGlass.position.set(0, 1.32, 0.08);
+      carGlass.castShadow = true;
       vGroup.add(carGlass);
+      for (const wz of [-1.3, 1.3] as const) {
+        for (const wx of [-0.85, 0.85] as const) {
+          const w = new THREE.Mesh(carWheelGeo, aiWheelMat);
+          w.position.set(wx, 0.32, wz);
+          vGroup.add(w);
+        }
+      }
       for (const tx of [-0.66, 0.66] as const) {
-        const tl = new THREE.Mesh(aiTailGeo, aiTailMat);
-        tl.position.set(tx, 0.72, 2.1);
-        vGroup.add(tl);
+        const tl = new THREE.Mesh(aiTailGeo, brakeMat);
+        tl.position.set(tx, 0.74, 2.12);
+        const hl = new THREE.Mesh(aiHeadGeo, aiHeadMat);
+        hl.position.set(tx, 0.68, -2.12);
+        vGroup.add(tl, hl);
       }
     }
     group.add(vGroup);
-    vehicleGroups.push(vGroup);
-    vehicleBodyMats.push(mat);
+    visuals.push({ group: vGroup, bodyMat: mat, brakeMat });
   }
 
   // Crosswalk Pedestrians (11 capsules)
@@ -166,6 +212,7 @@ export function createSignalsAndTrafficRig(): ISignalsAndTrafficRig {
   );
   const pedInst = new THREE.InstancedMesh(pedGeo, pedMat, 11);
   pedInst.frustumCulled = false;
+  pedInst.castShadow = true;
   group.add(pedInst);
   const dummy = new THREE.Object3D();
 
@@ -173,6 +220,9 @@ export function createSignalsAndTrafficRig(): ISignalsAndTrafficRig {
     group,
     update(snapshot: ITramSimulationSnapshot, elapsedSec: number): void {
       const blinkOn = Math.floor(elapsedSec * 4.5) % 2 === 0;
+      const isNight = snapshot.timeOfDay === 'night' || snapshot.timeOfDay === 'sunset';
+      aiHeadMat.emissiveIntensity = isNight ? 2.8 : 1.1;
+
       for (const node of sbNodes) {
         const st = snapshot.sbSignals.find((s) => s.spec.id === node.id);
         if (!st) continue;
@@ -192,23 +242,24 @@ export function createSignalsAndTrafficRig(): ISignalsAndTrafficRig {
       }
 
       snapshot.aiVehicles.forEach((veh, idx) => {
-        const vGrp = vehicleGroups[idx];
-        if (!vGrp) return;
-        const smp = sampleLine9Spline(veh.sM);
+        const vis = visuals[idx];
+        if (!vis) return;
+        const smp = sampleTramRouteSpline(veh.sM, snapshot.selectedLine);
         const cosY = Math.cos(smp.yawRad);
         const sinY = Math.sin(smp.yawRad);
-        vGrp.position.set(
+        vis.group.position.set(
           smp.x + cosY * veh.laneOffsetM,
           smp.y,
           smp.z - sinY * veh.laneOffsetM,
         );
         const yaw = veh.direction === 1 ? smp.yawRad : smp.yawRad + Math.PI;
-        vGrp.rotation.set(smp.pitchRad * veh.direction, yaw, 0, 'YXZ');
-        vehicleBodyMats[idx].color.setHex(veh.colorHex);
+        vis.group.rotation.set(smp.pitchRad * veh.direction, yaw, 0, 'YXZ');
+        vis.bodyMat.color.setHex(veh.colorHex);
+        vis.brakeMat.emissiveIntensity = veh.braking || veh.speedKmh < 2.2 ? 3.5 : isNight ? 1.15 : 0.45;
       });
 
       snapshot.aiPedestrians.forEach((ped, idx) => {
-        const smp = sampleLine9Spline(ped.crossingM);
+        const smp = sampleTramRouteSpline(ped.crossingM, snapshot.selectedLine);
         const cosY = Math.cos(smp.yawRad);
         const sinY = Math.sin(smp.yawRad);
         dummy.position.set(

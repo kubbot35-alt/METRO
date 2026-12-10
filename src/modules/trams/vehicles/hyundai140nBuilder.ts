@@ -329,6 +329,24 @@ export function createHyundai140nExteriorRig(maxAnisotropy = 4): IHyundai140nExt
       sec.add(bellow);
     }
 
+    const cShadow = new THREE.Mesh(
+      registerTramVram(new THREE.PlaneGeometry(2.74, len + 0.3).rotateX(-Math.PI * 0.5), 'geometry', `w140-cshadow-${i}`),
+      registerTramVram(
+        new THREE.MeshBasicMaterial({ color: 0x05070b, transparent: true, opacity: 0.42, depthWrite: false }),
+        'material',
+        `w140-cshadow-mat-${i}`,
+      ),
+    );
+    cShadow.position.y = 0.04;
+    sec.add(cShadow);
+
+    sec.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && o !== cShadow) {
+        o.castShadow = true;
+        o.receiveShadow = true;
+      }
+    });
+
     root.add(sec);
     sections.push(sec);
   }

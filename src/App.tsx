@@ -1,11 +1,13 @@
-import { lazy, Suspense, useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { AaaPreloaderOverlay } from './components/AaaPreloaderOverlay';
 import {
   defaultHubSaveManager,
   ErrorBoundary,
+  FirebaseProvider,
   LanguageProvider,
   PerformanceMonitorOverlay,
   SettingsStorageService,
+  useFirebaseAuth,
   type IHubSaveProfile,
   type LanguageId,
   type TransportModuleId,
@@ -42,6 +44,59 @@ function resolveInitialView(): HubActiveView {
   return 'hub';
 }
 
+function CloudProfileSyncBridge({
+  profile,
+  onProfileMerged,
+}: {
+  readonly profile: IHubSaveProfile;
+  readonly onProfileMerged: (next: IHubSaveProfile) => void;
+}) {
+  const { user, isAuthReady, pullCloudProfile, scheduleProfileSync, syncProfileNow } =
+    useFirebaseAuth();
+  const pulledUidRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!isAuthReady) return;
+    if (!user) {
+      pulledUidRef.current = null;
+      return;
+    }
+    if (pulledUidRef.current === user.uid) return;
+    pulledUidRef.current = user.uid;
+
+    let cancelled = false;
+    void pullCloudProfile().then((cloud) => {
+      if (cancelled) return;
+      if (cloud) {
+        const merged = defaultHubSaveManager.mergeCloudProfileSnapshot(cloud);
+        onProfileMerged(merged);
+        void syncProfileNow(merged);
+      } else {
+        const displayName = user.displayName?.trim();
+        const seeded =
+          profile.driverName === 'Kierowca WTP' && displayName
+            ? defaultHubSaveManager.setDriverName(displayName)
+            : profile;
+        if (seeded !== profile) {
+          onProfileMerged(seeded);
+        }
+        void syncProfileNow(seeded);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthReady, onProfileMerged, profile, pullCloudProfile, syncProfileNow, user]);
+
+  useEffect(() => {
+    if (!isAuthReady || !user || pulledUidRef.current !== user.uid) return;
+    scheduleProfileSync(profile);
+  }, [isAuthReady, profile, scheduleProfileSync, user]);
+
+  return null;
+}
+
 export default function App() {
   const isCompanionUrl =
     typeof window !== 'undefined' &&
@@ -50,6 +105,7 @@ export default function App() {
   const [activeView, setActiveView] = useState<HubActiveView>(resolveInitialView);
   const [quickDriveM1, setQuickDriveM1] = useState<boolean>(false);
   const [launchPreset, setLaunchPreset] = useState<IHubModuleLaunchPreset | undefined>(undefined);
+  const [launchNonce, setLaunchNonce] = useState<number>(0);
   const [language, setLanguageState] = useState<LanguageId>(() => new SettingsStorageService().load().language);
   const [hubProfile, setHubProfile] = useState<IHubSaveProfile>(() => defaultHubSaveManager.loadHubProfile());
 
@@ -70,10 +126,18 @@ export default function App() {
     (moduleId: TransportModuleId, launchQuick = false, preset?: IHubModuleLaunchPreset): void => {
       setQuickDriveM1(launchQuick);
       setLaunchPreset(preset);
+      setLaunchNonce((n) => n + 1);
       setActiveView(moduleId);
     },
     [],
   );
+
+  const handleLaunchPreset = useCallback((preset: IHubModuleLaunchPreset): void => {
+    setQuickDriveM1(Boolean(preset.quickDrive));
+    setLaunchPreset(preset);
+    setLaunchNonce((n) => n + 1);
+    setActiveView(preset.moduleId);
+  }, []);
 
   const handleReturnToHub = useCallback((): void => {
     setQuickDriveM1(false);
@@ -91,56 +155,63 @@ export default function App() {
   }
 
   return (
-    <LanguageProvider language={language} onSetLanguage={handleSetLanguage}>
-      <ErrorBoundary>
-        <div
-          className="relative w-full h-full overflow-hidden bg-[#060911]"
-          data-testid="wtp-app-shell"
-          data-active-view={activeView}
-        >
-          {activeView === 'hub' && (
-            <WtpHubScreen
-              profile={hubProfile}
-              onProfileChange={setHubProfile}
-              onLanguageChange={setLanguageState}
-              onLaunchModule={handleLaunchModule}
-            />
-          )}
-
-          {activeView === 'metro' && (
-            <Suspense fallback={<AaaPreloaderOverlay visible stageIndex={0} language={language} />}>
-              <LazyMetroModule
-                initialQuickDriveM1={quickDriveM1}
-                onReturnToHub={handleReturnToHub}
-                onLanguageSync={setLanguageState}
-                onHubProfileSync={handleSyncHubProfile}
+    <FirebaseProvider>
+      <LanguageProvider language={language} onSetLanguage={handleSetLanguage}>
+        <ErrorBoundary>
+          <CloudProfileSyncBridge profile={hubProfile} onProfileMerged={setHubProfile} />
+          <div
+            className="relative w-full h-full overflow-hidden bg-[#060911]"
+            data-testid="wtp-app-shell"
+            data-active-view={activeView}
+          >
+            {activeView === 'hub' && (
+              <WtpHubScreen
+                profile={hubProfile}
+                onProfileChange={setHubProfile}
+                onLanguageChange={setLanguageState}
+                onLaunchModule={handleLaunchModule}
               />
-            </Suspense>
-          )}
+            )}
 
-          {activeView === 'trams' && (
-            <Suspense fallback={<ModuleLoadingFallback language={language} />}>
-              <LazyTramsModule
-                initialQuickDriveLine9={quickDriveM1}
-                initialLaunchPreset={launchPreset}
-                onReturnToHub={handleReturnToHub}
-              />
-            </Suspense>
-          )}
+            {activeView === 'metro' && (
+              <Suspense fallback={<AaaPreloaderOverlay visible stageIndex={0} language={language} />}>
+                <LazyMetroModule
+                  initialQuickDriveM1={quickDriveM1}
+                  onReturnToHub={handleReturnToHub}
+                  onLanguageSync={setLanguageState}
+                  onHubProfileSync={handleSyncHubProfile}
+                />
+              </Suspense>
+            )}
 
-          {activeView === 'buses' && (
-            <Suspense fallback={<ModuleLoadingFallback language={language} />}>
-              <LazyBusesModule
-                initialQuickDriveLine175={quickDriveM1}
-                initialLaunchPreset={launchPreset}
-                onReturnToHub={handleReturnToHub}
-              />
-            </Suspense>
-          )}
+            {activeView === 'trams' && (
+              <Suspense fallback={<ModuleLoadingFallback language={language} />}>
+                <LazyTramsModule
+                  key={`trams-${launchNonce}`}
+                  initialQuickDriveLine9={quickDriveM1}
+                  initialLaunchPreset={launchPreset}
+                  onReturnToHub={handleReturnToHub}
+                  onLaunchPreset={handleLaunchPreset}
+                />
+              </Suspense>
+            )}
 
-          <PerformanceMonitorOverlay activeScope={activeView} />
-        </div>
-      </ErrorBoundary>
-    </LanguageProvider>
+            {activeView === 'buses' && (
+              <Suspense fallback={<ModuleLoadingFallback language={language} />}>
+                <LazyBusesModule
+                  key={`buses-${launchNonce}`}
+                  initialQuickDriveLine175={quickDriveM1}
+                  initialLaunchPreset={launchPreset}
+                  onReturnToHub={handleReturnToHub}
+                  onLaunchPreset={handleLaunchPreset}
+                />
+              </Suspense>
+            )}
+
+            <PerformanceMonitorOverlay activeScope={activeView} />
+          </div>
+        </ErrorBoundary>
+      </LanguageProvider>
+    </FirebaseProvider>
   );
 }

@@ -1,14 +1,59 @@
 import * as THREE from 'three';
 import { createManagedWtpLiveService, releaseManagedWtpLiveService } from '../../../core';
-import { LINE_9_STOPS, sampleLine9Spline, type ITramStopSpec } from '../routes';
+import {
+  LINE_9_STOPS,
+  LINE_17_STOPS,
+  sampleTramRouteSpline,
+  type ITramStopSpec,
+  type TramLineId,
+} from '../routes';
 import { createRoundedPanelGeometry, registerTramVram } from '../vehicles/tramVehicleAssets';
 
 export interface IStopsAndLandmarksRig {
   readonly group: THREE.Group;
+  setLine(lineId: TramLineId): void;
   update(elapsedSec: number): void;
 }
 
-function createStopTotemAndSipTexture(stop: ITramStopSpec): THREE.CanvasTexture {
+function createWtpStopPlateTexture(stop: ITramStopSpec, lineId: TramLineId): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 320;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 0, 256, 320);
+    // Warsaw WTP yellow header + crimson band
+    ctx.fillStyle = '#f5c71a';
+    ctx.fillRect(0, 0, 256, 78);
+    ctx.fillStyle = '#d61f2c';
+    ctx.fillRect(0, 78, 256, 22);
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 28px "Chakra Petch", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('WTP · TRAM', 128, 50);
+
+    // Line number box
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(36, 122, 184, 88);
+    ctx.fillStyle = '#f5c71a';
+    ctx.font = 'bold 58px "JetBrains Mono", monospace';
+    ctx.fillText(lineId, 128, 186);
+
+    // Stop name
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 20px sans-serif';
+    ctx.fillText(stop.namePl.slice(0, 18).toUpperCase(), 128, 260);
+    ctx.fillStyle = '#475569';
+    ctx.font = 'bold 14px monospace';
+    ctx.fillText('STREFA 1 · WARSZAWA', 128, 294);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return registerTramVram(tex, 'texture', `tram-plate-${lineId}-${stop.id}`);
+}
+
+function createStopSipTexture(stop: ITramStopSpec, lineId: TramLineId): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
   canvas.height = 256;
@@ -17,21 +62,28 @@ function createStopTotemAndSipTexture(stop: ITramStopSpec): THREE.CanvasTexture 
     ctx.fillStyle = '#090d16';
     ctx.fillRect(0, 0, 512, 256);
     ctx.fillStyle = '#f5c71a';
-    ctx.fillRect(0, 0, 512, 58);
+    ctx.fillRect(0, 0, 512, 56);
     ctx.fillStyle = '#d61f2c';
-    ctx.fillRect(0, 58, 512, 14);
+    ctx.fillRect(0, 56, 512, 12);
     ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 30px "Chakra Petch", sans-serif';
-    ctx.fillText(`WTP · ${stop.namePl.toUpperCase()}`, 18, 40);
+    ctx.font = 'bold 28px "Chakra Petch", sans-serif';
+    ctx.fillText(`WTP · ${stop.namePl.toUpperCase()}`, 18, 38);
 
     const wtpSvc = createManagedWtpLiveService({ autoPolling: false });
     const snapshot = wtpSvc.getSnapshot();
     releaseManagedWtpLiveService(wtpSvc);
-    const deps = [
-      { line: '9', dest: 'Wiatraczna (Pętla)', min: Math.max(1, Math.round(2 * snapshot.activeGameplayEffect.aiHeadwayMultiplier)) },
-      { line: '24', dest: 'Nowe Bemowo', min: 5 },
-      { line: '507', dest: 'Gocław (MZA)', min: 7 },
-    ];
+    const deps =
+      lineId === '17'
+        ? [
+            { line: '17', dest: 'Rondo ONZ / Winnica', min: Math.max(1, Math.round(2 * snapshot.activeGameplayEffect.aiHeadwayMultiplier)) },
+            { line: '31', dest: 'Metro Wierzbno', min: 4 },
+            { line: '33', dest: 'Metro Młociny', min: 7 },
+          ]
+        : [
+            { line: '9', dest: 'Wiatraczna (Pętla)', min: Math.max(1, Math.round(2 * snapshot.activeGameplayEffect.aiHeadwayMultiplier)) },
+            { line: '24', dest: 'Nowe Bemowo', min: 5 },
+            { line: '7', dest: 'Kawęczyńska-Bazylika', min: 8 },
+          ];
     ctx.font = 'bold 24px "JetBrains Mono", monospace';
     deps.forEach((dep, idx) => {
       const y = 112 + idx * 46;
@@ -45,7 +97,7 @@ function createStopTotemAndSipTexture(stop: ITramStopSpec): THREE.CanvasTexture 
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  return registerTramVram(tex, 'texture', `stop-sip-${stop.id}`);
+  return registerTramVram(tex, 'texture', `tram-sip-${lineId}-${stop.id}`);
 }
 
 function createVistulaNormalTexture(): THREE.CanvasTexture {
@@ -64,94 +116,171 @@ function createVistulaNormalTexture(): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(16, 16);
+  tex.repeat.set(18, 18);
   return registerTramVram(tex, 'texture', 'vistula-normal');
 }
 
+/**
+ * Builds human-scaled Warsaw WTP tram stop shelters & slim `Ø 8 cm × 2.7 m` stop poles
+ * (`35 × 45 cm` WTP plate) for BOTH Line 9 and Line 17, plus signature Warsaw Line 9 landmarks
+ * (PKiN, Palma, Most Poniatowskiego towers & Vistula River, PGE Narodowy) with real shadows.
+ */
 export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
   const group = new THREE.Group();
 
-  const platformGeo = createRoundedPanelGeometry(2.8, 0.34, 34, 0.08, 0.02);
-  const tactileGeo = createRoundedPanelGeometry(0.24, 0.36, 33.4, 0.02, 0.01);
-  const shelterRoofGeo = createRoundedPanelGeometry(2.1, 0.12, 8.5, 0.05, 0.015);
-  const shelterBackGeo = createRoundedPanelGeometry(0.08, 2.25, 8.2, 0.03, 0.01);
-  const totemPoleGeo = registerTramVram(new THREE.CylinderGeometry(0.14, 0.16, 3.3, 12), 'geometry', 'stop-totem');
-  const sipGeo = createRoundedPanelGeometry(1.4, 0.72, 0.14, 0.04, 0.01);
+  const platformGeo = createRoundedPanelGeometry(2.6, 0.30, 32, 0.06, 0.018);
+  const tactileGeo = createRoundedPanelGeometry(0.24, 0.32, 31.4, 0.02, 0.008);
+  const shelterRoofGeo = createRoundedPanelGeometry(1.75, 0.08, 6.2, 0.03, 0.01);
+  const shelterPostGeo = registerTramVram(new THREE.CylinderGeometry(0.03, 0.03, 2.38, 8), 'geometry', 'tram-sh-post');
+  const shelterGlassGeo = createRoundedPanelGeometry(0.025, 2.15, 6.0, 0.01, 0.005);
+  const benchGeo = createRoundedPanelGeometry(0.42, 0.06, 2.4, 0.015, 0.006);
+  // Realistic slim Warsaw WTP stop pole: Ø 8 cm (radius 0.04m) × 2.7m tall + 35×45 cm plate!
+  const stopPoleGeo = registerTramVram(new THREE.CylinderGeometry(0.04, 0.04, 2.7, 10), 'geometry', 'tram-wtp-pole');
+  const stopPlateGeo = createRoundedPanelGeometry(0.35, 0.45, 0.03, 0.015, 0.005);
+  const sipGeo = createRoundedPanelGeometry(1.18, 0.56, 0.11, 0.03, 0.008);
+  const sipPostGeo = registerTramVram(new THREE.CylinderGeometry(0.045, 0.055, 2.02, 10), 'geometry', 'tram-sip-post');
 
   const platformMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.75, metalness: 0.1 }),
+    new THREE.MeshStandardMaterial({ color: 0x47505c, roughness: 0.84, metalness: 0.06 }),
     'material',
-    'stop-plat',
+    'tram-stop-plat',
   );
   const yellowMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0xf5c71a, roughness: 0.4, metalness: 0.15 }),
+    new THREE.MeshStandardMaterial({ color: 0xe5b91a, roughness: 0.45, metalness: 0.14 }),
     'material',
-    'wtp-yellow',
+    'tram-wtp-yellow',
+  );
+  const poleMetalMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0x2a313b, roughness: 0.44, metalness: 0.68 }),
+    'material',
+    'tram-pole-metal',
+  );
+  const benchWoodMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0x6b4c35, roughness: 0.78, metalness: 0.05 }),
+    'material',
+    'tram-bench-wood',
   );
   const shelterGlassMat = registerTramVram(
     new THREE.MeshStandardMaterial({
-      color: 0x93c5fd,
+      color: 0xcbe4fa,
       transparent: true,
-      opacity: 0.24,
-      roughness: 0.15,
-      envMapIntensity: 0.15,
+      opacity: 0.22,
+      roughness: 0.12,
+      envMapIntensity: 0.14,
       depthWrite: false,
     }),
     'material',
-    'shelter-glass',
+    'tram-shelter-glass',
   );
   const darkFrameMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.45, metalness: 0.6 }),
+    new THREE.MeshStandardMaterial({ color: 0x161b23, roughness: 0.46, metalness: 0.62 }),
     'material',
-    'shelter-frame',
+    'tram-shelter-frame',
   );
 
-  for (const stop of LINE_9_STOPS) {
-    const sample = sampleLine9Spline(stop.distanceM);
-    const stopRoot = new THREE.Group();
-    stopRoot.position.set(sample.x, sample.y, sample.z);
-    stopRoot.rotation.set(sample.pitchRad, sample.yawRad, 0, 'YXZ');
+  const buildStopsGroup = (lineId: TramLineId, stops: readonly ITramStopSpec[]): THREE.Group => {
+    const lineStopsGroup = new THREE.Group();
+    for (const stop of stops) {
+      const sample = sampleTramRouteSpline(stop.distanceM, lineId);
+      const stopRoot = new THREE.Group();
+      stopRoot.position.set(sample.x, sample.y, sample.z);
+      stopRoot.rotation.set(sample.pitchRad, sample.yawRad, 0, 'YXZ');
 
-    const plat = new THREE.Mesh(platformGeo, platformMat);
-    plat.position.set(2.95, 0.15, 0);
-    const tactile = new THREE.Mesh(tactileGeo, yellowMat);
-    tactile.position.set(1.78, 0.16, 0);
-    const roof = new THREE.Mesh(shelterRoofGeo, darkFrameMat);
-    roof.position.set(3.2, 2.55, 0);
-    const glass = new THREE.Mesh(shelterBackGeo, shelterGlassMat);
-    glass.position.set(4.05, 1.4, 0);
-    const totem = new THREE.Mesh(totemPoleGeo, yellowMat);
-    totem.position.set(2.2, 1.75, -14.2);
+      const plat = new THREE.Mesh(platformGeo, platformMat);
+      plat.position.set(2.8, 0.14, 0);
+      plat.receiveShadow = true;
+      plat.castShadow = true;
 
-    const sipTex = createStopTotemAndSipTexture(stop);
-    const sipScreenMat = registerTramVram(
-      new THREE.MeshBasicMaterial({ map: sipTex }),
-      'material',
-      `sip-mat-${stop.id}`,
-    );
-    const sipBoard = new THREE.Mesh(sipGeo, darkFrameMat);
-    sipBoard.position.set(2.85, 2.28, -5.2);
-    const sipFaceGeo = registerTramVram(new THREE.PlaneGeometry(1.32, 0.64), 'geometry', `sip-face-${stop.id}`);
-    const sipFaceFront = new THREE.Mesh(sipFaceGeo, sipScreenMat);
-    sipFaceFront.position.set(0, 0, 0.075);
-    const sipFaceBack = new THREE.Mesh(sipFaceGeo, sipScreenMat);
-    sipFaceBack.position.set(0, 0, -0.075);
-    sipFaceBack.rotation.y = Math.PI;
-    sipBoard.add(sipFaceFront, sipFaceBack);
+      const tactile = new THREE.Mesh(tactileGeo, yellowMat);
+      tactile.position.set(1.68, 0.155, 0);
+      tactile.receiveShadow = true;
 
-    stopRoot.add(plat, tactile, roof, glass, totem, sipBoard);
-    group.add(stopRoot);
-  }
+      // Slim dark-graphite Warsaw glass shelter with 6cm posts & timber bench
+      const roof = new THREE.Mesh(shelterRoofGeo, darkFrameMat);
+      roof.position.set(3.05, 2.52, 0);
+      roof.castShadow = true;
+      roof.receiveShadow = true;
 
-  // 1. Pałac Kultury i Nauki (PKiN) + Downtown Towers near Dw. Centralny / Centrum
-  const pkinSample = sampleLine9Spline(1060);
+      const backGlass = new THREE.Mesh(shelterGlassGeo, shelterGlassMat);
+      backGlass.position.set(3.88, 1.38, 0);
+
+      for (const pz of [-2.9, 0, 2.9] as const) {
+        const post = new THREE.Mesh(shelterPostGeo, darkFrameMat);
+        post.position.set(3.86, 1.35, pz);
+        post.castShadow = true;
+        stopRoot.add(post);
+      }
+
+      const bench = new THREE.Mesh(benchGeo, benchWoodMat);
+      bench.position.set(3.52, 0.62, 0);
+      bench.castShadow = true;
+
+      // Human-scaled WTP Stop Pole (Ø 8cm × 2.7m) + 35×45cm WTP route plate
+      const pole = new THREE.Mesh(stopPoleGeo, poleMetalMat);
+      pole.position.set(2.15, 1.48, -13.6);
+      pole.castShadow = true;
+
+      const plateTex = createWtpStopPlateTexture(stop, lineId);
+      const plateMat = registerTramVram(
+        new THREE.MeshStandardMaterial({ map: plateTex, roughness: 0.35, metalness: 0.1 }),
+        'material',
+        `tram-plate-mat-${lineId}-${stop.id}`,
+      );
+      const plate = new THREE.Mesh(stopPlateGeo, darkFrameMat);
+      plate.position.set(2.15, 2.52, -13.6);
+      const plateFaceGeo = registerTramVram(new THREE.PlaneGeometry(0.33, 0.43), 'geometry', `tram-pface-${lineId}-${stop.id}`);
+      const pFront = new THREE.Mesh(plateFaceGeo, plateMat);
+      pFront.position.z = 0.018;
+      const pBack = new THREE.Mesh(plateFaceGeo, plateMat);
+      pBack.position.z = -0.018;
+      pBack.rotation.y = Math.PI;
+      plate.add(pFront, pBack);
+
+      // Compact SIP Electronic Departure Display
+      const sipTex = createStopSipTexture(stop, lineId);
+      const sipScreenMat = registerTramVram(
+        new THREE.MeshBasicMaterial({ map: sipTex }),
+        'material',
+        `tram-sip-mat-${lineId}-${stop.id}`,
+      );
+      const sipBoard = new THREE.Mesh(sipGeo, darkFrameMat);
+      sipBoard.position.set(2.75, 2.28, -5.0);
+      sipBoard.castShadow = true;
+      const sipFaceGeo = registerTramVram(new THREE.PlaneGeometry(1.10, 0.50), 'geometry', `tram-sip-face-${lineId}-${stop.id}`);
+      const sipFront = new THREE.Mesh(sipFaceGeo, sipScreenMat);
+      sipFront.position.z = 0.06;
+      const sipBack = new THREE.Mesh(sipFaceGeo, sipScreenMat);
+      sipBack.position.z = -0.06;
+      sipBack.rotation.y = Math.PI;
+      sipBoard.add(sipFront, sipBack);
+
+      const sipPost = new THREE.Mesh(sipPostGeo, poleMetalMat);
+      sipPost.position.set(2.75, 1.15, -5.0);
+      sipPost.castShadow = true;
+
+      stopRoot.add(plat, tactile, roof, backGlass, bench, pole, plate, sipPost, sipBoard);
+      lineStopsGroup.add(stopRoot);
+    }
+    return lineStopsGroup;
+  };
+
+  const line9StopsGroup = buildStopsGroup('9', LINE_9_STOPS);
+  const line17StopsGroup = buildStopsGroup('17', LINE_17_STOPS);
+  line17StopsGroup.visible = false;
+  group.add(line9StopsGroup, line17StopsGroup);
+
+  // Signature Warsaw Line 9 Landmarks (with real shadows; NO raw untextured skyscraper boxes!)
+  const line9Landmarks = new THREE.Group();
   const stoneMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0xd6d3c4, roughness: 0.62, metalness: 0.12 }),
+    new THREE.MeshStandardMaterial({ color: 0xd4cebe, roughness: 0.72, metalness: 0.08 }),
     'material',
     'pkin-stone',
   );
+
+  // 1. Pałac Kultury i Nauki (PKiN)
+  const pkinSample = sampleTramRouteSpline(1060, '9');
   const pkinGroup = new THREE.Group();
-  pkinGroup.position.set(pkinSample.x - 95, 0, pkinSample.z);
+  pkinGroup.position.set(pkinSample.x - 105, 0, pkinSample.z);
   const pkinBase = new THREE.Mesh(createRoundedPanelGeometry(46, 52, 46, 1.5, 0.4), stoneMat);
   pkinBase.position.y = 26;
   const pkinMid = new THREE.Mesh(createRoundedPanelGeometry(28, 68, 28, 1.2, 0.3), stoneMat);
@@ -162,75 +291,71 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
   const pkinSpire = new THREE.Mesh(spireGeo, yellowMat);
   pkinSpire.position.y = 182;
   pkinGroup.add(pkinBase, pkinMid, pkinTop, pkinSpire);
-  group.add(pkinGroup);
-
-  const glassTowerMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x1e3a5f, roughness: 0.2, metalness: 0.75 }),
-    'material',
-    'skyscraper-glass',
-  );
-  for (let i = 0; i < 14; i += 1) {
-    const s = 300 + i * 190;
-    const smp = sampleLine9Spline(s);
-    const side = i % 2 === 0 ? -1 : 1;
-    const h = 28 + (i % 4) * 18;
-    const tower = new THREE.Mesh(createRoundedPanelGeometry(22, h, 24, 0.8, 0.2), glassTowerMat);
-    tower.position.set(smp.x + side * 42, h * 0.5, smp.z);
-    group.add(tower);
-  }
+  pkinGroup.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  line9Landmarks.add(pkinGroup);
 
   // 2. Palma na Rondzie de Gaulle'a (s = 1485m)
-  const palmSample = sampleLine9Spline(1485);
+  const palmSample = sampleTramRouteSpline(1485, '9');
   const palmGroup = new THREE.Group();
-  palmGroup.position.set(palmSample.x - 8.5, palmSample.y, palmSample.z);
-  const trunkMat = registerTramVram(new THREE.MeshStandardMaterial({ color: 0x78553a, roughness: 0.85 }), 'material', 'palm-trunk');
-  const frondMat = registerTramVram(new THREE.MeshStandardMaterial({ color: 0x15803d, roughness: 0.55 }), 'material', 'palm-frond');
-  const trunk = new THREE.Mesh(registerTramVram(new THREE.CylinderGeometry(0.28, 0.44, 8.2, 12), 'geometry', 'palm-col'), trunkMat);
-  trunk.position.y = 4.1;
+  palmGroup.position.set(palmSample.x - 8.8, palmSample.y, palmSample.z);
+  const trunkMat = registerTramVram(new THREE.MeshStandardMaterial({ color: 0x6b4c35, roughness: 0.88 }), 'material', 'palm-trunk');
+  const frondMat = registerTramVram(new THREE.MeshStandardMaterial({ color: 0x2e6b3e, roughness: 0.68 }), 'material', 'palm-frond');
+  const trunk = new THREE.Mesh(registerTramVram(new THREE.CylinderGeometry(0.24, 0.38, 7.8, 12), 'geometry', 'palm-col'), trunkMat);
+  trunk.position.y = 3.9;
+  trunk.castShadow = true;
   palmGroup.add(trunk);
-  const frondGeo = createRoundedPanelGeometry(0.65, 0.12, 3.6, 0.08, 0.02);
+  const frondGeo = createRoundedPanelGeometry(0.56, 0.09, 3.2, 0.06, 0.015);
   for (let f = 0; f < 8; f += 1) {
     const frond = new THREE.Mesh(frondGeo, frondMat);
-    frond.position.set(0, 8.1, 0);
+    frond.position.set(0, 7.7, 0);
     frond.rotation.set(0.38, (f / 8) * Math.PI * 2, 0, 'YXZ');
+    frond.castShadow = true;
     palmGroup.add(frond);
   }
-  group.add(palmGroup);
+  line9Landmarks.add(palmGroup);
 
-  // 3. Most Poniatowskiego Towers & Animated Vistula River (s = 1650..2160m)
+  // 3. Most Poniatowskiego Stone Pavilions & Animated Vistula River (s = 1650..2160m)
   const vistulaNormal = createVistulaNormalTexture();
   const waterMat = registerTramVram(
     new THREE.MeshStandardMaterial({
-      color: 0x0c4a6e,
-      roughness: 0.16,
-      metalness: 0.35,
+      color: 0x1e4a63,
+      roughness: 0.22,
+      metalness: 0.38,
       normalMap: vistulaNormal,
     }),
     'material',
     'vistula-water',
   );
-  const riverGeo = registerTramVram(new THREE.PlaneGeometry(380, 460), 'geometry', 'vistula-plane');
+  const riverGeo = registerTramVram(new THREE.PlaneGeometry(420, 480), 'geometry', 'vistula-plane');
   riverGeo.rotateX(-Math.PI * 0.5);
   const riverMesh = new THREE.Mesh(riverGeo, waterMat);
-  riverMesh.position.set(0, -0.05, -1910);
-  group.add(riverMesh);
+  riverMesh.position.set(0, -0.08, -1905);
+  riverMesh.receiveShadow = true;
+  line9Landmarks.add(riverMesh);
 
   for (const towerS of [1700, 2110]) {
-    const ts = sampleLine9Spline(towerS);
+    const ts = sampleTramRouteSpline(towerS, '9');
     for (const side of [-1, 1] as const) {
-      const pav = new THREE.Mesh(createRoundedPanelGeometry(3.8, 15.5, 4.2, 0.25, 0.06), stoneMat);
-      pav.position.set(ts.x + side * 9.2, ts.y + 5.2, ts.z);
-      group.add(pav);
+      const pav = new THREE.Mesh(createRoundedPanelGeometry(3.6, 15.2, 4.0, 0.22, 0.06), stoneMat);
+      pav.position.set(ts.x + side * 11.2, ts.y + 5.0, ts.z);
+      pav.castShadow = true;
+      pav.receiveShadow = true;
+      line9Landmarks.add(pav);
     }
   }
 
-  // 4. PGE Narodowy (Stadion Narodowy) at Rondo Waszyngtona (s = 2295m)
-  const stadiumSample = sampleLine9Spline(2295);
+  // 4. PGE Narodowy at Rondo Waszyngtona (s = 2295m)
+  const stadiumSample = sampleTramRouteSpline(2295, '9');
   const stadiumGroup = new THREE.Group();
-  stadiumGroup.position.set(stadiumSample.x - 86, 0, stadiumSample.z);
+  stadiumGroup.position.set(stadiumSample.x - 92, 0, stadiumSample.z);
   const bowlGeo = registerTramVram(new THREE.CylinderGeometry(48, 42, 26, 32, 1, false), 'geometry', 'pge-bowl');
-  const redCrownMat = registerTramVram(new THREE.MeshStandardMaterial({ color: 0xd61f2c, roughness: 0.4 }), 'material', 'pge-red');
-  const whiteCrownMat = registerTramVram(new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 }), 'material', 'pge-white');
+  const redCrownMat = registerTramVram(new THREE.MeshStandardMaterial({ color: 0xc8232c, roughness: 0.48 }), 'material', 'pge-red');
+  const whiteCrownMat = registerTramVram(new THREE.MeshStandardMaterial({ color: 0xeff3f7, roughness: 0.42 }), 'material', 'pge-white');
   const bowlLower = new THREE.Mesh(bowlGeo, redCrownMat);
   bowlLower.position.y = 13;
   const upperGeo = registerTramVram(new THREE.CylinderGeometry(51, 48, 12, 32), 'geometry', 'pge-upper');
@@ -239,10 +364,22 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
   const needle = new THREE.Mesh(registerTramVram(new THREE.CylinderGeometry(0.4, 1.1, 62, 12), 'geometry', 'pge-needle'), whiteCrownMat);
   needle.position.y = 46;
   stadiumGroup.add(bowlLower, bowlUpper, needle);
-  group.add(stadiumGroup);
+  stadiumGroup.traverse((o) => {
+    if ((o as THREE.Mesh).isMesh) {
+      o.castShadow = true;
+      o.receiveShadow = true;
+    }
+  });
+  line9Landmarks.add(stadiumGroup);
+  group.add(line9Landmarks);
 
   return {
     group,
+    setLine(lineId: TramLineId): void {
+      line9StopsGroup.visible = lineId === '9';
+      line9Landmarks.visible = lineId === '9';
+      line17StopsGroup.visible = lineId === '17';
+    },
     update(elapsedSec: number): void {
       vistulaNormal.offset.set(elapsedSec * 0.03, elapsedSec * 0.05);
     },
