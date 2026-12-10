@@ -14,6 +14,7 @@ import {
 } from './core';
 import type { HubActiveView, IHubModuleLaunchPreset } from './hub/hubTypes';
 import { WtpHubScreen } from './hub/WtpHubScreen';
+import { WtpSplashScreen } from './components/WtpSplashScreen';
 
 const LazyMetroModule = lazy(() => import('./modules/metro/MetroModule'));
 const LazyTramsModule = lazy(() => import('./modules/trams/TramsModule'));
@@ -103,6 +104,7 @@ export default function App() {
     new URLSearchParams(window.location.search).get('mode') === 'companion';
 
   const [activeView, setActiveView] = useState<HubActiveView>(resolveInitialView);
+  const [splashVisible, setSplashVisible] = useState<boolean>(true);
   const [quickDriveM1, setQuickDriveM1] = useState<boolean>(false);
   const [launchPreset, setLaunchPreset] = useState<IHubModuleLaunchPreset | undefined>(undefined);
   const [launchNonce, setLaunchNonce] = useState<number>(0);
@@ -165,12 +167,15 @@ export default function App() {
             data-active-view={activeView}
           >
             {activeView === 'hub' && (
-              <WtpHubScreen
-                profile={hubProfile}
-                onProfileChange={setHubProfile}
-                onLanguageChange={setLanguageState}
-                onLaunchModule={handleLaunchModule}
-              />
+              <>
+                {splashVisible && <WtpSplashScreen onFinish={() => setSplashVisible(false)} />}
+                <WtpHubScreen
+                  profile={hubProfile}
+                  onProfileChange={setHubProfile}
+                  onLanguageChange={setLanguageState}
+                  onLaunchModule={handleLaunchModule}
+                />
+              </>
             )}
 
             {activeView === 'metro' && (

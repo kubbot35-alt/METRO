@@ -12,6 +12,7 @@ import {
   WTP_NETWORK_CATALOG,
   type IWtpNetworkCatalogEntry,
 } from './wtpNetworkCatalog';
+import { LOCK_WIP_MODULES, isDevModeActive } from '../config/releaseConfig';
 
 export interface IWtpNetworkMapPanelProps {
   readonly profile: IHubSaveProfile;
@@ -30,6 +31,21 @@ export function WtpNetworkMapPanel({
 
   const selectedEntry: IWtpNetworkCatalogEntry =
     WTP_NETWORK_CATALOG.find((e) => e.id === selectedId) ?? WTP_NETWORK_CATALOG[0];
+
+  const isLocked = LOCK_WIP_MODULES && !isDevModeActive() && selectedEntry.moduleId !== 'metro';
+
+  const handleLaunchClick = () => {
+    if (isLocked) {
+      alert(
+        tr(
+          'Ten moduł (Tramwaje / Autobusy) jest w trakcie prac i będzie dostępny w kolejnej aktualizacji WTP. W wersji publicznej gry grywalne jest wyłącznie Metro Warszawskie.',
+          'This module (Trams / Buses) is under development and will be available in the next WTP update. Only Warsaw Metro is playable in this public release.',
+        ),
+      );
+      return;
+    }
+    onLaunchWithPreset(selectedEntry.launchPreset);
+  };
 
   const moduleStats =
     selectedEntry.moduleId === 'metro'
@@ -290,10 +306,16 @@ export function WtpNetworkMapPanel({
         <button
           type="button"
           data-testid="network-map-launch-btn"
-          onClick={() => onLaunchWithPreset(selectedEntry.launchPreset)}
-          className="w-full cursor-pointer rounded-xl bg-[#f5c71a] px-5 py-3.5 font-display text-sm font-extrabold uppercase tracking-wide text-slate-950 shadow-lg hover:bg-amber-300 transition"
+          onClick={handleLaunchClick}
+          className={`w-full cursor-pointer rounded-xl px-5 py-3.5 font-display text-sm font-extrabold uppercase tracking-wide shadow-lg transition ${
+            isLocked
+              ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed'
+              : 'bg-[#f5c71a] text-slate-950 hover:bg-amber-300'
+          }`}
         >
-          {tr(`▶ URUCHOM KURS: ${selectedEntry.code}`, `▶ LAUNCH ROUTE: ${selectedEntry.code}`)}
+          {isLocked
+            ? tr(`🔒 WKRÓTCE: ${selectedEntry.code}`, `🔒 COMING SOON: ${selectedEntry.code}`)
+            : tr(`▶ URUCHOM KURS: ${selectedEntry.code}`, `▶ LAUNCH ROUTE: ${selectedEntry.code}`)}
         </button>
       </div>
     </section>

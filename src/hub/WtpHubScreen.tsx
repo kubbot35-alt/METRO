@@ -28,6 +28,10 @@ import { HubTopProfileBar } from './HubTopProfileBar';
 import type { HubMainSectionId, IHubModuleLaunchPreset } from './hubTypes';
 import { WtpCareerAndContractsPanel } from './WtpCareerAndContractsPanel';
 import { WtpNetworkMapPanel } from './WtpNetworkMapPanel';
+import { HubAnimatedBackground } from './HubAnimatedBackground';
+import { sharedWebAudioManager } from '../audio/AudioManager';
+import { useDevMode } from '../hooks/useDevMode';
+import { LOCK_WIP_MODULES } from '../config/releaseConfig';
 
 export interface IWtpHubScreenProps {
   readonly profile: IHubSaveProfile;
@@ -65,6 +69,49 @@ export function WtpHubScreen({
   const [settingsOpen, setSettingsOpen] = useState<boolean>(false);
   const [backupOpen, setBackupOpen] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<HubMainSectionId>('modules');
+  const { devMode, toggleDevMode } = useDevMode();
+
+  const handleTabClick = (section: HubMainSectionId) => {
+    if (section !== 'modules' && LOCK_WIP_MODULES && !devMode) {
+      alert(
+        tr(
+          'Ta sekcja (Mapa Sieci / Kariera / OCC 2.0) zawiera zawartość Tramwajów i Autobusów i zostanie odblokowana w kolejnej aktualizacji WTP. W tej wersji publicznej gry dostępne są wyłącznie Moduły 3D (Metro).',
+          'This section (Network Map / Career / OCC 2.0) contains Trams & Buses content and will be unlocked in the next WTP update. Only Metro 3D modules are available in this public release.',
+        ),
+      );
+      return;
+    }
+    setActiveSection(section);
+  };
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent): void => {
+      if (e.ctrlKey && e.shiftKey && (e.key === 'D' || e.key === 'd')) {
+        e.preventDefault();
+        const next = toggleDevMode();
+        alert(next ? 'Tryb deweloperski: ON (moduły WIP odblokowane)' : 'Tryb deweloperski: OFF');
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [toggleDevMode]);
+
+  const handleHubPointerEnter = useCallback((e: React.PointerEvent<HTMLDivElement>): void => {
+    const target = e.target as HTMLElement | null;
+    const interactive = target?.closest('button, article, [role="button"], a');
+    if (interactive) {
+      sharedWebAudioManager.playUiHover();
+    }
+  }, []);
+
+  const handleHubClick = useCallback((e: React.MouseEvent<HTMLDivElement>): void => {
+    sharedWebAudioManager.unlock();
+    const target = e.target as HTMLElement | null;
+    const interactive = target?.closest('button, article, [role="button"], a');
+    if (interactive) {
+      sharedWebAudioManager.playUiClick();
+    }
+  }, []);
 
   useEffect(() => {
     document.body.dataset.state = 'hub';
@@ -130,16 +177,21 @@ export function WtpHubScreen({
   return (
     <div
       data-testid="wtp-hub-root"
-      className="h-full w-full flex flex-col bg-[#060911] text-slate-100 overflow-hidden"
+      onPointerEnter={handleHubPointerEnter}
+      onClick={handleHubClick}
+      className="relative h-full w-full flex flex-col bg-[#060911] text-slate-100 overflow-hidden"
     >
+      <HubAnimatedBackground />
       <HubTopProfileBar
         profile={profile}
         wtpSnapshot={wtpSnapshot}
+        devMode={devMode}
+        onToggleDevMode={toggleDevMode}
         onOpenSettings={() => setSettingsOpen(true)}
         onOpenBackup={() => setBackupOpen(true)}
       />
 
-      <main className="flex-1 min-h-0 overflow-y-auto metro-scroll px-4 py-5 sm:px-6 sm:py-6">
+      <main className="relative z-10 flex-1 min-h-0 overflow-y-auto metro-scroll px-4 py-5 sm:px-6 sm:py-6">
         <div className="mx-auto max-w-7xl space-y-5">
           {/* Header + Main Hub Section Switcher */}
           <section className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-4">
@@ -157,7 +209,7 @@ export function WtpHubScreen({
                 type="button"
                 data-testid="hub-tab-modules"
                 onClick={() => setActiveSection('modules')}
-                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide transition ${
+                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide hub-btn-transition ${
                   activeSection === 'modules'
                     ? 'border-[#f5c71a] bg-[#f5c71a] text-slate-950 shadow-lg'
                     : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-slate-500'
@@ -168,41 +220,53 @@ export function WtpHubScreen({
               <button
                 type="button"
                 data-testid="hub-tab-network-map"
-                onClick={() => setActiveSection('network_map')}
-                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide transition ${
+                onClick={() => handleTabClick('network_map')}
+                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide hub-btn-transition ${
                   activeSection === 'network_map'
                     ? 'border-[#f5c71a] bg-[#f5c71a] text-slate-950 shadow-lg'
-                    : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-slate-500'
+                    : LOCK_WIP_MODULES && !devMode
+                      ? 'border-slate-800 bg-slate-900/50 text-slate-400 opacity-75'
+                      : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-slate-500'
                 }`}
               >
-                {tr('2. Mapa Sieci Warszawa (Centrala WTP)', '2. Warsaw Network Map (WTP Central)')}
+                {LOCK_WIP_MODULES && !devMode
+                  ? tr('2. Mapa Sieci 🔒 (Wkrótce)', '2. Network Map 🔒 (Soon)')
+                  : tr('2. Mapa Sieci Warszawa (Centrala WTP)', '2. Warsaw Network Map (WTP Central)')}
               </button>
               <button
                 type="button"
                 data-testid="hub-tab-career"
-                onClick={() => setActiveSection('career_contracts')}
-                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide transition ${
+                onClick={() => handleTabClick('career_contracts')}
+                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide hub-btn-transition ${
                   activeSection === 'career_contracts'
                     ? 'border-[#f5c71a] bg-[#f5c71a] text-slate-950 shadow-lg'
-                    : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-slate-500'
+                    : LOCK_WIP_MODULES && !devMode
+                      ? 'border-slate-800 bg-slate-900/50 text-slate-400 opacity-75'
+                      : 'border-slate-700 bg-slate-900/90 text-slate-200 hover:border-slate-500'
                 }`}
               >
-                {tr(
-                  `3. Kariera & Kontrakty Dnia (${profile.dailyContractsState.completedModules.length}/3)`,
-                  `3. Career & Daily Contracts (${profile.dailyContractsState.completedModules.length}/3)`,
-                )}
+                {LOCK_WIP_MODULES && !devMode
+                  ? tr('3. Kariera & Kontrakty 🔒 (Wkrótce)', '3. Career & Contracts 🔒 (Soon)')
+                  : tr(
+                      `3. Kariera & Kontrakty Dnia (${profile.dailyContractsState.completedModules.length}/3)`,
+                      `3. Career & Daily Contracts (${profile.dailyContractsState.completedModules.length}/3)`,
+                    )}
               </button>
               <button
                 type="button"
                 data-testid="hub-tab-occ"
-                onClick={() => setActiveSection('occ')}
-                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide transition ${
+                onClick={() => handleTabClick('occ')}
+                className={`cursor-pointer rounded-xl border px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wide hub-btn-transition ${
                   activeSection === 'occ'
                     ? 'border-[#f5c71a] bg-[#f5c71a] text-slate-950 shadow-lg'
-                    : 'border-emerald-500/60 bg-emerald-950/50 text-emerald-200 hover:border-emerald-400'
+                    : LOCK_WIP_MODULES && !devMode
+                      ? 'border-slate-800 bg-slate-900/50 text-slate-400 opacity-75'
+                      : 'border-emerald-500/60 bg-emerald-950/50 text-emerald-200 hover:border-emerald-400'
                 }`}
               >
-                {tr('4. Centrala Ruchu ZTM (OCC 2.0)', '4. ZTM Control Center (OCC 2.0)')}
+                {LOCK_WIP_MODULES && !devMode
+                  ? tr('4. OCC 2.0 🔒 (Wkrótce)', '4. OCC 2.0 🔒 (Soon)')
+                  : tr('4. Centrala Ruchu ZTM (OCC 2.0)', '4. ZTM Control Center (OCC 2.0)')}
               </button>
             </div>
           </section>
