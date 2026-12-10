@@ -8,68 +8,57 @@ export interface IFirebaseClientConfig {
   readonly firestoreDatabaseId: string;
 }
 
-export type FirebaseConfigSource = 'secrets_env' | 'applet_config' | 'hybrid';
+export type FirebaseConfigSource = 'secrets_env' | 'unconfigured';
 
 export interface IResolvedFirebaseConfig {
   readonly config: IFirebaseClientConfig;
+  readonly isConfigured: boolean;
   readonly source: FirebaseConfigSource;
-  readonly overriddenKeysCount: number;
 }
 
-const REQUIRED_KEYS: readonly (keyof IFirebaseClientConfig)[] = [
-  'apiKey',
-  'authDomain',
-  'projectId',
-  'storageBucket',
-  'messagingSenderId',
-  'appId',
-  'firestoreDatabaseId',
-];
+// Non-secret mapping for projects whose Firestore instance uses a named database rather than '(default)'.
+const PROVISIONED_NAMED_DATABASES: Readonly<Record<string, string>> = {
+  'gen-lang-client-0373945504': 'ai-studio-metrom1symulator-9751f3d3-0a8e-42a6-8b25-1398cc3d4ebe',
+};
 
 function cleanNonEmpty(value: unknown): string {
   return typeof value === 'string' ? value.trim() : '';
 }
 
 /**
- * Resolves public Firebase client configuration by preferring values injected
- * from AI Studio Secrets / `.env` over the provisioned `firebase-applet-config.json`.
- * Never reads or returns private server secrets.
+ * Resolves Firebase Web Client configuration strictly from environment variables / AI Studio Secrets.
+ * Zero credentials or API keys are ever stored in source files.
  */
 export function resolveFirebaseClientConfig(
-  fallbackConfig: Partial<IFirebaseClientConfig>,
   envOverrides?: Partial<IFirebaseClientConfig> | null,
 ): IResolvedFirebaseConfig {
-  let overriddenKeysCount = 0;
+  const apiKey = cleanNonEmpty(envOverrides?.apiKey);
+  const authDomain = cleanNonEmpty(envOverrides?.authDomain);
+  const projectId = cleanNonEmpty(envOverrides?.projectId);
+  const storageBucket = cleanNonEmpty(envOverrides?.storageBucket);
+  const messagingSenderId = cleanNonEmpty(envOverrides?.messagingSenderId);
+  const appId = cleanNonEmpty(envOverrides?.appId);
+  const rawDatabaseId = cleanNonEmpty(envOverrides?.firestoreDatabaseId);
 
-  const pick = (key: keyof IFirebaseClientConfig): string => {
-    const fromEnv = cleanNonEmpty(envOverrides?.[key]);
-    if (fromEnv.length > 0) {
-      overriddenKeysCount += 1;
-      return fromEnv;
-    }
-    return cleanNonEmpty(fallbackConfig[key]);
-  };
+  const provisionedNamedDb = PROVISIONED_NAMED_DATABASES[projectId] ?? '';
+  const firestoreDatabaseId =
+    rawDatabaseId.length > 0 && !(provisionedNamedDb && rawDatabaseId === '(default)')
+      ? rawDatabaseId
+      : provisionedNamedDb;
 
-  const config: IFirebaseClientConfig = {
-    apiKey: pick('apiKey'),
-    authDomain: pick('authDomain'),
-    projectId: pick('projectId'),
-    storageBucket: pick('storageBucket'),
-    messagingSenderId: pick('messagingSenderId'),
-    appId: pick('appId'),
-    firestoreDatabaseId: pick('firestoreDatabaseId'),
-  };
-
-  const source: FirebaseConfigSource =
-    overriddenKeysCount === 0
-      ? 'applet_config'
-      : overriddenKeysCount >= REQUIRED_KEYS.length
-        ? 'secrets_env'
-        : 'hybrid';
+  const isConfigured = apiKey.length > 0 && projectId.length > 0 && appId.length > 0;
 
   return {
-    config,
-    source,
-    overriddenKeysCount,
+    config: {
+      apiKey,
+      authDomain,
+      projectId,
+      storageBucket,
+      messagingSenderId,
+      appId,
+      firestoreDatabaseId,
+    },
+    isConfigured,
+    source: isConfigured ? 'secrets_env' : 'unconfigured',
   };
 }

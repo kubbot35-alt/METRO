@@ -54,6 +54,10 @@ export function FirebaseProvider({ children }: { readonly children: ReactNode })
   const syncTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
+    if (!auth) {
+      setIsAuthReady(true);
+      return undefined;
+    }
     const unsub = onAuthStateChanged(auth, (nextUser) => {
       setUser(nextUser);
       setIsAuthReady(true);
@@ -71,6 +75,10 @@ export function FirebaseProvider({ children }: { readonly children: ReactNode })
   }, []);
 
   const signInWithGoogle = useCallback(async (): Promise<void> => {
+    if (!auth) {
+      setAuthError('Firebase secrets are not configured in environment variables.');
+      return;
+    }
     setAuthError(null);
     setIsSigningIn(true);
     try {
@@ -88,6 +96,7 @@ export function FirebaseProvider({ children }: { readonly children: ReactNode })
   }, []);
 
   const signOutUser = useCallback(async (): Promise<void> => {
+    if (!auth) return;
     setAuthError(null);
     try {
       await signOut(auth);
@@ -100,7 +109,7 @@ export function FirebaseProvider({ children }: { readonly children: ReactNode })
   }, []);
 
   const pullCloudProfile = useCallback(async (): Promise<ICloudDriverProfileData | null> => {
-    if (!auth.currentUser) return null;
+    if (!auth?.currentUser) return null;
     try {
       return await loadCloudDriverProfile(auth.currentUser.uid);
     } catch {
@@ -109,7 +118,7 @@ export function FirebaseProvider({ children }: { readonly children: ReactNode })
   }, []);
 
   const syncProfileNow = useCallback(async (profile: IHubSaveProfile): Promise<void> => {
-    const activeUser = auth.currentUser;
+    const activeUser = auth?.currentUser;
     if (!activeUser) return;
     const fingerprint = computeProfileSyncFingerprint(profile);
     setSyncStatus('syncing');
@@ -125,7 +134,7 @@ export function FirebaseProvider({ children }: { readonly children: ReactNode })
 
   const scheduleProfileSync = useCallback(
     (profile: IHubSaveProfile): void => {
-      const activeUser = auth.currentUser;
+      const activeUser = auth?.currentUser;
       if (!activeUser) return;
       const fingerprint = computeProfileSyncFingerprint(profile);
       if (fingerprint === lastSyncedFingerprintRef.current) return;

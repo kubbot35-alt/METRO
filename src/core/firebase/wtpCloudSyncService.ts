@@ -36,7 +36,7 @@ function extractTimestampMs(val: unknown): number | null {
 }
 
 export async function loadCloudDriverProfile(uid: string): Promise<ICloudDriverProfileData | null> {
-  if (!isValidFirestoreId(uid)) return null;
+  if (!db || !isValidFirestoreId(uid)) return null;
   const path = `users/${uid}`;
   try {
     const snap = await getDoc(doc(db, 'users', uid));
@@ -83,7 +83,7 @@ export async function syncDriverProfileAndLeaderboard(
   uid: string,
   profile: IHubSaveProfile,
 ): Promise<void> {
-  if (!isValidFirestoreId(uid)) return;
+  if (!db || !isValidFirestoreId(uid)) return;
   const userPath = `users/${uid}`;
   const leaderboardPath = `leaderboard/${uid}`;
 
@@ -147,7 +147,7 @@ export async function recordCloudShiftRun(
   uid: string,
   input: IShiftRunInput,
 ): Promise<void> {
-  if (!isValidFirestoreId(uid)) return;
+  if (!db || !isValidFirestoreId(uid)) return;
   const runId = `run_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
   const path = `users/${uid}/runs/${runId}`;
   const payload = buildCloudShiftRunPayload(uid, input);
@@ -164,6 +164,7 @@ export async function recordCloudShiftRun(
 export async function fetchWtpCloudLeaderboard(
   maxEntries = 15,
 ): Promise<readonly ICloudLeaderboardRow[]> {
+  if (!db) return [];
   const safeLimit = Math.min(25, Math.max(1, Math.round(maxEntries)));
   const path = 'leaderboard';
   try {

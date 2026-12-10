@@ -25,43 +25,39 @@ class MemoryStorage {
   }
 }
 
-test('resolveFirebaseClientConfig prefers secrets env overrides and falls back cleanly', () => {
-  const fallback = {
-    apiKey: 'fallback-api-key',
-    authDomain: 'fallback.firebaseapp.com',
-    projectId: 'fallback-proj',
-    storageBucket: 'fallback.firebasestorage.app',
-    messagingSenderId: '12345',
-    appId: '1:12345:web:abc',
-    firestoreDatabaseId: 'db-fallback',
-  };
+test('resolveFirebaseClientConfig reads strictly from secrets env and protects named Firestore database', () => {
+  const empty = resolveFirebaseClientConfig({});
+  assert.equal(empty.isConfigured, false);
+  assert.equal(empty.source, 'unconfigured');
 
-  const fromFallback = resolveFirebaseClientConfig(fallback, {});
-  assert.equal(fromFallback.source, 'applet_config');
-  assert.equal(fromFallback.overriddenKeysCount, 0);
-  assert.equal(fromFallback.config.firestoreDatabaseId, 'db-fallback');
-
-  const hybrid = resolveFirebaseClientConfig(fallback, {
-    apiKey: 'secret-api-key',
-    firestoreDatabaseId: 'secret-db-id',
+  const fullEnv = resolveFirebaseClientConfig({
+    apiKey: 'env-key',
+    authDomain: 'custom.firebaseapp.com',
+    projectId: 'custom-proj',
+    storageBucket: 'custom.firebasestorage.app',
+    messagingSenderId: '99999',
+    appId: '1:99999:web:abc',
+    firestoreDatabaseId: '(default)',
   });
-  assert.equal(hybrid.source, 'hybrid');
-  assert.equal(hybrid.overriddenKeysCount, 2);
-  assert.equal(hybrid.config.apiKey, 'secret-api-key');
-  assert.equal(hybrid.config.firestoreDatabaseId, 'secret-db-id');
-  assert.equal(hybrid.config.projectId, 'fallback-proj');
-
-  const fullEnv = resolveFirebaseClientConfig(fallback, {
-    apiKey: 'env-1',
-    authDomain: 'env-2',
-    projectId: 'env-3',
-    storageBucket: 'env-4',
-    messagingSenderId: 'env-5',
-    appId: 'env-6',
-    firestoreDatabaseId: 'env-7',
-  });
+  assert.equal(fullEnv.isConfigured, true);
   assert.equal(fullEnv.source, 'secrets_env');
-  assert.equal(fullEnv.overriddenKeysCount, 7);
+  assert.equal(fullEnv.config.firestoreDatabaseId, '(default)');
+
+  // Provisioned project with '(default)' in secrets maps to its named Firestore database
+  const provisionedDefault = resolveFirebaseClientConfig({
+    apiKey: 'env-key',
+    projectId: 'gen-lang-client-0373945504',
+    appId: '1:635529106013:web:abc',
+    firestoreDatabaseId: '(default)',
+  });
+  assert.equal(provisionedDefault.isConfigured, true);
+  assert.equal(
+    provisionedDefault.config.firestoreDatabaseId,
+    'ai-studio-metrom1symulator-9751f3d3-0a8e-42a6-8b25-1398cc3d4ebe',
+  );
+
+  // Ensure no plaintext firebase-applet-config.json file exists in the repository
+  assert.equal(fs.existsSync(path.join(process.cwd(), 'firebase-applet-config.json')), false);
 });
 
 test('Firestore payload builders enforce schema bounds, XP integrity, and PII-free leaderboard', () => {

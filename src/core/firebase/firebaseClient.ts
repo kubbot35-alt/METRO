@@ -1,7 +1,6 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore, type Firestore } from 'firebase/firestore';
-import appletConfigJson from '../../../firebase-applet-config.json';
 import {
   resolveFirebaseClientConfig,
   type FirebaseConfigSource,
@@ -43,35 +42,43 @@ const envOverrides: Partial<IFirebaseClientConfig> =
     ? __WTP_FIREBASE_ENV__
     : {};
 
-const resolved = resolveFirebaseClientConfig(appletConfigJson, envOverrides);
+const resolved = resolveFirebaseClientConfig(envOverrides);
 
+export const isFirebaseConfigured: boolean = resolved.isConfigured;
 export const firebaseConfigSource: FirebaseConfigSource = resolved.source;
-export const firebaseApp: FirebaseApp =
-  getApps().length > 0 ? getApp() : initializeApp(resolved.config);
 
-export const auth: Auth = getAuth(firebaseApp);
+export const firebaseApp: FirebaseApp | null = resolved.isConfigured
+  ? getApps().length > 0
+    ? getApp()
+    : initializeApp(resolved.config)
+  : null;
+
+export const auth: Auth | null = firebaseApp ? getAuth(firebaseApp) : null;
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
 
-export const db: Firestore = resolved.config.firestoreDatabaseId
-  ? getFirestore(firebaseApp, resolved.config.firestoreDatabaseId)
-  : getFirestore(firebaseApp);
+export const db: Firestore | null = firebaseApp
+  ? resolved.config.firestoreDatabaseId
+    ? getFirestore(firebaseApp, resolved.config.firestoreDatabaseId)
+    : getFirestore(firebaseApp)
+  : null;
 
 export function handleFirestoreError(
   error: unknown,
   operationType: OperationType,
   path: string | null,
 ): never {
+  const currentUser = auth?.currentUser;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: {
-      userId: auth.currentUser?.uid,
-      email: auth.currentUser?.email,
-      emailVerified: auth.currentUser?.emailVerified,
-      isAnonymous: auth.currentUser?.isAnonymous,
-      tenantId: auth.currentUser?.tenantId,
+      userId: currentUser?.uid,
+      email: currentUser?.email,
+      emailVerified: currentUser?.emailVerified,
+      isAnonymous: currentUser?.isAnonymous,
+      tenantId: currentUser?.tenantId,
       providerInfo:
-        auth.currentUser?.providerData.map((provider) => ({
+        currentUser?.providerData.map((provider) => ({
           providerId: provider.providerId,
           displayName: provider.displayName,
           email: provider.email,
@@ -88,7 +95,7 @@ export function handleFirestoreError(
 let connectionTested = false;
 
 export async function testFirestoreConnection(): Promise<void> {
-  if (connectionTested) return;
+  if (connectionTested || !db) return;
   connectionTested = true;
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
@@ -100,6 +107,6 @@ export async function testFirestoreConnection(): Promise<void> {
   }
 }
 
-if (typeof window !== 'undefined') {
+if (typeof window !== 'undefined' && db) {
   void testFirestoreConnection();
 }
