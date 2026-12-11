@@ -91,8 +91,8 @@ Aby uruchomić projekt lokalnie na swoim komputerze, wykonaj poniższe kroki w t
 
 ```bash
 # 1. Sklonuj repozytorium
-git clone https://github.com/twoje-konto/wtp-warszawa-simulator.git
-cd wtp-warszawa-simulator
+git clone https://github.com/kubbot35-alt/METRO.git
+cd wtp-metro
 
 # 2. Zainstaluj wymagane zależności
 npm install
