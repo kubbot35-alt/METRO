@@ -1,10 +1,12 @@
 import * as THREE from 'three';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
-import type { ISimulationSnapshot, ITrainVisualProfile, LanguageId } from '../domain/types';
+import { computeTwoStagePlugDoorPose } from '../domain/metroAnimationsMath';
+import type { DoorSide, ISimulationSnapshot, ITrainVisualProfile, LanguageId } from '../domain/types';
 import { InTrainPassengersRig } from '../scene/interior/inTrainPassengersRig';
 import { InteriorLcdRouteDisplay } from '../scene/interior/interiorLcdRoutePainter';
 import { createFlangedWheelsetGeometry } from '../scene/shared/sculptedGeometryUtils';
 import { createErgonomicPassengerSeatGeometry } from '../scene/shared/sculptedInteriorAndHumanGeo';
+import { attachTrainDoorWarningLamps, type ITrainDoorWarningLampsRig } from '../scene/shared/trainDoorWarningLamps';
 import { applyCarsAndGangwaysPose, setCarDoorInstanceMatrix, syncBoundInstancedMeshes, type IBoundInstancedMesh, type ICarMatrixEntry } from './articulatedModelHelper';
 import { applyInspiroLiveryProfile, createInspiroLedTexture, createSiemensInspiroMaterials, type IDisposableAsset } from './siemensInspiroAssets';
 import { buildInspiroCarUnit, buildOpenInspiroGangway, type IInspiroCarBuildContext } from './siemensInspiroCarBuilder';
@@ -25,6 +27,7 @@ export class SiemensInspiro {
   private readonly lcdDisplay: InteriorLcdRouteDisplay;
   private doorFrameMesh!: THREE.InstancedMesh;
   private doorGlassMesh!: THREE.InstancedMesh;
+  private doorWarningLamps!: ITrainDoorWarningLampsRig;
   private lastPose: IArticulatedConsistPose | null = null;
   private doorsOpenLeft = false;
   private doorsOpenRight = false;
@@ -52,6 +55,12 @@ export class SiemensInspiro {
   public setDoorsOpen(isOpen: boolean, side: InspiroDoorSide = 'both'): void {
     if (side === 'left' || side === 'both') this.doorsOpenLeft = isOpen;
     if (side === 'right' || side === 'both') this.doorsOpenRight = isOpen;
+  }
+
+  public setDoorWarningState(warningSide: DoorSide | null, warningRemainingSec: number, elapsedSec: number): void {
+    const leftClosing = !this.doorsOpenLeft && this.doorAnimLeft > 0.02;
+    const rightClosing = !this.doorsOpenRight && this.doorAnimRight > 0.02;
+    this.doorWarningLamps.update(warningSide, warningRemainingSec, elapsedSec, leftClosing, rightClosing);
   }
 
   public setFrontLights(isFrontHead: boolean, isRearHead = false): void {
@@ -143,6 +152,14 @@ export class SiemensInspiro {
     this.doorFrameMesh.frustumCulled = false;
     this.doorGlassMesh.frustumCulled = false;
     this.mesh.add(this.doorFrameMesh, this.doorGlassMesh);
+    const doorBaseY = this.doorInstances[0]?.basePosition.y ?? 1.92;
+    this.doorWarningLamps = attachTrainDoorWarningLamps({
+      cars: this.cars,
+      doorBayZs: [-6.6, -2.2, 2.2, 6.6],
+      sideOffsetX: this.config.carWidth * 0.5 + 0.02,
+      lampHeightY: doorBaseY + this.config.doorHeight * 0.5 + 0.075,
+    });
+    this.disposables.push(this.doorWarningLamps);
     this.updateDoorInstanceMatrices();
   }
 
@@ -150,11 +167,10 @@ export class SiemensInspiro {
     const maxSlide = (this.config.doorWidth / 2) * 0.88;
     for (const d of this.doorInstances) {
       const t = d.sideSign < 0 ? this.doorAnimLeft : this.doorAnimRight;
-      const popOut = THREE.MathUtils.smoothstep(t, 0, 0.22) * 0.095;
-      const slide = THREE.MathUtils.smoothstep(t, 0.16, 1.0) * maxSlide;
+      const pose = computeTwoStagePlugDoorPose(t, d.sideSign, 0.095, maxSlide);
       setCarDoorInstanceMatrix(
         this.doorFrameMesh, this.doorGlassMesh, d.instanceIndex, this.cars[d.carIndex],
-        d.basePosition.x + d.sideSign * popOut, d.basePosition.y, d.basePosition.z + d.leafDirection * slide,
+        d.basePosition.x + pose.popOutX, d.basePosition.y, d.basePosition.z + d.leafDirection * pose.slideZ,
       );
     }
     this.doorFrameMesh.instanceMatrix.needsUpdate = true;

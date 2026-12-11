@@ -111,7 +111,7 @@ function syncTracksideEnvironmentRigs(
   const posM = snapshot.kinematics.positionM;
   const isNight = snapshot.timeOfDay.id === 'night_service';
   ctx.tunnelRig?.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
-  ctx.tunnelRig?.syncTurnouts?.(snapshot.turnoutSwitches ?? []);
+  ctx.tunnelRig?.syncTurnouts?.(snapshot.turnoutSwitches ?? [], dtSec, posM);
   ctx.tunnelRig?.syncHermeticGates?.(snapshot.hermeticGates, snapshot.elapsedTimeSec);
   if (ctx.settings.graphicsQuality !== 'low') ctx.tunnelRig?.updateFans?.(dtSec);
   ctx.stationsRig?.updateCulling(posM, ACTIVE_SCENE_CULL_RANGE_M);
@@ -145,5 +145,5 @@ function syncTracksideEnvironmentRigs(
     effectiveOutdoor > 0.25,
   );
   atmosphere.updateStationLights(ctx, snapshot.currentStation.station);
-  atmosphere.updateSemaphoreVisuals(ctx, snapshot);
+  atmosphere.updateSemaphoreVisuals(ctx, snapshot, dtSec);
 }

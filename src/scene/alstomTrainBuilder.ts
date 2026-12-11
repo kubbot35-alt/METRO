@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { createStraightArticulatedPose, type IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import { RAIL_CROWN_HEIGHT_M } from '../domain/graphicsCalibration';
+import { computeTwoStagePlugDoorPose } from '../domain/metroAnimationsMath';
 import type { DoorSide, ITrainVisualProfile, MetroLineId } from '../domain/types';
 import { applyCarsAndGangwaysPose } from '../models/articulatedModelHelper';
 import { createAlstomCarGeometries, type IAlstomCarGeometries } from './alstomNoseGeometry';
 import { createAlstomLedDisplay, type IAlstomLedDisplay } from './alstomTextures';
 import { BaseTrainConsist, type ConsistMarkerLightMode, type ITrainConsist } from './shared/baseTrainConsist';
+import { attachTrainDoorWarningLamps, type ITrainDoorWarningLampsRig } from './shared/trainDoorWarningLamps';
 import {
   createFlangedWheelsetGeometry,
   createMultiRibGangwayGeometry,
@@ -50,6 +52,9 @@ export class AlstomTrainConsist extends BaseTrainConsist {
   private readonly wheelMeshes: THREE.Mesh[] = [];
   private readonly mats: IAlstomMaterials;
   private readonly ledDisplay: IAlstomLedDisplay;
+  private readonly doorWarningLamps: ITrainDoorWarningLampsRig;
+  private leftDoorTarget = 0;
+  private rightDoorTarget = 0;
   private leftDoorOpen01 = 0;
   private rightDoorOpen01 = 0;
 
@@ -70,6 +75,13 @@ export class AlstomTrainConsist extends BaseTrainConsist {
     );
     this.buildConsistCars(geos, bogieGeo, wheelGeo, couplerGeo, ledGeo, ledMat);
     this.buildGangways(gangwayGeo);
+    this.doorWarningLamps = attachTrainDoorWarningLamps({
+      cars: this.cars,
+      doorBayZs: DOOR_BAY_Z,
+      sideOffsetX: 1.39,
+      lampHeightY: 2.66,
+    });
+    this.registerDisposables(this.doorWarningLamps);
     this.group.position.set(0, RAIL_CROWN_HEIGHT_M, 0);
     this.applyArticulatedPose(createStraightArticulatedPose());
   }
@@ -85,18 +97,34 @@ export class AlstomTrainConsist extends BaseTrainConsist {
   }
 
   public override setDoorsOpen(openSide: DoorSide | null, dtSec: number): void {
-    const rate = Math.min(1, Math.max(dtSec, 0.016) * 2.8);
-    this.leftDoorOpen01 += ((openSide === 'left' ? 1 : 0) - this.leftDoorOpen01) * rate;
-    this.rightDoorOpen01 += ((openSide === 'right' ? 1 : 0) - this.rightDoorOpen01) * rate;
+    const dt = Math.max(0.001, Math.min(dtSec, 0.1));
+    this.leftDoorTarget = openSide === 'left' ? 1 : 0;
+    this.rightDoorTarget = openSide === 'right' ? 1 : 0;
+    const step = dt * 1.45;
+    this.leftDoorOpen01 = THREE.MathUtils.clamp(
+      this.leftDoorOpen01 + (this.leftDoorTarget > 0.5 ? step : -step),
+      0,
+      1,
+    );
+    this.rightDoorOpen01 = THREE.MathUtils.clamp(
+      this.rightDoorOpen01 + (this.rightDoorTarget > 0.5 ? step : -step),
+      0,
+      1,
+    );
     for (let i = 0; i < this.doors.length; i += 1) {
       const d = this.doors[i];
       const open = d.side === 'left' ? this.leftDoorOpen01 : this.rightDoorOpen01;
-      const slide = open * 0.56;
-      const out = open * 0.035;
       const xSign = d.side === 'left' ? -1 : 1;
-      d.leftMesh.position.set(xSign * (1.36 + out), 1.56, d.baseZ - 0.33 - slide);
-      d.rightMesh.position.set(xSign * (1.36 + out), 1.56, d.baseZ + 0.33 + slide);
+      const pose = computeTwoStagePlugDoorPose(open, xSign, 0.068, 0.58);
+      d.leftMesh.position.set(xSign * 1.36 + pose.popOutX, 1.56, d.baseZ - 0.33 - pose.slideZ);
+      d.rightMesh.position.set(xSign * 1.36 + pose.popOutX, 1.56, d.baseZ + 0.33 + pose.slideZ);
     }
+  }
+
+  public setDoorWarningState(warningSide: DoorSide | null, warningRemainingSec: number, elapsedSec: number): void {
+    const leftClosing = this.leftDoorTarget === 0 && this.leftDoorOpen01 > 0.02;
+    const rightClosing = this.rightDoorTarget === 0 && this.rightDoorOpen01 > 0.02;
+    this.doorWarningLamps.update(warningSide, warningRemainingSec, elapsedSec, leftClosing, rightClosing);
   }
 
   public setHeadlights(on: boolean): void {

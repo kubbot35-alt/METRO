@@ -64,7 +64,7 @@ export class AlstomCabInterior extends BaseCabInterior {
     this.smoothedPressureBar = THREE.MathUtils.damp(this.smoothedPressureBar, targetBar, 6.5, safeDt);
     this.pressureNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedPressureBar / 8);
 
-    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 1.15 : 0.2) * scale;
+    this.applyCabDoorIndicatorLamp(this.lamps.doorMat, snapshot, 1.15, 0.2, scale);
     this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 1.05 : 0.12) * scale;
     const wsTripped = snapshot.deadZone?.breakerTripped === true;
     this.lamps.wsMat.emissive.setHex(wsTripped ? 0xef4444 : 0x22c55e);

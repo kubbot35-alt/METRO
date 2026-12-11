@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeEscalatorStepHeightY } from '../domain/metroAnimationsMath';
 import {
   STATION_ESCALATOR_RISE_M,
   STATION_ESCALATOR_RUN_M,
@@ -30,7 +31,9 @@ export interface IEscalatorAnimator {
   readonly runLength: number;
   readonly riseHeight: number;
   readonly direction: 1 | -1;
+  readonly greenLedMat?: THREE.MeshStandardMaterial;
   phase: number;
+  ledPhaseSec: number;
 }
 
 const STEP_DUMMY = new THREE.Object3D();
@@ -39,10 +42,15 @@ export function updateEscalatorAnimators(animators: readonly IEscalatorAnimator[
   const dt = Math.max(0, Math.min(dtSec, 0.05));
   for (let a = 0; a < animators.length; a += 1) {
     const esc = animators[a];
-    esc.phase = (esc.phase + dt * 0.58 * esc.direction + 1) % 1;
+    esc.phase = (esc.phase + dt * 0.62 * esc.direction + 1) % 1;
+    esc.ledPhaseSec += dt;
+    if (esc.greenLedMat) {
+      esc.greenLedMat.emissiveIntensity = 0.42 + 0.22 * (0.5 + 0.5 * Math.sin(esc.ledPhaseSec * 3.4));
+    }
     for (let i = 0; i < esc.stepCount; i += 1) {
       const t = (i + esc.phase) / esc.stepCount;
-      STEP_DUMMY.position.set(0, t * esc.riseHeight + 0.08, esc.runLength * 0.5 - t * esc.runLength);
+      const stepY = computeEscalatorStepHeightY(t, esc.riseHeight);
+      STEP_DUMMY.position.set(0, stepY, esc.runLength * 0.5 - t * esc.runLength);
       STEP_DUMMY.rotation.set(0, 0, 0);
       STEP_DUMMY.updateMatrix();
       esc.steps.setMatrixAt(i, STEP_DUMMY.matrix);
@@ -69,9 +77,9 @@ export function addEscalatorStructure(
   escGroup.position.set(centerX, STATION_PLATFORM_FLOOR_Y, centerZ);
   escGroup.rotation.y = facingDirZ === 1 ? 0 : Math.PI;
   const anim = addEscalatorTrussAndSteps(escGroup, totalWidth, runLength, riseHeight, slopeLen, pitchRad, mats, disposables, 1);
-  if (animatorsOut) animatorsOut.push(anim);
   addEscalatorRailsAndLanding(escGroup, totalWidth, runLength, riseHeight, slopeLen, pitchRad, mats, disposables);
-  addDirectionIndicatorLights(escGroup, totalWidth, runLength, disposables);
+  const greenLedMat = addDirectionIndicatorLights(escGroup, totalWidth, runLength, disposables);
+  if (animatorsOut) animatorsOut.push({ ...anim, greenLedMat });
   addExitSignboard(escGroup, totalWidth, runLength, mats, disposables);
   group.add(escGroup);
 }
@@ -101,7 +109,7 @@ function addEscalatorTrussAndSteps(
   steps.computeBoundingSphere();
   escGroup.add(steps);
   disposables.push(trussGeo, stepGeo);
-  return { steps, stepCount, runLength, riseHeight, direction, phase: 0 };
+  return { steps, stepCount, runLength, riseHeight, direction, phase: 0, ledPhaseSec: 0 };
 }
 
 function addEscalatorRailsAndLanding(
@@ -125,7 +133,7 @@ function addEscalatorRailsAndLanding(
 
 function addDirectionIndicatorLights(
   escGroup: THREE.Group, totalWidth: number, runLength: number, disposables: Array<{ dispose(): void }>,
-): void {
+): THREE.MeshStandardMaterial {
   const newelGeo = new THREE.CylinderGeometry(0.085, 0.095, 0.92, 16);
   const bezelGeo = new THREE.CylinderGeometry(0.068, 0.068, 0.024, 18);
   bezelGeo.rotateX(Math.PI / 2);
@@ -147,6 +155,7 @@ function addDirectionIndicatorLights(
     escGroup.add(newel, bezel, led);
   });
   disposables.push(newelGeo, bezelGeo, ledGeo, steelMat, bezelMat, greenMat, redMat);
+  return greenMat;
 }
 
 function addExitSignboard(

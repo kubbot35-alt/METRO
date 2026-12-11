@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
-import type { ITrainVisualProfile } from '../domain/types';
+import { computeTwoStagePlugDoorPose } from '../domain/metroAnimationsMath';
+import type { DoorSide, ITrainVisualProfile } from '../domain/types';
 import { InTrainPassengersRig } from '../scene/interior/inTrainPassengersRig';
 import { createFlangedWheelsetGeometry } from '../scene/shared/sculptedGeometryUtils';
+import { attachTrainDoorWarningLamps, type ITrainDoorWarningLampsRig } from '../scene/shared/trainDoorWarningLamps';
 import {
   applyCarsAndGangwaysPose, setCarDoorInstanceMatrix, syncBoundInstancedMeshes,
   type IBoundInstancedMesh, type ICarMatrixEntry,
@@ -30,6 +32,7 @@ export class Seria81Trainset {
   private readonly passengersRig: InTrainPassengersRig;
   private doorFrameMesh!: THREE.InstancedMesh;
   private doorGlassMesh!: THREE.InstancedMesh;
+  private doorWarningLamps!: ITrainDoorWarningLampsRig;
   private lastPose: IArticulatedConsistPose | null = null;
   private doorsOpenLeft = false;
   private doorsOpenRight = false;
@@ -57,6 +60,12 @@ export class Seria81Trainset {
   public setDoorsOpen(isOpen: boolean, side: Seria81DoorSide = 'both'): void {
     if (side === 'left' || side === 'both') this.doorsOpenLeft = isOpen;
     if (side === 'right' || side === 'both') this.doorsOpenRight = isOpen;
+  }
+
+  public setDoorWarningState(warningSide: DoorSide | null, warningRemainingSec: number, elapsedSec: number): void {
+    const leftClosing = !this.doorsOpenLeft && this.doorAnimLeft > 0.02;
+    const rightClosing = !this.doorsOpenRight && this.doorAnimRight > 0.02;
+    this.doorWarningLamps.update(warningSide, warningRemainingSec, elapsedSec, leftClosing, rightClosing);
   }
 
   public setFrontLights(isFrontHead: boolean, isRearHead = false): void {
@@ -143,6 +152,14 @@ export class Seria81Trainset {
     this.doorFrameMesh.frustumCulled = false;
     this.doorGlassMesh.frustumCulled = false;
     this.mesh.add(this.doorFrameMesh, this.doorGlassMesh);
+    const doorBaseY = this.doorInstances[0]?.basePosition.y ?? 1.96;
+    this.doorWarningLamps = attachTrainDoorWarningLamps({
+      cars: this.cars,
+      doorBayZs: [-6.4, -2.15, 2.15, 6.4],
+      sideOffsetX: this.config.carWidth * 0.5 + 0.02,
+      lampHeightY: doorBaseY + this.config.doorHeight * 0.5 + 0.075,
+    });
+    this.disposables.push(this.doorWarningLamps);
     this.updatePocketDoorMatrices();
   }
 
@@ -150,10 +167,10 @@ export class Seria81Trainset {
     const maxSlide = (this.config.doorWidth / 2) * 0.94;
     for (const d of this.doorInstances) {
       const t = d.sideSign < 0 ? this.doorAnimLeft : this.doorAnimRight;
-      const slide = THREE.MathUtils.smoothstep(t, 0.0, 1.0) * maxSlide;
+      const pose = computeTwoStagePlugDoorPose(t, d.sideSign, 0.014, maxSlide);
       setCarDoorInstanceMatrix(
         this.doorFrameMesh, this.doorGlassMesh, d.instanceIndex, this.cars[d.carIndex],
-        d.basePosition.x, d.basePosition.y, d.basePosition.z + d.leafDirection * slide,
+        d.basePosition.x + pose.popOutX, d.basePosition.y, d.basePosition.z + d.leafDirection * pose.slideZ,
       );
     }
     this.doorFrameMesh.instanceMatrix.needsUpdate = true;

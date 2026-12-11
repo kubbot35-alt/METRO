@@ -5,7 +5,7 @@ import type { ISimulationSnapshot } from '../../domain/types';
 
 export interface IColdDarkSwitchPanelRig {
   readonly interactiveMeshes: readonly THREE.Mesh[];
-  update(snapshot: ISimulationSnapshot, elapsedSec: number): void;
+  update(snapshot: ISimulationSnapshot, elapsedSec: number, dtSec?: number): void;
 }
 
 interface IColdDarkSwitchEntry {
@@ -120,14 +120,16 @@ export function attachColdDarkSwitchPanel(
 
   return {
     interactiveMeshes,
-    update(snapshot: ISimulationSnapshot, elapsedSec: number): void {
+    update(snapshot: ISimulationSnapshot, elapsedSec: number, dtSec = 0.016): void {
+      const safeDt = Math.max(0.001, Math.min(dtSec, 0.1));
       const states = computeCabLampStates(snapshot, elapsedSec);
       for (let i = 0; i < entries.length; i += 1) {
         const entry = entries[i];
         const st = states[entry.id];
         entry.ledMat.emissive.setHex(st.emissiveHex);
-        entry.ledMat.emissiveIntensity = st.intensity;
-        entry.togglePivot.rotation.x = st.active ? -0.44 : 0.44;
+        entry.ledMat.emissiveIntensity = THREE.MathUtils.damp(entry.ledMat.emissiveIntensity, st.intensity, 18, safeDt);
+        const targetAngle = st.active ? -0.46 : 0.46;
+        entry.togglePivot.rotation.x = THREE.MathUtils.damp(entry.togglePivot.rotation.x, targetAngle, 16, safeDt);
       }
     },
   };

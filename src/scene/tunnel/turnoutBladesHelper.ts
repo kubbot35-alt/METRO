@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { computeTurnoutBladeEaseCurve, stepTurnoutBladeSmooth } from '../../domain/metroAnimationsMath';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import type { ITurnoutChamberSpec } from '../../domain/turnoutChamberCatalog';
 import type { ITurnoutSwitchState } from '../../domain/turnoutSwitchSystem';
 
 export interface IAnimatedTurnoutEntry {
   readonly id: string;
+  readonly frogM: number;
   readonly branchSign: number;
   readonly leftBladePivot: THREE.Group;
   readonly rightBladePivot: THREE.Group;
@@ -13,11 +15,13 @@ export interface IAnimatedTurnoutEntry {
   readonly lanternFaceMat: THREE.MeshBasicMaterial;
   readonly straightTex: THREE.CanvasTexture;
   readonly divergingTex: THREE.CanvasTexture;
+  smoothedProgress: number;
+  approachLocked: boolean;
   lastDiverging: boolean | null;
 }
 
 export interface IAnimatedTurnoutRig {
-  sync(switches: readonly ITurnoutSwitchState[]): void;
+  sync(switches: readonly ITurnoutSwitchState[], dtSec?: number, playerPosM?: number): void;
 }
 
 function drawSwitchLanternCanvas(
@@ -139,6 +143,7 @@ export function appendAnimatedSwitchMechanism(
   chamberGroup.add(mechRoot);
   return {
     id: chamber.id,
+    frogM: chamber.frogM,
     branchSign,
     leftBladePivot,
     rightBladePivot,
@@ -146,6 +151,8 @@ export function appendAnimatedSwitchMechanism(
     lanternFaceMat,
     straightTex,
     divergingTex,
+    smoothedProgress: 0,
+    approachLocked: false,
     lastDiverging: null,
   };
 }
@@ -154,12 +161,20 @@ export function createAnimatedTurnoutRig(entries: readonly IAnimatedTurnoutEntry
   const byId = new Map<string, IAnimatedTurnoutEntry>();
   entries.forEach((e) => byId.set(e.id, e));
   return {
-    sync(switches: readonly ITurnoutSwitchState[]): void {
+    sync(switches: readonly ITurnoutSwitchState[], dtSec = 0.016, playerPosM?: number): void {
       for (let i = 0; i < switches.length; i += 1) {
         const sw = switches[i];
         const entry = byId.get(sw.id);
         if (!entry) continue;
-        const p = Math.max(0, Math.min(1, sw.bladeProgress));
+        const targetP = Math.max(0, Math.min(1, sw.bladeProgress));
+        entry.approachLocked =
+          playerPosM !== undefined &&
+          playerPosM >= entry.frogM - 42 &&
+          playerPosM <= entry.frogM + 18;
+        if (!entry.approachLocked) {
+          entry.smoothedProgress = stepTurnoutBladeSmooth(entry.smoothedProgress, targetP, dtSec);
+        }
+        const p = computeTurnoutBladeEaseCurve(entry.smoothedProgress);
         const yawAngle = -entry.branchSign * p * 0.055;
         entry.leftBladePivot.rotation.y = yawAngle;
         entry.rightBladePivot.rotation.y = yawAngle;

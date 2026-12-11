@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeWiperPendulumAngle } from '../domain/metroAnimationsMath';
 import type { ISimulationSnapshot } from '../domain/types';
 import { addSeria81CabWingMirrors, type ICabMirrorHardware } from './cabMirrorAttachments';
 import {
@@ -69,7 +70,7 @@ export class Seria81CabInterior extends BaseCabInterior {
     this.smoothedSpeed = THREE.MathUtils.damp(this.smoothedSpeed, snapshot.kinematics.speedKmh, 9, safeDt);
     this.speedNeedle.rotation.z = normalizedValueToNeedleZ(this.smoothedSpeed / 100);
     this.updatePneumaticGaugesAndValve(snapshot, safeDt);
-    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 1.1 : 0.03) * scale;
+    this.applyCabDoorIndicatorLamp(this.lamps.doorMat, snapshot, 1.1, 0.03, scale);
     const flashAlarm = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 1.6 : 0.15) : 1.2;
     this.lamps.warnMat.emissiveIntensity = (this.isWarningActive(snapshot) ? flashAlarm : 0.03) * scale;
     this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 0.95 : 0.03) * scale;
@@ -77,7 +78,7 @@ export class Seria81CabInterior extends BaseCabInterior {
     const czFlash = cz.tcmsResetRequired ? 1.6 : cz.buzzerActive ? (Math.sin(snapshot.elapsedTimeSec * 14) > 0 ? 1.8 : 0.2) : cz.active ? (Math.sin(snapshot.elapsedTimeSec * 6) > 0 ? 1.4 : 0.15) : 0.03;
     this.lamps.czuwakMat.emissive.setHex(cz.buzzerActive || cz.tcmsResetRequired ? 0xef4444 : 0xf97316);
     this.lamps.czuwakMat.emissiveIntensity = czFlash * scale;
-    this.wiperLeftPivot.rotation.z = THREE.MathUtils.lerp(-1.26, 0.84, snapshot.weather.wiperPhaseRad);
+    this.wiperLeftPivot.rotation.z = computeWiperPendulumAngle(this.smoothedWiperPhase01, -1.26, 0.84);
     this.sop2Display.update(snapshot.sop2, snapshot.coldDark);
   }
 

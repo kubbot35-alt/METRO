@@ -3,6 +3,7 @@ import {
   computeCabSuspensionTargets,
   computePassingTrainPressureImpulse,
 } from '../domain/cabSuspensionMath';
+import { computeTunnelPortalImpulse } from '../domain/metroAnimationsMath';
 import type { ISimulationSnapshot } from '../domain/types';
 
 export interface ICabMotionState {
@@ -37,25 +38,49 @@ export class MetroCabMotionController implements ICabMotionController {
   private leverAngle = 0;
   private headlightIntensity = HEADLIGHT_LOW_INTENSITY;
   private cabDomeIntensity = 0.22;
+  private lastOutdoorBlend: number | null = null;
+  private portalPitchKick = 0;
+  private portalRollKick = 0;
+  private portalYKick = 0;
+  private portalZKick = 0;
 
   public step(snapshot: ISimulationSnapshot, dtSec: number, cabShakeEnabled = true): ICabMotionState {
     const dt = Math.max(0, Math.min(dtSec, 0.1));
     const speedRatio = Math.min(1, snapshot.kinematics.speedKmh / 85);
     this.bobPhase += dt * (1.8 + speedRatio * 14.5);
     this.vibPhase += dt * (14 + speedRatio * 48);
+    this.stepPortalImpulse(snapshot, cabShakeEnabled, dt);
     this.stepSuspension(snapshot, cabShakeEnabled, dt);
     this.stepControlsAndLights(snapshot, dt);
     return {
       offsetX: this.swayX,
-      offsetY: this.bobY,
-      offsetZ: this.zDipOffset,
-      pitchRad: BASE_PITCH_RAD + this.pitchOffset,
-      rollRad: this.rollRad,
+      offsetY: this.bobY + this.portalYKick,
+      offsetZ: this.zDipOffset + this.portalZKick,
+      pitchRad: BASE_PITCH_RAD + this.pitchOffset + this.portalPitchKick,
+      rollRad: this.rollRad + this.portalRollKick,
       targetFov: 64 + speedRatio * 7.5,
       leverAngleRad: this.leverAngle,
       headlightIntensity: this.headlightIntensity,
       cabDomeIntensity: this.cabDomeIntensity,
     };
+  }
+
+  private stepPortalImpulse(snapshot: ISimulationSnapshot, cabShakeEnabled: boolean, dt: number): void {
+    const outdoor = snapshot.trackProfile.outdoorBlend;
+    if (this.lastOutdoorBlend !== null && cabShakeEnabled) {
+      const imp = computeTunnelPortalImpulse(this.lastOutdoorBlend, outdoor, snapshot.kinematics.speedKmh);
+      if (imp.triggered) {
+        this.portalPitchKick = imp.pitchKickRad;
+        this.portalRollKick = imp.rollKickRad;
+        this.portalYKick = imp.yKickM;
+        this.portalZKick = imp.zKickM;
+      }
+    }
+    this.lastOutdoorBlend = outdoor;
+    this.portalPitchKick = THREE.MathUtils.damp(this.portalPitchKick, 0, 5.5, dt);
+    this.portalRollKick = THREE.MathUtils.damp(this.portalRollKick, 0, 6.0, dt);
+    this.portalYKick = THREE.MathUtils.damp(this.portalYKick, 0, 7.5, dt);
+    this.portalZKick = THREE.MathUtils.damp(this.portalZKick, 0, 6.2, dt);
   }
 
   private stepSuspension(snapshot: ISimulationSnapshot, cabShakeEnabled: boolean, dt: number): void {
@@ -89,7 +114,7 @@ export class MetroCabMotionController implements ICabMotionController {
   }
 
   private stepControlsAndLights(snapshot: ISimulationSnapshot, dt: number): void {
-    this.leverAngle = THREE.MathUtils.damp(this.leverAngle, -snapshot.leverTarget * MAX_LEVER_ANGLE_RAD, 9.5, dt);
+    this.leverAngle = THREE.MathUtils.damp(this.leverAngle, -snapshot.leverTarget * MAX_LEVER_ANGLE_RAD, 10.5, dt);
     const targetLight = snapshot.headlightMode === 'high' ? HEADLIGHT_HIGH_INTENSITY : snapshot.headlightMode === 'low' ? HEADLIGHT_LOW_INTENSITY : 0;
     this.headlightIntensity = THREE.MathUtils.damp(this.headlightIntensity, targetLight, 14, dt);
     const emergencyDim = snapshot.powerOutage?.emergencyLightingActive === true || snapshot.deadZone?.emergencyLightingActive === true;

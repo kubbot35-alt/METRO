@@ -21,7 +21,7 @@ import type { ISceneResources } from './types';
 
 export interface IMetroTunnelRig extends ISceneResources {
   updateCulling(playerPosM: number, cullRangeM?: number): number;
-  syncTurnouts?(switches: readonly ITurnoutSwitchState[]): void;
+  syncTurnouts?(switches: readonly ITurnoutSwitchState[], dtSec?: number, playerPosM?: number): void;
   syncHermeticGates?(snapshot: IHermeticGatesSnapshot | undefined, elapsedSec: number): void;
   updateFans?(dtSec: number): void;
 }
@@ -53,8 +53,8 @@ class MetroTunnelRig implements IMetroTunnelRig {
     return updateTunnelCulling(this.cullables, playerPosM, cullRangeM);
   }
 
-  public syncTurnouts(switches: readonly ITurnoutSwitchState[]): void {
-    this.turnoutRig?.sync(switches);
+  public syncTurnouts(switches: readonly ITurnoutSwitchState[], dtSec = 0.016, playerPosM?: number): void {
+    this.turnoutRig?.sync(switches, dtSec, playerPosM);
   }
 
   public syncHermeticGates(snapshot: IHermeticGatesSnapshot | undefined, elapsedSec: number): void {

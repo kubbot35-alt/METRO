@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { IArticulatedConsistPose } from '../../domain/articulatedConsistMath';
+import { computeTwoStagePlugDoorPose } from '../../domain/metroAnimationsMath';
 import type { DoorSide, ISimulationSnapshot, ITrainVisualProfile, LanguageId, MetroLineId } from '../../domain/types';
 
 export interface IDisposableResource {
@@ -10,6 +11,7 @@ export interface ISlidingDoorPair {
   readonly leftLeaf: THREE.Group;
   readonly rightLeaf: THREE.Group;
   readonly baseZ: number;
+  readonly baseX?: number;
   readonly side: DoorSide;
 }
 
@@ -19,6 +21,7 @@ export interface ITrainConsist {
   readonly group: THREE.Group;
   setVisualProfile(visual: ITrainVisualProfile): void;
   setDoorsOpen(openSide: DoorSide | null, dtSec: number): void;
+  setDoorWarningState?(warningSide: DoorSide | null, warningRemainingSec: number, elapsedSec: number): void;
   setHeadlights(on: boolean): void;
   setMarkerLightsMode?(mode: ConsistMarkerLightMode): void;
   setLine(lineId: MetroLineId, destinationLed: string): void;
@@ -34,6 +37,7 @@ export interface IConsistDoorConfig {
   readonly dampRate: number;
   readonly slideTravelM: number;
   readonly leafBaseOffsetZ: number;
+  readonly popOutM?: number;
 }
 
 export abstract class BaseTrainConsist implements ITrainConsist {
@@ -48,7 +52,7 @@ export abstract class BaseTrainConsist implements ITrainConsist {
 
   protected constructor(
     name: string,
-    doorConfig: IConsistDoorConfig = { dampRate: 7, slideTravelM: 0.56, leafBaseOffsetZ: 0.32 },
+    doorConfig: IConsistDoorConfig = { dampRate: 7, slideTravelM: 0.56, leafBaseOffsetZ: 0.32, popOutM: 0.065 },
     wheelRadiusM = 0.41,
   ) {
     this.group.name = name;
@@ -93,13 +97,18 @@ export abstract class BaseTrainConsist implements ITrainConsist {
   }
 
   private applySlidingDoors(): void {
-    const { slideTravelM, leafBaseOffsetZ } = this.doorConfig;
+    const { slideTravelM, leafBaseOffsetZ, popOutM = 0.065 } = this.doorConfig;
     for (let i = 0; i < this.doorPairs.length; i += 1) {
       const pair = this.doorPairs[i];
       const progress = pair.side === 'left' ? this.leftDoorProgress : this.rightDoorProgress;
-      const slide = progress * slideTravelM;
-      pair.leftLeaf.position.z = pair.baseZ - leafBaseOffsetZ - slide;
-      pair.rightLeaf.position.z = pair.baseZ + leafBaseOffsetZ + slide;
+      const sideSign = pair.side === 'left' ? -1 : 1;
+      const pose = computeTwoStagePlugDoorPose(progress, sideSign, popOutM, slideTravelM);
+      if (pair.baseX !== undefined) {
+        pair.leftLeaf.position.x = pair.baseX + pose.popOutX;
+        pair.rightLeaf.position.x = pair.baseX + pose.popOutX;
+      }
+      pair.leftLeaf.position.z = pair.baseZ - leafBaseOffsetZ - pose.slideZ;
+      pair.rightLeaf.position.z = pair.baseZ + leafBaseOffsetZ + pose.slideZ;
     }
   }
 }

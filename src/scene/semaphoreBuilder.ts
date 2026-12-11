@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { computeLensGlareIntensity } from '../domain/graphicsCalibration';
+import { stepSemaphoreLensIntensity } from '../domain/metroAnimationsMath';
 import { ACTIVE_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../domain/routeVariant';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import type { ISemaphoreState, WarsawSignalCode } from '../domain/types';
@@ -9,8 +10,10 @@ import {
 } from './semaphoreAssets';
 import { createDesignationPlateTexture } from './textures/semaphorePlateTextures';
 
+const _targetHaloColor = new THREE.Color();
+
 export interface ISemaphoreRig {
-  sync(signals: readonly ISemaphoreState[], playerPosM?: number): void;
+  sync(signals: readonly ISemaphoreState[], playerPosM?: number, dtSec?: number): void;
   dispose(): void;
 }
 
@@ -28,6 +31,14 @@ interface ISemaphoreVisual {
   readonly stripMesh?: THREE.Mesh;
   readonly haloSprite: THREE.Sprite;
   readonly haloMat: THREE.SpriteMaterial;
+  targetRed: number;
+  targetGreen: number;
+  targetAmber: number;
+  targetWhiteSz: number;
+  targetWhiteTop: number;
+  targetWhiteBot: number;
+  targetHaloY: number;
+  targetHaloHex: number;
   lastCode: WarsawSignalCode | null;
   visible: boolean;
 }
@@ -43,11 +54,12 @@ export function buildTunnelSemaphores(scene: THREE.Scene, alignment: TrackAlignm
   scene.add(root);
   const assets = createSemaphoreAssets();
   const visuals = initialSignals.map((sig) => createSingleSemaphore(root, alignment, sig, assets));
+  const clockState = { elapsedSec: 0 };
   const rig: ISemaphoreRig = {
-    sync: (signals, playerPosM) => syncSemaphoreVisuals(visuals, signals, playerPosM, assets),
+    sync: (signals, playerPosM, dtSec = 0.016) => syncSemaphoreVisuals(visuals, signals, playerPosM, dtSec, clockState, assets),
     dispose: () => { scene.remove(root); assets.disposables.forEach((d) => d.dispose()); },
   };
-  rig.sync(initialSignals, 0);
+  rig.sync(initialSignals, 0, 1.0);
   return rig;
 }
 
@@ -102,7 +114,13 @@ function buildDwarfVisual(
   haloSprite.position.set(0, DWARF_LENS_Y.upper, 0.28);
   group.add(base, body, plate, haloSprite);
   root.add(group);
-  return { id: sig.id, distanceM: sig.distanceM, isDwarf: true, group, greenMat, redMat, amberMat, whiteTopMat, whiteBotMat, haloSprite, haloMat, lastCode: null, visible: true };
+  return {
+    id: sig.id, distanceM: sig.distanceM, isDwarf: true, group, greenMat, redMat, amberMat,
+    whiteTopMat, whiteBotMat, haloSprite, haloMat,
+    targetRed: SEMAPHORE_OFF_INTENSITY, targetGreen: SEMAPHORE_OFF_INTENSITY, targetAmber: SEMAPHORE_OFF_INTENSITY,
+    targetWhiteSz: SEMAPHORE_OFF_INTENSITY, targetWhiteTop: SEMAPHORE_ON_INTENSITY, targetWhiteBot: SEMAPHORE_OFF_INTENSITY,
+    targetHaloY: DWARF_LENS_Y.upper, targetHaloHex: 0x3b82f6, lastCode: null, visible: true,
+  };
 }
 
 function attachMainStructure(group: THREE.Group, sig: ISemaphoreState, assets: ISemaphoreSharedAssets, plateMat: THREE.MeshStandardMaterial): THREE.Mesh {
@@ -166,22 +184,33 @@ function buildMainVisual(
   haloSprite.position.set(0, MAIN_LENS_Y.greenTop, 0.32);
   group.add(haloSprite);
   root.add(group);
-  return { id: sig.id, distanceM: sig.distanceM, isDwarf: false, group, greenMat, redMat, amberMat, whiteSzMat, stripMesh, haloSprite, haloMat, lastCode: null, visible: true };
+  return {
+    id: sig.id, distanceM: sig.distanceM, isDwarf: false, group, greenMat, redMat, amberMat,
+    whiteSzMat, stripMesh, haloSprite, haloMat,
+    targetRed: SEMAPHORE_OFF_INTENSITY, targetGreen: SEMAPHORE_ON_INTENSITY, targetAmber: SEMAPHORE_OFF_INTENSITY,
+    targetWhiteSz: SEMAPHORE_OFF_INTENSITY, targetWhiteTop: SEMAPHORE_OFF_INTENSITY, targetWhiteBot: SEMAPHORE_OFF_INTENSITY,
+    targetHaloY: MAIN_LENS_Y.greenTop, targetHaloHex: 0x10f59d, lastCode: null, visible: true,
+  };
 }
 
-function applyCodeVisuals(vis: ISemaphoreVisual, code: WarsawSignalCode, assets: ISemaphoreSharedAssets): void {
+function setCodeTargets(vis: ISemaphoreVisual, code: WarsawSignalCode, assets: ISemaphoreSharedAssets, immediate: boolean): void {
   if (vis.isDwarf && vis.whiteTopMat && vis.whiteBotMat) {
     const ms2 = code === 'Ms2';
     vis.whiteTopMat.emissive.setHex(ms2 ? 0xf8fafc : 0x2563eb);
-    vis.whiteTopMat.emissiveIntensity = SEMAPHORE_ON_INTENSITY;
-    vis.whiteBotMat.emissiveIntensity = ms2 ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
-    vis.haloMat.color.setHex(ms2 ? 0xf8fafc : 0x3b82f6);
+    vis.targetWhiteTop = SEMAPHORE_ON_INTENSITY;
+    vis.targetWhiteBot = ms2 ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
+    vis.targetHaloHex = ms2 ? 0xf8fafc : 0x3b82f6;
+    if (immediate) {
+      vis.whiteTopMat.emissiveIntensity = vis.targetWhiteTop;
+      vis.whiteBotMat.emissiveIntensity = vis.targetWhiteBot;
+      vis.haloMat.color.setHex(vis.targetHaloHex);
+    }
     return;
   }
-  vis.redMat.emissiveIntensity = code === 'S1' || code === 'Sz' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
-  vis.greenMat.emissiveIntensity = code === 'S2' || code === 'S10' || code === 'S13' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
-  vis.amberMat.emissiveIntensity = code === 'S5' || code === 'S10' || code === 'S13' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
-  if (vis.whiteSzMat) vis.whiteSzMat.emissiveIntensity = code === 'Sz' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
+  vis.targetRed = code === 'S1' || code === 'Sz' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
+  vis.targetGreen = code === 'S2' || code === 'S10' || code === 'S13' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
+  vis.targetAmber = code === 'S5' || code === 'S10' || code === 'S13' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
+  vis.targetWhiteSz = code === 'Sz' ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
   if (vis.stripMesh) {
     const show = code === 'S10' || code === 'S13';
     vis.stripMesh.visible = show;
@@ -189,22 +218,60 @@ function applyCodeVisuals(vis: ISemaphoreVisual, code: WarsawSignalCode, assets:
     if (box) box.visible = show;
     if (show) vis.stripMesh.material = code === 'S13' ? assets.mats.strip20Mat : assets.mats.strip40Mat;
   }
-  vis.haloSprite.position.y = code === 'Sz' ? MAIN_SZ_LENS_Y : code === 'S1' ? MAIN_LENS_Y.redMid : code === 'S5' ? MAIN_LENS_Y.amberLower : MAIN_LENS_Y.greenTop;
-  vis.haloMat.color.setHex(getWarsawHaloHex(code));
+  vis.targetHaloY = code === 'Sz' ? MAIN_SZ_LENS_Y : code === 'S1' ? MAIN_LENS_Y.redMid : code === 'S5' ? MAIN_LENS_Y.amberLower : MAIN_LENS_Y.greenTop;
+  vis.targetHaloHex = getWarsawHaloHex(code);
+  if (immediate) {
+    vis.redMat.emissiveIntensity = vis.targetRed;
+    vis.greenMat.emissiveIntensity = vis.targetGreen;
+    vis.amberMat.emissiveIntensity = vis.targetAmber;
+    if (vis.whiteSzMat) vis.whiteSzMat.emissiveIntensity = vis.targetWhiteSz;
+    vis.haloSprite.position.y = vis.targetHaloY;
+    vis.haloMat.color.setHex(vis.targetHaloHex);
+  }
 }
 
-function syncSemaphoreVisuals(visuals: readonly ISemaphoreVisual[], signals: readonly ISemaphoreState[], playerPosM: number | undefined, assets: ISemaphoreSharedAssets): void {
-  const szPulseOn = Math.sin(performance.now() * 0.008) > 0;
+function stepVisualLights(vis: ISemaphoreVisual, dtSec: number, szPulseOn: boolean): void {
+  if (vis.isDwarf && vis.whiteTopMat && vis.whiteBotMat) {
+    vis.whiteTopMat.emissiveIntensity = stepSemaphoreLensIntensity(vis.whiteTopMat.emissiveIntensity, vis.targetWhiteTop, dtSec);
+    vis.whiteBotMat.emissiveIntensity = stepSemaphoreLensIntensity(vis.whiteBotMat.emissiveIntensity, vis.targetWhiteBot, dtSec);
+  } else {
+    vis.redMat.emissiveIntensity = stepSemaphoreLensIntensity(vis.redMat.emissiveIntensity, vis.targetRed, dtSec);
+    vis.greenMat.emissiveIntensity = stepSemaphoreLensIntensity(vis.greenMat.emissiveIntensity, vis.targetGreen, dtSec);
+    vis.amberMat.emissiveIntensity = stepSemaphoreLensIntensity(vis.amberMat.emissiveIntensity, vis.targetAmber, dtSec);
+    if (vis.whiteSzMat) {
+      const szGoal = vis.lastCode === 'Sz' ? (szPulseOn ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY) : vis.targetWhiteSz;
+      vis.whiteSzMat.emissiveIntensity = stepSemaphoreLensIntensity(vis.whiteSzMat.emissiveIntensity, szGoal, dtSec);
+    }
+  }
+  const colorAlpha = 1 - Math.exp(-11 * Math.max(0.001, Math.min(dtSec, 0.1)));
+  _targetHaloColor.setHex(vis.targetHaloHex);
+  vis.haloMat.color.lerp(_targetHaloColor, colorAlpha);
+  vis.haloSprite.position.y = THREE.MathUtils.damp(vis.haloSprite.position.y, vis.targetHaloY, 12, dtSec);
+}
+
+function syncSemaphoreVisuals(
+  visuals: readonly ISemaphoreVisual[],
+  signals: readonly ISemaphoreState[],
+  playerPosM: number | undefined,
+  dtSec: number,
+  clockState: { elapsedSec: number },
+  assets: ISemaphoreSharedAssets,
+): void {
+  const safeDt = Math.max(0.001, Math.min(dtSec, 0.1));
+  clockState.elapsedSec += safeDt;
+  const szPulseOn = Math.sin(clockState.elapsedSec * 8.0) > 0;
   for (let i = 0; i < visuals.length; i += 1) {
     const vis = visuals[i];
     if (playerPosM !== undefined && !updateVisualVisibility(vis, playerPosM)) continue;
     const sig = signals[i];
     if (sig) {
       const code = resolveCodeFallback(sig);
-      if (vis.lastCode !== code) { vis.lastCode = code; applyCodeVisuals(vis, code, assets); }
-      if (!vis.isDwarf && code === 'Sz' && vis.whiteSzMat) {
-        vis.whiteSzMat.emissiveIntensity = szPulseOn ? SEMAPHORE_ON_INTENSITY : SEMAPHORE_OFF_INTENSITY;
+      if (vis.lastCode !== code) {
+        const isFirstInit = vis.lastCode === null;
+        vis.lastCode = code;
+        setCodeTargets(vis, code, assets, isFirstInit);
       }
+      stepVisualLights(vis, safeDt, szPulseOn);
     }
     if (playerPosM !== undefined) {
       const distAhead = vis.distanceM - playerPosM;

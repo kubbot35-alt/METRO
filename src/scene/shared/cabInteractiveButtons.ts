@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { computeCabLampStates, getCabControlSpec, type CabControlId } from '../../domain/cabControlsCatalog';
-import type { ISimulationSnapshot } from '../../domain/types';
+import { computeDoorWarningLampVisual, stepButtonTravel } from '../../domain/metroAnimationsMath';
+import type { DoorSide, ISimulationSnapshot } from '../../domain/types';
 import { attachColdDarkSwitchPanel } from './cabColdDarkPanel';
 
 export interface ICabButtonPlacement {
@@ -15,7 +16,13 @@ export interface ICabButtonPlacement {
 
 export interface IInteractiveCabButtonsRig {
   readonly interactiveMeshes: readonly THREE.Mesh[];
-  update(snapshot: ISimulationSnapshot, elapsedSec: number): void;
+  update(
+    snapshot: ISimulationSnapshot,
+    elapsedSec: number,
+    dtSec?: number,
+    doorWarningSide?: DoorSide | null,
+    doorWarningRemainingSec?: number,
+  ): void;
 }
 
 interface IButtonEntry {
@@ -23,6 +30,10 @@ interface IButtonEntry {
   readonly capMesh: THREE.Mesh;
   readonly capMat: THREE.MeshStandardMaterial;
   readonly baseY: number;
+  readonly maxDepthM: number;
+  currentDepthM: number;
+  pulseRemainingSec: number;
+  lastActive: boolean | null;
 }
 
 export const INSPIRO_BUTTON_LAYOUT: readonly ICabButtonPlacement[] = [
@@ -101,7 +112,20 @@ function createButtonVisuals(
   hitMesh.position.y = 0.02;
   hitMesh.userData.cabControlId = placement.id;
   group.add(bezel, capMesh, hitMesh);
-  return { group, entry: { id: placement.id, capMesh, capMat, baseY }, hitMesh };
+  return {
+    group,
+    entry: {
+      id: placement.id,
+      capMesh,
+      capMat,
+      baseY,
+      maxDepthM: isMush ? 0.0075 : 0.0046,
+      currentDepthM: 0,
+      pulseRemainingSec: 0,
+      lastActive: null,
+    },
+    hitMesh,
+  };
 }
 
 export function attachInteractiveCabButtons(
@@ -137,16 +161,40 @@ export function attachInteractiveCabButtons(
 
   return {
     interactiveMeshes,
-    update(snapshot: ISimulationSnapshot, elapsedSec: number): void {
+    update(
+      snapshot: ISimulationSnapshot,
+      elapsedSec: number,
+      dtSec = 0.016,
+      doorWarningSide: DoorSide | null = null,
+      doorWarningRemainingSec = 0,
+    ): void {
+      const safeDt = Math.max(0.001, Math.min(dtSec, 0.1));
       const states = computeCabLampStates(snapshot, elapsedSec);
+      const warnVisual = doorWarningRemainingSec > 0.001
+        ? computeDoorWarningLampVisual(doorWarningRemainingSec, elapsedSec, false)
+        : null;
       for (let i = 0; i < entries.length; i += 1) {
         const item = entries[i];
         const st = states[item.id];
-        item.capMat.emissive.setHex(st.emissiveHex);
-        item.capMat.emissiveIntensity = st.intensity;
-        item.capMesh.position.y = item.baseY - (st.active ? 0.004 : 0);
+        if (item.lastActive !== null && item.lastActive !== st.active) {
+          item.pulseRemainingSec = 0.16;
+        }
+        item.lastActive = st.active;
+        const motion = stepButtonTravel(item.currentDepthM, st.active, item.pulseRemainingSec, item.maxDepthM, safeDt);
+        item.currentDepthM = motion.depthM;
+        item.pulseRemainingSec = motion.nextPulseSec;
+        item.capMesh.position.y = item.baseY - item.currentDepthM;
+
+        const isWarnDoorBtn = warnVisual !== null && (
+          (item.id === 'doors_left' && doorWarningSide === 'left')
+          || (item.id === 'doors_right' && doorWarningSide === 'right')
+        );
+        const targetHex = isWarnDoorBtn ? warnVisual.colorHex : st.emissiveHex;
+        const targetIntensity = isWarnDoorBtn ? warnVisual.intensity : st.intensity;
+        item.capMat.emissive.setHex(targetHex);
+        item.capMat.emissiveIntensity = THREE.MathUtils.damp(item.capMat.emissiveIntensity, targetIntensity, 18, safeDt);
       }
-      coldDarkPanel.update(snapshot, elapsedSec);
+      coldDarkPanel.update(snapshot, elapsedSec, safeDt);
     },
   };
 }

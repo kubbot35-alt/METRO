@@ -14,6 +14,7 @@ const _hemiTunnelSky = new THREE.Color(0x6c88ab);
 const _hemiOutdoorSky = new THREE.Color();
 const _hemiTunnelGround = new THREE.Color(0x1e1812);
 const _hemiOutdoorGround = new THREE.Color();
+const _targetSignalColor = new THREE.Color();
 
 export interface ISceneAtmosphereController {
   applyAtmosphere(
@@ -30,7 +31,7 @@ export interface ISceneAtmosphereController {
   ): void;
   syncTimeOfDayLighting(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void;
   updateStationLights(ctx: ISceneRendererContext, station: IStationSpec): void;
-  updateSemaphoreVisuals(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void;
+  updateSemaphoreVisuals(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, dtSec?: number): void;
   updateHeadlightPose(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, motionState: ReturnType<ICabMotionController['step']>): void;
 }
 
@@ -96,13 +97,18 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     ctx.stationLightB.position.set(posB.x, posB.y, posB.z);
   }
 
-  public updateSemaphoreVisuals(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void {
-    ctx.semaphoreRig?.sync(snapshot.signals, snapshot.kinematics.positionM);
+  public updateSemaphoreVisuals(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot, dtSec = 0.016): void {
+    const safeDt = Math.max(0.001, Math.min(dtSec, 0.1));
+    ctx.semaphoreRig?.sync(snapshot.signals, snapshot.kinematics.positionM, safeDt);
     if (!ctx.signalLight) return;
     const next = snapshot.nextSignal;
-    if (!next) { ctx.signalLight.intensity = 0; return; }
-    ctx.signalLight.intensity = 5.5;
-    ctx.signalLight.color.setHex(getAspectHex(next.signal.aspect));
+    if (!next) {
+      ctx.signalLight.intensity = THREE.MathUtils.damp(ctx.signalLight.intensity, 0, 12, safeDt);
+      return;
+    }
+    ctx.signalLight.intensity = THREE.MathUtils.damp(ctx.signalLight.intensity, 5.5, 12, safeDt);
+    _targetSignalColor.setHex(getAspectHex(next.signal.aspect));
+    ctx.signalLight.color.lerp(_targetSignalColor, 1 - Math.exp(-11 * safeDt));
     const sigPt = ctx.alignment.toWorldPoint(next.signal.distanceM - 0.7, 2.15, 2.85, false);
     ctx.signalLight.position.set(sigPt.x, sigPt.y, sigPt.z);
   }

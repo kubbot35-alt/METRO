@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { computeDoorWarningLampVisual, computePsdEaseOutProgress } from '../../domain/metroAnimationsMath';
 import type { IPsdState } from '../../domain/platformScreenDoorsSystem';
 import type { PlatformLayout } from '../../domain/types';
 import { getGlobalAssetRegistry } from '../shared/assetRegistry';
@@ -12,7 +13,7 @@ import {
 } from '../stationHallPortals';
 
 export interface IPsd3dController {
-  update(psdState: IPsdState | undefined, elapsedSec: number): void;
+  update(psdState: IPsdState | undefined, elapsedSec: number, dtSec?: number, doorWarningRemainingSec?: number): void;
 }
 
 const PSD_DOOR_PAIR_COUNT = 24;
@@ -194,11 +195,30 @@ function createPsd3dAnimator(
   rightLeavesMesh: THREE.Group,
   ledStripMat: THREE.MeshStandardMaterial,
 ): IPsd3dController {
+  let visualOpen01 = 0;
   return {
-    update(psdState: IPsdState | undefined, elapsedSec: number): void {
-      const open01 = psdState?.equippedOnLine ? psdState.openProgress01 : 0;
-      leftLeavesMesh.position.z = -open01 * PSD_LEAF_SLIDE_TRAVEL_M;
-      rightLeavesMesh.position.z = open01 * PSD_LEAF_SLIDE_TRAVEL_M;
+    update(
+      psdState: IPsdState | undefined,
+      elapsedSec: number,
+      dtSec = 0.016,
+      doorWarningRemainingSec = 0,
+    ): void {
+      const safeDt = Math.max(0.001, Math.min(dtSec, 0.1));
+      const rawTarget = psdState?.equippedOnLine ? psdState.openProgress01 : 0;
+      const holdingForWarning = doorWarningRemainingSec > 0.001 && visualOpen01 > 0.25;
+      const targetOpen = holdingForWarning ? Math.max(rawTarget, visualOpen01) : rawTarget;
+      visualOpen01 = THREE.MathUtils.damp(visualOpen01, targetOpen, 9.5, safeDt);
+      const easedSlide = computePsdEaseOutProgress(visualOpen01) * PSD_LEAF_SLIDE_TRAVEL_M;
+      leftLeavesMesh.position.z = -easedSlide;
+      rightLeavesMesh.position.z = easedSlide;
+
+      if (doorWarningRemainingSec > 0.001) {
+        const warn = computeDoorWarningLampVisual(doorWarningRemainingSec, elapsedSec, false);
+        ledStripMat.color.setHex(warn.colorHex);
+        ledStripMat.emissive.setHex(warn.colorHex);
+        ledStripMat.emissiveIntensity = warn.intensity * 0.65;
+        return;
+      }
 
       const ledColor = psdState?.ledColor ?? 'red';
       if (ledColor === 'green') {

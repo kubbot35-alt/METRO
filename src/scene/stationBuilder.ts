@@ -28,7 +28,7 @@ export interface IMetroStationsRig extends ISceneResources {
   setNightServiceMode(active: boolean, dtSec: number): void;
   setClosedStationAlert?(closedStationIndex: number | null, dtSec: number): void;
   updateClock(clockSec: number, timeOfDayId?: TimeOfDayId, dynamicTimeActive?: boolean): void;
-  updateSipBoards?(snapshot: ISimulationSnapshot, lang: LanguageId): void;
+  updateSipBoards?(snapshot: ISimulationSnapshot, lang: LanguageId, dtSec?: number, doorWarningRemainingSec?: number): void;
   updateEscalators?(dtSec: number): void;
   updateCulling(playerPosM: number, cullRangeM?: number): number;
   getVisibleTicketMachineMeshes?(): readonly THREE.Object3D[];
@@ -158,14 +158,24 @@ class MetroStationsRig implements IMetroStationsRig {
     this.domeControllers.forEach((d) => d.updateTimeOfDay(clockSec, this.lastNightActive, this.lastTimeOfDayId, dynamicTimeActive));
   }
 
-  public updateSipBoards(snapshot: ISimulationSnapshot, lang: LanguageId): void {
+  public updateSipBoards(
+    snapshot: ISimulationSnapshot,
+    lang: LanguageId,
+    dtSec = 0.016,
+    doorWarningRemainingSec = 0,
+  ): void {
     this.sipUpdater.update(snapshot, lang, this.visibleIndices);
     for (let i = 0; i < this.visibleIndices.length; i += 1) {
       const idx = this.visibleIndices[i];
       const entry = this.stationEntries[idx];
       if (entry.psdCtrl) {
         const isCurrent = idx === snapshot.currentStation.stationIndex;
-        entry.psdCtrl.update(isCurrent ? snapshot.psd : undefined, snapshot.elapsedTimeSec);
+        entry.psdCtrl.update(
+          isCurrent ? snapshot.psd : undefined,
+          snapshot.elapsedTimeSec,
+          dtSec,
+          isCurrent ? doorWarningRemainingSec : 0,
+        );
       }
       entry.transferBoardCtrl?.update(snapshot.wtpLive);
     }

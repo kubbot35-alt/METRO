@@ -50,7 +50,7 @@ export class InspiroCabInterior extends BaseCabInterior {
     const scale = powered ? 1 : 0.04;
     if (this.screenGlow) this.screenGlow.intensity = powered ? (snapshot.coldDark.bootComplete ? 0.26 : 0.14) : 0;
     const paxFlash = snapshot.emergencyProcedure?.passengerBrakeActive ? (Math.sin(snapshot.elapsedTimeSec * 10) > 0 ? 1.6 : 0.15) : 1.2;
-    this.lamps.doorMat.emissiveIntensity = (snapshot.doorState === 'open' ? 1.1 : 0.25) * scale;
+    this.applyCabDoorIndicatorLamp(this.lamps.doorMat, snapshot, 1.1, 0.25, scale);
     this.lamps.warnMat.emissiveIntensity = (this.isWarningActive(snapshot) ? paxFlash : 0.15) * scale;
     this.lamps.headlightMat.emissiveIntensity = (snapshot.headlightsOn ? 1.0 : 0.1) * scale;
     const cz = snapshot.czuwak;

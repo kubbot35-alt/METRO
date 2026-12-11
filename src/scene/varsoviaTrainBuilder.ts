@@ -74,6 +74,10 @@ export class VarsoviaTrainConsist extends BaseTrainConsist {
     this.varsovia.setDoors('right', openSide === 'right');
   }
 
+  public setDoorWarningState(warningSide: DoorSide | null, warningRemainingSec: number, elapsedSec: number): void {
+    this.varsovia.setDoorWarningState(warningSide, warningRemainingSec, elapsedSec);
+  }
+
   public setHeadlights(on: boolean): void {
     this.varsovia.setLightsMode(on ? 'forward' : 'parked');
   }

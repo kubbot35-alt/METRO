@@ -27,6 +27,10 @@ export class InspiroTrainConsist implements ITrainConsist {
     this.model.update(Math.max(dtSec, 0.016));
   }
 
+  public setDoorWarningState(warningSide: DoorSide | null, warningRemainingSec: number, elapsedSec: number): void {
+    this.model.setDoorWarningState(warningSide, warningRemainingSec, elapsedSec);
+  }
+
   public setHeadlights(headlightsOn: boolean): void {
     this.model.setFrontLights(headlightsOn, false);
   }
