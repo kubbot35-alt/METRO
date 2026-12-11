@@ -6,13 +6,18 @@ import {
   DEPOT_WASH_START_M,
 } from '../../domain/depotHallSystem';
 import { DEPOT_LATHE_TARGET_M, type IDepotLatheAndWashState } from '../../domain/depotLatheAndWashSystem';
+import {
+  computeDepotGateSlatY,
+  DEPOT_GATE_SLAT_LAYOUT,
+  isDepotGateSlatVisible,
+} from '../../domain/metro3dGeometryMath';
 import { M1_SURFACE_ELEVATION_M } from '../../domain/trackAlignment';
 
 export interface IDepotGatesAndLatheRig {
   sync(state: IDepotLatheAndWashState | undefined, dtSec: number, depotVisible: boolean): void;
 }
 
-const SLAT_COUNT = 5;
+const SLAT_COUNT = DEPOT_GATE_SLAT_LAYOUT.slatCount;
 const SPARK_COUNT = 28;
 
 function createLatheSignTexture(maxAniso: number): THREE.CanvasTexture {
@@ -51,6 +56,7 @@ function buildSegmentedGateGroup(
   slatMat: THREE.Material,
   glassMat: THREE.Material,
   beaconMat: THREE.MeshStandardMaterial,
+  initialOpen01: number,
 ): { readonly slats: readonly THREE.Group[]; readonly beaconMat: THREE.MeshStandardMaterial } {
   const gateGroup = new THREE.Group();
   gateGroup.position.set(trackX, surfY, worldZ);
@@ -59,7 +65,9 @@ function buildSegmentedGateGroup(
   const slats: THREE.Group[] = [];
   for (let i = 0; i < SLAT_COUNT; i += 1) {
     const slat = new THREE.Group();
-    slat.position.y = 0.52 + i * 0.96;
+    const initialY = computeDepotGateSlatY(i, initialOpen01);
+    slat.position.y = initialY;
+    slat.visible = isDepotGateSlatVisible(initialY);
     slat.add(new THREE.Mesh(slatGeo, slatMat));
     if (i === 1 || i === 2) {
       const winL = new THREE.Mesh(windowGeo, glassMat);
@@ -178,6 +186,7 @@ export function addDepotGatesAndWheelLathe(
     slatMat,
     glassMat,
     hallBeaconMat,
+    1,
   );
   const washGate = buildSegmentedGateGroup(
     root,
@@ -190,6 +199,7 @@ export function addDepotGatesAndWheelLathe(
     slatMat,
     glassMat,
     washBeaconMat,
+    1,
   );
   const lathe = buildUnderfloorWheelLathe(root, trackX, surfY, maxAniso, disposables);
   let elapsedSec = 0;
@@ -202,11 +212,12 @@ export function addDepotGatesAndWheelLathe(
       const hallOpen01 = state?.hallGateProgress01 ?? 1;
       const washOpen01 = state?.washGateProgress01 ?? 1;
       for (let i = 0; i < SLAT_COUNT; i += 1) {
-        const baseY = 0.52 + i * 0.96;
-        hallGate.slats[i].position.y = baseY + hallOpen01 * 4.55;
-        hallGate.slats[i].visible = hallGate.slats[i].position.y < 5.35;
-        washGate.slats[i].position.y = baseY + washOpen01 * 4.55;
-        washGate.slats[i].visible = washGate.slats[i].position.y < 5.35;
+        const hallY = computeDepotGateSlatY(i, hallOpen01);
+        hallGate.slats[i].position.y = hallY;
+        hallGate.slats[i].visible = isDepotGateSlatVisible(hallY);
+        const washY = computeDepotGateSlatY(i, washOpen01);
+        washGate.slats[i].position.y = washY;
+        washGate.slats[i].visible = isDepotGateSlatVisible(washY);
       }
       const flash = state?.warningBeaconActive ? 0.4 + 0.9 * Math.abs(Math.sin(elapsedSec * 9.5)) : 0.18;
       hallGate.beaconMat.emissiveIntensity = flash;

@@ -1,5 +1,13 @@
 import * as THREE from 'three';
 import { ACTIVE_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../domain/routeVariant';
+import {
+  resolveM1StationArchitecture,
+  type IM1StationArchitectureProfile,
+} from '../domain/m1StationArchitectureCatalog';
+import {
+  resolveM2StationArchitecture,
+  type IM2StationArchitectureProfile,
+} from '../domain/m2StationArchitectureCatalog';
 import { resolveStationSignatureSpec } from '../domain/stationSignatureCatalog';
 import type { TrackAlignment } from '../domain/trackAlignment';
 import { getStationPlatformLayout } from '../domain/trackGeometry';
@@ -18,6 +26,9 @@ import { buildStationMezzanineHalls } from './station/stationMezzanineBuilder';
 import { createStationSipPair, LiveSipBoardUpdater, type ILiveSipBoardUpdater, type IStationSipPair } from './station/liveSipBoardUpdater';
 import { buildPlatformScreenDoors3d, type IPsd3dController } from './station/platformScreenDoorsBuilder';
 import { buildStationTransferBoard3d, type IHubTransferBoardController } from './station/stationTransferBoardBuilder';
+import { buildM1StationArchitecture } from './station/m1StationArchitectureBuilder';
+import { buildM2StationArchitecture } from './station/m2StationArchitectureBuilder';
+import { buildSwietokrzyskaInterchangeSigns } from './station/stationWave2Architecture';
 import { buildSwietokrzyskaTransferCorridor3D } from './station/swietokrzyskaTransferCorridorBuilder';
 import { updateEscalatorAnimators, type IEscalatorAnimator } from './stationEscalatorBuilder';
 import { createExitSignTexture } from './textures/exitSignTexture';
@@ -179,6 +190,9 @@ class MetroStationsRig implements IMetroStationsRig {
       }
       entry.transferBoardCtrl?.update(snapshot.wtpLive);
     }
+    for (let i = 0; i < this.domeControllers.length; i += 1) {
+      this.domeControllers[i].updateAnimation?.(snapshot.elapsedTimeSec, this.lastNightActive);
+    }
   }
 
   public updateEscalators(dtSec: number): void {
@@ -217,6 +231,48 @@ function updateStationCulling(
   return visibleIndices.length;
 }
 
+type StationArchOverride = Pick<
+  IM1StationArchitectureProfile | IM2StationArchitectureProfile,
+  'ceilingHex' | 'columnHex' | 'lightTintHex'
+>;
+
+function createStationMaterialOverrides(
+  mats: ISharedStationMats,
+  profile: StationArchOverride | null,
+  disposables: Array<{ dispose(): void }>,
+): ISharedStationMats {
+  if (!profile) return mats;
+  const ceiling = mats.ceiling.clone();
+  ceiling.color.setHex(profile.ceilingHex);
+  const column = mats.column.clone();
+  column.color.setHex(profile.columnHex);
+  const lightStrip = mats.lightStrip.clone();
+  lightStrip.color.setHex(profile.lightTintHex);
+  lightStrip.emissive.setHex(profile.lightTintHex);
+  disposables.push(ceiling, column, lightStrip);
+  return { ...mats, ceiling, column, lightStrip };
+}
+
+function resolveLineStationProfiles(
+  station: IStationSpec,
+  lineId: string,
+  lineBadge: string,
+): { m1Profile: IM1StationArchitectureProfile | null; m2Profile: IM2StationArchitectureProfile | null } {
+  const code = station.code.toUpperCase();
+  const isExplicitM2 = code.startsWith('C') || lineBadge === 'M2' || lineId === 'M2';
+  const isExplicitM1 = code.startsWith('A') || lineBadge === 'M1' || lineId === 'M1';
+  const isHybridRoute = lineId === 'M1_M2_CONNECTOR' || lineId === 'M2_M3_CONNECTOR' || lineId === 'MUSEUM_NIGHT';
+  if (code.startsWith('A')) return { m1Profile: resolveM1StationArchitecture(station.name), m2Profile: null };
+  if (code.startsWith('C')) return { m1Profile: null, m2Profile: resolveM2StationArchitecture(station.name) };
+  if (isExplicitM2 && !isExplicitM1) return { m1Profile: null, m2Profile: resolveM2StationArchitecture(station.name) };
+  if (isExplicitM1 && !isExplicitM2) return { m1Profile: resolveM1StationArchitecture(station.name), m2Profile: null };
+  if (isHybridRoute) {
+    const m1 = resolveM1StationArchitecture(station.name);
+    return m1 ? { m1Profile: m1, m2Profile: null } : { m1Profile: null, m2Profile: resolveM2StationArchitecture(station.name) };
+  }
+  return { m1Profile: null, m2Profile: null };
+}
+
 function createSingleStation(
   station: IStationSpec, alignment: TrackAlignment, lineId: string, lineBadge: string,
   mats: ISharedStationMats, microMats: IStationMicroDetailMaterials, sipPair: IStationSipMaterialPair, maxAnisotropy: number, disposables: Array<{ dispose(): void }>,
@@ -227,31 +283,66 @@ function createSingleStation(
   group.rotation.set(0, frame.yaw, 0);
   const localStation: IStationSpec = { ...station, distanceM: 0 };
   const layout = getStationPlatformLayout(station);
+  const { m1Profile, m2Profile } = resolveLineStationProfiles(station, lineId, lineBadge);
+  const activeProfile = m1Profile ?? m2Profile;
   const sigSpec = resolveStationSignatureSpec(station.name, lineBadge, station.accentHex);
   const finish = resolveStationWallFinish(station.name, lineBadge);
-  const wallPbr = createStationWallPbrSet(station.accentHex, maxAnisotropy, station.wallBaseHex, finish);
+  const wallPbr = createStationWallPbrSet(
+    activeProfile?.accentHex ?? station.accentHex,
+    maxAnisotropy,
+    activeProfile?.wallBaseHex ?? station.wallBaseHex,
+    finish,
+    activeProfile ? { secondaryHex: activeProfile.wallSecondaryHex, pattern: activeProfile.wallPattern } : undefined,
+  );
+  const activePattern = activeProfile?.wallPattern;
+  const isCortenWall = activePattern === 'corten_steel';
+  const isMetallicWall = activePattern ? (activePattern === 'brushed_steel' || activePattern === 'steel_navy') : finish === 'brushed_steel';
+  const isCeramicWall = activePattern ? (activePattern === 'green_ceramic' || activePattern === 'geometric_blue') : finish === 'ceramic_tile';
   const wallMat = new THREE.MeshStandardMaterial({
-    map: wallPbr.map, bumpMap: wallPbr.bumpMap, bumpScale: 0.022, roughnessMap: wallPbr.roughnessMap,
-    roughness: finish === 'brushed_steel' ? 0.34 : finish === 'ceramic_tile' ? 0.28 : 0.52,
-    metalness: finish === 'brushed_steel' ? 0.78 : finish === 'ceramic_tile' ? 0.14 : 0.24,
+    map: wallPbr.map, bumpMap: wallPbr.bumpMap, bumpScale: isCortenWall ? 0.036 : 0.024, roughnessMap: wallPbr.roughnessMap,
+    roughness: isCortenWall ? 0.62 : isMetallicWall ? 0.32 : isCeramicWall ? 0.26 : 0.54,
+    metalness: isCortenWall ? 0.54 : isMetallicWall ? 0.76 : isCeramicWall ? 0.14 : 0.2,
   });
-  const signTex = createStationSignTexture(station.name, station.code, station.accentHex, maxAnisotropy, lineBadge);
+  const signCode = activeProfile?.officialCode ?? station.code;
+  const signLineBadge = m2Profile ? 'M2' : m1Profile ? 'M1' : lineBadge;
+  const signTex = createStationSignTexture(station.name, signCode, activeProfile?.accentHex ?? station.accentHex, maxAnisotropy, signLineBadge);
   const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.36 });
-  const accentGlowMat = new THREE.MeshStandardMaterial({ color: station.accentHex, emissive: station.accentHex, emissiveIntensity: 0.52, roughness: 0.32 });
+  const accentGlowMat = new THREE.MeshStandardMaterial({ color: activeProfile?.accentHex ?? station.accentHex, emissive: activeProfile?.accentHex ?? station.accentHex, emissiveIntensity: 0.52, roughness: 0.32 });
   disposables.push(wallPbr, wallMat, signTex, signMat, accentGlowMat);
+
+  const stationMats = createStationMaterialOverrides(mats, activeProfile, disposables);
+  const heightBonusM = activeProfile ? activeProfile.hallHeightBoostM : sigSpec.hallHeightBoostM;
   const [platformCenterZ, hallLength] = [58.5, station.platformLengthM + 10];
-  const nightGroup = buildStationHallShell(group, localStation, layout, platformCenterZ, hallLength, wallMat, accentGlowMat, signMat, mats, disposables, sigSpec.hallHeightBoostM);
-  const domeCtrl = addSignatureStationArchitecture(group, localStation, layout, platformCenterZ, hallLength, sigSpec, maxAnisotropy, disposables);
+  const nightGroup = buildStationHallShell(group, localStation, layout, platformCenterZ, hallLength, wallMat, accentGlowMat, signMat, stationMats, disposables, heightBonusM);
+  const skipGenericSig =
+    (m1Profile !== null && (sigSpec.kind === 'plac_wilsona' || sigSpec.kind === 'm1_north_skylight')) ||
+    m2Profile !== null;
+  if (skipGenericSig && sigSpec.hasInterchangeM1M2Signs) {
+    buildSwietokrzyskaInterchangeSigns(group, layout, platformCenterZ, maxAnisotropy, disposables);
+  }
+  const sigDomeCtrl = skipGenericSig
+    ? null
+    : addSignatureStationArchitecture(group, localStation, layout, platformCenterZ, hallLength, sigSpec, maxAnisotropy, disposables);
+  const m1DomeCtrl = m1Profile
+    ? buildM1StationArchitecture(group, localStation, layout, platformCenterZ, hallLength, m1Profile, disposables)
+    : null;
+  if (m2Profile) {
+    buildM2StationArchitecture(group, localStation, layout, platformCenterZ, hallLength, m2Profile, maxAnisotropy, disposables);
+  }
+  const domeCtrl = m1DomeCtrl ?? sigDomeCtrl;
   const psdCtrl = isStationEquippedWithPsd(lineId, station.name)
     ? buildPlatformScreenDoors3d(group, layout, platformCenterZ, station.platformLengthM, disposables)
     : null;
   const escalators: IEscalatorAnimator[] = [];
-  addPlatformFurniture(group, localStation, layout, platformCenterZ, mats, disposables, sipPair, escalators);
+  addPlatformFurniture(group, localStation, layout, platformCenterZ, stationMats, disposables, sipPair, escalators, {
+    omitCentralColumns: m1Profile?.columnLayout === 'columnless' || m2Profile !== null,
+    suppressDefaultBaffles: Boolean(m1Profile?.suppressDefaultBaffles) || m2Profile !== null,
+  });
   addStationMicroDetails(group, layout, platformCenterZ, microMats, disposables);
   buildStationMezzanineHalls(
     group,
     layout,
-    { hallMats: mats, wallMat, exitSignMat: mats.exitSign, microMats, heightBonusM: sigSpec.hallHeightBoostM },
+    { hallMats: stationMats, wallMat, exitSignMat: mats.exitSign, microMats, heightBonusM },
     disposables,
   );
   const transferBoardCtrl = buildStationTransferBoard3d(group, localStation, layout, platformCenterZ, maxAnisotropy, disposables);

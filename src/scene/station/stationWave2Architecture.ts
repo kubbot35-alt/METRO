@@ -12,6 +12,7 @@ import { createInterchangeLightboxTexture, createPerforatedAcousticPanelTexture 
 
 export interface IStationDynamicLightController {
   updateTimeOfDay(clockSec: number, nightServiceActive: boolean, timeOfDayId?: TimeOfDayId, dynamicTimeActive?: boolean): void;
+  updateAnimation?(elapsedSec: number, nightServiceActive: boolean): void;
 }
 
 const SKYLIGHT_Z_OFFSETS = [-28, 0, 28] as const;

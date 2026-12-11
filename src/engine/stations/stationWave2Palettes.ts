@@ -20,31 +20,31 @@ export interface IStationSignaturePalette {
 export const M1_NORTH_SKYLIGHT_PALETTES: Readonly<Record<string, IStationSignaturePalette>> = {
   słodowiec: {
     primaryHex: 0xd97706,
-    secondaryHex: 0xfef3c7,
+    secondaryHex: 0x78716c,
     supergraphicBgCss: '#78350f',
-    supergraphicAccentCss: '#fbbf24',
-    ceilingPanelHex: 0xd97706,
-  },
-  'stare bielany': {
-    primaryHex: 0xea580c,
-    secondaryHex: 0xffedd5,
-    supergraphicBgCss: '#7c2d12',
-    supergraphicAccentCss: '#fb923c',
-    ceilingPanelHex: 0xea580c,
-  },
-  wawrzyszew: {
-    primaryHex: 0xb45309,
-    secondaryHex: 0xfde68a,
-    supergraphicBgCss: '#713f12',
     supergraphicAccentCss: '#f59e0b',
     ceilingPanelHex: 0xb45309,
+  },
+  'stare bielany': {
+    primaryHex: 0x22c55e,
+    secondaryHex: 0xd6d3d1,
+    supergraphicBgCss: '#14532d',
+    supergraphicAccentCss: '#4ade80',
+    ceilingPanelHex: 0xe7e5e4,
+  },
+  wawrzyszew: {
+    primaryHex: 0x1e3a8a,
+    secondaryHex: 0x94a3b8,
+    supergraphicBgCss: '#172554',
+    supergraphicAccentCss: '#60a5fa',
+    ceilingPanelHex: 0x475569,
   },
   młociny: {
     primaryHex: 0x2563eb,
     secondaryHex: 0xe0f2fe,
     supergraphicBgCss: '#1e3a8a',
     supergraphicAccentCss: '#38bdf8',
-    ceilingPanelHex: 0x3b82f6,
+    ceilingPanelHex: 0xdbeafe,
   },
 };
 

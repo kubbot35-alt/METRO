@@ -182,7 +182,7 @@ export class SessionLifecycleCoordinator implements ISessionLifecycleCoordinator
       }
       state.depotHallStart = true;
       modeRules.applyLineSpec(state, sys, state.line);
-      sys.depotLatheWash.reset(62);
+      sys.depotLatheWash.reset(62, true);
       sys.fleetMaintenance.updateWheelCondition?.(state.trainModel.id, 62);
     }
     if (state.gameMode === 'academy') {

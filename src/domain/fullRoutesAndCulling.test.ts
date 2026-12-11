@@ -75,7 +75,7 @@ test('Full Line M1 defines all 21 Warsaw stations in exact order with real platf
   assert.equal(METRO_LINE_M1.destinationLed, 'MŁOCINY');
   assert.equal(METRO_LINE_M1.oppositeDestinationLed, 'KABATY');
 
-  const sideSet = new Set(['Centrum', 'Słodowiec', 'Stare Bielany', 'Wawrzyszew', 'Młociny']);
+  const sideSet = new Set(['Centrum', 'Młociny']);
   for (const st of LINE_M1_STATIONS) {
     if (sideSet.has(st.name)) {
       assert.equal(st.platformLayout, 'side', `${st.name} should be side platform`);

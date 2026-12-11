@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { TURNOUT_BLADE_GEOMETRY } from '../../domain/metro3dGeometryMath';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import { getOppositeTrackX } from '../../domain/trackGeometry';
 import { resolveTurnoutChambers, type ITurnoutChamberSpec } from '../../domain/turnoutChamberCatalog';
@@ -88,6 +89,7 @@ function placeLocalMesh(
   const pt = alignment.toWorldPoint(d, latX, y, false);
   const mesh = new THREE.Mesh(geo, mat);
   mesh.position.set(pt.x, pt.y, pt.z);
+  mesh.rotation.order = 'YXZ';
   mesh.rotation.set(s.pitch, s.yaw, 0);
   if (scaleX !== 1) mesh.scale.set(scaleX, 1, 1);
   parent.add(mesh);
@@ -126,8 +128,8 @@ function appendCrossoverSwitchRails(
   const d0 = chamber.frogM - spanM * 0.5;
   const d1 = chamber.frogM + spanM * 0.5;
   [-0.72, 0.72].forEach((railOffset) => {
-    const pA = alignment.toWorldPoint(d0, startLat + railOffset, 0.16, false);
-    const pB = alignment.toWorldPoint(d1, endLat + railOffset, 0.16, false);
+    const pA = alignment.toWorldPoint(d0, startLat + railOffset, TURNOUT_BLADE_GEOMETRY.crossoverRailCenterY, false);
+    const pB = alignment.toWorldPoint(d1, endLat + railOffset, TURNOUT_BLADE_GEOMETRY.crossoverRailCenterY, false);
     const len = Math.hypot(pB.x - pA.x, pB.y - pA.y, pB.z - pA.z);
     const railGeo = new THREE.BoxGeometry(0.11, 0.14, len);
     const rail = new THREE.Mesh(railGeo, assets.railMat);
@@ -136,7 +138,7 @@ function appendCrossoverSwitchRails(
     group.add(rail);
     disposables.push(railGeo);
   });
-  placeLocalMesh(group, assets.switchBoxGeo, assets.pointBoxMat, alignment, d0 + 3, chamber.branchSide === 'left' ? -1.45 : 1.45, 0.18);
+  placeLocalMesh(group, assets.switchBoxGeo, assets.pointBoxMat, alignment, d0 + 3, chamber.branchSide === 'left' ? -1.78 : 1.45, 0.18);
 }
 
 function appendSwitchLantern(
@@ -151,6 +153,7 @@ function appendSwitchLantern(
   const pt = alignment.toWorldPoint(chamber.frogM, latX, 1.45, false);
   const sign = new THREE.Mesh(geo, mat);
   sign.position.set(pt.x, pt.y, pt.z);
+  sign.rotation.order = 'YXZ';
   sign.rotation.set(s.pitch, s.yaw, 0);
   group.add(sign);
   disposables.push(tex, mat, geo);

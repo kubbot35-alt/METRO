@@ -64,7 +64,7 @@ export interface IDepotLatheAndWashStepResult {
 }
 
 export interface IDepotLatheAndWashController {
-  reset(initialWheelConditionPct?: number): void;
+  reset(initialWheelConditionPct?: number, startHallGateOpen?: boolean): void;
   setWheelConditionPct(pct: number): void;
   requestOpenGatesViaRadio(): boolean;
   startWheelReprofiling(speedKmh: number, positionM: number): {
@@ -99,11 +99,11 @@ export class DepotLatheAndWashSystem implements IDepotLatheAndWashController {
   private wheelConditionPct = 96;
   private thumpAccumulator = 0;
 
-  public reset(initialWheelConditionPct = 96): void {
-    this.hallGateOpen = false;
-    this.hallGateProgress01 = 0;
-    this.washGateOpen = false;
-    this.washGateProgress01 = 0;
+  public reset(initialWheelConditionPct = 96, startHallGateOpen = false): void {
+    this.hallGateOpen = startHallGateOpen;
+    this.hallGateProgress01 = startHallGateOpen ? 1 : 0;
+    this.washGateOpen = startHallGateOpen;
+    this.washGateProgress01 = startHallGateOpen ? 1 : 0;
     this.washCyclePhase = 'idle';
     this.washSpeedIndicator = 'green_ok';
     this.brushContact01 = 0;
@@ -171,19 +171,23 @@ export class DepotLatheAndWashSystem implements IDepotLatheAndWashController {
 
   private updateGates(input: IDepotLatheAndWashStepInput, dt: number): boolean {
     let triggeredNow = false;
-    if (input.depotEnabled && input.hasSurfaceStart && input.hornActive) {
-      if (!this.hallGateOpen && Math.abs(input.positionM - DEPOT_HALL_EXIT_GATE_M) <= 38) {
+    if (input.depotEnabled && input.hasSurfaceStart) {
+      const departingHall = input.speedKmh > 0.25 && input.positionM < DEPOT_HALL_EXIT_GATE_M + 10;
+      const approachingHallGate = input.positionM > DEPOT_HALL_EXIT_GATE_M - 58;
+      if (!this.hallGateOpen && (input.hornActive || departingHall || approachingHallGate)) {
         this.hallGateOpen = true;
         triggeredNow = true;
       }
-      if (!this.washGateOpen && Math.abs(input.positionM - DEPOT_WASH_START_M) <= 34) {
+      const approachingWashGate = input.positionM > DEPOT_WASH_START_M - 48;
+      const departingTowardWash = input.speedKmh > 0.25 && input.positionM > DEPOT_HALL_EXIT_GATE_M - 42 && input.positionM < DEPOT_WASH_START_M + 10;
+      if (!this.washGateOpen && (input.hornActive || approachingWashGate || departingTowardWash)) {
         this.washGateOpen = true;
         triggeredNow = true;
       }
     }
     if (input.positionM > DEPOT_HALL_EXIT_GATE_M - 16 && !this.hallGateOpen) this.hallGateOpen = true;
     if (input.positionM > DEPOT_WASH_START_M - 14 && !this.washGateOpen) this.washGateOpen = true;
-    const rate = dt * 0.48;
+    const rate = dt * 0.65;
     this.hallGateProgress01 = clamp01(this.hallGateProgress01 + (this.hallGateOpen ? rate : -rate));
     this.washGateProgress01 = clamp01(this.washGateProgress01 + (this.washGateOpen ? rate : -rate));
     return triggeredNow;

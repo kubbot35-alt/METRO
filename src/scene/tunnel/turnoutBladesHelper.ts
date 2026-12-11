@@ -1,5 +1,10 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import {
+  TURNOUT_BLADE_GEOMETRY,
+  computeTrackChordOrientation,
+  computeTurnoutBladePose,
+} from '../../domain/metro3dGeometryMath';
 import { computeTurnoutBladeEaseCurve, stepTurnoutBladeSmooth } from '../../domain/metroAnimationsMath';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import type { ITurnoutChamberSpec } from '../../domain/turnoutChamberCatalog';
@@ -100,17 +105,27 @@ export function appendAnimatedSwitchMechanism(
   disposables: Array<{ dispose(): void }>,
 ): IAnimatedTurnoutEntry {
   const branchSign = chamber.branchSide === 'left' ? -1 : 1;
-  const bladeLen = 6.4;
   const dStart = chamber.frogM - 8.5;
+  const dEnd = dStart + TURNOUT_BLADE_GEOMETRY.lengthM;
   const sample = alignment.sample(dStart);
-  const basePt = alignment.toWorldPoint(dStart, 0, 0.17, false);
-  const mechRoot = new THREE.Group();
-  mechRoot.position.set(basePt.x, basePt.y, basePt.z);
-  mechRoot.rotation.set(sample.pitch, sample.yaw, 0);
+  const pStart = alignment.toWorldPoint(dStart, 0, 0, true);
+  const pEnd = alignment.toWorldPoint(dEnd, 0, 0, true);
+  const chord = computeTrackChordOrientation(pStart, pEnd);
+  const bladeLen = chord.lengthM > 0.1 ? chord.lengthM : TURNOUT_BLADE_GEOMETRY.lengthM;
 
-  const bladeGeo = new THREE.BoxGeometry(0.075, 0.13, bladeLen);
+  const mechRoot = new THREE.Group();
+  mechRoot.position.set(pStart.x, pStart.y, pStart.z);
+  mechRoot.rotation.order = 'YXZ';
+  mechRoot.rotation.set(chord.pitchRad, chord.yawRad, sample.cantRollRad);
+
+  const bladeGeo = new THREE.BoxGeometry(
+    TURNOUT_BLADE_GEOMETRY.widthM,
+    TURNOUT_BLADE_GEOMETRY.heightM,
+    bladeLen,
+  );
+  // Translate so local z=0 sits at the rear heel pivot (nasada iglicy)
   bladeGeo.translate(0, 0, -bladeLen * 0.5);
-  const tieGeo = new THREE.BoxGeometry(1.72, 0.055, 0.11);
+  const tieGeo = new THREE.BoxGeometry(TURNOUT_BLADE_GEOMETRY.tieBarWidthM, 0.044, 0.095);
   const lanternBoxGeo = new RoundedBoxGeometry(0.74, 0.56, 0.34, 2, 0.03);
   const lanternFaceGeo = new THREE.PlaneGeometry(0.68, 0.5);
   const postGeo = new THREE.CylinderGeometry(0.055, 0.065, 1.38, 10);
@@ -119,24 +134,33 @@ export function appendAnimatedSwitchMechanism(
   const lanternFaceMat = new THREE.MeshBasicMaterial({ map: straightTex, side: THREE.DoubleSide });
   disposables.push(bladeGeo, tieGeo, lanternBoxGeo, lanternFaceGeo, postGeo, straightTex, divergingTex, lanternFaceMat);
 
+  const initialPose = computeTurnoutBladePose(0, branchSign);
   const leftBladePivot = new THREE.Group();
-  leftBladePivot.position.set(-0.62, 0, 0);
+  leftBladePivot.position.set(-TURNOUT_BLADE_GEOMETRY.heelOffsetX, TURNOUT_BLADE_GEOMETRY.centerY, 0);
+  leftBladePivot.rotation.set(0, initialPose.yawRad, 0);
   leftBladePivot.add(new THREE.Mesh(bladeGeo, railMat));
+
   const rightBladePivot = new THREE.Group();
-  rightBladePivot.position.set(0.62, 0, 0);
+  rightBladePivot.position.set(TURNOUT_BLADE_GEOMETRY.heelOffsetX, TURNOUT_BLADE_GEOMETRY.centerY, 0);
+  rightBladePivot.rotation.set(0, initialPose.yawRad, 0);
   rightBladePivot.add(new THREE.Mesh(bladeGeo, railMat));
+
   const tieBar = new THREE.Mesh(tieGeo, steelMat);
-  tieBar.position.set(0, -0.05, -bladeLen * 0.72);
+  tieBar.position.set(
+    initialPose.tieBarOffsetX,
+    TURNOUT_BLADE_GEOMETRY.tieBarCenterY,
+    -bladeLen * TURNOUT_BLADE_GEOMETRY.tieBarZRatio,
+  );
 
   const postX = branchSign * 2.15;
   const post = new THREE.Mesh(postGeo, steelMat);
-  post.position.set(postX, 0.65, -2.5);
+  post.position.set(postX, 0.82, -2.5);
   const box = new THREE.Mesh(lanternBoxGeo, steelMat);
-  box.position.set(postX, 1.48, -2.5);
+  box.position.set(postX, 1.65, -2.5);
   const frontFace = new THREE.Mesh(lanternFaceGeo, lanternFaceMat);
-  frontFace.position.set(postX, 1.48, -2.31);
+  frontFace.position.set(postX, 1.65, -2.31);
   const backFace = new THREE.Mesh(lanternFaceGeo, lanternFaceMat);
-  backFace.position.set(postX, 1.48, -2.69);
+  backFace.position.set(postX, 1.65, -2.69);
   backFace.rotation.y = Math.PI;
 
   mechRoot.add(leftBladePivot, rightBladePivot, tieBar, post, box, frontFace, backFace);
@@ -175,10 +199,10 @@ export function createAnimatedTurnoutRig(entries: readonly IAnimatedTurnoutEntry
           entry.smoothedProgress = stepTurnoutBladeSmooth(entry.smoothedProgress, targetP, dtSec);
         }
         const p = computeTurnoutBladeEaseCurve(entry.smoothedProgress);
-        const yawAngle = -entry.branchSign * p * 0.055;
-        entry.leftBladePivot.rotation.y = yawAngle;
-        entry.rightBladePivot.rotation.y = yawAngle;
-        entry.tieBar.position.x = entry.branchSign * (p - 0.5) * 0.16;
+        const pose = computeTurnoutBladePose(p, entry.branchSign);
+        entry.leftBladePivot.rotation.set(0, pose.yawRad, 0);
+        entry.rightBladePivot.rotation.set(0, pose.yawRad, 0);
+        entry.tieBar.position.x = pose.tieBarOffsetX;
         const isDiv = p > 0.5;
         if (entry.lastDiverging !== isDiv) {
           entry.lastDiverging = isDiv;

@@ -122,7 +122,7 @@ function reindexSlicedStations(
     return {
       ...station,
       id: idx + 1,
-      code: `${prefix}-${String(origIdx + 1).padStart(2, '0')}`,
+      code: station.code || `${prefix}-${String(origIdx + 1).padStart(2, '0')}`,
       distanceM: cumulativeM,
     };
   });

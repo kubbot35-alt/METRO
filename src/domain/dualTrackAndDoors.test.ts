@@ -36,9 +36,9 @@ function makeInput(overrides: Partial<IControlInput> = {}): IControlInput {
   };
 }
 
-test('M1 configures real side platforms (Centrum, Słodowiec, Stare Bielany, Wawrzyszew, Młociny) and M2 uses island platforms', () => {
+test('M1 configures real side platforms (Centrum, Młociny) and M2 uses island platforms', () => {
   const m1SideNames = LINE_M1_STATIONS.filter((s) => getStationPlatformLayout(s) === 'side').map((s) => s.name);
-  assert.deepEqual(m1SideNames, ['Centrum', 'Słodowiec', 'Stare Bielany', 'Wawrzyszew', 'Młociny']);
+  assert.deepEqual(m1SideNames, ['Centrum', 'Młociny']);
   const m2IslandCount = LINE_M2_STATIONS.filter((s) => getStationPlatformLayout(s) === 'island').length;
   assert.equal(m2IslandCount, LINE_M2_STATIONS.length);
 

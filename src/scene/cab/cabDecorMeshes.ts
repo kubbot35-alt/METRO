@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { CAB_COFFEE_MUG_ANCHOR } from '../../domain/metro3dGeometryMath';
 import {
   createCoffeeMugLabelTexture,
   createCoffeeSteamTexture,
@@ -31,7 +32,7 @@ function reg<T extends { dispose(): void }>(list: Array<{ dispose(): void }>, it
 export function buildCoffeeMugProp(maxAniso: number, disposables: Array<{ dispose(): void }>): ICoffeeMugProp {
   const group = new THREE.Group();
   group.name = 'CabDecorCoffeeMug';
-  group.position.set(-0.56, -0.34, -0.76);
+  group.position.set(CAB_COFFEE_MUG_ANCHOR.x, CAB_COFFEE_MUG_ANCHOR.y, CAB_COFFEE_MUG_ANCHOR.z);
   const labelTex = reg(disposables, createCoffeeMugLabelTexture(maxAniso));
   const bodyMat = reg(disposables, new THREE.MeshStandardMaterial({ map: labelTex, roughness: 0.32, metalness: 0.45 }));
   const steelMat = reg(disposables, new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 }));

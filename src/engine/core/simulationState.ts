@@ -76,6 +76,12 @@ import type { IScoringEvaluator } from './snapshotSlices';
 
 export type { ISimulationState, ISimulationSystems };
 
+function createOpenHallDepotSystem(): DepotLatheAndWashSystem {
+  const sys = new DepotLatheAndWashSystem();
+  sys.reset(96, true);
+  return sys;
+}
+
 export function buildDefaultSystems(
   physics: ITrainPhysicsModel,
   scoring: IScoringEvaluator,
@@ -130,7 +136,7 @@ export function buildDefaultSystems(
     hermeticGates: overrides.hermeticGates ?? new HermeticGatesSystem(),
     tunnelIntervention: overrides.tunnelIntervention ?? new TunnelInterventionSystem(),
     stationDuty: overrides.stationDuty ?? new StationDutySystem(),
-    depotLatheWash: overrides.depotLatheWash ?? new DepotLatheAndWashSystem(),
+    depotLatheWash: overrides.depotLatheWash ?? createOpenHallDepotSystem(),
     intercomEvac: overrides.intercomEvac ?? new PassengerIntercomAndEvacuationSystem(),
     passengerFreeRoam: overrides.passengerFreeRoam ?? new PassengerFreeRoamSystem(),
     pneumatics: overrides.pneumatics ?? new PneumaticBrakeSystem(),
@@ -391,7 +397,7 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.stationDuty.reset();
   const isDepotShunting = state.gameMode === 'challenge' && state.challengeId === 'depot_shunting';
   const storedWheelPct = sys.fleetMaintenance.getRecord(state.trainModel.id).wheelConditionPct ?? 96;
-  sys.depotLatheWash.reset(isDepotShunting ? 62 : storedWheelPct);
+  sys.depotLatheWash.reset(isDepotShunting ? 62 : storedWheelPct, state.line.hasSurfaceStart);
   sys.intercomEvac.reset();
   sys.passengerFreeRoam.reset('onboard_seated');
   sys.pneumatics.reset(state.trainModel.id);

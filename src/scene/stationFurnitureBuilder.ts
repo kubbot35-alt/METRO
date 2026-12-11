@@ -29,6 +29,11 @@ export interface IStationSipMaterialPair {
   readonly oppMat: THREE.MeshStandardMaterial;
 }
 
+export interface IPlatformFurnitureOptions {
+  readonly omitCentralColumns?: boolean;
+  readonly suppressDefaultBaffles?: boolean;
+}
+
 export function addPlatformFurniture(
   group: THREE.Group,
   station: IStationSpec,
@@ -38,18 +43,26 @@ export function addPlatformFurniture(
   disposables: Array<{ dispose(): void }>,
   sipMats?: IStationSipMaterialPair,
   animatorsOut?: IEscalatorAnimator[],
+  options?: IPlatformFurnitureOptions,
 ): void {
-  addInstancedCeilingBaffles(group, layout, centerZ, mats, disposables);
-  if (layout === 'island') addIslandFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats, animatorsOut);
-  else addSidePlatformsFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats, animatorsOut);
+  if (!options?.suppressDefaultBaffles) {
+    addInstancedCeilingBaffles(group, layout, centerZ, mats, disposables);
+  }
+  if (layout === 'island') {
+    addIslandFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats, animatorsOut, options?.omitCentralColumns);
+  } else {
+    addSidePlatformsFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats, animatorsOut);
+  }
 }
 
 function addIslandFurniture(
-  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair, animatorsOut?: IEscalatorAnimator[],
+  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair, animatorsOut?: IEscalatorAnimator[], omitCentralColumns = false,
 ): void {
   addSafetyEdgeStrip(group, -1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addSafetyEdgeStrip(group, -8.12, platformLengthM, centerZ, mats.safetyYellow, disposables);
-  addInstancedIslandColumns(group, centerZ, COLUMN_OFFSETS, mats, disposables);
+  if (!omitCentralColumns) {
+    addInstancedIslandColumns(group, centerZ, COLUMN_OFFSETS, mats, disposables);
+  }
   for (const bank of getEscalatorBankSpecs('island')) {
     addEscalatorStructure(group, bank.centerX, centerZ - ESCALATOR_END_OFFSET, bank.width, mats, disposables, 1, animatorsOut);
     addEscalatorStructure(group, bank.centerX, centerZ + ESCALATOR_END_OFFSET, bank.width, mats, disposables, -1, animatorsOut);

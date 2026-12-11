@@ -326,7 +326,7 @@ export class MetroSimulationEngine implements IMetroSimulation {
   public performFleetService(trainModelId?: TrainModelId) {
     const rec = performFleetTechnicalService(this.ctx.state, this.ctx.sys, trainModelId);
     if (!trainModelId || trainModelId === this.ctx.state.trainModel.id) {
-      this.ctx.sys.depotLatheWash.reset(100);
+      this.ctx.sys.depotLatheWash.reset(100, this.ctx.state.line.hasSurfaceStart);
     }
     return rec;
   }

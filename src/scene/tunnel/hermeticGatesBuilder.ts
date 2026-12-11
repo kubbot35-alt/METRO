@@ -1,6 +1,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { IHermeticGatesSnapshot } from '../../domain/hermeticGatesSystem';
+import {
+  HERMETIC_ACTUATOR_LAYOUT,
+  HERMETIC_HOSE_LOCAL_POINTS,
+  computeHermeticPistonPositions,
+} from '../../domain/metro3dGeometryMath';
 import type { TrackAlignment } from '../../domain/trackAlignment';
 import type { IStationSpec, MetroLineId } from '../../domain/types';
 
@@ -111,19 +116,29 @@ export function addM1HermeticGates(
   const ribGeo = new RoundedBoxGeometry(0.16, 4.15, 0.42, 2, 0.03);
   const sealGeo = new THREE.CylinderGeometry(0.055, 0.055, 4.35, 16);
   const stripeGeo = new RoundedBoxGeometry(2.42, 0.32, 0.38, 2, 0.02);
-  const cylHousingGeo = new THREE.CylinderGeometry(0.13, 0.13, 1.45, 20);
+  const cylHousingGeo = new THREE.CylinderGeometry(
+    HERMETIC_ACTUATOR_LAYOUT.housingRadiusM,
+    HERMETIC_ACTUATOR_LAYOUT.housingRadiusM,
+    HERMETIC_ACTUATOR_LAYOUT.housingLengthM,
+    20,
+  );
   cylHousingGeo.rotateZ(Math.PI / 2);
-  const pistonRodGeo = new THREE.CylinderGeometry(0.065, 0.065, 1.5, 18);
+  const pistonRodGeo = new THREE.CylinderGeometry(
+    HERMETIC_ACTUATOR_LAYOUT.pistonRadiusM,
+    HERMETIC_ACTUATOR_LAYOUT.pistonRadiusM,
+    HERMETIC_ACTUATOR_LAYOUT.pistonLengthM,
+    18,
+  );
   pistonRodGeo.rotateZ(Math.PI / 2);
+  const bracketGeo = new RoundedBoxGeometry(0.11, 0.28, 0.16, 2, 0.015);
+  const manifoldGeo = new RoundedBoxGeometry(0.12, 0.14, 0.08, 2, 0.012);
   const beaconBaseGeo = new THREE.CylinderGeometry(0.14, 0.17, 0.14, 20);
   const beaconDomeGeo = new THREE.SphereGeometry(0.13, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.65);
 
-  const hoseCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.08, 0.04),
-    new THREE.Vector3(0.35, 0.38, 0.18),
-    new THREE.Vector3(0.75, 0.15, 0.06),
-  ]);
-  const hoseGeo = new THREE.TubeGeometry(hoseCurve, 12, 0.028, 10, false);
+  const hoseCurve = new THREE.CatmullRomCurve3(
+    HERMETIC_HOSE_LOCAL_POINTS.map((pt) => new THREE.Vector3(pt.x, pt.y, pt.z)),
+  );
+  const hoseGeo = new THREE.TubeGeometry(hoseCurve, 14, 0.024, 10, false);
 
   const concreteMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.88, metalness: 0.08 });
   const steelLeafMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.44, metalness: 0.72 });
@@ -143,6 +158,8 @@ export function addM1HermeticGates(
     stripeGeo,
     cylHousingGeo,
     pistonRodGeo,
+    bracketGeo,
+    manifoldGeo,
     beaconBaseGeo,
     beaconDomeGeo,
     hoseGeo,
@@ -198,21 +215,35 @@ export function addM1HermeticGates(
     const rightLeaf = buildLeaf(1);
     gateGroup.add(leftLeaf, rightLeaf);
 
-    // Hydraulic cylinder actuators + flexible hoses
+    // Hydraulic cylinder actuators, mounting brackets, manifold flanges & wall-hugging hoses
+    const L = HERMETIC_ACTUATOR_LAYOUT;
     const leftHousing = new THREE.Mesh(cylHousingGeo, actuatorMat);
-    leftHousing.position.set(-3.35, 3.55, 0.56);
+    leftHousing.position.set(-L.housingCenterX, L.mountY, L.housingZ);
     const rightHousing = new THREE.Mesh(cylHousingGeo, actuatorMat);
-    rightHousing.position.set(3.35, 3.55, 0.56);
+    rightHousing.position.set(L.housingCenterX, L.mountY, L.housingZ);
 
+    const openPose = computeHermeticPistonPositions(0);
     const leftPistonRod = new THREE.Mesh(pistonRodGeo, chromeMat);
-    leftPistonRod.position.set(-2.95, 3.55, 0.56);
+    leftPistonRod.position.set(openPose.leftPistonX, L.mountY, L.housingZ);
     const rightPistonRod = new THREE.Mesh(pistonRodGeo, chromeMat);
-    rightPistonRod.position.set(2.95, 3.55, 0.56);
+    rightPistonRod.position.set(openPose.rightPistonX, L.mountY, L.housingZ);
 
     const leftHose = new THREE.Mesh(hoseGeo, hoseMat);
-    leftHose.position.set(-3.95, 3.55, 0.56);
+    leftHose.position.set(-L.housingCenterX, L.mountY, L.housingZ);
     const rightHose = new THREE.Mesh(hoseGeo, hoseMat);
-    rightHose.position.set(3.2, 3.55, 0.56);
+    rightHose.position.set(L.housingCenterX, L.mountY, L.housingZ);
+    rightHose.scale.x = -1;
+
+    for (const side of [-1, 1] as const) {
+      for (const bx of [L.bracketInnerX, L.bracketOuterX]) {
+        const bracket = new THREE.Mesh(bracketGeo, ribMat);
+        bracket.position.set(side * bx, L.mountY, L.bracketZ);
+        gateGroup.add(bracket);
+      }
+      const manifold = new THREE.Mesh(manifoldGeo, ribMat);
+      manifold.position.set(side * L.manifoldX, L.manifoldY, L.manifoldZ);
+      gateGroup.add(manifold);
+    }
 
     // Amber warning beacon (emissive only, ZERO PointLight)
     const beaconMat = new THREE.MeshStandardMaterial({
@@ -251,12 +282,11 @@ export function addM1HermeticGates(
         const inst = instances[i];
         const unit = units.find((u) => u.id === inst.id);
         const c = unit ? unit.closure01 : 0;
-        // Open = ±3.85m (clear of tunnel gauge), Closed = ±1.29m (sealed flush at track center)
-        const leafOffset = 3.85 - c * 2.56;
-        inst.leftLeaf.position.x = -leafOffset;
-        inst.rightLeaf.position.x = leafOffset;
-        inst.leftPistonRod.position.x = -2.95 + c * 1.15;
-        inst.rightPistonRod.position.x = 2.95 - c * 1.15;
+        const pose = computeHermeticPistonPositions(c);
+        inst.leftLeaf.position.x = pose.leftLeafX;
+        inst.rightLeaf.position.x = pose.rightLeafX;
+        inst.leftPistonRod.position.x = pose.leftPistonX;
+        inst.rightPistonRod.position.x = pose.rightPistonX;
         inst.beaconMat.emissiveIntensity = unit?.beaconActive ? 0.45 + pulse * 1.75 : 0.14;
       }
     },

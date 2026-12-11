@@ -5,6 +5,8 @@ import type { WtpAlertSeverity } from '../../domain/wtp/wtpTypes';
 
 export interface IStationSipPair {
   readonly stationIndex: number;
+  readonly stationName: string;
+  readonly stationCode: string;
   readonly stationDistanceM: number;
   readonly playerMat: THREE.MeshStandardMaterial;
   readonly oppMat: THREE.MeshStandardMaterial;
@@ -27,7 +29,7 @@ interface ISipCanvasPainter {
 const CANVAS_W = 512;
 const CANVAS_H = 168;
 
-function createSipCanvasPainter(lineCssColor: string, maxAnisotropy: number): ISipCanvasPainter {
+function createSipCanvasPainter(lineCssColor: string, stationLabel: string, maxAnisotropy: number): ISipCanvasPainter {
   const canvas = document.createElement('canvas');
   canvas.width = CANVAS_W;
   canvas.height = CANVAS_H;
@@ -40,7 +42,7 @@ function createSipCanvasPainter(lineCssColor: string, maxAnisotropy: number): IS
   texture.generateMipmaps = true;
   const paint = (data: IPlatformSipDisplayData, tickerOffsetPx: number): void => {
     if (!ctx) return;
-    paintSipBoardFrame(ctx, lineCssColor, data, tickerOffsetPx);
+    paintSipBoardFrame(ctx, lineCssColor, stationLabel, data, tickerOffsetPx);
     texture.needsUpdate = true;
   };
   return { texture, paint };
@@ -49,6 +51,7 @@ function createSipCanvasPainter(lineCssColor: string, maxAnisotropy: number): IS
 function paintSipBoardFrame(
   ctx: CanvasRenderingContext2D,
   lineCss: string,
+  stationLabel: string,
   data: IPlatformSipDisplayData,
   tickerOffsetPx: number,
 ): void {
@@ -66,7 +69,7 @@ function paintSipBoardFrame(
   ctx.fillText(data.lineBadge, 54, 38);
   paintRowOne(ctx, data);
   paintRowTwo(ctx, data);
-  paintBottomTicker(ctx, data, tickerOffsetPx);
+  paintBottomTicker(ctx, stationLabel, data, tickerOffsetPx);
 }
 
 function paintRowOne(ctx: CanvasRenderingContext2D, data: IPlatformSipDisplayData): void {
@@ -95,6 +98,7 @@ function paintRowTwo(ctx: CanvasRenderingContext2D, data: IPlatformSipDisplayDat
 
 function paintBottomTicker(
   ctx: CanvasRenderingContext2D,
+  stationLabel: string,
   data: IPlatformSipDisplayData,
   tickerOffsetPx: number,
 ): void {
@@ -108,7 +112,7 @@ function paintBottomTicker(
         ? '#522905'
         : '#0b2239';
   const fg = !hasTicker
-    ? '#64748b'
+    ? '#94a3b8'
     : sev === 'disruption'
       ? '#fecaca'
       : sev === 'warning'
@@ -126,7 +130,7 @@ function paintBottomTicker(
   ctx.textBaseline = 'middle';
   const message = hasTicker
     ? data.tickerText!
-    : `WTP WARSZAWA · ${data.clockText} · METRO WARSZAWSKIE`;
+    : `${stationLabel} · ${data.clockText} · WTP WARSZAWA`;
   const textWidth = Math.max(240, ctx.measureText(message).width);
   const loopSpan = textWidth + 90;
   const shift = tickerOffsetPx % loopSpan;
@@ -201,8 +205,9 @@ export function createStationSipPair(
   maxAnisotropy: number,
   disposables: Array<{ dispose(): void }>,
 ): IStationSipPair {
-  const pPainter = createSipCanvasPainter(lineCss, maxAnisotropy);
-  const oPainter = createSipCanvasPainter(lineCss, maxAnisotropy);
+  const stationLabel = `${station.code} ${station.name.toUpperCase()}`;
+  const pPainter = createSipCanvasPainter(lineCss, stationLabel, maxAnisotropy);
+  const oPainter = createSipCanvasPainter(lineCss, stationLabel, maxAnisotropy);
   const playerMat = makeSipMaterial(pPainter.texture);
   const oppMat = makeSipMaterial(oPainter.texture);
   disposables.push(pPainter.texture, oPainter.texture, playerMat, oppMat);
@@ -217,7 +222,7 @@ export function createStationSipPair(
     row2: { destination: oppDestLed, etaText: '6 min', isImminent: false },
   }, 0);
   return {
-    stationIndex, stationDistanceM: station.distanceM, playerMat, oppMat,
+    stationIndex, stationName: station.name, stationCode: station.code, stationDistanceM: station.distanceM, playerMat, oppMat,
     redrawPlayer: pPainter.paint, redrawOpp: oPainter.paint,
     lastPlayerSig: '', lastOppSig: '',
   };
