@@ -32,6 +32,7 @@ export interface IStationSipMaterialPair {
 export interface IPlatformFurnitureOptions {
   readonly omitCentralColumns?: boolean;
   readonly suppressDefaultBaffles?: boolean;
+  readonly southCutoutMinZ?: number;
 }
 
 export function addPlatformFurniture(
@@ -49,19 +50,35 @@ export function addPlatformFurniture(
     addInstancedCeilingBaffles(group, layout, centerZ, mats, disposables);
   }
   if (layout === 'island') {
-    addIslandFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats, animatorsOut, options?.omitCentralColumns);
+    addIslandFurniture(
+      group,
+      station.platformLengthM,
+      centerZ,
+      mats,
+      disposables,
+      sipMats,
+      animatorsOut,
+      options?.omitCentralColumns,
+      options?.southCutoutMinZ,
+    );
   } else {
     addSidePlatformsFurniture(group, station.platformLengthM, centerZ, mats, disposables, sipMats, animatorsOut);
   }
 }
 
 function addIslandFurniture(
-  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair, animatorsOut?: IEscalatorAnimator[], omitCentralColumns = false,
+  group: THREE.Group, platformLengthM: number, centerZ: number, mats: IStationFurnitureMaterials, disposables: Array<{ dispose(): void }>, sipMats?: IStationSipMaterialPair, animatorsOut?: IEscalatorAnimator[], omitCentralColumns = false, southCutoutMinZ?: number,
 ): void {
+  const filterOffsets = (offsets: readonly number[]): readonly number[] =>
+    southCutoutMinZ === undefined ? offsets : offsets.filter((o) => centerZ + o < southCutoutMinZ);
+  const colOffsets = filterOffsets(COLUMN_OFFSETS);
+  const benchOffsets = filterOffsets(BENCH_OFFSETS);
+  const binOffsets = filterOffsets(BIN_OFFSETS);
+
   addSafetyEdgeStrip(group, -1.68, platformLengthM, centerZ, mats.safetyYellow, disposables);
   addSafetyEdgeStrip(group, -8.12, platformLengthM, centerZ, mats.safetyYellow, disposables);
-  if (!omitCentralColumns) {
-    addInstancedIslandColumns(group, centerZ, COLUMN_OFFSETS, mats, disposables);
+  if (!omitCentralColumns && colOffsets.length > 0) {
+    addInstancedIslandColumns(group, centerZ, colOffsets, mats, disposables);
   }
   for (const bank of getEscalatorBankSpecs('island')) {
     addEscalatorStructure(group, bank.centerX, centerZ - ESCALATOR_END_OFFSET, bank.width, mats, disposables, 1, animatorsOut);
@@ -70,12 +87,12 @@ function addIslandFurniture(
   addInstancedBenches(
     group,
     [
-      { xPos: ISLAND_PLATFORM_CENTER_X + 0.56, facingDirX: 1, offsets: BENCH_OFFSETS },
-      { xPos: ISLAND_PLATFORM_CENTER_X - 0.56, facingDirX: -1, offsets: BENCH_OFFSETS },
+      { xPos: ISLAND_PLATFORM_CENTER_X + 0.56, facingDirX: 1, offsets: benchOffsets },
+      { xPos: ISLAND_PLATFORM_CENTER_X - 0.56, facingDirX: -1, offsets: benchOffsets },
     ],
     centerZ, mats, disposables,
   );
-  addInstancedTrashBins(group, [{ xPos: ISLAND_PLATFORM_CENTER_X, offsets: BIN_OFFSETS }], centerZ, mats, disposables);
+  addInstancedTrashBins(group, [{ xPos: ISLAND_PLATFORM_CENTER_X, offsets: binOffsets }], centerZ, mats, disposables);
   addDepartureClockBoards(group, -3.15, SIP_CLOCK_OFFSETS, centerZ, sipMats?.playerMat ?? mats.clockScreenPlayer, mats, disposables);
   addDepartureClockBoards(group, -6.65, SIP_CLOCK_OFFSETS, centerZ, sipMats?.oppMat ?? mats.clockScreenOpposite, mats, disposables);
 }

@@ -15,6 +15,7 @@ import {
   SIDE_PLATFORM_WIDTH,
   SIDE_RIGHT_PLATFORM_CENTER_X,
   type IHallMaterials,
+  type IIslandPlatformCutout,
 } from './stationHallPortals';
 
 export {
@@ -28,6 +29,7 @@ export {
   SIDE_PLATFORM_WIDTH,
   SIDE_RIGHT_PLATFORM_CENTER_X,
   type IHallMaterials,
+  type IIslandPlatformCutout,
 };
 
 export function buildStationHallShell(
@@ -42,12 +44,13 @@ export function buildStationHallShell(
   mats: IHallMaterials,
   disposables: Array<{ dispose(): void }>,
   ceilingElevationBonusM = 0,
+  islandCutout?: IIslandPlatformCutout,
 ): THREE.Group {
   const leftWallX = layout === 'island' ? ISLAND_HALL_LEFT_WALL_X : SIDE_HALL_LEFT_WALL_X;
   const rightWallX = layout === 'island' ? ISLAND_HALL_RIGHT_WALL_X : SIDE_HALL_RIGHT_WALL_X;
   wallMat.side = THREE.DoubleSide;
   addHallWallsAndLights(group, layout, leftWallX, rightWallX, centerZ, hallLength, wallMat, accentGlowMat, mats, disposables, ceilingElevationBonusM);
-  if (layout === 'island') addIslandPlatformAndPortals(group, station, centerZ, hallLength, mats, disposables, ceilingElevationBonusM);
+  if (layout === 'island') addIslandPlatformAndPortals(group, station, centerZ, hallLength, mats, disposables, ceilingElevationBonusM, islandCutout);
   else addSidePlatformsAndPortals(group, station, centerZ, hallLength, mats, disposables, ceilingElevationBonusM);
   addStopZoneVisuals(group, station, layout, mats, disposables);
   addStationWallSigns(group, station, leftWallX, rightWallX, layout, signMat, disposables);

@@ -83,25 +83,26 @@ function paintKonstalAnalogCluster(ctx: CanvasRenderingContext2D, snap: ITramSim
 
   // Classic indicator warning lamps
   const lamps = [
+    { txt: 'BAT', on: snap.batteryConverterOn, col: '#22c55e' },
     { txt: 'WS', on: snap.wsBreakerTripped, col: '#ef4444' },
     { txt: 'DRZ', on: snap.doorState !== 'closed', col: '#22c55e' },
-    { txt: 'PIAS', on: snap.sandingActive, col: '#f59e0b' },
-    { txt: 'SZYN', on: snap.trackBrakeActive, col: '#ef4444' },
+    { txt: 'PIAS', on: snap.sandingActive || snap.wheelSlipActive, col: '#f59e0b' },
+    { txt: 'SZYN', on: snap.trackBrakeActive || snap.czuwakAlertActive, col: '#ef4444' },
   ];
   lamps.forEach((l, idx) => {
-    const lx = 362 + idx * 36;
+    const lx = 342 + idx * 32;
     ctx.fillStyle = l.on ? l.col : '#1f2937';
-    ctx.fillRect(lx, 174, 30, 22);
+    ctx.fillRect(lx, 174, 28, 22);
     ctx.fillStyle = l.on ? '#090d16' : '#64748b';
-    ctx.font = 'bold 9px monospace';
+    ctx.font = 'bold 8px monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(l.txt, lx + 15, 189);
+    ctx.fillText(l.txt, lx + 14, 189);
   });
 
   ctx.fillStyle = '#fbbf24';
   ctx.font = 'bold 13px monospace';
   ctx.textAlign = 'left';
-  ctx.fillText(`POZ. ROZRUSZNIKA: ${snap.contactorNotchStep}  ·  LINIA ${snap.selectedLine}`, 22, 238);
+  ctx.fillText(`ROZRUSZNIK: ${snap.contactorNotchStep} · LINIA ${snap.selectedLine} · ${snap.wheelSlipActive ? 'POŚLIZG!' : 'OK'}`, 22, 238);
 }
 
 function buildKonstalMirrorPod(
@@ -553,10 +554,30 @@ export function createKonstal105NaCabRig(): IKonstal105NaCabRig {
   addSw('ws_breaker_btn', 'Wyłącznik Szybki WS [G]', 'WS Breaker [G]', 0xef4444, 0.59, 1.505, -2.02);
   addSw('turnout_switch', 'Zwrotnica [Z]', 'Turnout [Z]', 0xf59e0b, 0.67, 1.505, -2.00);
 
-  addSw('tram_bell', 'Dzwonek 105Na [Spacja]', '105Na Bell [Space]', 0xfef08a, 0.43, 1.498, -1.96);
+  addSw('tram_bell', 'Dzwonek 105Na [H/B]', '105Na Bell [H/B]', 0xfef08a, 0.43, 1.498, -1.96);
   addSw('sanding_btn', 'Piasecznica [X]', 'Sanding [X]', 0xfbbf24, 0.51, 1.498, -1.94);
   addSw('wipers_btn', 'Wycieraczki [V]', 'Wipers [V]', 0x38bdf8, 0.59, 1.498, -1.92);
   addSw('defog_toggle', 'Nadmuch szyby [F]', 'Defogger [F]', 0x60a5fa, 0.67, 1.498, -1.90);
+
+  // Left classic toggle switches for 24V Battery/Converter & Czuwak
+  addSw('battery_btn', 'Bateria / Przetwornica [U]', '24V Battery / Converter [U]', 0x22c55e, -0.44, 1.498, -2.02);
+  addSw('czuwak_btn', 'Czuwak [Y]', 'Vigilance Czuwak [Y]', 0xf59e0b, -0.44, 1.492, -1.93);
+
+  // Classic Konstal 105Na 3-Pedal Floor Assembly (Czuwak / Hamulec / Jazda)
+  const pedalBox = new THREE.Mesh(createRoundedPanelGeometry(0.68, 0.08, 0.34, 0.02, 0.006), bezelMat);
+  pedalBox.position.set(0, 0.56, -2.08);
+  group.add(pedalBox);
+  const pedalGeo = createRoundedPanelGeometry(0.11, 0.024, 0.24, 0.012, 0.004);
+  const pedalCzuwak = new THREE.Mesh(pedalGeo, chromeMat);
+  pedalCzuwak.position.set(-0.21, 0.62, -2.06);
+  pedalCzuwak.rotation.x = 0.28;
+  const pedalBrake = new THREE.Mesh(pedalGeo, redMushroomMat);
+  pedalBrake.position.set(0.0, 0.62, -2.06);
+  pedalBrake.rotation.x = 0.28;
+  const pedalTraction = new THREE.Mesh(pedalGeo, switchCapMat);
+  pedalTraction.position.set(0.21, 0.62, -2.06);
+  pedalTraction.rotation.x = 0.28;
+  group.add(pedalCzuwak, pedalBrake, pedalTraction);
 
   // Red Emergency Track Brake Mushroom
   const mushGroup = new THREE.Group();
@@ -635,6 +656,9 @@ export function createKonstal105NaCabRig(): IKonstal105NaCabRig {
       group.rotation.set(lead.pitchRad, lead.yawRad, 0, 'YXZ');
 
       leverPivot.rotation.x = -snapshot.controllerNotch * 0.52;
+      pedalTraction.rotation.x = 0.28 - Math.max(0, snapshot.controllerNotch) * 0.24;
+      pedalBrake.rotation.x = 0.28 - Math.max(0, -snapshot.controllerNotch) * 0.24;
+      pedalCzuwak.rotation.x = snapshot.czuwakAlertActive ? 0.34 : 0.14;
 
       const isWet = snapshot.weather === 'rain' || snapshot.weather === 'winter_ice';
       if (snapshot.wipersOn) {
@@ -650,12 +674,15 @@ export function createKonstal105NaCabRig(): IKonstal105NaCabRig {
       interior.setTicketValidated(snapshot.passengerMode.ticketValidated);
       interior.setStopRequested(snapshot.passengerMode.stopButtonPressed);
 
+      const blink = Math.floor(elapsedSec * 3.4) % 2 === 0;
       ledMap.doors_toggle.emissiveIntensity = snapshot.doorState !== 'closed' ? 1.8 : 0.2;
       ledMap.pantograph_toggle.emissiveIntensity = snapshot.pantographUp ? 1.8 : 0.2;
       ledMap.ws_breaker_btn.emissiveIntensity = snapshot.wsBreakerTripped ? 2.2 : 0.2;
       ledMap.sanding_btn.emissiveIntensity = snapshot.sandingActive ? 2.0 : 0.2;
       ledMap.wipers_btn.emissiveIntensity = snapshot.wipersOn ? 1.8 : 0.2;
       ledMap.defog_toggle.emissiveIntensity = snapshot.cabinEnv.defoggerOn ? 1.8 : 0.2;
+      ledMap.battery_btn.emissiveIntensity = snapshot.batteryConverterOn ? 1.9 : 0.15;
+      ledMap.czuwak_btn.emissiveIntensity = snapshot.czuwakAlertActive && blink ? 2.4 : 0.22;
 
       const cosY = Math.cos(lead.yawRad);
       const sinY = Math.sin(lead.yawRad);

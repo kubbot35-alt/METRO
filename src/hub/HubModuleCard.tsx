@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useI18n, type IHubSaveProfile, type ITransportModuleMetadata } from '../core';
-import { LOCK_WIP_MODULES, isDevModeActive } from '../config/releaseConfig';
+import { isModuleLocked } from '../config/releaseConfig';
 
 export interface IHubModuleCardProps {
   readonly metadata: ITransportModuleMetadata;
@@ -88,26 +88,29 @@ function ModuleLiveMetricsRow({
 
 export function HubModuleCard({ metadata, profile, onLaunch }: IHubModuleCardProps) {
   const { tr } = useI18n();
+  const [lockedHintVisible, setLockedHintVisible] = useState(false);
   const isMetro = metadata.id === 'metro';
-  const isLocked = LOCK_WIP_MODULES && !isDevModeActive() && !isMetro;
+  const isTrams = metadata.id === 'trams';
+  const isLocked = isModuleLocked(metadata.id);
   const statusColor = isLocked ? 'text-amber-400' : 'text-emerald-400';
 
   const primaryLabel = isLocked
     ? tr('🔒 WKRÓTCE (Kolejna aktualizacja)', '🔒 COMING SOON (Next update)')
     : isMetro
       ? tr('URUCHOM METRO', 'LAUNCH METRO')
-      : metadata.id === 'trams'
+      : isTrams
         ? tr('URUCHOM TRAMWAJE', 'LAUNCH TRAMS')
         : tr('URUCHOM AUTOBUSY', 'LAUNCH BUSES');
 
+  const quickLabel = isMetro
+    ? tr('SZYBKA JAZDA M1 (Škoda Varsovia)', 'QUICK DRIVE M1 (Škoda Varsovia)')
+    : isTrams
+      ? tr('SZYBKI WYJAZD · ZAJEZDNIA R-3 (Pesa Swing)', 'QUICK PULL-OUT · R-3 DEPOT (Pesa Swing)')
+      : tr('SZYBKA JAZDA 175 (Solaris Urbino 18)', 'QUICK DRIVE 175 (Solaris Urbino 18)');
+
   const handleCardClick = () => {
     if (isLocked) {
-      alert(
-        tr(
-          'Moduł Tramwajów i Autobusów jest w trakcie prac i będzie dostępny w kolejnej aktualizacji WTP. W tej wersji publicznej gry grywalne jest wyłącznie Metro Warszawskie.',
-          'Trams & Buses module is under development and will be available in the next WTP update. Only Warsaw Metro is playable in this public release.',
-        ),
-      );
+      setLockedHintVisible(true);
       return;
     }
     onLaunch(false);
@@ -115,12 +118,7 @@ export function HubModuleCard({ metadata, profile, onLaunch }: IHubModuleCardPro
 
   const handleQuickClick = () => {
     if (isLocked) {
-      alert(
-        tr(
-          'Moduł Tramwajów i Autobusów jest w trakcie prac i będzie dostępny w kolejnej aktualizacji WTP.',
-          'Trams & Buses module is under development and will be available in the next WTP update.',
-        ),
-      );
+      setLockedHintVisible(true);
       return;
     }
     onLaunch(true);
@@ -129,6 +127,7 @@ export function HubModuleCard({ metadata, profile, onLaunch }: IHubModuleCardPro
   return (
     <article
       data-testid={`hub-card-${metadata.id}`}
+      data-locked={isLocked ? 'true' : 'false'}
       className={`rounded-xl border p-5 flex flex-col justify-between gap-4 ${
         isLocked
           ? 'border-slate-800 bg-[#070b14]/80 opacity-70 cursor-not-allowed'
@@ -163,8 +162,8 @@ export function HubModuleCard({ metadata, profile, onLaunch }: IHubModuleCardPro
         <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
           {isLocked
             ? tr(
-                'Moduł w trakcie intensywnych prac optymalizacyjnych i testowych. Premiera w kolejnej aktualizacji WTP Warszawa.',
-                'Module under intensive optimization and testing. Scheduled for release in the next WTP Warsaw update.',
+                'Moduł Autobusów MZA w trakcie prac optymalizacyjnych i testowych. Premiera w kolejnej aktualizacji WTP Warszawa.',
+                'MZA Buses module is under intensive optimization and testing. Scheduled for the next WTP Warsaw update.',
               )
             : tr(metadata.subtitlePl, metadata.subtitleEn)}
         </p>
@@ -180,11 +179,12 @@ export function HubModuleCard({ metadata, profile, onLaunch }: IHubModuleCardPro
         <button
           type="button"
           data-testid={`hub-launch-${metadata.id}-btn`}
+          disabled={isLocked}
           onClick={handleCardClick}
-          className={`w-full py-2.5 px-4 rounded-lg font-display font-bold text-sm uppercase tracking-wide cursor-pointer ${
+          className={`w-full py-2.5 px-4 rounded-lg font-display font-bold text-sm uppercase tracking-wide ${
             isLocked
               ? 'bg-slate-800 text-slate-400 border border-slate-700 cursor-not-allowed'
-              : 'bg-[#f5c71a] hover:bg-amber-300 active:bg-amber-400 text-slate-950 hub-btn-transition'
+              : 'bg-[#f5c71a] hover:bg-amber-300 active:bg-amber-400 text-slate-950 cursor-pointer hub-btn-transition'
           }`}
         >
           {primaryLabel}
@@ -192,12 +192,22 @@ export function HubModuleCard({ metadata, profile, onLaunch }: IHubModuleCardPro
         {!isLocked && (
           <button
             type="button"
-            data-testid={metadata.id === 'metro' ? 'hub-quick-m1-btn' : 'hub-quick-line9-btn'}
+            data-testid={
+              isMetro ? 'hub-quick-m1-btn' : isTrams ? 'hub-quick-trams-r3-btn' : 'hub-quick-bus-btn'
+            }
             onClick={handleQuickClick}
             className="w-full py-2 px-4 rounded-lg border border-slate-700 bg-slate-900/90 hover:border-[#f5c71a]/70 hover:text-[#f5c71a] text-slate-200 font-mono-tabular font-bold text-xs uppercase tracking-wide cursor-pointer hub-btn-transition"
           >
-            {tr('SZYBKA JAZDA M1 (Škoda Varsovia)', 'QUICK DRIVE M1 (Škoda Varsovia)')}
+            {quickLabel}
           </button>
+        )}
+        {isLocked && lockedHintVisible && (
+          <p className="text-[11px] font-mono-tabular text-amber-300/90 text-center">
+            {tr(
+              'Autobusy MZA zostaną odblokowane w kolejnej aktualizacji WTP.',
+              'MZA Buses will unlock in the next WTP update.',
+            )}
+          </p>
         )}
       </div>
     </article>

@@ -1,8 +1,11 @@
 /**
- * Release Configuration & Feature Flags for WTP Warszawa Simulator v2.0.
+ * Release Configuration & Feature Flags for WTP Warszawa Simulator v2.1.
+ * Metro Warszawskie and Tramwaje Warszawskie are unlocked; Autobusy MZA remain WIP-locked.
  */
 
 export const LOCK_WIP_MODULES = true;
+
+export type ReleaseTransportModuleId = 'metro' | 'trams' | 'buses';
 
 const DEV_MODE_STORAGE_KEY = 'wtp_dev_mode_active';
 
@@ -17,6 +20,11 @@ export function isDevModeActive(): boolean {
   } catch {
     return false;
   }
+}
+
+export function isModuleLocked(moduleId: ReleaseTransportModuleId): boolean {
+  if (!LOCK_WIP_MODULES || isDevModeActive()) return false;
+  return moduleId === 'buses';
 }
 
 export function setDevModeActive(active: boolean): void {

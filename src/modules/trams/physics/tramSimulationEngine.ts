@@ -65,6 +65,15 @@ import type {
 } from './tramPhysicsTypes';
 import { buildTramDriverCardReport } from './tramScoringAndCard';
 import { stepTramTractionAndElectrical } from './tramTractionAndSnapshot';
+import {
+  acknowledgeCzuwakState,
+  advanceR3StartupState,
+  createInitialCzuwakState,
+  createInitialR3StartupState,
+  stepCzuwakState,
+  type IR3DepotStartupState,
+  type ITramCzuwakState,
+} from './r3DepotStartupProcedure';
 
 /**
  * Evaluates Hyundai 140N Warsolino front radar collision-assist threat status.
@@ -132,6 +141,10 @@ export class TramSimulationEngine {
   private wheelSlipActive = false;
   private pantographUp = true;
   private pantographHeightM = 5.35;
+  private batteryConverterOn = true;
+  private bellTestedInDepot = false;
+  private czuwak: ITramCzuwakState = createInitialCzuwakState();
+  private r3Startup: IR3DepotStartupState = createInitialR3StartupState(false);
   private wsBreakerTripped = false;
   private arcFlashIntensity = 0;
   private doorState: TramDoorState = 'closed';
@@ -271,6 +284,10 @@ export class TramSimulationEngine {
     this.sandingActive = false;
     this.pantographUp = !coldDark;
     this.pantographHeightM = coldDark ? 3.68 : 5.35;
+    this.batteryConverterOn = !coldDark;
+    this.bellTestedInDepot = false;
+    this.czuwak = createInitialCzuwakState();
+    this.r3Startup = createInitialR3StartupState(coldDark);
     this.wsBreakerTripped = false;
     this.doorState = isPassenger ? 'open' : 'closed';
     this.doorOpenRatio = isPassenger ? 1 : 0;
@@ -354,8 +371,8 @@ export class TramSimulationEngine {
       );
     } else if (coldDark) {
       this.setBanner(
-        'ZAJEZDNIA R-3 MOKOTÓW (COLD & DARK): Podnieś pantograf [P], włącz ogrzewanie [O] i wyjedź na trasę!',
-        'R-3 MOKOTÓW DEPOT (COLD & DARK): Raise pantograph [P], switch on HVAC [O] and depart!',
+        'ZAJEZDNIA R-3 MOKOTÓW: [U] Bateria · [P] Pantograf · [S/T] Próba hamulca · [H/B] Dzwonek · [W] Wyjazd na ul. Woronicza!',
+        'R-3 MOKOTÓW DEPOT: [U] Battery · [P] Pantograph · [S/T] Brake test · [H/B] Bell · [W] Pull out to Woronicza St.!',
       );
     } else if (endless) {
       this.setBanner(
@@ -499,6 +516,7 @@ export class TramSimulationEngine {
       return;
     }
     this.controllerNotch = clamped;
+    this.czuwak = acknowledgeCzuwakState();
     if (clamped >= 0) this.trackBrakeActive = false;
   }
 
@@ -514,13 +532,42 @@ export class TramSimulationEngine {
 
   public setBellActive(active: boolean): void {
     if (active && !this.bellActive) this.bellPulsePending = true;
+    if (active) {
+      this.bellTestedInDepot = true;
+      this.czuwak = acknowledgeCzuwakState();
+    }
     this.bellActive = active;
   }
   public setSandingActive(active: boolean): void { this.sandingActive = active; }
 
+  public toggleBatteryConverter(): void {
+    this.batteryConverterOn = !this.batteryConverterOn;
+    if (!this.batteryConverterOn) {
+      this.pantographUp = false;
+      this.controllerNotch = Math.min(0, this.controllerNotch);
+      this.setBanner('Bateria 24V i przetwornica WYŁĄCZONE [U].', '24V Battery & Converter switched OFF [U].');
+    } else {
+      this.setBanner(
+        'Bateria 24V i przetwornica ZAŁĄCZONE [U] — podnieś pantograf [P]!',
+        '24V Battery & Converter ON [U] — raise pantograph [P]!',
+      );
+    }
+  }
+
+  public acknowledgeCzuwak(): void {
+    const wasAlert = this.czuwak.alertActive || this.czuwak.emergencyTriggered;
+    this.czuwak = acknowledgeCzuwakState();
+    if (wasAlert) {
+      this.setBanner('Czuwak aktywny potwierdzony [Y].', 'Motorman vigilance (Czuwak) acknowledged [Y].');
+    }
+  }
+
   public togglePantograph(): void {
     this.pantographUp = !this.pantographUp;
-    if (this.pantographUp) this.wsBreakerTripped = false;
+    if (this.pantographUp) {
+      if (!this.batteryConverterOn) this.batteryConverterOn = true;
+      this.wsBreakerTripped = false;
+    }
   }
 
   public resetWsBreaker(): void {
@@ -865,6 +912,34 @@ export class TramSimulationEngine {
       );
     }
 
+    if (this.r3Startup.active) {
+      const r3Step = advanceR3StartupState(this.r3Startup, {
+        batteryConverterOn: this.batteryConverterOn,
+        pantographUp: this.pantographUp,
+        brakeApplied: this.controllerNotch < -0.1 || this.trackBrakeActive,
+        bellRung: this.bellActive || this.bellTestedInDepot,
+        positionM: this.positionM,
+      });
+      this.r3Startup = r3Step.state;
+      if (r3Step.justCompletedExit) {
+        this.radioSquelchPending = true;
+        this.setBanner(
+          'WYJAZD Z ZAJEZDNI R-3 MOKOTÓW ZAKOŃCZONY ✓ Witamy na ul. Woronicza!',
+          'R-3 MOKOTÓW DEPOT PULL-OUT COMPLETE ✓ Welcome to Woronicza St.!',
+        );
+      }
+    }
+
+    const prevCzuwakEmergency = this.czuwak.emergencyTriggered;
+    this.czuwak = stepCzuwakState(this.czuwak, this.speedKmh, this.passengerMode.enabled, dtSec);
+    if (!prevCzuwakEmergency && this.czuwak.emergencyTriggered) {
+      this.triggerEmergencyTrackBrake();
+      this.setBanner(
+        'CZUWAK! Brak reakcji motorniczego — hamowanie nagłe! Naciśnij [Y].',
+        'VIGILANCE (CZUWAK) TRIP! No motorman input — emergency brake! Press [Y].',
+      );
+    }
+
     const inInsulator = isInsideSectionInsulator(this.positionM, this.selectedLine);
     const has600v = this.pantographUp && !this.wsBreakerTripped && !inInsulator;
     const harshJerk =
@@ -1149,6 +1224,9 @@ export class TramSimulationEngine {
       wheelSlipActive: this.wheelSlipActive,
       pantographUp: this.pantographUp,
       pantographHeightM: Number(this.pantographHeightM.toFixed(2)),
+      batteryConverterOn: this.batteryConverterOn,
+      czuwakAlertActive: this.czuwak.alertActive,
+      r3Startup: this.r3Startup,
       lineVoltageV: has600v ? Math.round(595 - Math.max(0, this.controllerNotch) * 28) : 0,
       tractionCurrentA: has600v ? Math.round(this.controllerNotch * (this.selectedVehicle === 'konstal_105na' ? 540 : 480)) : 0,
       wsBreakerTripped: this.wsBreakerTripped,
@@ -1213,7 +1291,7 @@ export class TramSimulationEngine {
         arcSparkPulse: this.arcSparkPending,
         contactorClackPulse: this.contactorClackPending,
         doorBuzzerPulse: this.doorBuzzerPending,
-        converterHumActive: this.selectedVehicle === 'konstal_105na' && has600v,
+        converterHumActive: this.batteryConverterOn && (has600v || this.selectedVehicle === 'konstal_105na'),
         flangeSquealLevel,
         radioSquelchPulse: this.radioSquelchPending,
         ironScrapePulse: this.ironScrapePending,
@@ -1224,6 +1302,10 @@ export class TramSimulationEngine {
         warsolinoDoorChimePulse: this.warsolinoDoorChimePending,
         ztmValidatorPulse: this.ztmValidatorPulsePending,
         passengerStopPulse: this.passengerStopPulsePending,
+        sanderHissActive: this.sandingActive,
+        trackBrakeGrindActive: this.trackBrakeActive && this.speedKmh > 0.4,
+        wheelSlipChatterActive: this.wheelSlipActive && this.speedKmh > 0.5,
+        gearboxWhineLevel: this.selectedVehicle === 'konstal_105na' ? Number(Math.min(1, this.speedKmh / 55).toFixed(2)) : 0,
         paAnnouncementId: this.paAnnouncementId,
         paAnnouncementTextPl: this.paTextPl,
         paAnnouncementTextEn: this.paTextEn,

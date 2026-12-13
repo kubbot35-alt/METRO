@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { CabControlId, ICabHoverTooltip } from '../domain/cabControlsCatalog';
 import type { ICabDecorConfig } from '../domain/cabDecorTypes';
 import type { IFreeCamDroneState } from '../domain/freeCamDroneController';
+import type { ISwietokrzyskaWalkthroughState } from '../domain/swietokrzyskaTransferHub';
 import { CAMERA_FAR_PLANE_M, CAMERA_NEAR_PLANE_M } from '../domain/graphicsCalibration';
 import type { CctvPreviewChannel, DoorSide, IGameSettings, IPhotoCameraState, ISimulationSnapshot, PhotoFilterId } from '../domain/types';
 import { MetroCabMotionController, type ICabMotionController } from './cabMotionController';
@@ -165,6 +166,9 @@ export class MetroSceneRenderer implements IMetroSceneRenderer {
   public setFreeCamPose(pose: IFreeCamDroneState | null, snapshot?: ISimulationSnapshot): void {
     this.ctx.freeCamPose = pose && pose.active ? pose : null;
     if (this.ctx.freeCamPose && snapshot) applyFreeCamDronePose(this.ctx, this.ctx.freeCamPose, snapshot);
+  }
+  public setSwietokrzyskaWalkthroughState(state: ISwietokrzyskaWalkthroughState | null): void {
+    this.ctx.swietokrzyskaWalkthrough = state && state.active ? state : null;
   }
   public captureScreenshotPng(
     filterId: PhotoFilterId,

@@ -14,6 +14,7 @@ import { useOverlayModalsController } from '../../hooks/game/useOverlayModalsCon
 import { usePhotoModeController } from '../../hooks/game/usePhotoModeController';
 import { useReplayAndDroneController } from '../../hooks/game/useReplayAndDroneController';
 import { useRosterAndDecorController } from '../../hooks/game/useRosterAndDecorController';
+import { useSwietokrzyskaTransferController } from '../../hooks/game/useSwietokrzyskaTransferController';
 import { useWtpLiveController } from '../../hooks/game/useWtpLiveController';
 import { buildMountCallbacks, buildTelemetrySnapshotFields } from './metroGameWiring';
 
@@ -100,6 +101,13 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
     refs: state.refs, snapshot: state.snapshot, syncNow,
     reloadFleetAndLiveriesFromStorage: liveryMaint.reloadFleetAndLiveriesFromStorage,
   });
+  const swietokrzyskaTransfer = useSwietokrzyskaTransferController({
+    refs: state.refs,
+    syncNow,
+    setBaseLineSpec: state.setBaseLineSpec,
+    setRouteDirection: state.setRouteDirection,
+    setStartStationIndex: state.setStartStationIndex,
+  });
   const [preloaderStage, setPreloaderStage] = useState<number>(0);
   const [preloaderVisible, setPreloaderVisible] = useState<boolean>(true);
   const preloaderTimerRef = useRef<number | null>(null);
@@ -125,5 +133,5 @@ export function useMetroGame(mountRef: RefObject<HTMLDivElement | null>): IMetro
   const mountCbRef = useRef<IEngineMountCallbacks>(null!);
   mountCbRef.current = buildMountCallbacks(state, cctvPa, radioWalk, modals, photo, replay, session, gameplay, contractsMuseum, hudAndDaily.cycleHudMode, handlePreloaderStage, toggleRailfanCamera);
   useEngineMountEffect(mountRef, state.refs, mountCbRef);
-  return { ...buildTelemetrySnapshotFields(state, replay), preloaderStage, preloaderVisible, ...wtpLive, ...contractsMuseum, ...depotEvacCompanion, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
+  return { ...buildTelemetrySnapshotFields(state, replay), preloaderStage, preloaderVisible, ...wtpLive, ...contractsMuseum, ...depotEvacCompanion, ...swietokrzyskaTransfer, ...liveryMaint, ...rosterDecor, ...cctvPa, ...radioWalk, ...modals, ...photo, ...replay, ...session, ...gameplay, ...hudAndDaily };
 }

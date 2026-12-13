@@ -71,9 +71,7 @@ export default function TramsModule({
 
   const [snapshot, setSnapshot] = useState<ITramSimulationSnapshot>(() => {
     const eng = engineRef.current;
-    if (initialLaunchPreset?.lineId === '17' || initialLaunchPreset?.lineId === '9') {
-      eng.setLine(initialLaunchPreset.lineId);
-    }
+    eng.setLine(initialLaunchPreset?.lineId === '9' ? '9' : '17');
     if (
       initialLaunchPreset?.vehicleId === 'konstal_105na' ||
       initialLaunchPreset?.vehicleId === 'pesa_120na_swing' ||
@@ -81,12 +79,11 @@ export default function TramsModule({
     ) {
       eng.setVehicle(initialLaunchPreset.vehicleId);
     }
-    if (
-      initialLaunchPreset?.startMode === 'depot_r3_cold_dark' ||
+    eng.setStartMode(
       initialLaunchPreset?.startMode === 'loop_quick'
-    ) {
-      eng.setStartMode(initialLaunchPreset.startMode);
-    }
+        ? 'loop_quick'
+        : 'depot_r3_cold_dark',
+    );
     if (initialLaunchPreset?.jumpInWeather) {
       eng.setWeather(initialLaunchPreset.jumpInWeather);
     }
@@ -158,6 +155,8 @@ export default function TramsModule({
     else if (ctrl === 'wipers_btn') eng.toggleWipers();
     else if (ctrl === 'hvac_toggle') eng.toggleHvac();
     else if (ctrl === 'defog_toggle') eng.toggleDefogger();
+    else if (ctrl === 'battery_btn') eng.toggleBatteryConverter();
+    else if (ctrl === 'czuwak_btn') eng.acknowledgeCzuwak();
     else if (ctrl === 'track_brake_mushroom') eng.triggerEmergencyTrackBrake();
     else if (ctrl === 'controller_lever') eng.adjustControllerNotch(0.2);
   }, []);
@@ -481,7 +480,7 @@ export default function TramsModule({
       if (snap.phase !== 'playing') return;
 
       const code = e.code;
-      if (code === 'KeyH') {
+      if (code === 'F1') {
         e.preventDefault();
         safeExitPointerLock();
         setHelpModalOpen((prev) => !prev);
@@ -525,10 +524,13 @@ export default function TramsModule({
         e.preventDefault();
         if (snap.walkAround.active) eng.moveWalkAround(-0.8, 0, 0, 0);
         else eng.adjustControllerNotch(-0.15);
-      } else if (code === 'Space' || code === 'KeyB') {
+      } else if (code === 'Space' || code === 'KeyB' || code === 'KeyH') {
         e.preventDefault();
         eng.setBellActive(true);
-      } else if (code === 'KeyD') eng.toggleDoors();
+      } else if (code === 'KeyU') eng.toggleBatteryConverter();
+      else if (code === 'KeyY') eng.acknowledgeCzuwak();
+      else if (code === 'KeyT') eng.triggerEmergencyTrackBrake();
+      else if (code === 'KeyD') eng.toggleDoors();
       else if (code === 'BracketLeft') eng.toggleLeftDoors();
       else if (code === 'BracketRight') eng.toggleRightDoors();
       else if (code === 'KeyK') eng.switchActiveCab();
@@ -565,7 +567,7 @@ export default function TramsModule({
 
     const onKeyUp = (e: KeyboardEvent): void => {
       if (isEditableElementTarget(e.target)) return;
-      if (e.code === 'Space' || e.code === 'KeyB') {
+      if (e.code === 'Space' || e.code === 'KeyB' || e.code === 'KeyH') {
         engineRef.current.setBellActive(false);
         setSnapshot(engineRef.current.getSnapshot());
       }
@@ -764,6 +766,18 @@ export default function TramsModule({
           }}
           onTogglePantograph={() => {
             engineRef.current.togglePantograph();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onToggleBattery={() => {
+            engineRef.current.toggleBatteryConverter();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onAcknowledgeCzuwak={() => {
+            engineRef.current.acknowledgeCzuwak();
+            setSnapshot(engineRef.current.getSnapshot());
+          }}
+          onTestBrake={() => {
+            engineRef.current.setControllerNotch(-0.45);
             setSnapshot(engineRef.current.getSnapshot());
           }}
           onResetBreaker={() => {

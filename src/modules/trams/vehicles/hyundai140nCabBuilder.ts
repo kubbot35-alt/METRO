@@ -45,13 +45,19 @@ function paintWarsolinoDmiCanvas(
     ctx.fillStyle = '#e2e8f0';
     ctx.font = 'bold 16px "JetBrains Mono", monospace';
     ctx.fillText(
-      `600V SiC: ${Math.round(snap.lineVoltageV)}V   ${Math.round(snap.tractionCurrentA)}A   REKUP: ${snap.ecoRegenKwh.toFixed(2)}kWh`,
+      `600V SiC: ${Math.round(snap.lineVoltageV)}V  ${Math.round(snap.tractionCurrentA)}A  BAT:${snap.batteryConverterOn ? 'OK' : 'OFF'}`,
       22,
       194,
     );
-    ctx.fillStyle = snap.collisionAssistWarning ? '#ef4444' : '#10b981';
+    ctx.fillStyle = snap.collisionAssistWarning || snap.wheelSlipActive || snap.czuwakAlertActive ? '#ef4444' : '#10b981';
     ctx.fillText(
-      snap.collisionAssistWarning ? '⚠ RADAR FCA: PRZESZKODA NA TORZE!' : '● RADAR FCA: TOR WOLNY',
+      snap.wheelSlipActive
+        ? '⚠ POŚLIZG KÓŁ! UŻYJ PIASECZNICY [X]'
+        : snap.czuwakAlertActive
+          ? '⚠ CZUWAK AKTYWNY! POTWIERDŹ [Y]'
+          : snap.collisionAssistWarning
+            ? '⚠ RADAR FCA: PRZESZKODA NA TORZE!'
+            : '● RADAR FCA: TOR WOLNY · CZUWAK OK',
       22,
       230,
     );
@@ -347,10 +353,14 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
   addSw('turnout_switch', 'Zwrotnica [Z]', 'Turnout [Z]', 0x818cf8, 0.61, 1.488, -1.94);
   addSw('sanding_btn', 'Piasecznica [X]', 'Sanding [X]', 0xfbbf24, 0.69, 1.488, -1.92);
 
-  addSw('tram_bell', 'Dzwonek [Spacja]', 'Bell [Space]', 0xfef08a, 0.45, 1.482, -1.89);
+  addSw('tram_bell', 'Dzwonek [H/B]', 'Bell [H/B]', 0xfef08a, 0.45, 1.482, -1.89);
   addSw('wipers_btn', 'Wycieraczki [V]', 'Wipers [V]', 0x38bdf8, 0.53, 1.482, -1.87);
   addSw('hvac_toggle', 'Klimatyzacja [O]', 'HVAC [O]', 0x10b981, 0.61, 1.482, -1.85);
   addSw('defog_toggle', 'Odparowanie [F]', 'Defogger [F]', 0x60a5fa, 0.69, 1.482, -1.83);
+
+  // Left console Battery/SiC Converter & Czuwak vigilance switches
+  addSw('battery_btn', 'Bateria / SiC [U]', 'Battery / SiC [U]', 0x22c55e, -0.45, 1.488, -2.04);
+  addSw('czuwak_btn', 'Czuwak [Y]', 'Vigilance Czuwak [Y]', 0xf59e0b, -0.45, 1.482, -1.95);
 
   // Red Emergency Magnetic Track Brake Mushroom
   const mushGroup = new THREE.Group();
@@ -439,6 +449,7 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
       interior.setTicketValidated(snapshot.passengerMode.ticketValidated);
       interior.setStopRequested(snapshot.passengerMode.stopButtonPressed);
 
+      const blink = Math.floor(elapsedSec * 3.4) % 2 === 0;
       ledMap.doors_left.emissiveIntensity = snapshot.leftDoorsOpen ? 1.9 : 0.2;
       ledMap.doors_right.emissiveIntensity = snapshot.rightDoorsOpen ? 1.9 : 0.2;
       ledMap.cab_switch.emissiveIntensity = snapshot.activeCab === 'B' ? 1.9 : 0.35;
@@ -449,6 +460,8 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
       ledMap.wipers_btn.emissiveIntensity = snapshot.wipersOn ? 1.8 : 0.2;
       ledMap.hvac_toggle.emissiveIntensity = snapshot.cabinEnv.hvacOn ? 1.8 : 0.2;
       ledMap.defog_toggle.emissiveIntensity = snapshot.cabinEnv.defoggerOn ? 1.8 : 0.2;
+      ledMap.battery_btn.emissiveIntensity = snapshot.batteryConverterOn ? 1.9 : 0.15;
+      ledMap.czuwak_btn.emissiveIntensity = snapshot.czuwakAlertActive && blink ? 2.4 : 0.22;
 
       const cosY = Math.cos(lead.yawRad);
       const sinY = Math.sin(lead.yawRad);

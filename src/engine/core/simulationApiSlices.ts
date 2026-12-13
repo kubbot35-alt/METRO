@@ -188,6 +188,7 @@ export interface IGameModeAndExplorationCommandController {
   togglePassengerSitByWindow?(): boolean;
   togglePassengerBoardOrAlight?(): boolean;
   completeSwietokrzyskaFootTransfer?(): boolean;
+  transferAtSwietokrzyskaHub?(): boolean;
 }
 
 /**

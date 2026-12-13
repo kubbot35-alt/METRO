@@ -19,6 +19,7 @@ import { PassengerIntercomAndEvacOverlay } from '../../components/hud/PassengerI
 import { PsdAndEquipmentCabinetHudBar } from '../../components/hud/PsdAndEquipmentCabinetHudBar';
 import { RescueTowingHudBanner } from '../../components/hud/RescueTowingHudBanner';
 import { StoryScenarioHudTracker } from '../../components/hud/StoryScenarioHudTracker';
+import { SwietokrzyskaTransferOverlay } from '../../components/hud/SwietokrzyskaTransferOverlay';
 import { LiveDispatchMapOverlay } from '../../components/LiveDispatchMapOverlay';
 import { PaIntercomPanel } from '../../components/PaIntercomPanel';
 import { TcmsOverlayPanel } from '../../components/TcmsOverlayPanel';
@@ -75,7 +76,7 @@ export function FullDriveHud({ game }: { readonly game: IMetroGameController }) 
       <TunnelInterventionCabBanner game={game} />
       <DeadZoneAndPhotocellBanner snapshot={snapshot} onCloseWsBreaker={game.closeWsBreaker} onOpenCabRadio={game.toggleCabRadio} />
       <PsdAndEquipmentCabinetHudBar snapshot={snapshot} onToggleCabinetView={game.toggleCabinetView} onToggleMcbBreaker={game.toggleMcbBreaker} />
-      {!game.dispatchMapOpen && (
+      {!game.dispatchMapOpen && !game.swietokrzyskaWalkthrough.active && (
         <div
           className={`fixed left-1/2 -translate-x-1/2 z-30 pointer-events-none px-3 w-full max-w-xl flex justify-center ${
             snapshot.depotZone.inHall ||
@@ -119,14 +120,15 @@ export function FullDriveHud({ game }: { readonly game: IMetroGameController }) 
           ⧉ Companion HUD
         </button>
       </div>
-      {showColdHints && <ColdDarkChecklistHud coldDark={snapshot.coldDark} onTriggerStep={game.triggerColdDarkStep} onToggleHeadlights={game.toggleHeadlights} />}
+      {showColdHints && !game.swietokrzyskaWalkthrough.active && <ColdDarkChecklistHud coldDark={snapshot.coldDark} onTriggerStep={game.triggerColdDarkStep} onToggleHeadlights={game.toggleHeadlights} />}
       <ActiveOverlaysAndControls game={game} />
       <CrewHandoverAndLogbookOverlay handover={snapshot.crewHandover} trainModelName={snapshot.trainModel.name} onBoardCab={game.boardHandoverCab} onSignLogbook={game.signHandoverLogbook} />
-      <TurnaroundOverlay turnaround={snapshot.turnaround} speedKmh={snapshot.kinematics.speedKmh} onSwitchCab={game.triggerCabSwitch} onPerformStepAction={game.performTurnaroundStepAction} onToggleWalkAround={game.toggleWalkAround} />
-      {snapshot.cameraMode === 'cab' && !game.freeCamState.active && <CabControlTooltip tooltip={game.cabHoverTooltip} />}
+      {!game.swietokrzyskaWalkthrough.active && <TurnaroundOverlay turnaround={snapshot.turnaround} speedKmh={snapshot.kinematics.speedKmh} onSwitchCab={game.triggerCabSwitch} onPerformStepAction={game.performTurnaroundStepAction} onToggleWalkAround={game.toggleWalkAround} />}
+      <SwietokrzyskaTransferOverlay snapshot={snapshot} walkthrough={game.swietokrzyskaWalkthrough} onStartTransfer={game.startSwietokrzyskaTransfer} />
+      {snapshot.cameraMode === 'cab' && !game.freeCamState.active && !game.swietokrzyskaWalkthrough.active && <CabControlTooltip tooltip={game.cabHoverTooltip} />}
       {isPassenger ? (
-        <PassengerHudOverlay view={snapshot.passengerView} freeRoam={snapshot.passengerFreeRoam} currentStationName={snapshot.currentStation.station.name} onSelectSeat={game.setPassengerSeat} onSelectCar={game.setPassengerCarIndex} onEnterPhotoMode={game.enterPhotoMode} onToggleSitByWindow={game.togglePassengerSitByWindow} onToggleBoardOrAlight={game.togglePassengerBoardOrAlight} onCompleteSwietokrzyskaTransfer={game.completeSwietokrzyskaFootTransfer} />
-      ) : !(snapshot.crewHandover?.active && snapshot.crewHandover.phase !== 'completed') && <CabDashboardHud snapshot={snapshot} paPanelOpen={game.paPanelOpen} onTogglePaPanel={game.togglePaPanel} onToggleDoorsLeft={game.toggleDoorsLeft} onToggleDoorsRight={game.toggleDoorsRight} onToggleHeadlights={game.toggleHeadlights} onToggleCabLight={game.toggleCabLight} onToggleWipers={game.toggleWipers} onToggleAto={game.toggleAto} onAdjustCruiseTarget={game.adjustCruiseTargetKmh} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onAcknowledgeRadio={game.acknowledgeRadio} onCycleCamera={game.cycleCamera} onEmergencyBrake={game.triggerEmergencyBrake} onHornChange={game.setHornActive} onSanderChange={game.setSanderActive} onLeverChange={game.setManualLeverAxis} />}
+        <PassengerHudOverlay view={snapshot.passengerView} freeRoam={snapshot.passengerFreeRoam} currentStationName={snapshot.currentStation.station.name} onSelectSeat={game.setPassengerSeat} onSelectCar={game.setPassengerCarIndex} onEnterPhotoMode={game.enterPhotoMode} onToggleSitByWindow={game.togglePassengerSitByWindow} onToggleBoardOrAlight={game.togglePassengerBoardOrAlight} onCompleteSwietokrzyskaTransfer={game.startSwietokrzyskaTransfer} />
+      ) : !(snapshot.crewHandover?.active && snapshot.crewHandover.phase !== 'completed') && !game.swietokrzyskaWalkthrough.active && <CabDashboardHud snapshot={snapshot} paPanelOpen={game.paPanelOpen} onTogglePaPanel={game.togglePaPanel} onToggleDoorsLeft={game.toggleDoorsLeft} onToggleDoorsRight={game.toggleDoorsRight} onToggleHeadlights={game.toggleHeadlights} onToggleCabLight={game.toggleCabLight} onToggleWipers={game.toggleWipers} onToggleAto={game.toggleAto} onAdjustCruiseTarget={game.adjustCruiseTargetKmh} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onAcknowledgeRadio={game.acknowledgeRadio} onCycleCamera={game.cycleCamera} onEmergencyBrake={game.triggerEmergencyBrake} onHornChange={game.setHornActive} onSanderChange={game.setSanderActive} onLeverChange={game.setManualLeverAxis} />}
     </>
   );
 }
@@ -137,15 +139,18 @@ export function MinimalDriveHud({ game }: { readonly game: IMetroGameController 
     <>
       <MinimalHudOverlay snapshot={snapshot} onCycleHudMode={game.cycleHudMode} onPause={game.pauseGame} />
       <ReturnToOccButton active={snapshot.occJumpInActive} trainCode={snapshot.occJumpInTrainCode} onReturnToOcc={game.returnToOccDispatcher} />
-      <div className="fixed top-[56px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3 w-full max-w-xl flex justify-center">
-        <IncidentAlertBanner />
-      </div>
+      {!game.swietokrzyskaWalkthrough.active && (
+        <div className="fixed top-[56px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3 w-full max-w-xl flex justify-center">
+          <IncidentAlertBanner />
+        </div>
+      )}
       {snapshot.storyScenario && <StoryScenarioHudTracker scenario={snapshot.storyScenario} />}
       <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
       <ExamHudTracker snapshot={snapshot} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onOpenTcms={game.toggleTcmsPanel} />
       <RescueTowingHudBanner rescue={snapshot.rescueTowing} speedKmh={snapshot.kinematics.speedKmh} onCoupleConsist={game.coupleRescueTrain} onToggleCouplerCamera={game.toggleCouplerCamera} />
       <CrewHandoverAndLogbookOverlay handover={snapshot.crewHandover} trainModelName={snapshot.trainModel.name} onBoardCab={game.boardHandoverCab} onSignLogbook={game.signHandoverLogbook} />
       <TurnaroundOverlay turnaround={snapshot.turnaround} speedKmh={snapshot.kinematics.speedKmh} onSwitchCab={game.triggerCabSwitch} onPerformStepAction={game.performTurnaroundStepAction} onToggleWalkAround={game.toggleWalkAround} />
+      <SwietokrzyskaTransferOverlay snapshot={snapshot} walkthrough={game.swietokrzyskaWalkthrough} onStartTransfer={game.startSwietokrzyskaTransfer} />
     </>
   );
 }

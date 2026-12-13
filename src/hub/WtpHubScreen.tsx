@@ -197,7 +197,7 @@ export function WtpHubScreen({
           <section className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-4">
             <div className="space-y-1 max-w-2xl">
               <p className="text-[11px] font-mono-tabular uppercase tracking-[0.2em] text-[#f5c71a] font-bold">
-                {tr('CENTRUM SYMULACJI KOMUNIKACJI MIEJSKIEJ v2.0', 'WARSAW PUBLIC TRANSIT SIMULATION PLATFORM v2.0')}
+                {tr('CENTRUM SYMULACJI KOMUNIKACJI MIEJSKIEJ v2.1', 'WARSAW PUBLIC TRANSIT SIMULATION PLATFORM v2.1')}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-slate-50 leading-tight">
                 {tr('WTP Warszawa Simulator Hub – Metro, Tramwaje, Autobusy', 'WTP Warsaw Simulator Hub – Metro, Trams, Buses')}

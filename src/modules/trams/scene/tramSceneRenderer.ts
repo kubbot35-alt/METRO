@@ -615,7 +615,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
         pesaExterior.update(snapshot, elapsedSec);
         pesaCab.update(snapshot, elapsedSec);
       }
-      depotR3Rig.update(snapshot);
+      depotR3Rig.update(snapshot, elapsedSec);
       stopsRig.update(elapsedSec);
       signalsRig.update(snapshot, elapsedSec);
 

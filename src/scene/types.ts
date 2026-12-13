@@ -1,6 +1,7 @@
 import type { CabControlId, ICabHoverTooltip } from '../domain/cabControlsCatalog';
 import type { ICabDecorConfig } from '../domain/cabDecorTypes';
 import type { IFreeCamDroneState } from '../domain/freeCamDroneController';
+import type { ISwietokrzyskaWalkthroughState } from '../domain/swietokrzyskaTransferHub';
 import type { WalkInteractableId } from '../domain/walkAroundTypes';
 import type {
   CctvPreviewChannel,
@@ -54,6 +55,7 @@ export interface IMetroSceneRenderer {
   ): void;
   getFreeCamAnchorPose?(snapshot: ISimulationSnapshot): IPhotoAnchorPose | null;
   setFreeCamPose?(pose: IFreeCamDroneState | null, snapshot?: ISimulationSnapshot): void;
+  setSwietokrzyskaWalkthroughState?(state: ISwietokrzyskaWalkthroughState | null): void;
   captureScreenshotPng?(
     filterId: PhotoFilterId,
     options?: { readonly exposureEv?: number; readonly showWatermark?: boolean },

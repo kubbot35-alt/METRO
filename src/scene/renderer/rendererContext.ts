@@ -12,6 +12,7 @@ import type {
   TimeOfDayId,
   TrainModelId,
 } from '../../domain/types';
+import type { ISwietokrzyskaWalkthroughState } from '../../domain/swietokrzyskaTransferHub';
 import type { IAdTexturePool } from '../adTexturePool';
 import type { ICabRig } from '../cabBuilder';
 import type { IMuseumFlashSpritesRig } from '../effects/museumFlashSprites';
@@ -108,6 +109,7 @@ export interface ISceneRendererContext {
   pipChannel: CctvPreviewChannel;
   pipCanvas: HTMLCanvasElement | null;
   freeCamPose: IFreeCamDroneState | null;
+  swietokrzyskaWalkthrough: ISwietokrzyskaWalkthroughState | null;
   lastSnapshot: ISimulationSnapshot | null;
   lastDtSec: number;
   usingLiveMirrorTextures: boolean | null;
@@ -147,7 +149,7 @@ export function createRendererContext(isSoftwareGl: boolean): ISceneRendererCont
     museumState: createInitialMuseumState(), museumCamPos: new THREE.Vector3(), museumLookTarget: new THREE.Vector3(), museumCamInitialized: false,
     lastSeatSpotSig: null,
     onCctvMonitorClick: null, onCabControlHover: null, onCabControlClick: null, onMcbBreakerClick: null, onWalkAroundInteract: null, onMuseumHotspotSelect: null, onMuseumOrbitDelta: null, cabinetViewBlend: 0, pipOpen: false, pipChannel: 'auto',
-    pipCanvas: null, freeCamPose: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
+    pipCanvas: null, freeCamPose: null, swietokrzyskaWalkthrough: null, lastSnapshot: null, lastDtSec: 0.016, usingLiveMirrorTextures: null,
     settings: DEFAULT_GAME_SETTINGS, passengerDensity: 1.0, fogDensityScale: 1.0,
     alignment: getLineTrackAlignment(METRO_LINE_M1.id, LINE_M1_STATIONS),
     worldResources: [], envTexture: null, enableIbl: true, postProcessing: null, container: null,

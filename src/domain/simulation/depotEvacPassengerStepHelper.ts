@@ -215,7 +215,74 @@ export function executeCompleteSwietokrzyskaFootTransfer(
     speedKmh: 0,
   };
   state.doorState = 'open';
+  state.openDoorSide = 'left';
   sys.feedback.push(res.feedbackPl, 40, 'success');
   state.score += 40;
+  return true;
+}
+
+/**
+ * Transfers the active player session between lines M1 and M2 at Świętokrzyska
+ * while preserving score, elapsed session time, weather, time of day, and consist readiness.
+ *
+ * @param state - Mutable simulation state container.
+ * @param sys - Simulation subsystems container.
+ * @param applyLineFn - Coordinator callback that swaps line stations, signals, and alignment.
+ * @returns `true` when the line switch succeeded, `false` otherwise.
+ */
+export function executeSwietokrzyskaHubLineTransfer(
+  state: ISimulationState,
+  sys: ISimulationSystems,
+  applyLineFn: (line: import('../types').IMetroLineSpec) => void,
+): boolean {
+  const badge = (state.line.badgeCode ?? state.line.id).toUpperCase();
+  const isM1 = badge === 'M1' || state.line.id === 'M1';
+  const isM2 = badge === 'M2' || state.line.id === 'M2';
+  if (!isM1 && !isM2) return false;
+
+  const targetLineId = isM1 ? 'M2' : 'M1';
+  const nextLine = getMetroLineSpec(targetLineId);
+  const targetStationIndex = nextLine.stations.findIndex((s) => {
+    const n = s.name.toLowerCase();
+    return n.includes('świętokrzyska') || n.includes('swietokrzyska');
+  });
+  const safeIdx = targetStationIndex >= 0 ? targetStationIndex : 0;
+  const targetStation = nextLine.stations[safeIdx] ?? nextLine.stations[0];
+
+  applyLineFn(nextLine);
+  state.stationIndex = safeIdx;
+  state.kinematics = {
+    ...state.kinematics,
+    positionM: targetStation.distanceM,
+    speedMs: 0,
+    speedKmh: 0,
+    netAccelerationMs2: 0,
+    throttle: 0,
+    serviceBrake: 0.35,
+    emergencyBrake: false,
+  };
+  state.leverTarget = 0;
+  state.doorState = 'open';
+  state.openDoorSide = 'left';
+  state.boardingTimerSec = 0;
+  state.boardingCompleted = false;
+  state.stopAwarded = true;
+  if (sys.lighting.getState().headlightMode === 'off') {
+    sys.lighting.setHeadlightMode('low');
+  }
+  state.atoEnabled = false;
+  state.atoStatus = 'off';
+  sys.coldDark.setEnabled(false);
+
+  if (state.gameMode === 'passenger') {
+    sys.passengerFreeRoam.completeSwietokrzyskaFootTransfer(LINE_M1_STATIONS, LINE_M2_STATIONS);
+  }
+
+  state.score += 50;
+  const messagePl =
+    targetLineId === 'M2'
+      ? 'Przesiadka na Świętokrzyskiej: Linia M2 (C11 · Bemowo / Bródno) — skład gotowy do odjazdu (+50 pkt)!'
+      : 'Przesiadka na Świętokrzyskiej: Linia M1 (A14 · Kabaty / Młociny) — skład gotowy do odjazdu (+50 pkt)!';
+  sys.feedback.push(messagePl, 50, 'success');
   return true;
 }

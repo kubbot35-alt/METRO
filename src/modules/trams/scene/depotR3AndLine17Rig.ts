@@ -6,10 +6,11 @@ import {
   createRoundedPanelGeometry,
   registerTramVram,
 } from '../vehicles/tramVehicleAssets';
+import { createDepotR3YardPropsRig } from './depotR3YardPropsBuilder';
 
 export interface IDepotR3AndLine17Rig {
   readonly group: THREE.Group;
-  update(snapshot: ITramSimulationSnapshot): void;
+  update(snapshot: ITramSimulationSnapshot, elapsedSec?: number): void;
 }
 
 /**
@@ -86,10 +87,13 @@ export function createDepotR3AndLine17Rig(): IDepotR3AndLine17Rig {
   glassR.position.set(0, 0.65, 0);
   depotDoorRight.add(glassR);
 
+  const yardProps = createDepotR3YardPropsRig();
+  depotRoot.add(yardProps.group);
+
   const signBoard = new THREE.Mesh(
-    createRoundedPanelGeometry(5.6, 0.72, 0.22, 0.04, 0.01),
+    createRoundedPanelGeometry(6.4, 0.78, 0.22, 0.04, 0.01),
     registerTramVram(
-      new THREE.MeshBasicMaterial({ map: createLedDestinationTexture('ZAJEZDNIA R-3 MOKOTÓW') }),
+      new THREE.MeshBasicMaterial({ map: createLedDestinationTexture('ZAJEZDNIA R-3 MOKOTÓW · WORONICZA') }),
       'material',
       'r3-sign',
     ),
@@ -113,7 +117,7 @@ export function createDepotR3AndLine17Rig(): IDepotR3AndLine17Rig {
 
   return {
     group,
-    update(snapshot: ITramSimulationSnapshot): void {
+    update(snapshot: ITramSimulationSnapshot, elapsedSec = 0): void {
       const showDepot = snapshot.startMode === 'depot_r3_cold_dark';
       depotRoot.visible = showDepot;
       gatePortalGroup.visible = showDepot;
@@ -124,6 +128,9 @@ export function createDepotR3AndLine17Rig(): IDepotR3AndLine17Rig {
       const slideOffset = snapshot.depotGateOpenRatio * 2.25;
       depotDoorLeft.position.x = -1.14 - slideOffset;
       depotDoorRight.position.x = 1.14 + slideOffset;
+
+      const exitCleared = snapshot.r3Startup.readyForExitSignal || snapshot.depotGateOpenRatio > 0.75;
+      yardProps.update(exitCleared, elapsedSec);
     },
   };
 }

@@ -62,17 +62,23 @@ export function addStationMicroDetails(
   centerZ: number,
   mats: IStationMicroDetailMaterials,
   disposables: Array<{ dispose(): void }>,
+  southCutoutMinZ?: number,
 ): void {
   const xAnchors = layout === 'island' ? [ISLAND_PLATFORM_CENTER_X] : [5.25, -9.65];
-  addSosAndAedStations(group, xAnchors, centerZ, mats, disposables);
+  addSosAndAedStations(group, xAnchors, centerZ, mats, disposables, southCutoutMinZ);
   addBacklitRouteMapTotems(group, xAnchors, centerZ, mats, disposables);
 }
 
 function addSosAndAedStations(
   group: THREE.Group, xAnchors: readonly number[], centerZ: number,
   mats: IStationMicroDetailMaterials, disposables: Array<{ dispose(): void }>,
+  southCutoutMinZ?: number,
 ): void {
-  const zOffsets = [-21, 21];
+  const zOffsets = [-21, 21].map((dz) =>
+    southCutoutMinZ !== undefined && centerZ + dz >= southCutoutMinZ - 3.5
+      ? southCutoutMinZ - centerZ - 6.5
+      : dz,
+  );
   const total = xAnchors.length * zOffsets.length;
   const colGeo = new RoundedBoxGeometry(0.42, 2.25, 0.34, 3, 0.055);
   const sosFaceGeo = new THREE.PlaneGeometry(0.36, 0.2);

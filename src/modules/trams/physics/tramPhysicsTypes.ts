@@ -16,6 +16,7 @@ import type {
   TramStartMode,
   TramVehicleId,
 } from '../routes/tramRouteTypes';
+import type { IR3DepotStartupState } from './r3DepotStartupProcedure';
 
 export type TramPhase = 'title' | 'playing' | 'paused' | 'gameover';
 export type TramCameraMode = 'cab' | 'exterior' | 'pantograph' | 'mirror' | 'cinematic' | 'walk' | 'passenger';
@@ -98,6 +99,10 @@ export interface ITramAudioEventFlags {
   readonly warsolinoDoorChimePulse?: boolean;
   readonly ztmValidatorPulse?: boolean;
   readonly passengerStopPulse?: boolean;
+  readonly sanderHissActive?: boolean;
+  readonly trackBrakeGrindActive?: boolean;
+  readonly wheelSlipChatterActive?: boolean;
+  readonly gearboxWhineLevel?: number;
   readonly paAnnouncementId: number;
   readonly paAnnouncementTextPl: string | null;
   readonly paAnnouncementTextEn: string | null;
@@ -133,6 +138,9 @@ export interface ITramSimulationSnapshot {
   readonly wheelSlipActive: boolean;
   readonly pantographUp: boolean;
   readonly pantographHeightM: number;
+  readonly batteryConverterOn: boolean;
+  readonly czuwakAlertActive: boolean;
+  readonly r3Startup: IR3DepotStartupState;
   readonly lineVoltageV: number;
   readonly tractionCurrentA: number;
   readonly wsBreakerTripped: boolean;

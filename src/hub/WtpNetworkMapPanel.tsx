@@ -12,7 +12,7 @@ import {
   WTP_NETWORK_CATALOG,
   type IWtpNetworkCatalogEntry,
 } from './wtpNetworkCatalog';
-import { LOCK_WIP_MODULES, isDevModeActive } from '../config/releaseConfig';
+import { isModuleLocked } from '../config/releaseConfig';
 
 export interface IWtpNetworkMapPanelProps {
   readonly profile: IHubSaveProfile;
@@ -32,18 +32,10 @@ export function WtpNetworkMapPanel({
   const selectedEntry: IWtpNetworkCatalogEntry =
     WTP_NETWORK_CATALOG.find((e) => e.id === selectedId) ?? WTP_NETWORK_CATALOG[0];
 
-  const isLocked = LOCK_WIP_MODULES && !isDevModeActive() && selectedEntry.moduleId !== 'metro';
+  const isLocked = isModuleLocked(selectedEntry.moduleId);
 
   const handleLaunchClick = () => {
-    if (isLocked) {
-      alert(
-        tr(
-          'Ten moduł (Tramwaje / Autobusy) jest w trakcie prac i będzie dostępny w kolejnej aktualizacji WTP. W wersji publicznej gry grywalne jest wyłącznie Metro Warszawskie.',
-          'This module (Trams / Buses) is under development and will be available in the next WTP update. Only Warsaw Metro is playable in this public release.',
-        ),
-      );
-      return;
-    }
+    if (isLocked) return;
     onLaunchWithPreset(selectedEntry.launchPreset);
   };
 

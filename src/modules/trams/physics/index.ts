@@ -3,6 +3,7 @@ export * from './articulatedConsistMath';
 export * from './aiTrafficAndPedestrians';
 export * from './tramScoringAndCard';
 export * from './tramTractionAndSnapshot';
+export * from './r3DepotStartupProcedure';
 export * from './tramSimulationEngine';
 
 export interface ITramPhysicsProfile {

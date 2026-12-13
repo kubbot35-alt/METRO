@@ -54,27 +54,31 @@ export function createPesaWtpLiveryTexture(maxAnisotropy = 4): THREE.CanvasTextu
   const ctx = canvas.getContext('2d');
   if (ctx) {
     ctx.fillStyle = '#11151d';
-    ctx.fillRect(0, 0, 1024, 240);
+    ctx.fillRect(0, 0, 1024, 215);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 215, 1024, 52);
     ctx.fillStyle = '#f5c71a';
-    ctx.fillRect(0, 240, 1024, 390);
+    ctx.fillRect(0, 267, 1024, 343);
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(0, 610, 1024, 38);
     ctx.fillStyle = '#d61f2c';
-    ctx.fillRect(0, 630, 1024, 310);
+    ctx.fillRect(0, 648, 1024, 292);
     ctx.fillStyle = '#0c0f16';
     ctx.fillRect(0, 940, 1024, 84);
 
     ctx.fillStyle = '#090d14';
     for (let x = 64; x < 960; x += 220) {
       ctx.beginPath();
-      ctx.roundRect(x, 265, 165, 290, 18);
+      ctx.roundRect(x, 275, 165, 290, 18);
       ctx.fill();
     }
 
     ctx.fillStyle = '#f8fafc';
     ctx.font = 'bold 44px "JetBrains Mono", monospace';
-    ctx.fillText('WTP WARSZAWA · 3148', 58, 695);
+    ctx.fillText('WTP WARSZAWA · 3148', 58, 725);
     ctx.fillStyle = '#f5c71a';
     ctx.font = 'bold 34px "Chakra Petch", sans-serif';
-    ctx.fillText('PESA 120Na SWING', 610, 695);
+    ctx.fillText('PESA 120Na SWING', 610, 725);
   }
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -136,10 +140,13 @@ export function paintCabTerminalCanvas(
   ctx.fillStyle = '#0f172a';
   ctx.fillRect(10, 10, 492, 42);
   ctx.fillStyle = '#f5c71a';
-  ctx.font = 'bold 20px "JetBrains Mono", monospace';
-  ctx.fillText(`TCMS PESA 120Na #3148 · LINIA 9`, 20, 38);
+  ctx.font = 'bold 18px "JetBrains Mono", monospace';
+  ctx.textAlign = 'left';
+  ctx.fillText(`PESA 120Na #3148 · LINIA ${snap.selectedLine}`, 20, 38);
   ctx.fillStyle = '#94a3b8';
-  ctx.fillText(snap.clockLabel, 395, 38);
+  ctx.textAlign = 'right';
+  ctx.fillText(snap.clockLabel, 492, 38);
+  ctx.textAlign = 'left';
 
   ctx.fillStyle = '#f8fafc';
   ctx.font = 'bold 58px "JetBrains Mono", monospace';
@@ -149,11 +156,13 @@ export function paintCabTerminalCanvas(
   ctx.fillText(`km/h (Vmax ${snap.splineSample.speedLimitKmh})`, 115, 122);
 
   ctx.fillStyle = snap.lineVoltageV > 0 ? '#34d399' : '#f87171';
-  ctx.fillText(`U: ${snap.lineVoltageV} V DC`, 24, 165);
+  ctx.fillText(`U: ${snap.lineVoltageV} V`, 24, 165);
   ctx.fillStyle = snap.tractionCurrentA < 0 ? '#38bdf8' : '#fbbf24';
-  ctx.fillText(`I: ${snap.tractionCurrentA} A`, 190, 165);
-  ctx.fillStyle = snap.wsBreakerTripped ? '#f87171' : '#34d399';
-  ctx.fillText(snap.wsBreakerTripped ? 'WS: WYBITY!' : 'WS: ZAŁ.', 340, 165);
+  ctx.fillText(`I: ${snap.tractionCurrentA} A`, 155, 165);
+  ctx.fillStyle = snap.batteryConverterOn ? '#34d399' : '#f87171';
+  ctx.fillText(snap.batteryConverterOn ? 'BAT: OK' : 'BAT: OFF', 278, 165);
+  ctx.fillStyle = snap.czuwakAlertActive ? '#ef4444' : '#34d399';
+  ctx.fillText(snap.czuwakAlertActive ? 'CZUWAK!' : 'CZUW: OK', 390, 165);
 
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(18, 188, 476, 56);
@@ -164,16 +173,20 @@ export function paintCabTerminalCanvas(
   ctx.font = '16px "JetBrains Mono", monospace';
   ctx.fillText(`Dystans: ${Math.max(0, Math.round(snap.distanceToNextStopM))} m · Pasażerowie: ${snap.passengersOnboard}`, 28, 235);
 
-  ctx.fillStyle = snap.doorState === 'closed' ? '#10b981' : '#f59e0b';
+  ctx.fillStyle = snap.wheelSlipActive ? '#f97316' : snap.doorState === 'closed' ? '#10b981' : '#f59e0b';
   ctx.font = 'bold 17px "JetBrains Mono", monospace';
-  ctx.fillText(`DRZWI: ${snap.doorState.toUpperCase()}`, 24, 276);
+  ctx.fillText(
+    snap.wheelSlipActive ? 'POŚLIZG KÓŁ! [X] PIASEK' : `DRZWI: ${snap.doorState.toUpperCase()}`,
+    24,
+    276,
+  );
   ctx.fillStyle = '#38bdf8';
-  ctx.fillText(`REKUP.: +${snap.ecoRegenKwh.toFixed(2)} kWh`, 250, 276);
+  ctx.fillText(`REKUP.: +${snap.ecoRegenKwh.toFixed(2)} kWh`, 280, 276);
 
   ctx.fillStyle = snap.cabinEnv.cabinTempC >= 18 && snap.cabinEnv.cabinTempC <= 22.5 ? '#34d399' : '#fbbf24';
   ctx.font = 'bold 15px "JetBrains Mono", monospace';
   ctx.fillText(
-    `KLIMA: ${snap.cabinEnv.cabinTempC.toFixed(1)}°C (${Math.round(snap.cabinEnv.passengerComfortPct)}%) · SZYBA: ${snap.cabinEnv.defoggerOn ? 'ODP' : 'OFF'}`,
+    `KLIMA: ${snap.cabinEnv.cabinTempC.toFixed(1)}°C (${Math.round(snap.cabinEnv.passengerComfortPct)}%) · PIASEK: ${snap.sandingActive ? 'ON' : 'OFF'} · SZYN: ${snap.trackBrakeActive ? 'AKT' : 'OFF'}`,
     24,
     302,
   );

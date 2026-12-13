@@ -20,11 +20,13 @@ function createWarsolinoLiveryTexture(maxAniso = 4): THREE.CanvasTexture {
   canvas.height = 1024;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    // Sleek Warsaw silver-graphite & yellow/red Warsolino stripe motif
+    // Sleek Warsaw blue-yellow-red Warsolino stripe motif
     ctx.fillStyle = '#f5c71a';
-    ctx.fillRect(0, 0, 1024, 520);
+    ctx.fillRect(0, 0, 1024, 490);
+    ctx.fillStyle = '#0284c7';
+    ctx.fillRect(0, 490, 1024, 62);
     ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 520, 1024, 84);
+    ctx.fillRect(0, 552, 1024, 52);
     ctx.fillStyle = '#d61f2c';
     ctx.fillRect(0, 604, 1024, 290);
     ctx.fillStyle = '#1e293b';
@@ -120,6 +122,11 @@ export function createHyundai140nExteriorRig(maxAnisotropy = 4): IHyundai140nExt
     'material',
     'warsolino-silver',
   );
+  const blueAccentMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.28, metalness: 0.36 }),
+    'material',
+    'warsolino-blue',
+  );
   const windowBandMat = registerTramVram(
     new THREE.MeshStandardMaterial({ color: 0x090e17, roughness: 0.12, metalness: 0.6 }),
     'material',
@@ -209,7 +216,7 @@ export function createHyundai140nExteriorRig(maxAnisotropy = 4): IHyundai140nExt
 
     const sideBelt = new THREE.Mesh(
       createRoundedPanelGeometry(2.44, 0.2, len - 0.1, 0.05, 0.015),
-      silverAccentMat,
+      blueAccentMat,
     );
     sideBelt.position.y = 1.12;
     sec.add(sideBelt);
@@ -246,16 +253,45 @@ export function createHyundai140nExteriorRig(maxAnisotropy = 4): IHyundai140nExt
     pod.position.set(0, 2.98, 0);
     sec.add(pod);
 
-    // Bidirectional Nose on Section 0 (Cab A) and Section 4 (Cab B)
+    // Bidirectional Streamlined Rounded Nose on Section 0 (Cab A) and Section 4 (Cab B)
     if (isFront || isRear) {
       const zSign = isFront ? -1 : 1;
-      const noseSkirt = new THREE.Mesh(
-        createRoundedPanelGeometry(2.32, 0.88, 1.1, 0.24, 0.05),
-        yellowMat,
+      const roundedNoseGeo = registerTramVram(
+        new THREE.CylinderGeometry(1.16, 1.2, 1.02, 20, 1, false, 0, Math.PI),
+        'geometry',
+        `warsolino-nose-dome-${i}`,
       );
-      noseSkirt.position.set(0, 0.84, zSign * 3.12);
-      noseSkirt.rotation.x = zSign * 0.18;
-      sec.add(noseSkirt);
+      const roundedNose = new THREE.Mesh(roundedNoseGeo, yellowMat);
+      roundedNose.position.set(0, 0.92, zSign * 3.04);
+      roundedNose.rotation.y = isFront ? -Math.PI * 0.5 : Math.PI * 0.5;
+      roundedNose.scale.set(0.68, 1, 1);
+      sec.add(roundedNose);
+
+      const blueNoseBand = new THREE.Mesh(
+        registerTramVram(
+          new THREE.CylinderGeometry(1.19, 1.2, 0.22, 20, 1, false, 0, Math.PI),
+          'geometry',
+          `warsolino-nose-blue-${i}`,
+        ),
+        blueAccentMat,
+      );
+      blueNoseBand.position.set(0, 1.22, zSign * 3.04);
+      blueNoseBand.rotation.y = isFront ? -Math.PI * 0.5 : Math.PI * 0.5;
+      blueNoseBand.scale.set(0.7, 1, 1);
+      sec.add(blueNoseBand);
+
+      const redChin = new THREE.Mesh(
+        registerTramVram(
+          new THREE.CylinderGeometry(1.2, 1.16, 0.34, 20, 1, false, 0, Math.PI),
+          'geometry',
+          `warsolino-nose-red-${i}`,
+        ),
+        redMat,
+      );
+      redChin.position.set(0, 0.58, zSign * 3.04);
+      redChin.rotation.y = isFront ? -Math.PI * 0.5 : Math.PI * 0.5;
+      redChin.scale.set(0.68, 1, 1);
+      sec.add(redChin);
 
       const frontWindshield = new THREE.Mesh(
         createRoundedPanelGeometry(2.14, 1.38, 0.04, 0.14, 0.015),

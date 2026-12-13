@@ -8,6 +8,7 @@ import {
 } from '../../../core';
 import { IncidentAlertBanner } from '../../../components/hud/IncidentAlertBanner';
 import type { ITramSimulationSnapshot, TramCameraMode } from '../physics/tramPhysicsTypes';
+import { TramR3StartupChecklist } from './TramR3StartupChecklist';
 
 export interface ITramPlayingHudProps {
   readonly snapshot: ITramSimulationSnapshot;
@@ -31,6 +32,9 @@ export interface ITramPlayingHudProps {
   readonly onSwitchCab?: () => void;
   readonly onTogglePermit: () => void;
   readonly onTogglePantograph: () => void;
+  readonly onToggleBattery?: () => void;
+  readonly onAcknowledgeCzuwak?: () => void;
+  readonly onTestBrake?: () => void;
   readonly onResetBreaker: () => void;
   readonly onToggleSanding: () => void;
   readonly onSwitchTurnout: () => void;
@@ -71,6 +75,9 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   onSwitchCab,
   onTogglePermit,
   onTogglePantograph,
+  onToggleBattery,
+  onAcknowledgeCzuwak,
+  onTestBrake,
   onResetBreaker,
   onToggleSanding,
   onSwitchTurnout,
@@ -118,9 +125,10 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
           }}
         />
       )}
-      {/* Top Row: Compact Telemetry Pill (Left) + Utility Controls (Right) */}
+      {/* Top Row: Compact Telemetry Pill + R-3 Checklist (Left) + Utility Controls (Right) */}
       <div className="flex items-start justify-between gap-3">
-        <div className="bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-2.5 shadow-xl pointer-events-auto flex flex-wrap items-center gap-4">
+        <div className="flex flex-col items-start">
+          <div className="bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-2.5 shadow-xl pointer-events-auto flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2.5">
             <span className="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-mono font-black text-base">
               {snapshot.selectedLine}
@@ -203,6 +211,18 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
             </div>
           </div>
 
+          {snapshot.wheelSlipActive && (
+            <>
+              <div className="h-7 w-px bg-slate-800" />
+              <span
+                data-testid="tram-wheel-slip-badge"
+                className="rounded border border-orange-400/70 bg-orange-500/20 px-2 py-0.5 font-mono text-xs font-black text-orange-300"
+              >
+                {isEn ? '⚠ WHEEL SLIP [X] SAND' : '⚠ POŚLIZG KÓŁ [X] PIASEK'}
+              </span>
+            </>
+          )}
+
           {snapshot.endlessShift.enabled && (
             <>
               <div className="h-7 w-px bg-slate-800" />
@@ -210,6 +230,21 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
                 24H · #{snapshot.endlessShift.completedHalfTrips} · {snapshot.endlessShift.shiftMultiplier.toFixed(2)}x
               </div>
             </>
+          )}
+          </div>
+
+          {!snapshot.passengerMode.enabled && (
+            <TramR3StartupChecklist
+              state={snapshot.r3Startup}
+              locale={locale}
+              onToggleBattery={() => onToggleBattery?.()}
+              onTogglePantograph={onTogglePantograph}
+              onTestBrake={() => onTestBrake?.()}
+              onTestBell={() => {
+                onBellDown();
+                setTimeout(onBellUp, 220);
+              }}
+            />
           )}
         </div>
 
@@ -260,7 +295,7 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
               onClick={onOpenHelpModal}
               className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-amber-300 cursor-pointer"
             >
-              {isEn ? 'Help [H]' : 'Pomoc [H]'}
+              {isEn ? 'Help [F1]' : 'Pomoc [F1]'}
             </button>
             <button
               type="button"
@@ -516,6 +551,7 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
             {/* Tram Bell Button */}
             <button
               type="button"
+              data-testid="tram-bell-btn"
               onMouseDown={onBellDown}
               onMouseUp={onBellUp}
               onMouseLeave={onBellUp}
@@ -525,7 +561,7 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
                   : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40'
               }`}
             >
-              {isEn ? '🔔 BELL [Space/B]' : '🔔 DZWONEK [Spacja/B]'}
+              {isEn ? '🔔 BELL [H/B]' : '🔔 DZWONEK [H/B]'}
             </button>
 
             {/* Doors & Warm Button (or Warsolino Independent Left/Right Doors + Cab A↔B) */}
@@ -625,10 +661,43 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
 
             <button
               type="button"
+              data-testid="tram-battery-btn"
+              onClick={() => onToggleBattery?.()}
+              className={`px-2.5 py-1.5 rounded-xl font-mono text-xs border cursor-pointer ${
+                snapshot.batteryConverterOn
+                  ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60 font-bold'
+                  : 'bg-slate-900 text-slate-300 border-slate-700'
+              }`}
+            >
+              {snapshot.batteryConverterOn
+                ? isEn
+                  ? 'Bat: ON [U]'
+                  : 'Bat: ZAŁ [U]'
+                : isEn
+                  ? 'Bat: OFF [U]'
+                  : 'Bat: WYŁ [U]'}
+            </button>
+
+            <button
+              type="button"
+              data-testid="tram-panto-btn"
               onClick={onTogglePantograph}
               className="px-2.5 py-1.5 rounded-xl font-mono text-xs bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer"
             >
               {snapshot.pantographUp ? 'Panto: UP [P]' : 'Panto: DN [P]'}
+            </button>
+
+            <button
+              type="button"
+              data-testid="tram-czuwak-btn"
+              onClick={() => onAcknowledgeCzuwak?.()}
+              className={`px-2.5 py-1.5 rounded-xl font-mono text-xs border cursor-pointer ${
+                snapshot.czuwakAlertActive
+                  ? 'bg-amber-400 text-slate-950 font-black border-amber-200 animate-pulse'
+                  : 'bg-slate-900 text-slate-300 border-slate-700'
+              }`}
+            >
+              {isEn ? 'Vigilance [Y]' : 'Czuwak [Y]'}
             </button>
 
             {snapshot.wsBreakerTripped && (
@@ -702,6 +771,7 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
             {/* Emergency Magnetic Track Brake Mushroom */}
             <button
               type="button"
+              data-testid="tram-track-brake-btn"
               onMouseDown={onTrackBrakeDown}
               onMouseUp={onTrackBrakeUp}
               onMouseLeave={onTrackBrakeUp}
@@ -711,7 +781,7 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
                   : 'bg-red-600/25 hover:bg-red-600/40 text-red-300 border-red-500/50'
               }`}
             >
-              {isEn ? '🛑 TRACK BRAKE' : '🛑 HAMULEC SZYNOWY'}
+              {isEn ? '🛑 TRACK BRAKE [T]' : '🛑 SZYNOWY [T]'}
             </button>
           </div>
         </div>
@@ -722,7 +792,7 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
             onClick={onToggleDock}
             className="px-4 py-1.5 rounded-full bg-slate-950/90 border border-slate-700 text-xs font-mono text-amber-300 cursor-pointer"
           >
-            {isEn ? '▴ Show Motorniczy Desk [H]' : '▴ Pokaż pulpit motorniczego [H]'}
+            {isEn ? '▴ Show Motorniczy Desk' : '▴ Pokaż pulpit motorniczego'}
           </button>
         </div>
       )}

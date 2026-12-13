@@ -25,6 +25,7 @@ import {
 } from '../../domain/simulation/cruiseEcoHomologationHelper';
 import {
   executeCompleteSwietokrzyskaFootTransfer,
+  executeSwietokrzyskaHubLineTransfer,
   executeDeployTunnelEvacuationRamp,
   executeRequestOpenDepotGates,
   executeSelectPassengerIntercomChoice,
@@ -663,6 +664,12 @@ export class MetroSimulationEngine implements IMetroSimulation {
 
   public completeSwietokrzyskaFootTransfer(): boolean {
     return executeCompleteSwietokrzyskaFootTransfer(this.ctx.state, this.ctx.sys, (l) =>
+      this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l),
+    );
+  }
+
+  public transferAtSwietokrzyskaHub(): boolean {
+    return executeSwietokrzyskaHubLineTransfer(this.ctx.state, this.ctx.sys, (l) =>
       this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l),
     );
   }

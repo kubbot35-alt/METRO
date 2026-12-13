@@ -11,6 +11,7 @@ import { applyFreeCamDronePose } from './sceneDroneCameraHelper';
 import { applyPassengerInteriorCamera } from './sceneInteriorCameraHelper';
 import { applyMuseumShowroomCamera } from './museumShowroomCamera';
 import { applyWalkAroundCamera } from './sceneWalkAroundHelper';
+import { applySwietokrzyskaWalkthroughCamera } from './swietokrzyskaWalkthroughCamera';
 import { applyTitleHallShowcaseCamera } from './titleShowcaseCamera';
 
 export interface ISceneCameraController {
@@ -41,6 +42,7 @@ export class SceneCameraController implements ISceneCameraController {
     }
     ctx.museumCamInitialized = false;
     if (ctx.freeCamPose?.active) { applyFreeCamDronePose(ctx, ctx.freeCamPose, snapshot); return; }
+    if (ctx.swietokrzyskaWalkthrough?.active) { applySwietokrzyskaWalkthroughCamera(ctx, snapshot, dtSec); return; }
     if (snapshot.walkAround?.active) { applyWalkAroundCamera(ctx, snapshot, posM, dtSec); return; }
     if (snapshot.gameMode === 'trainspotting') { this.applyTrainspottingCamera(ctx, snapshot, dtSec); return; }
     if (snapshot.rescueTowing.couplerCameraActive) { this.applyCouplerCamera(ctx, snapshot, posM, dtSec); return; }

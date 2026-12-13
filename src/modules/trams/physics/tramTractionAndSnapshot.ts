@@ -88,28 +88,42 @@ export function stepTramTractionAndElectrical(
   const effectiveNotch = is105Na ? contactorNotchStep / 7 : inp.controllerNotch;
 
   const has600v = inp.pantographUp && !wsBreakerTripped && !inInsulator;
-  const baseAdhesion =
+  // Street grooved rails have lower dry adhesion (~0.86) than sheltered underground metro tracks
+  const streetBaseAdhesion =
     inp.weather === 'winter_ice'
-      ? 0.42
+      ? 0.38
       : inp.weather === 'autumn_leaves'
-        ? 0.56
+        ? 0.50
         : inp.weather === 'rain'
-          ? 0.72
-          : 1.0;
-  const adhesion = baseAdhesion - (is105Na ? 0.06 : 0) + (inp.sandingActive ? 0.34 : 0);
-  const wheelSlipActive = Math.abs(effectiveNotch) > Math.min(1, adhesion) + 0.08 && !inp.trackBrakeActive;
+          ? 0.64
+          : 0.86;
+  const effectiveAdhesion = Math.min(
+    1.0,
+    streetBaseAdhesion - (is105Na ? 0.05 : 0) + (inp.sandingActive ? 0.36 : 0),
+  );
+  const slipThreshold = effectiveAdhesion + 0.04;
+  const wheelSlipActive =
+    !inp.trackBrakeActive &&
+    ((effectiveNotch > 0 && has600v && Math.abs(effectiveNotch) > slipThreshold) ||
+      (effectiveNotch < -0.15 && inp.speedKmh > 3 && Math.abs(effectiveNotch) > slipThreshold));
 
   let accel = 0;
   if (inp.trackBrakeActive) {
-    accel = is105Na ? -3.35 : -3.2;
+    // Electromagnetic rail brake clamps directly onto grooved steel rails independent of wheel adhesion
+    accel = is105Na ? -3.45 : isWarsolino ? -3.4 : -3.35;
   } else if (effectiveNotch > 0 && has600v) {
-    const eff = wheelSlipActive ? 0.45 : 1.0;
+    const eff = wheelSlipActive ? 0.44 : 1.0;
     const driveGain = (is105Na ? 1.48 : isWarsolino ? 1.44 : 1.38) * loadMassFactor;
     accel = effectiveNotch * driveGain * eff;
   } else if (effectiveNotch < 0) {
-    const eff = wheelSlipActive ? 0.55 : 1.0;
-    const winterGripPenalty = inp.weather === 'winter_ice' && !inp.sandingActive ? 0.72 : 1.0;
-    const brakeGain = (is105Na ? 1.85 : isWarsolino ? 1.72 : 1.65) * loadMassFactor * winterGripPenalty;
+    const eff = wheelSlipActive ? 0.52 : 1.0;
+    const weatherGripPenalty =
+      inp.weather === 'winter_ice' && !inp.sandingActive
+        ? 0.68
+        : inp.weather === 'autumn_leaves' && !inp.sandingActive
+          ? 0.8
+          : 1.0;
+    const brakeGain = (is105Na ? 1.85 : isWarsolino ? 1.72 : 1.65) * loadMassFactor * weatherGripPenalty;
     accel = effectiveNotch * brakeGain * eff;
   }
 

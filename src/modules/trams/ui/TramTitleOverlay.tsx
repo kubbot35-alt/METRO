@@ -467,8 +467,8 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
       {/* Flat Bottom Control Reference Bar */}
       <div className="max-w-4xl mx-auto w-full bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-2 text-center text-xs font-mono text-slate-300 pointer-events-auto">
         {isEn
-          ? '[W/S] Traction/Brake · [Space/B] Bell · [D] Doors · [[]/[]] Warsolino L/R Doors · [K] Cab A↔B · [Z] Turnout · [P] 600V · [1-5/C] Cameras'
-          : '[W/S] Zadajnik · [Spacja/B] Dzwonek · [D] Drzwi · [[]/[]] Drzwi L/P Warsolino · [K] Kabina A↔B · [Z] Zwrotnica · [P] 600V · [1-5/C] Kamery'}
+          ? '[W/S] Traction/Brake · [H/B/Space] Bell · [U] Battery · [P] Pantograph · [X] Sander · [T] Track Brake · [Y] Czuwak · [D] Doors · [1-5/C] Cam'
+          : '[W/S] Zadajnik · [H/B/Spacja] Dzwonek · [U] Bateria · [P] Pantograf · [X] Piasek · [T] Szynowy · [Y] Czuwak · [D] Drzwi · [1-5/C] Kamery'}
       </div>
     </div>
   );

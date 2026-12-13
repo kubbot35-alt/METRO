@@ -28,8 +28,16 @@ import { buildPlatformScreenDoors3d, type IPsd3dController } from './station/pla
 import { buildStationTransferBoard3d, type IHubTransferBoardController } from './station/stationTransferBoardBuilder';
 import { buildM1StationArchitecture } from './station/m1StationArchitectureBuilder';
 import { buildM2StationArchitecture } from './station/m2StationArchitectureBuilder';
+import {
+  SWIETOKRZYSKA_M1_DESCENT_HALF_W,
+  SWIETOKRZYSKA_M1_DESCENT_Z_END,
+  SWIETOKRZYSKA_M1_DESCENT_Z_START,
+} from '../domain/swietokrzyskaTransferHub';
 import { buildSwietokrzyskaInterchangeSigns } from './station/stationWave2Architecture';
-import { buildSwietokrzyskaTransferCorridor3D } from './station/swietokrzyskaTransferCorridorBuilder';
+import {
+  buildSwietokrzyskaTransferCorridor3D,
+  type ISwietokrzyskaTransferCorridorAnimator,
+} from './station/swietokrzyskaTransferCorridorBuilder';
 import { updateEscalatorAnimators, type IEscalatorAnimator } from './stationEscalatorBuilder';
 import { createExitSignTexture } from './textures/exitSignTexture';
 import { LivePlatformClockDisplay, type ILivePlatformClock } from './textures/platformClockDisplay';
@@ -51,6 +59,7 @@ interface IStationEntry {
   readonly escalators: readonly IEscalatorAnimator[];
   readonly psdCtrl: IPsd3dController | null;
   readonly transferBoardCtrl: IHubTransferBoardController | null;
+  readonly transferCorridorCtrl: ISwietokrzyskaTransferCorridorAnimator | null;
   visible: boolean;
 }
 type LineHeaderSpec = Pick<IMetroLineSpec, 'id' | 'badgeCode' | 'destinationLed' | 'oppositeDestinationLed' | 'cssColor'>;
@@ -97,7 +106,15 @@ function buildStationEntries(
     if (adPool) addStationAdvertisements(built.group, station, idx, adPool, adsCtx);
     closedGroups.push(buildStationClosedAlertGroup(built.group, station, alertMats, disposables));
     root.add(built.group);
-    stationEntries.push({ distanceM: station.distanceM, group: built.group, escalators: built.escalators, psdCtrl: built.psdCtrl, transferBoardCtrl: built.transferBoardCtrl, visible: true });
+    stationEntries.push({
+      distanceM: station.distanceM,
+      group: built.group,
+      escalators: built.escalators,
+      psdCtrl: built.psdCtrl,
+      transferBoardCtrl: built.transferBoardCtrl,
+      transferCorridorCtrl: built.transferCorridorCtrl,
+      visible: true,
+    });
     nightGroups.push(built.nightGroup);
     accentGlowMats.push(built.accentGlowMat);
     signMats.push(built.signMat);
@@ -124,6 +141,7 @@ function initSharedAssets(
 class MetroStationsRig implements IMetroStationsRig {
   private nightClock = 0;
   private alertClock = 0;
+  private transferClockSec = 0;
   private lastNightActive = false;
   private lastClockSec = 8 * 3600;
   private lastTimeOfDayId?: TimeOfDayId;
@@ -196,8 +214,12 @@ class MetroStationsRig implements IMetroStationsRig {
   }
 
   public updateEscalators(dtSec: number): void {
+    const safeDt = Math.max(0, Math.min(dtSec, 0.05));
+    this.transferClockSec += safeDt;
     for (let i = 0; i < this.visibleIndices.length; i += 1) {
-      updateEscalatorAnimators(this.stationEntries[this.visibleIndices[i]].escalators, dtSec);
+      const entry = this.stationEntries[this.visibleIndices[i]];
+      updateEscalatorAnimators(entry.escalators, safeDt);
+      entry.transferCorridorCtrl?.update(safeDt, this.transferClockSec);
     }
   }
 
@@ -313,7 +335,16 @@ function createSingleStation(
   const stationMats = createStationMaterialOverrides(mats, activeProfile, disposables);
   const heightBonusM = activeProfile ? activeProfile.hallHeightBoostM : sigSpec.hallHeightBoostM;
   const [platformCenterZ, hallLength] = [58.5, station.platformLengthM + 10];
-  const nightGroup = buildStationHallShell(group, localStation, layout, platformCenterZ, hallLength, wallMat, accentGlowMat, signMat, stationMats, disposables, heightBonusM);
+  const isSwietokrzyska = station.name.includes('Świętokrzyska');
+  const isSwietokrzyskaM1 = isSwietokrzyska && m2Profile === null;
+  const islandCutout = isSwietokrzyskaM1 && layout === 'island'
+    ? {
+        zStart: SWIETOKRZYSKA_M1_DESCENT_Z_START,
+        zEnd: SWIETOKRZYSKA_M1_DESCENT_Z_END,
+        halfWidth: SWIETOKRZYSKA_M1_DESCENT_HALF_W,
+      }
+    : undefined;
+  const nightGroup = buildStationHallShell(group, localStation, layout, platformCenterZ, hallLength, wallMat, accentGlowMat, signMat, stationMats, disposables, heightBonusM, islandCutout);
   const skipGenericSig =
     (m1Profile !== null && (sigSpec.kind === 'plac_wilsona' || sigSpec.kind === 'm1_north_skylight')) ||
     m2Profile !== null;
@@ -337,8 +368,9 @@ function createSingleStation(
   addPlatformFurniture(group, localStation, layout, platformCenterZ, stationMats, disposables, sipPair, escalators, {
     omitCentralColumns: m1Profile?.columnLayout === 'columnless' || m2Profile !== null,
     suppressDefaultBaffles: Boolean(m1Profile?.suppressDefaultBaffles) || m2Profile !== null,
+    southCutoutMinZ: isSwietokrzyskaM1 ? SWIETOKRZYSKA_M1_DESCENT_Z_START - 1.0 : undefined,
   });
-  addStationMicroDetails(group, layout, platformCenterZ, microMats, disposables);
+  addStationMicroDetails(group, layout, platformCenterZ, microMats, disposables, isSwietokrzyskaM1 ? SWIETOKRZYSKA_M1_DESCENT_Z_START - 1.0 : undefined);
   buildStationMezzanineHalls(
     group,
     layout,
@@ -346,10 +378,15 @@ function createSingleStation(
     disposables,
   );
   const transferBoardCtrl = buildStationTransferBoard3d(group, localStation, layout, platformCenterZ, maxAnisotropy, disposables);
-  if (station.name.includes('Świętokrzyska')) {
-    const corridor = buildSwietokrzyskaTransferCorridor3D();
-    corridor.position.z = -platformCenterZ;
-    group.add(corridor);
+  let transferCorridorCtrl: ISwietokrzyskaTransferCorridorAnimator | null = null;
+  if (isSwietokrzyska) {
+    const builtCorridor = buildSwietokrzyskaTransferCorridor3D({
+      variant: m2Profile !== null ? 'M2' : 'M1',
+      maxAnisotropy,
+      disposables,
+    });
+    group.add(builtCorridor.group);
+    transferCorridorCtrl = builtCorridor.animator;
   }
-  return { group, nightGroup, accentGlowMat, signMat, domeCtrl, psdCtrl, transferBoardCtrl, escalators };
+  return { group, nightGroup, accentGlowMat, signMat, domeCtrl, psdCtrl, transferBoardCtrl, transferCorridorCtrl, escalators };
 }

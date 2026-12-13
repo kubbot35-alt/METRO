@@ -28,6 +28,8 @@ export type TramCabControlId =
   | 'wipers_btn'
   | 'hvac_toggle'
   | 'defog_toggle'
+  | 'battery_btn'
+  | 'czuwak_btn'
   | 'track_brake_mushroom';
 
 export interface ICabInteractiveControl {
@@ -338,6 +340,18 @@ export function createPesaSwingCabRig(): IPesaSwingCabRig {
   dmiScreen.position.set(0, 0, 0.062);
   dmiHood.add(dmiScreen);
 
+  // Secondary Right-Hand Diagnostic Touchscreen (Pesa Swing dual-screen motorman desk)
+  const auxHood = new THREE.Mesh(createRoundedPanelGeometry(0.32, 0.21, 0.08, 0.02, 0.006), deskMat);
+  auxHood.position.set(0.48, 1.56, -2.21);
+  auxHood.rotation.set(-0.24, -0.24, 0, 'YXZ');
+  const auxScreen = new THREE.Mesh(
+    registerTramVram(new THREE.PlaneGeometry(0.28, 0.175), 'geometry', 'cab-aux-plane'),
+    dmiMat,
+  );
+  auxScreen.position.set(0, 0, 0.052);
+  auxHood.add(auxScreen);
+  group.add(auxHood);
+
   // 6. Low-Profile Dark-Graphite Automotive/Rail Pushbutton Matrix (6.5mm tall + 2mm LED strip!)
   const sharedCapGeo = createRoundedPanelGeometry(0.034, 0.007, 0.026, 0.004, 0.0015);
   const sharedLedGeo = createRoundedPanelGeometry(0.022, 0.0022, 0.0042, 0.001, 0.0005);
@@ -370,10 +384,14 @@ export function createPesaSwingCabRig(): IPesaSwingCabRig {
   addSw('turnout_switch', 'Zwrotnica [Z]', 'Switch Turnout [Z]', 0x818cf8, 0.62, 1.50, -1.93, -0.22);
   addSw('sanding_btn', 'Piasecznica [X]', 'Sanding [X]', 0xfbbf24, 0.70, 1.50, -1.91, -0.22);
 
-  addSw('tram_bell', 'Dzwonek [Spacja]', 'Tram Bell [Space]', 0xfef08a, 0.46, 1.494, -1.88, -0.22);
+  addSw('tram_bell', 'Dzwonek [H/B]', 'Tram Bell [H/B]', 0xfef08a, 0.46, 1.494, -1.88, -0.22);
   addSw('wipers_btn', 'Wycieraczki [V]', 'Wipers [V]', 0x38bdf8, 0.54, 1.494, -1.86, -0.22);
   addSw('hvac_toggle', 'Klimatyzacja [O]', 'HVAC [O]', 0x10b981, 0.62, 1.494, -1.84, -0.22);
   addSw('defog_toggle', 'Odparowanie [F]', 'Defogger [F]', 0x60a5fa, 0.70, 1.494, -1.82, -0.22);
+
+  // Left console Battery/Converter & Czuwak (Vigilance) rail switches
+  addSw('battery_btn', 'Bateria / Przetwornica [U]', 'Battery / Converter [U]', 0x22c55e, -0.45, 1.498, -2.04, 0.24);
+  addSw('czuwak_btn', 'Czuwak Aktywny [Y]', 'Vigilance Czuwak [Y]', 0xf59e0b, -0.45, 1.492, -1.95, 0.24);
 
   // Single sculpted Red Emergency Magnetic Track Brake Mushroom ("Grzybek hamulca szynowego")
   const mushGroup = new THREE.Group();
@@ -483,6 +501,8 @@ export function createPesaSwingCabRig(): IPesaSwingCabRig {
       switches.wipers_btn.ledMat.emissiveIntensity = snapshot.wipersOn ? 1.8 : 0.18;
       switches.hvac_toggle.ledMat.emissiveIntensity = snapshot.cabinEnv.hvacOn ? 1.7 : 0.18;
       switches.defog_toggle.ledMat.emissiveIntensity = snapshot.cabinEnv.defoggerOn ? 1.8 : 0.18;
+      switches.battery_btn.ledMat.emissiveIntensity = snapshot.batteryConverterOn ? 1.9 : 0.15;
+      switches.czuwak_btn.ledMat.emissiveIntensity = snapshot.czuwakAlertActive && blink ? 2.4 : 0.22;
 
       // Sync exterior rear-view mirror cameras along tram flanks
       const cosY = Math.cos(lead.yawRad);

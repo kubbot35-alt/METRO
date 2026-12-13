@@ -57,23 +57,36 @@ function addNightBeacons(
   });
 }
 
+export interface IIslandPlatformCutout {
+  readonly zStart: number;
+  readonly zEnd: number;
+  readonly halfWidth: number;
+}
+
 export function addIslandPlatformAndPortals(
   group: THREE.Group, station: IStationSpec, centerZ: number, hallLength: number,
   mats: IHallMaterials, disposables: Array<{ dispose(): void }>, _heightBonusM = 0,
+  cutout?: IIslandPlatformCutout,
 ): void {
-  const platGeo = new THREE.BoxGeometry(ISLAND_PLATFORM_WIDTH, 1.08, station.platformLengthM);
-  const platform = new THREE.Mesh(platGeo, mats.platform);
-  platform.position.set(ISLAND_PLATFORM_CENTER_X, 0.54, centerZ);
+  if (cutout) {
+    addIslandPlatformWithCutout(group, station.platformLengthM, centerZ, cutout, mats.platform, disposables);
+  } else {
+    const platGeo = new THREE.BoxGeometry(ISLAND_PLATFORM_WIDTH, 1.08, station.platformLengthM);
+    const platform = new THREE.Mesh(platGeo, mats.platform);
+    platform.position.set(ISLAND_PLATFORM_CENTER_X, 0.54, centerZ);
+    group.add(platform);
+    disposables.push(platGeo);
+  }
   const copingGeo = new RoundedBoxGeometry(0.24, 0.08, station.platformLengthM, 2, 0.024);
   const copingR = new THREE.Mesh(copingGeo, mats.platform); copingR.position.set(ISLAND_PLATFORM_CENTER_X + ISLAND_PLATFORM_WIDTH * 0.5 - 0.1, 1.05, centerZ);
   const copingL = new THREE.Mesh(copingGeo, mats.platform); copingL.position.set(ISLAND_PLATFORM_CENTER_X - ISLAND_PLATFORM_WIDTH * 0.5 + 0.1, 1.05, centerZ);
-  group.add(platform, copingR, copingL);
+  group.add(copingR, copingL);
   const portalTopY = 5.06;
   const lintelH = 0.44;
   const centerBulkheadGeo = new THREE.BoxGeometry(6.0, portalTopY, 0.72);
   const lintelGeo = new THREE.BoxGeometry(17.8, lintelH, 0.72);
   const cheekGeo = new THREE.BoxGeometry(1.1, portalTopY, 0.72);
-  disposables.push(platGeo, copingGeo, centerBulkheadGeo, lintelGeo, cheekGeo);
+  disposables.push(copingGeo, centerBulkheadGeo, lintelGeo, cheekGeo);
   [-1, 1].forEach((endDir) => {
     const endZ = centerZ + endDir * (hallLength * 0.5 + 0.25);
     const bulkhead = new THREE.Mesh(centerBulkheadGeo, mats.portalConcrete);
@@ -84,6 +97,47 @@ export function addIslandPlatformAndPortals(
     const cheekR = new THREE.Mesh(cheekGeo, mats.portalConcrete); cheekR.position.set(ISLAND_HALL_RIGHT_WALL_X - 0.35, portalTopY * 0.5, endZ);
     group.add(bulkhead, lintel, cheekL, cheekR);
   });
+}
+
+function addIslandPlatformWithCutout(
+  group: THREE.Group,
+  platformLengthM: number,
+  centerZ: number,
+  cutout: IIslandPlatformCutout,
+  platformMat: THREE.MeshStandardMaterial,
+  disposables: Array<{ dispose(): void }>,
+): void {
+  const platMinZ = centerZ - platformLengthM * 0.5;
+  const platMaxZ = centerZ + platformLengthM * 0.5;
+  const northLen = Math.max(0.5, cutout.zStart - platMinZ);
+  const southLen = Math.max(0.5, platMaxZ - cutout.zEnd);
+  const cutLen = Math.max(0.5, cutout.zEnd - cutout.zStart);
+  const sideStripW = Math.max(0.4, ISLAND_PLATFORM_WIDTH * 0.5 - cutout.halfWidth);
+
+  const northGeo = new THREE.BoxGeometry(ISLAND_PLATFORM_WIDTH, 1.08, northLen);
+  const northSlab = new THREE.Mesh(northGeo, platformMat);
+  northSlab.position.set(ISLAND_PLATFORM_CENTER_X, 0.54, platMinZ + northLen * 0.5);
+
+  const southGeo = new THREE.BoxGeometry(ISLAND_PLATFORM_WIDTH, 1.08, southLen);
+  const southSlab = new THREE.Mesh(southGeo, platformMat);
+  southSlab.position.set(ISLAND_PLATFORM_CENTER_X, 0.54, cutout.zEnd + southLen * 0.5);
+
+  const sideGeo = new THREE.BoxGeometry(sideStripW, 1.08, cutLen);
+  const leftStrip = new THREE.Mesh(sideGeo, platformMat);
+  leftStrip.position.set(
+    ISLAND_PLATFORM_CENTER_X - ISLAND_PLATFORM_WIDTH * 0.5 + sideStripW * 0.5,
+    0.54,
+    (cutout.zStart + cutout.zEnd) * 0.5,
+  );
+  const rightStrip = new THREE.Mesh(sideGeo, platformMat);
+  rightStrip.position.set(
+    ISLAND_PLATFORM_CENTER_X + ISLAND_PLATFORM_WIDTH * 0.5 - sideStripW * 0.5,
+    0.54,
+    (cutout.zStart + cutout.zEnd) * 0.5,
+  );
+
+  group.add(northSlab, southSlab, leftStrip, rightStrip);
+  disposables.push(northGeo, southGeo, sideGeo);
 }
 
 export function addSidePlatformsAndPortals(
