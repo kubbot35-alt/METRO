@@ -35,8 +35,8 @@ export interface IGraphicsPipelineController {
   dispose(): void;
 }
 
-export const NEXT_GEN_BLOOM_THRESHOLD = 0.96;
-export const NEXT_GEN_BLOOM_RADIUS = 0.24;
+export const NEXT_GEN_BLOOM_THRESHOLD = 0.98;
+export const NEXT_GEN_BLOOM_RADIUS = 0.22;
 
 export function resolveShadowMapSize(
   quality: GraphicsQualityId,
@@ -103,8 +103,8 @@ export function resolveNextGenGraphicsProfile(
   const postProcessing = resolvePostProcessingFeatures(quality, isSoftwareGl, isWebGl2, overrides);
   const isUltra = quality === 'ultra';
   const isHigh = quality === 'high';
-  const bloomSurface = postProcessing.enableBloom ? (isUltra ? 0.16 : 0.13) : 0;
-  const bloomTunnel = postProcessing.enableBloom ? (isUltra ? 0.24 : 0.2) : 0;
+  const bloomSurface = postProcessing.enableBloom ? (isUltra ? 0.12 : 0.10) : 0;
+  const bloomTunnel = postProcessing.enableBloom ? (isUltra ? 0.12 : 0.11) : 0;
 
   return {
     quality,

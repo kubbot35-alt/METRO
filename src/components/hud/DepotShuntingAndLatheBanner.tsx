@@ -38,14 +38,16 @@ export function DepotShuntingAndLatheBanner({
   const latheAligned = state.inLatheAlignmentZone && Math.abs(snapshot.kinematics.speedKmh) < 0.35;
   const washActive = state.washCyclePhase === 'washing';
   const washAborted = state.washCyclePhase === 'aborted_overspeed';
+  const needsDepotBanner =
+    snapshot.challenge?.id === 'depot_shunting' ||
+    gatesClosed ||
+    washActive ||
+    washAborted ||
+    latheAligned ||
+    state.latheActive ||
+    state.wheelConditionPct < 95;
   const suppressBannerForPullout =
-    Boolean(snapshot.stpPullout?.active) &&
-    snapshot.challenge?.id !== 'depot_shunting' &&
-    !gatesClosed &&
-    !washActive &&
-    !washAborted &&
-    !latheAligned &&
-    !state.latheActive;
+    !needsDepotBanner || (Boolean(snapshot.stpPullout?.active) && snapshot.challenge?.id !== 'depot_shunting');
 
   return (
     <>
@@ -65,7 +67,7 @@ export function DepotShuntingAndLatheBanner({
       {inDepotArea && !suppressBannerForPullout && (
         <div
           data-testid="depot-shunting-lathe-banner"
-          className="fixed top-[134px] left-1/2 -translate-x-1/2 z-20 pointer-events-auto rounded-xl border-2 border-cyan-400/80 bg-[#07131e]/95 px-3.5 py-2 shadow-2xl flex flex-wrap items-center gap-3 text-xs max-w-[95vw]"
+          className="pointer-events-auto rounded-lg border border-cyan-500/60 bg-[#07111b]/95 px-3 py-1.5 shadow-xl flex flex-wrap items-center gap-2.5 text-xs max-w-[95vw]"
         >
           {/* Segmented Gates Control */}
           <div className="flex items-center gap-2">

@@ -14,7 +14,6 @@ export * from './livewarsaw/livingWarsawDomain';
 export * from './livewarsaw/winterWeatherFx';
 export * from './input/inputTargetGuard';
 export * from './components/ErrorBoundary';
-export * from './components/PerformanceMonitorOverlay';
 export * from './components/SurfaceControlsHelpModal';
 export * from './components/SurfaceGlbModStudioWidget';
 export * from './components/SurfaceLiveryStudioWidget';

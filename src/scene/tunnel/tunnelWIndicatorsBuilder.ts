@@ -65,8 +65,8 @@ export function addInstancedSblBoxesAndCableBundles(
   const sblLedMat = new THREE.MeshStandardMaterial({
     color: 0xfef3c7,
     emissive: 0xf59e0b,
-    emissiveIntensity: 1.08,
-    roughness: 0.2,
+    emissiveIntensity: 0.38,
+    roughness: 0.28,
   });
   disposables.push(hvCableGeo, feederGeo, sblBoxGeo, sblLedGeo, hvMat, feederMat, sblMat, sblLedMat);
 
@@ -145,21 +145,12 @@ function drawWIndicatorTexture(kind: TunnelIndicatorKind, maxAnisotropy: number)
   canvas.height = 256;
   const ctx = canvas.getContext('2d');
   if (ctx) {
-    ctx.fillStyle = kind === 'W4' ? '#0f172a' : '#f8fafc';
+    ctx.fillStyle = '#f8fafc';
     ctx.fillRect(0, 0, 256, 256);
-    ctx.strokeStyle = kind === 'W4' ? '#f8fafc' : '#0f172a';
+    ctx.strokeStyle = '#0f172a';
     ctx.lineWidth = 14;
     ctx.strokeRect(10, 10, 236, 236);
-    if (kind === 'W4') {
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 26;
-      ctx.beginPath();
-      ctx.moveTo(42, 42);
-      ctx.lineTo(214, 214);
-      ctx.moveTo(214, 42);
-      ctx.lineTo(42, 214);
-      ctx.stroke();
-    } else if (kind === 'W5') {
+    if (kind === 'W5') {
       ctx.fillStyle = '#0f172a';
       ctx.font = 'bold 92px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
@@ -207,14 +198,14 @@ export function addPolishWSeriesIndicators(
   disposables.push(postGeo, boardGeo, faceGeo, postMat);
 
   const faceMats = new Map<TunnelIndicatorKind, THREE.MeshStandardMaterial>();
-  (['W4', 'W5', 'W11a', 'W11b'] as const).forEach((k) => {
+  (['W5', 'W11a', 'W11b'] as const).forEach((k) => {
     const tex = drawWIndicatorTexture(k, maxAnisotropy);
     const mat = new THREE.MeshStandardMaterial({
       map: tex,
       emissiveMap: tex,
       emissive: 0xffffff,
-      emissiveIntensity: k === 'W4' ? 0.52 : 0.42,
-      roughness: 0.34,
+      emissiveIntensity: 0.24,
+      roughness: 0.42,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,

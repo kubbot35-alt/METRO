@@ -25,12 +25,12 @@ export function createHallSignTexture(
   ctx.fillRect(0, 0, c.width, 16);
   ctx.fillRect(0, c.height - 16, c.width, 16);
   ctx.fillStyle = '#f8fafc';
-  ctx.font = '700 44px "Inter", system-ui, sans-serif';
+  ctx.font = '700 36px "Inter", system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(title, c.width / 2, 86);
+  ctx.fillText(title, c.width / 2, 84, c.width - 96);
   ctx.fillStyle = '#fde047';
-  ctx.font = '600 30px "JetBrains Mono", monospace';
-  ctx.fillText(subtitle, c.width / 2, 146);
+  ctx.font = '600 24px "JetBrains Mono", monospace';
+  ctx.fillText(subtitle, c.width / 2, 144, c.width - 96);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = Math.max(1, maxAniso);
@@ -113,19 +113,16 @@ function buildInteriorWallBanner(
     map: kabatyTex,
     emissiveMap: kabatyTex,
     emissive: 0xffffff,
-    emissiveIntensity: 0.52,
-    roughness: 0.36,
+    emissiveIntensity: 0.28,
+    roughness: 0.4,
   });
-  const frameGeo = new RoundedBoxGeometry(0.12, 1.45, 7.6, 3, 0.03);
+  const frameGeo = new RoundedBoxGeometry(0.1, 1.45, 7.6, 3, 0.03);
   const planeGeo = new THREE.PlaneGeometry(7.4, 1.32);
   disposables.push(mat, frameGeo, planeGeo);
   const bannerL = new THREE.Mesh(planeGeo, mat);
-  bannerL.position.set(-1.38, surfY + 3.85, 86);
+  bannerL.position.set(-1.36, surfY + 3.85, 86);
   bannerL.rotation.y = -Math.PI / 2;
-  const bannerRear = new THREE.Mesh(planeGeo, mat);
-  bannerRear.position.set(-5.2, surfY + 4.95, 118);
-  bannerRear.rotation.y = Math.PI;
-  root.add(bannerL, bannerRear);
+  root.add(bannerL);
   return mat;
 }
 
@@ -227,13 +224,13 @@ function addInteriorPvInverterStation(
     map: screenTex,
     emissiveMap: screenTex,
     emissive: 0xffffff,
-    emissiveIntensity: 0.55,
+    emissiveIntensity: 0.28,
   });
   disposables.push(cabGeo, cabMat, screenTex, screenGeo, screenMat);
   const cab = new THREE.Mesh(cabGeo, cabMat);
-  cab.position.set(-1.42, surfY + 1.15, 81.5);
+  cab.position.set(-1.58, surfY + 1.15, 81.5);
   const scr = new THREE.Mesh(screenGeo, screenMat);
-  scr.position.set(-1.67, surfY + 1.52, 81.5);
+  scr.position.set(-1.84, surfY + 1.52, 81.5);
   scr.rotation.y = -Math.PI / 2;
   pvGroup.add(cab, scr);
 }

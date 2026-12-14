@@ -26,5 +26,4 @@ export {
   createDepotSignboardTexture,
   createMeterMarkerTexture,
   createSpeedSignTexture,
-  createStopMarkerTexture,
 } from './textures/trackSignTextures';

@@ -7,7 +7,7 @@ function ClosedStationAlertCard({ emergency }: { readonly emergency: IEmergencyP
   return (
     <div
       data-testid="closed-station-banner"
-      className="fixed top-[102px] left-1/2 -translate-x-1/2 z-20 pointer-events-none max-w-[92vw] px-3.5 py-1.5 rounded-md border-2 border-[#f5c71a] bg-[#171107]/95 text-amber-100 text-[11px] font-mono-tabular font-bold shadow-xl text-center"
+      className="pointer-events-none max-w-[92vw] px-3.5 py-1.5 rounded-md border border-[#f5c71a] bg-[#171107]/95 text-amber-100 text-[11px] font-mono-tabular font-bold shadow-xl text-center"
     >
       {tr(
         `STACJA ZAMKNIĘTA: ${emergency.closedStationName} · PRZEJAZD ≤ ${emergency.closedStationLimitKmh} km/h · NIE OTWIERAĆ DRZWI`,
@@ -24,7 +24,7 @@ function PassengerBrakeAlertCard({ emergency }: { readonly emergency: IEmergency
   return (
     <div
       data-testid="passenger-ebrake-banner"
-      className="fixed top-[136px] left-1/2 -translate-x-1/2 z-20 pointer-events-none w-[min(94vw,460px)] rounded-lg border-2 border-[#d61f2c] bg-[#1a080c]/96 px-3.5 py-2 shadow-2xl text-rose-100 font-mono-tabular space-y-1.5"
+      className="pointer-events-none w-[min(94vw,460px)] rounded-lg border border-[#d61f2c] bg-[#1a080c]/96 px-3.5 py-2 shadow-2xl text-rose-100 font-mono-tabular space-y-1.5"
     >
       <div className="flex items-center justify-between text-[11px] font-bold">
         <span className="flex items-center gap-1.5 text-rose-200">

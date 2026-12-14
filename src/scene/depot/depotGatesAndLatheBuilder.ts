@@ -32,12 +32,12 @@ function createLatheSignTexture(maxAniso: number): THREE.CanvasTexture {
     ctx.fillRect(0, 0, 512, 14);
     ctx.fillRect(0, 114, 512, 14);
     ctx.fillStyle = '#f8fafc';
-    ctx.font = '700 28px "Inter", system-ui, sans-serif';
+    ctx.font = '700 24px "Inter", system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('TOKARKA PODTOROWA · WHEEL LATHE', 256, 56);
+    ctx.fillText('TOKARKA PODTOROWA · WHEEL LATHE', 256, 56, 464);
     ctx.fillStyle = '#fde047';
-    ctx.font = '700 22px "JetBrains Mono", monospace';
-    ctx.fillText('STANOWISKO -94 m · OBRĘCZE 100%', 256, 96);
+    ctx.font = '700 20px "JetBrains Mono", monospace';
+    ctx.fillText('STANOWISKO -94 m · OBRĘCZE 100%', 256, 96, 464);
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -104,12 +104,12 @@ function buildUnderfloorWheelLathe(
   const rollerMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.22, metalness: 0.92 });
   const markerMat = new THREE.MeshStandardMaterial({ color: 0x2dd4bf, emissive: 0x14b8a6, emissiveIntensity: 0.72 });
   const signTex = createLatheSignTexture(maxAniso);
-  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.5 });
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.28 });
 
   const housingGeo = new RoundedBoxGeometry(2.65, 0.42, 4.4, 2, 0.04);
   const rollerGeo = new THREE.CylinderGeometry(0.24, 0.24, 0.42, 16);
   const markerBarGeo = new RoundedBoxGeometry(0.18, 0.14, 4.2, 2, 0.02);
-  const signBoardGeo = new RoundedBoxGeometry(2.6, 0.68, 0.08, 2, 0.02);
+  const signBoardGeo = new RoundedBoxGeometry(2.2, 0.58, 0.08, 2, 0.02);
   disposables.push(frameMat, rollerMat, markerMat, signTex, signMat, housingGeo, rollerGeo, markerBarGeo, signBoardGeo);
 
   const housing = new THREE.Mesh(housingGeo, frameMat);
@@ -119,8 +119,8 @@ function buildUnderfloorWheelLathe(
   const markerR = new THREE.Mesh(markerBarGeo, markerMat);
   markerR.position.set(trackX + 1.55, surfY + 0.08, latheZ);
   const signMesh = new THREE.Mesh(signBoardGeo, signMat);
-  signMesh.position.set(trackX - 2.65, surfY + 2.35, latheZ);
-  signMesh.rotation.y = Math.PI * 0.18;
+  signMesh.position.set(-1.39, surfY + 2.55, latheZ);
+  signMesh.rotation.y = -Math.PI / 2;
   root.add(housing, markerL, markerR, signMesh);
 
   const rollers: THREE.Mesh[] = [];
@@ -226,7 +226,7 @@ export function addDepotGatesAndWheelLathe(
       const machining = Boolean(state?.latheActive);
       const aligned = Boolean(state?.inLatheZone && state?.inLatheAlignmentZone);
       lathe.markerMat.emissive.setHex(machining ? 0xfacc15 : aligned ? 0x22c55e : 0x14b8a6);
-      lathe.markerMat.emissiveIntensity = machining ? 1.15 : aligned ? 0.95 : 0.55;
+      lathe.markerMat.emissiveIntensity = machining ? 0.68 : aligned ? 0.55 : 0.35;
 
       if (machining) {
         for (let i = 0; i < lathe.rollers.length; i += 1) {

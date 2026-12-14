@@ -5,7 +5,6 @@ import {
   ErrorBoundary,
   FirebaseProvider,
   LanguageProvider,
-  PerformanceMonitorOverlay,
   SettingsStorageService,
   useFirebaseAuth,
   type IHubSaveProfile,
@@ -213,7 +212,6 @@ export default function App() {
               </Suspense>
             )}
 
-            <PerformanceMonitorOverlay activeScope={activeView} />
           </div>
         </ErrorBoundary>
       </LanguageProvider>

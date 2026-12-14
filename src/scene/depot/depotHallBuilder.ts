@@ -6,6 +6,7 @@ import type { DepotId } from '../../domain/types';
 import { addDepotHallEnhancements } from './depotHallEnhancements';
 import { addInspectionPitCraneAndServiceBoard } from './depotServicePitBuilder';
 import { addShowcaseHallEnhancements } from './depotShowcaseDecor';
+import { buildDetailedParkedConsist } from './depotParkedConsistBuilder';
 import {
   addStpKarolinSolarAndSignage,
   createHallSignTexture,
@@ -13,13 +14,6 @@ import {
 } from './stpKarolinSolarAndSignage';
 
 const RAIL_GAUGE_M = 1.435;
-
-interface IParkedTrainColors {
-  readonly body: number;
-  readonly stripe: number;
-  readonly lower: number;
-  readonly roof: number;
-}
 
 function addHallShellAndTrusses(
   root: THREE.Group,
@@ -35,7 +29,7 @@ function addHallShellAndTrusses(
   const lampMat = new THREE.MeshStandardMaterial({ color: 0xe0f2fe, emissive: 0xbae6fd, emissiveIntensity: 0.58 });
   const hazardMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.45, metalness: 0.2 });
   const signTex = createHallSignTexture('STP KABATY · HALA POSTOJOWO-NAPRAWCZA M1', 'TORY 1–3 · WYJAZD MAX 20 km/h', '#0f172a', '#2563eb', maxAniso);
-  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.4 });
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.28, roughness: 0.42 });
   const floorGeo = new RoundedBoxGeometry(20.5, 0.3, 120, 2, 0.04);
   const sideWallGeo = new RoundedBoxGeometry(0.45, 8.2, 112, 2, 0.06);
   const backWallGeo = new RoundedBoxGeometry(17.8, 8.2, 0.5, 2, 0.06);
@@ -151,39 +145,6 @@ function addTurnoutRailSegments(
   root.add(turnoutRails);
 }
 
-function addParkedTrainConsist(
-  root: THREE.Group, x: number, startZ: number, surfY: number,
-  colors: IParkedTrainColors, disposables: Array<{ dispose(): void }>,
-): void {
-  const bodyMat = new THREE.MeshStandardMaterial({ color: colors.body, roughness: 0.34, metalness: 0.45 });
-  const stripeMat = new THREE.MeshStandardMaterial({ color: colors.stripe, roughness: 0.35, metalness: 0.25 });
-  const lowerMat = new THREE.MeshStandardMaterial({ color: colors.lower, roughness: 0.45, metalness: 0.32 });
-  const roofMat = new THREE.MeshStandardMaterial({ color: colors.roof, roughness: 0.55, metalness: 0.4 });
-  const glassMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.12, metalness: 0.82 });
-  const headMat = new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfde047, emissiveIntensity: 0.6 });
-  const carGeo = new RoundedBoxGeometry(2.74, 2.86, 17.8, 3, 0.28);
-  const stripeGeo = new RoundedBoxGeometry(2.78, 0.34, 17.82, 2, 0.06);
-  const lowerGeo = new RoundedBoxGeometry(2.76, 0.72, 17.82, 2, 0.1);
-  const winGeo = new RoundedBoxGeometry(2.8, 0.96, 16.2, 2, 0.08);
-  const hvacGeo = new RoundedBoxGeometry(1.72, 0.32, 3.4, 3, 0.08);
-  const headGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.08, 16).rotateX(Math.PI / 2);
-  disposables.push(bodyMat, stripeMat, lowerMat, roofMat, glassMat, headMat, carGeo, stripeGeo, lowerGeo, winGeo, hvacGeo, headGeo);
-  for (let c = 0; c < 3; c += 1) {
-    const cz = startZ + c * 18.6;
-    const body = new THREE.Mesh(carGeo, bodyMat); body.position.set(x, surfY + 1.92, cz);
-    const stripe = new THREE.Mesh(stripeGeo, stripeMat); stripe.position.set(x, surfY + 1.72, cz);
-    const lower = new THREE.Mesh(lowerGeo, lowerMat); lower.position.set(x, surfY + 0.96, cz);
-    const win = new THREE.Mesh(winGeo, glassMat); win.position.set(x, surfY + 2.42, cz);
-    const hvac = new THREE.Mesh(hvacGeo, roofMat); hvac.position.set(x, surfY + 3.5, cz);
-    root.add(body, stripe, lower, win, hvac);
-    if (c === 0) {
-      const hL = new THREE.Mesh(headGeo, headMat); hL.position.set(x - 0.85, surfY + 1.35, cz - 8.95);
-      const hR = new THREE.Mesh(headGeo, headMat); hR.position.set(x + 0.85, surfY + 1.35, cz - 8.95);
-      root.add(hL, hR);
-    }
-  }
-}
-
 export function addStablingHallAndParkedFleet(
   root: THREE.Group,
   maxAniso: number,
@@ -193,16 +154,14 @@ export function addStablingHallAndParkedFleet(
 ): IDepotHallVariantController {
   const surfY = M1_SURFACE_ELEVATION_M;
   const enclosureGroup = new THREE.Group();
-  enclosureGroup.name = 'DepotHallShellEnclosure';
   root.add(enclosureGroup);
   const signMat = addHallShellAndTrusses(root, enclosureGroup, surfY, maxAniso, disposables);
   addHallTracksAndTurnout(root, surfY, disposables);
+  addDepotHallEnhancements(enclosureGroup, surfY, maxAniso, disposables);
   addInspectionPitCraneAndServiceBoard(root, surfY, maxAniso, disposables);
   addShowcaseHallEnhancements(root, surfY, disposables);
-  addDepotHallEnhancements(enclosureGroup, surfY, maxAniso, disposables);
-  addParkedTrainConsist(root, -9.8, 86, surfY, { body: 0xf1f5f9, stripe: 0xe11d48, lower: 0xfacc15, roof: 0x334155 }, disposables);
-  addParkedTrainConsist(root, -14.4, 92, surfY, { body: 0xdbeafe, stripe: 0xdc2626, lower: 0xeab308, roof: 0x475569 }, disposables);
-  addParkedTrainConsist(enclosureGroup, 6.4, 72, surfY, { body: 0x1d4ed8, stripe: 0xfacc15, lower: 0xb91c1c, roof: 0x334155 }, disposables);
+  buildDetailedParkedConsist(root, -9.8, 86, surfY, 3, { body: 0xf1f5f9, stripe: 0xe11d48, lower: 0xfacc15, roof: 0x334155 }, disposables);
+  buildDetailedParkedConsist(root, -14.4, 92, surfY, 3, { body: 0xdbeafe, stripe: 0xdc2626, lower: 0xeab308, roof: 0x475569 }, disposables);
   const solarCtrl = addStpKarolinSolarAndSignage(root, surfY, maxAniso, signMat, initialDepotId, disposables, hangarSignMat);
   return {
     setDepotId: (id) => solarCtrl.setDepotId(id),

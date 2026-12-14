@@ -1,4 +1,3 @@
-import { sharedAnnouncementSystem } from '../../audio/AnnouncementSystem';
 import { AcademyGuidePanel } from '../../components/AcademyGuidePanel';
 import { CabDashboardHud } from '../../components/CabDashboardHud';
 import { CabRadioPanel } from '../../components/CabRadioPanel';
@@ -70,32 +69,19 @@ export function FullDriveHud({ game }: { readonly game: IMetroGameController }) 
       <ReturnToOccButton active={snapshot.occJumpInActive} trainCode={snapshot.occJumpInTrainCode} onReturnToOcc={game.returnToOccDispatcher} />
       {snapshot.storyScenario && <StoryScenarioHudTracker scenario={snapshot.storyScenario} />}
       <FullShiftStageBanner fullShift={snapshot.fullShift} />
-      {!snapshot.stpPullout?.active && (
-        <DepotZoneBanner depotZone={snapshot.depotZone} depotId={snapshot.line.depotId} />
-      )}
-      <DepotShuntingAndLatheBanner snapshot={snapshot} onRequestOpenGates={game.requestOpenDepotGates} onStartWheelReprofiling={game.startWheelReprofiling} onToggleWipers={game.toggleWipers} />
+      <div className="fixed top-[122px] 2xl:top-[64px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3 w-full max-w-2xl flex flex-col items-center gap-1.5">
+        {!snapshot.stpPullout?.active && (
+          <DepotZoneBanner depotZone={snapshot.depotZone} depotId={snapshot.line.depotId} />
+        )}
+        <PowerOutageBanner powerOutage={snapshot.powerOutage} />
+        <TunnelInterventionCabBanner game={game} />
+        <DepotShuntingAndLatheBanner snapshot={snapshot} onRequestOpenGates={game.requestOpenDepotGates} onStartWheelReprofiling={game.startWheelReprofiling} onToggleWipers={game.toggleWipers} />
+        <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
+        {!game.dispatchMapOpen && !game.swietokrzyskaWalkthrough.active && <IncidentAlertBanner />}
+      </div>
       <PassengerIntercomAndEvacOverlay snapshot={snapshot} onSelectIntercomChoice={game.selectPassengerIntercomChoice} onToggleEmergencyLights={game.toggleEmergencyTunnelLights} onTransmitRadio={game.transmitCabRadio} onDeployEvacuationRamp={game.deployTunnelEvacuationRamp} onToggleWalkAround={game.toggleWalkAround} />
-      <PowerOutageBanner powerOutage={snapshot.powerOutage} />
-      <TunnelInterventionCabBanner game={game} />
       <DeadZoneAndPhotocellBanner snapshot={snapshot} onCloseWsBreaker={game.closeWsBreaker} onOpenCabRadio={game.toggleCabRadio} />
       <PsdAndEquipmentCabinetHudBar snapshot={snapshot} onToggleCabinetView={game.toggleCabinetView} onToggleMcbBreaker={game.toggleMcbBreaker} />
-      {!game.dispatchMapOpen && !game.swietokrzyskaWalkthrough.active && (
-        <div
-          className={`fixed left-1/2 -translate-x-1/2 z-30 pointer-events-none px-3 w-full max-w-xl flex justify-center ${
-            !snapshot.stpPullout?.active &&
-            (snapshot.depotZone.inHall ||
-              snapshot.depotZone.inTurnout ||
-              snapshot.depotZone.inWashZone ||
-              snapshot.challenge?.id === 'depot_shunting' ||
-              (snapshot.kinematics.positionM <= 12 && snapshot.trackProfile.outdoorBlend > 0.25))
-              ? 'top-[236px]'
-              : 'top-[108px]'
-          }`}
-        >
-          <IncidentAlertBanner />
-        </div>
-      )}
-      <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
       <ExamHudTracker snapshot={snapshot} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onOpenTcms={game.toggleTcmsPanel} />
       <RescueTowingHudBanner rescue={snapshot.rescueTowing} speedKmh={snapshot.kinematics.speedKmh} onCoupleConsist={game.coupleRescueTrain} onToggleCouplerCamera={game.toggleCouplerCamera} />
       <NightServiceWorkBanner nightInspection={snapshot.nightInspection} speedKmh={snapshot.kinematics.speedKmh} onToggleGrinder={game.toggleNightGrinder} />
@@ -105,25 +91,6 @@ export function FullDriveHud({ game }: { readonly game: IMetroGameController }) 
           NOC MUZEÓW · SERIA 81 · M1 → M2 → M3
         </div>
       )}
-      <div className="fixed top-[66px] right-3 z-20 pointer-events-auto flex items-center gap-1.5">
-        <button
-          type="button"
-          data-testid="metro-repeat-announcement-btn"
-          title="Powtórz zapowiedź stacji [G]"
-          onClick={() =>
-            sharedAnnouncementSystem.repeatCurrentAnnouncement({
-              mode: 'metro',
-              stopName: snapshot.currentStation.station.name,
-            })
-          }
-          className="px-2.5 py-1 rounded border border-amber-400/70 bg-[#171208]/92 hover:bg-amber-500/25 text-amber-200 text-[10.5px] font-mono-tabular font-bold cursor-pointer shadow-md"
-        >
-          📢 Zapowiedź [G]
-        </button>
-        <button type="button" data-testid="hud-open-companion-preview-btn" onClick={game.openCompanionPreview} className="px-2.5 py-1 rounded border border-cyan-400/70 bg-[#07131e]/92 hover:bg-cyan-500/25 text-cyan-200 text-[10.5px] font-mono-tabular font-bold cursor-pointer shadow-md">
-          ⧉ Companion HUD
-        </button>
-      </div>
       {showColdHints && !game.swietokrzyskaWalkthrough.active && !snapshot.stpPullout?.active && <ColdDarkChecklistHud coldDark={snapshot.coldDark} onTriggerStep={game.triggerColdDarkStep} onToggleHeadlights={game.toggleHeadlights} />}
       {snapshot.stpPullout?.active && snapshot.phase === 'playing' && (
         <StpKabatyPulloutChecklistHud
@@ -153,13 +120,11 @@ export function MinimalDriveHud({ game }: { readonly game: IMetroGameController 
     <>
       <MinimalHudOverlay snapshot={snapshot} onCycleHudMode={game.cycleHudMode} onPause={game.pauseGame} />
       <ReturnToOccButton active={snapshot.occJumpInActive} trainCode={snapshot.occJumpInTrainCode} onReturnToOcc={game.returnToOccDispatcher} />
-      {!game.swietokrzyskaWalkthrough.active && (
-        <div className="fixed top-[56px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3 w-full max-w-xl flex justify-center">
-          <IncidentAlertBanner />
-        </div>
-      )}
+      <div className="fixed top-[56px] left-1/2 -translate-x-1/2 z-20 pointer-events-none px-3 w-full max-w-xl flex flex-col items-center gap-1.5">
+        <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
+        {!game.swietokrzyskaWalkthrough.active && <IncidentAlertBanner />}
+      </div>
       {snapshot.storyScenario && <StoryScenarioHudTracker scenario={snapshot.storyScenario} />}
-      <EmergencyProcedureBanner emergency={snapshot.emergencyProcedure} />
       <ExamHudTracker snapshot={snapshot} onAcknowledgeCzuwak={game.acknowledgeCzuwak} onOpenTcms={game.toggleTcmsPanel} />
       <RescueTowingHudBanner rescue={snapshot.rescueTowing} speedKmh={snapshot.kinematics.speedKmh} onCoupleConsist={game.coupleRescueTrain} onToggleCouplerCamera={game.toggleCouplerCamera} />
       <CrewHandoverAndLogbookOverlay handover={snapshot.crewHandover} trainModelName={snapshot.trainModel.name} onBoardCab={game.boardHandoverCab} onSignLogbook={game.signHandoverLogbook} />

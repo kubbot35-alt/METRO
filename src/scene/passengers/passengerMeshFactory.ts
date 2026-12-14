@@ -93,14 +93,14 @@ export function createStationCrowd(
   const maxOppCount = Math.max(6, Math.round(maxPlayerCount * 0.6));
   const playerUnits = spawnPlatformUnits(
     stationGroup, station.id, maxPlayerCount,
-    isIsland ? -2.25 : 2.35, isIsland ? -1 : 1, isIsland ? -1.48 : 1.48, isIsland ? Math.PI / 2 : -Math.PI / 2, 17, assets,
+    isIsland ? -2.54 : 2.64, isIsland ? -1 : 1, isIsland ? -1.48 : 1.48, isIsland ? Math.PI / 2 : -Math.PI / 2, 17, assets,
   );
   const alightingUnits = spawnAlightingUnits(
     stationGroup, station.id, isIsland ? -1.48 : 1.48, isIsland ? -1 : 1, isIsland ? -Math.PI / 2 : Math.PI / 2, assets,
   );
   const oppositeUnits = spawnPlatformUnits(
     stationGroup, station.id, maxOppCount,
-    isIsland ? -7.55 : -6.65, isIsland ? 1 : -1, isIsland ? -8.28 : -5.92, isIsland ? -Math.PI / 2 : Math.PI / 2, 29, assets,
+    isIsland ? -7.25 : -6.95, isIsland ? 1 : -1, isIsland ? -8.28 : -5.92, isIsland ? -Math.PI / 2 : Math.PI / 2, 29, assets,
   );
   return {
     stationIndex, stationName: station.name, stationDistanceM: station.distanceM, stationGroup, baseWaiting: station.waitingPassengers,
@@ -126,9 +126,10 @@ function spawnPlatformUnits(
   const units: IPassengerUnit[] = [];
   for (let i = 0; i < maxCount; i += 1) {
     const seed = stationId * 31 + i * seedPrime;
-    const waitX = waitBaseX + spreadDir * (((seed * 13) % 9) * 0.105);
+    const laneOffsetX = (i % 3) * 0.34 + ((seed % 5) * 0.04);
+    const waitX = waitBaseX + spreadDir * laneOffsetX;
     const spanT = maxCount > 1 ? i / (maxCount - 1) : 0.5;
-    const baseZ = 19.5 + spanT * 78 + ((seed % 5) - 2) * 0.45;
+    const baseZ = 18.0 + spanT * 82 + ((i % 2 === 0 ? 1 : -1) * 0.32);
     const targetDoorZ = findNearestDoorZ(baseZ);
     const rig = buildArticulatedPassenger(assets, seed, 0.92 + ((seed * 7) % 16) * 0.01);
     rig.group.position.set(waitX, PLATFORM_TOP_Y, baseZ);

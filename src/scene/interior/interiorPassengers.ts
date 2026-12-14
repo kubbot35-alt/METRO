@@ -57,9 +57,9 @@ export function buildStandingPassengers(
   const fanMats = FAN_PALETTE.map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
   disposables.push(legsGeo, torsoGeo, headGeo, legsMat, headMat, ...regularMats, ...fanMats);
   const standSlots: ReadonlyArray<[number, number, number]> = [
-    [-0.36, 5.8, 0.4], [0.34, 6.2, -0.5], [-0.28, 7.6, 0.2], [0.38, 9.6, -0.3],
-    [-0.34, 11.4, 0.6], [0.32, 12.1, -0.2], [-0.25, 13.7, 0.1], [0.35, 15.6, -0.4],
-    [0.08, 7.0, 0.9], [-0.14, 12.9, -0.8],
+    [-0.32, 5.8, 0.4], [0.34, 6.4, -0.5], [-0.28, 7.6, 0.2], [0.34, 9.4, -0.3],
+    [-0.34, 11.2, 0.6], [0.32, 12.2, -0.2], [-0.26, 13.7, 0.1], [0.34, 15.4, -0.4],
+    [0.05, 8.3, 0.9], [-0.08, 10.3, -0.8],
   ];
   const riders = standSlots.map(([sx, sz, yaw], idx) => {
     const g = new THREE.Group();

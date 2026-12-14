@@ -16,38 +16,6 @@ export function createMeterMarkerTexture(meters: number, maxAnisotropy: number):
   return finalizeClampedTexture(canvas, maxAnisotropy);
 }
 
-export function createStopMarkerTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  const [canvas, ctx] = createTextureCanvas(256, 320, 4);
-  ctx.fillStyle = '#0b111c';
-  ctx.fillRect(0, 0, 256, 320);
-  ctx.fillStyle = '#f8fafc';
-  ctx.fillRect(14, 14, 228, 292);
-  ctx.strokeStyle = '#0f172a';
-  ctx.lineWidth = 12;
-  ctx.strokeRect(20, 20, 216, 280);
-  drawW4StAndrewsCross(ctx);
-  ctx.fillStyle = '#0f172a';
-  ctx.fillRect(78, 252, 100, 38);
-  ctx.fillStyle = '#f8fafc';
-  ctx.font = 'bold 26px "JetBrains Mono", monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('W4', 128, 272);
-  return finalizeClampedTexture(canvas, maxAnisotropy);
-}
-
-function drawW4StAndrewsCross(ctx: CanvasRenderingContext2D): void {
-  ctx.strokeStyle = '#0b0f17';
-  ctx.lineWidth = 34;
-  ctx.lineCap = 'butt';
-  ctx.beginPath();
-  ctx.moveTo(34, 34);
-  ctx.lineTo(222, 240);
-  ctx.moveTo(222, 34);
-  ctx.lineTo(34, 240);
-  ctx.stroke();
-}
-
 export function createSpeedSignTexture(limitKmh: number, maxAnisotropy: number): THREE.CanvasTexture {
   const [canvas, ctx] = createTextureCanvas(192, 192, 3);
   ctx.fillStyle = '#0b1018';

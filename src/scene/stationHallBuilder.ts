@@ -125,35 +125,8 @@ function addStopZoneVisuals(
   const stopStripGeo = new THREE.BoxGeometry(0.32, 0.014, 1.6);
   const stopStrip = new THREE.Mesh(stopStripGeo, mats.stopStrip);
   stopStrip.position.set(sideSign * 1.98, 1.092, -station.distanceM);
-  const trackBeaconGeo = new THREE.BoxGeometry(1.4, 0.022, 0.42);
-  const trackBeacon = new THREE.Mesh(trackBeaconGeo, mats.stopStrip);
-  trackBeacon.position.set(0, 0.085, -station.distanceM);
-  group.add(stopStrip, trackBeacon);
-  disposables.push(stopStripGeo, trackBeaconGeo);
-  addW4StoppingMarkerBoard(group, sideSign * 2.05, -station.distanceM, mats, disposables);
-}
-
-function addW4StoppingMarkerBoard(
-  group: THREE.Group,
-  xPos: number,
-  zPos: number,
-  mats: IHallMaterials,
-  disposables: Array<{ dispose(): void }>,
-): void {
-  const postGeo = new THREE.CylinderGeometry(0.055, 0.06, 2.55, 12);
-  const frameGeo = new RoundedBoxGeometry(0.96, 1.2, 0.12, 2, 0.025);
-  const faceGeo = new THREE.PlaneGeometry(0.88, 1.12);
-  const hoodGeo = new RoundedBoxGeometry(0.92, 0.06, 0.22, 2, 0.015);
-  const post = new THREE.Mesh(postGeo, mats.column);
-  post.position.set(xPos, 2.32, zPos);
-  const frame = new THREE.Mesh(frameGeo, mats.portalConcrete);
-  frame.position.set(xPos, 3.02, zPos);
-  const frontFace = new THREE.Mesh(faceGeo, mats.stopBoard);
-  frontFace.position.set(xPos, 3.02, zPos + 0.082);
-  const hoodLamp = new THREE.Mesh(hoodGeo, mats.lightStrip);
-  hoodLamp.position.set(xPos, 3.65, zPos + 0.06);
-  group.add(post, frame, frontFace, hoodLamp);
-  disposables.push(postGeo, frameGeo, faceGeo, hoodGeo);
+  group.add(stopStrip);
+  disposables.push(stopStripGeo);
 }
 
 function addStationWallSigns(

@@ -125,8 +125,8 @@ function addInteractiveServiceBoard(
     map: tex,
     emissiveMap: tex,
     emissive: 0xffffff,
-    emissiveIntensity: 0.52,
-    roughness: 0.28,
+    emissiveIntensity: 0.28,
+    roughness: 0.34,
     polygonOffset: true,
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
@@ -135,16 +135,20 @@ function addInteractiveServiceBoard(
   const standGeo = new RoundedBoxGeometry(0.1, 1.9, 0.1, 2, 0.015);
   const boardGeo = new RoundedBoxGeometry(1.75, 1.28, 0.12, 2, 0.025);
   const faceGeo = new THREE.PlaneGeometry(1.62, 1.16);
-  const benchGeo = new RoundedBoxGeometry(1.4, 0.88, 0.64, 2, 0.03);
+  const benchGeo = new RoundedBoxGeometry(0.64, 0.88, 1.4, 2, 0.03);
   disposables.push(tex, frameMat, faceMat, benchMat, standGeo, boardGeo, faceGeo, benchGeo);
 
-  const bx = bayX - 3.65;
+  const bx = bayX + 3.35; // -1.85m along right hall wall, clear of Track 1 (-3.83) and wall (-1.1)
   const bz = 127.8;
-  const postL = new THREE.Mesh(standGeo, frameMat); postL.position.set(bx - 0.68, surfY + 0.95, bz);
-  const postR = new THREE.Mesh(standGeo, frameMat); postR.position.set(bx + 0.68, surfY + 0.95, bz);
-  const board = new THREE.Mesh(boardGeo, frameMat); board.position.set(bx, surfY + 1.58, bz);
-  const faceA = new THREE.Mesh(faceGeo, faceMat); faceA.position.set(bx, surfY + 1.58, bz + 0.075);
-  const faceB = new THREE.Mesh(faceGeo, faceMat); faceB.position.set(bx, surfY + 1.58, bz - 0.075); faceB.rotation.y = Math.PI;
-  const toolBench = new THREE.Mesh(benchGeo, benchMat); toolBench.position.set(bx, surfY + 0.44, bz + 1.35);
-  root.add(postL, postR, board, faceA, faceB, toolBench);
+  const boardGroup = new THREE.Group();
+  boardGroup.position.set(bx, surfY, bz);
+  boardGroup.rotation.y = -Math.PI / 2;
+  const postL = new THREE.Mesh(standGeo, frameMat); postL.position.set(-0.68, 0.95, 0);
+  const postR = new THREE.Mesh(standGeo, frameMat); postR.position.set(0.68, 0.95, 0);
+  const board = new THREE.Mesh(boardGeo, frameMat); board.position.set(0, 1.58, 0);
+  const faceA = new THREE.Mesh(faceGeo, faceMat); faceA.position.set(0, 1.58, 0.075);
+  const faceB = new THREE.Mesh(faceGeo, faceMat); faceB.position.set(0, 1.58, -0.075); faceB.rotation.y = Math.PI;
+  boardGroup.add(postL, postR, board, faceA, faceB);
+  const toolBench = new THREE.Mesh(benchGeo, benchMat); toolBench.position.set(bx + 0.15, surfY + 0.44, bz + 1.95);
+  root.add(boardGroup, toolBench);
 }

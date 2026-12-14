@@ -51,8 +51,8 @@ function applyPassengerPlatformCamera(
   if (ctx.passengerInteriorRig) ctx.passengerInteriorRig.group.visible = false;
   ctx.playerTrainRig!.group.visible = true;
   if (ctx.cabFillLight) {
-    ctx.cabFillLight.intensity = 18;
-    ctx.cabFillLight.distance = 28;
+    ctx.cabFillLight.intensity = 0.35;
+    ctx.cabFillLight.distance = 8;
   }
   const sideSign = getStationPlatformSide(snapshot.currentStation.station) === 'left' ? -1 : 1;
   const eye = ctx.alignment.toWorldPoint(posM - 7.4, sideSign * 2.55, 2.72, false);

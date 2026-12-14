@@ -8,7 +8,6 @@ export interface IHallMaterials {
   readonly column: THREE.MeshStandardMaterial;
   readonly lightStrip: THREE.MeshStandardMaterial;
   readonly stopStrip: THREE.MeshStandardMaterial;
-  readonly stopBoard: THREE.MeshStandardMaterial;
   readonly portalConcrete: THREE.MeshStandardMaterial;
   readonly emergencyLamp: THREE.MeshStandardMaterial;
   readonly yellowBeacon: THREE.MeshStandardMaterial;

@@ -5,13 +5,13 @@ import type {
   WeatherModeId,
 } from './types';
 
-export const CAMERA_NEAR_PLANE_M = 0.08;
+export const CAMERA_NEAR_PLANE_M = 0.12;
 export const CAMERA_FAR_PLANE_M = 1400;
 export const RAIL_CROWN_HEIGHT_M = 0.22;
 export const MAX_SIMULATION_DT_SEC = 0.05;
 
 export const BLOOM_THRESHOLD = 0.98;
-export const BLOOM_STRENGTH_HIGH = 0.12;
+export const BLOOM_STRENGTH_HIGH = 0.11;
 export const BLOOM_STRENGTH_ULTRA = 0.12;
 export const BLOOM_RADIUS = 0.2;
 export const DEFAULT_TONE_MAPPING_EXPOSURE = 0.72;

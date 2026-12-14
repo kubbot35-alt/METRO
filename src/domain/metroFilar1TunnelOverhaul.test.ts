@@ -150,13 +150,13 @@ test('resolveTurnoutChambers includes all 9 Warsaw Metro junction hubs without o
   verifyNoStationOverlap(LINE_M2_STATIONS, m2Chambers);
 });
 
-test('buildTunnelWIndicatorSpecs generates W4, W5, W11a, and W11b signs strictly inside underground tunnel bounds', () => {
+test('buildTunnelWIndicatorSpecs generates W5, W11a, and W11b signs strictly inside underground tunnel bounds without W4 posts', () => {
   const m1Chambers = resolveTurnoutChambers('M1', LINE_M1_STATIONS, true, 300);
   const m1Len = LINE_M1_STATIONS[LINE_M1_STATIONS.length - 1].distanceM + 120;
   const m1Signs = buildTunnelWIndicatorSpecs(LINE_M1_STATIONS, m1Chambers, LINE_M1_SPEED_ZONES, 300, m1Len);
 
   const kinds = new Set(m1Signs.map((s) => s.kind));
-  assert.equal(kinds.has('W4'), true);
+  assert.equal(kinds.has('W4' as never), false);
   assert.equal(kinds.has('W5'), true);
   assert.equal(kinds.has('W11a'), true);
   assert.equal(kinds.has('W11b'), true);
@@ -165,5 +165,5 @@ test('buildTunnelWIndicatorSpecs generates W4, W5, W11a, and W11b signs strictly
   const m2Chambers = resolveTurnoutChambers('M2', LINE_M2_STATIONS, true, 300);
   const m2Len = LINE_M2_STATIONS[LINE_M2_STATIONS.length - 1].distanceM + 120;
   const m2Signs = buildTunnelWIndicatorSpecs(LINE_M2_STATIONS, m2Chambers, LINE_M2_SPEED_ZONES, 300, m2Len);
-  assert.ok(m2Signs.length >= 25);
+  assert.ok(m2Signs.length >= 12);
 });

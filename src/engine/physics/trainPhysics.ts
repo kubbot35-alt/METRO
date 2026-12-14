@@ -82,10 +82,8 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
     if (manualAxis !== undefined && manualAxis !== null) {
       target = manualAxis < -0.05 ? clampNumber(-manualAxis, 0, 1) : 0;
     }
-    // Quadratic response for brake lever for fine docking precision
-    const effectiveTarget = target * target;
-    const rate = effectiveTarget > currentBrake ? this.config.brakeRampPerSec : this.config.brakeRampPerSec * 1.8;
-    return rampTowards(currentBrake, effectiveTarget, rate * dt);
+    const rate = target > currentBrake ? this.config.brakeRampPerSec : this.config.brakeRampPerSec * 1.8;
+    return rampTowards(currentBrake, target, rate * dt);
   }
 
   private resolveThrottle(
@@ -102,9 +100,7 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
     const manualAxis = input.manualLeverAxis;
     if (manualAxis !== undefined && manualAxis !== null) {
       const target = manualAxis > 0.05 ? clampNumber(manualAxis, 0, 1) : 0;
-      // Quadratic curve for smooth initial power application
-      const effectiveTarget = target * target;
-      return rampTowards(currentThrottle, effectiveTarget, this.config.throttleRatePerSec * 2.2 * dt);
+      return rampTowards(currentThrottle, target, this.config.throttleRatePerSec * 2.2 * dt);
     }
     let next = currentThrottle;
     if (input.throttleUp) next += this.config.throttleRatePerSec * dt;
@@ -125,11 +121,10 @@ export class MetroTrainPhysics implements ITrainPhysicsModel {
   ): number {
     const effectiveMassKg = this.config.massKg * clampNumber(massMultiplier, 0.75, 2.6);
     const speedRatio = clampNumber(speedMs / (this.config.maxSpeedKmh / MS_TO_KMH), 0, 1);
-    // Smooth low-speed traction curve for silky starting from 0 km/h
-    const lowSpeedCurve = speedMs < 2.0 ? 0.65 + 0.35 * (speedMs / 2.0) : 1.0;
+    const lowSpeedCurve = speedMs < 1.5 ? 0.8 + 0.2 * (speedMs / 1.5) : 1.0;
     const tractionCurve = (1 - 0.35 * speedRatio) * lowSpeedCurve;
     const tractionN =
-      throttle * throttle * this.config.maxTractionForceN * tractionCurve * clampNumber(tractionMultiplier, 0, 1.5);
+      throttle * this.config.maxTractionForceN * tractionCurve * clampNumber(tractionMultiplier, 0, 1.5);
     const brakeScale = clampNumber(brakeGripMultiplier, 0.45, 1.2);
     const brakeN = emergencyBrake
       ? this.config.emergencyBrakeForceN * brakeScale

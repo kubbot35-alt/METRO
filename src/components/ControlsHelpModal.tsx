@@ -46,7 +46,7 @@ function buildDynamicShortcuts(raw?: Partial<IKeyBindingsMap>): readonly IShortc
     { id: 'cold_dark', keyPl: '1–4 (Cold & Dark)', keyEn: '1–4 (Cold & Dark)', actionPl: 'Sekwencja zimnego rozruchu: Bateria → 750V → Hamulce → SIP', actionEn: 'Cold & Dark startup: Battery → 750V → Brakes → SIP' },
     { id: 'ato', keyPl: 'A / [ / ]', keyEn: 'A / [ / ]', actionPl: 'Autopilot ATO (Wolna Jazda) / Tempomat −5 / +5 km/h', actionEn: 'ATO Autopilot (Sandbox) / Cruise target −5 / +5 km/h' },
     { id: 'media', keyPl: 'F8 / F9 / F10', keyEn: 'F8 / F9 / F10', actionPl: 'Dron 3D [F8] · Powtórka 30 s [F9] · Tryb Foto DSLR [F10]', actionEn: '3D Drone [F8] · 30s Replay [F9] · DSLR Photo Mode [F10]' },
-    { id: 'ui_sys', keyPl: 'H / ? · F1 · Esc · Shift+R', keyEn: 'H / ? · F1 · Esc · Shift+R', actionPl: 'Pomoc [H/?] · Tryb HUD [F1] · Pauza [Esc] · Restart [Shift+R]', actionEn: 'Help [H/?] · HUD Mode [F1] · Pause [Esc] · Restart [Shift+R]' },
+    { id: 'ui_sys', keyPl: 'H / F1 · ? · Esc · Shift+R', keyEn: 'H / F1 · ? · Esc · Shift+R', actionPl: 'Ukryj/Przełącz HUD [H/F1] · Pomoc [?] · Pauza [Esc] · Restart [Shift+R]', actionEn: 'Hide/Cycle HUD [H/F1] · Help [?] · Pause [Esc] · Restart [Shift+R]' },
   ];
 }
 

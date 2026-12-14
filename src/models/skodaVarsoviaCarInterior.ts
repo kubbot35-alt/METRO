@@ -53,13 +53,13 @@ function addOverheadLcdPanels(intGroup: THREE.Group, g: ISkodaVarsoviaGeometries
 
 function addInteriorHandrails(
   car: THREE.Group, g: ISkodaVarsoviaGeometries, m: ISkodaVarsoviaMaterials,
-  doorCentersZ: readonly number[], dummy: THREE.Object3D,
+  _doorCentersZ: readonly number[], dummy: THREE.Object3D,
 ): void {
   const { halfW, floorY } = VARSOVIA_DIMENSIONS;
-  const poles: Array<[number, number, number]> = doorCentersZ.map((dz) => [0, floorY + 1.14, dz]);
+  const poles: Array<[number, number, number]> = [];
   for (const s of [-1, 1] as const) {
     for (const pz of PIER_CENTERS_Z) {
-      poles.push([s * (halfW - 0.56), floorY + 1.14, pz - 1.56], [s * (halfW - 0.56), floorY + 1.14, pz + 1.56]);
+      poles.push([s * (halfW - 0.5), floorY + 1.14, pz - 1.56], [s * (halfW - 0.5), floorY + 1.14, pz + 1.56]);
     }
     const topRail = new THREE.Mesh(g.horizRail, m.handrailYellow);
     topRail.position.set(s * 0.56, 3.04, 0);

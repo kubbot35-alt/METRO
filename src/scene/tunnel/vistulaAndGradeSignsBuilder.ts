@@ -100,7 +100,7 @@ export function addGradientIndicatorBoards(
         map: tex,
         emissiveMap: tex,
         emissive: 0xffffff,
-        emissiveIntensity: 0.44,
+        emissiveIntensity: 0.22,
         roughness: 0.34,
         polygonOffset: true,
         polygonOffsetFactor: -1,
@@ -156,7 +156,7 @@ export function addVistulaPumpRoomDetails(
   const greenLampMat = new THREE.MeshStandardMaterial({
     color: 0x10b981,
     emissive: 0x10b981,
-    emissiveIntensity: 1.55,
+    emissiveIntensity: 0.55,
     roughness: 0.25,
   });
   disposables.push(pipeMat, steelMat, greenLampMat);
@@ -246,7 +246,7 @@ function addVistulaPumpPlaques(
     map: tex,
     emissiveMap: tex,
     emissive: 0xffffff,
-    emissiveIntensity: 0.52,
+    emissiveIntensity: 0.24,
     roughness: 0.35,
   });
   disposables.push(backGeo, faceGeo, tex, faceMat);

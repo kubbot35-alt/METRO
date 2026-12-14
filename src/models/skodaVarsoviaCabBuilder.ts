@@ -123,22 +123,22 @@ function addCabFrontMaskAndCoupler(
   m: ISkodaVarsoviaMaterials,
   extraGeos: THREE.BufferGeometry[],
 ): void {
-  const lowerMaskGeo = new RoundedBoxGeometry(2.3, 0.68, 0.46, 3, 0.085);
-  const redAccentGeo = new RoundedBoxGeometry(1.58, 0.12, 0.06, 2, 0.022);
+  const lowerMaskGeo = new RoundedBoxGeometry(2.26, 0.64, 0.36, 3, 0.08);
+  const redAccentGeo = new RoundedBoxGeometry(1.56, 0.1, 0.04, 2, 0.018);
   const apronGeo = createAerodynamicLowerApron();
   const couplerGeo = createScharfenbergCouplerGeometry(1);
   extraGeos.push(lowerMaskGeo, redAccentGeo, apronGeo, couplerGeo);
 
   const lowerMask = new THREE.Mesh(lowerMaskGeo, m.blackBand);
-  lowerMask.position.set(0, 1.38, 0.32);
+  lowerMask.position.set(0, 1.38, 0.24);
   lowerMask.rotation.x = 0.08;
   const frontRedAccent = new THREE.Mesh(redAccentGeo, m.warsawRed);
-  frontRedAccent.position.set(0, 1.32, 0.54);
+  frontRedAccent.position.set(0, 1.31, 0.425);
   const deflector = new THREE.Mesh(apronGeo, m.underframe);
-  deflector.position.set(0, 0.54, 0.38);
-  deflector.rotation.x = 0.18;
+  deflector.position.set(0, 0.54, 0.32);
+  deflector.rotation.x = 0.16;
   const coupler = new THREE.Mesh(couplerGeo, m.underframe);
-  coupler.position.set(0, 0.66, 0.44);
+  coupler.position.set(0, 0.66, 0.38);
   cab.add(lowerMask, frontRedAccent, deflector, coupler);
 }
 

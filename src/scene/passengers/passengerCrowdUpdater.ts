@@ -150,8 +150,8 @@ function applyStagedWaitingPose(
   phaseState: IPlatformPassengerPhaseResult,
 ): void {
   if (phaseState.phase === 'approach_doors') {
-    const stepX = THREE.MathUtils.lerp(u.waitX, u.doorEntryX, phaseState.approachBlend * 0.42);
-    const stepZ = THREE.MathUtils.lerp(u.baseZ, u.targetDoorZ, phaseState.approachBlend * 0.55);
+    const stepX = THREE.MathUtils.lerp(u.waitX, u.doorEntryX, phaseState.approachBlend * 0.18);
+    const stepZ = THREE.MathUtils.lerp(u.baseZ, u.targetDoorZ, phaseState.approachBlend * 0.48);
     const walkPhase = walkClock * 6.4 + u.phaseOffset;
     const moving = phaseState.approachBlend > 0.06 && phaseState.approachBlend < 0.96;
     u.group.position.set(stepX, PLATFORM_TOP_Y + (moving ? Math.abs(Math.sin(walkPhase)) * 0.025 : 0), stepZ);
@@ -184,8 +184,8 @@ function updateUnitGroup(
       continue;
     }
     const moveT = (progress - u.startProgress) / Math.max(0.01, u.endProgress - u.startProgress);
-    const startX = THREE.MathUtils.lerp(u.waitX, u.doorEntryX, 0.42);
-    const startZ = THREE.MathUtils.lerp(u.baseZ, u.targetDoorZ, 0.55);
+    const startX = THREE.MathUtils.lerp(u.waitX, u.doorEntryX, 0.18);
+    const startZ = THREE.MathUtils.lerp(u.baseZ, u.targetDoorZ, 0.48);
     const nextX = THREE.MathUtils.lerp(startX, u.doorEntryX, moveT);
     const nextZ = THREE.MathUtils.lerp(startZ, u.targetDoorZ, Math.min(1, moveT * 1.15));
     const phase = walkClock * 10.5 + u.phaseOffset;

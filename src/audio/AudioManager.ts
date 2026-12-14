@@ -452,6 +452,8 @@ export class AudioManager {
     }
 
     this.ctx = null;
+    this.compressor?.disconnect();
+    this.compressor = null;
     this.masterGain = null;
     this.primaryOsc = null;
     this.harmonicOsc = null;

@@ -14,9 +14,9 @@ function MinimalTopControls({ onCycleHudMode, onPause }: { readonly onCycleHudMo
   const { tr } = useI18n();
   return (
     <div className="fixed top-2 right-2 sm:right-4 z-10 pointer-events-auto flex items-center gap-1.5">
-      <button type="button" data-testid="hud-mode-toggle-btn" onClick={(e) => { e.currentTarget.blur(); onCycleHudMode(); }} title={tr('Zmień tryb HUD [F1]', 'Cycle HUD mode [F1]')} className="h-8 px-2.5 rounded-lg metro-glass-hud hover:border-[#f5c71a]/70 text-[#f5c71a] text-[11px] font-mono-tabular font-bold flex items-center gap-1.5 cursor-pointer">
+      <button type="button" data-testid="hud-mode-toggle-btn" onClick={(e) => { e.currentTarget.blur(); onCycleHudMode(); }} title={tr('Ukryj / Zmień tryb HUD [H]', 'Hide / Cycle HUD mode [H]')} className="h-8 px-2.5 rounded-lg metro-glass-hud hover:border-[#f5c71a]/70 text-[#f5c71a] text-[11px] font-mono-tabular font-bold flex items-center gap-1.5 cursor-pointer">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z" /><circle cx="12" cy="12" r="3" /></svg>
-        <span>[F1]</span>
+        <span>[H]</span>
       </button>
       <button type="button" onClick={(e) => { e.currentTarget.blur(); onPause(); }} title={tr('Pauza [Esc]', 'Pause [Esc]')} className="w-8 h-8 rounded-lg metro-glass-hud hover:border-[#f5c71a]/70 text-slate-200 flex items-center justify-center cursor-pointer">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="6" y="4" width="4" height="16" /><rect x="14" y="4" width="4" height="16" /></svg>

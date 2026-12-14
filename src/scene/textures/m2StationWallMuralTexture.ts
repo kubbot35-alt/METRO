@@ -26,7 +26,7 @@ function drawFangorBlurMural(
 function drawFangorHorizontalWaves(
   ctx: CanvasRenderingContext2D,
   w: number,
-  h: number,
+  _h: number,
   profile: IM2StationArchitectureProfile,
 ): void {
   for (let i = 0; i < 6; i += 1) {

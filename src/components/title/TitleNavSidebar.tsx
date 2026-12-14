@@ -60,8 +60,8 @@ function LanguageAndHelpRow({ onToggleHelp }: { readonly onToggleHelp: () => voi
       <button type="button" data-testid="title-lang-toggle" onClick={() => setLanguage(lang === 'pl' ? 'en' : 'pl')} className="flex-1 px-2.5 py-1.5 rounded-md border border-slate-700/80 bg-slate-900/75 hover:border-[#f5c71a]/70 text-xs font-mono-tabular font-bold text-slate-200 cursor-pointer">
         {lang === 'pl' ? 'PL / EN' : 'EN / PL'}
       </button>
-      <button type="button" data-testid="title-help-btn" aria-label={tr('Skróty Klawiszowe i Poradnik [H]', 'Controls & Quick Start Guide [H]')} onClick={onToggleHelp} className="px-2.5 h-8 rounded-md border border-slate-700/80 bg-slate-900/75 hover:border-[#f5c71a]/70 text-xs font-mono-tabular font-bold text-[#f5c71a] cursor-pointer whitespace-nowrap">
-        {tr('Pomoc [H]', 'Help [H]')}
+      <button type="button" data-testid="title-help-btn" aria-label={tr('Skróty Klawiszowe i Poradnik [?]', 'Controls & Quick Start Guide [?]')} onClick={onToggleHelp} className="px-2.5 h-8 rounded-md border border-slate-700/80 bg-slate-900/75 hover:border-[#f5c71a]/70 text-xs font-mono-tabular font-bold text-[#f5c71a] cursor-pointer whitespace-nowrap">
+        {tr('Pomoc [?]', 'Help [?]')}
       </button>
     </div>
   );

@@ -162,9 +162,20 @@ export function addThirdRailDeadZoneProps(
   const warnTex = createSectionSignTexture('warn', maxAnisotropy);
   const startTex = createSectionSignTexture('start', maxAnisotropy);
   const endTex = createSectionSignTexture('end', maxAnisotropy);
-  const warnMat = new THREE.MeshBasicMaterial({ map: warnTex, toneMapped: false });
-  const startMat = new THREE.MeshBasicMaterial({ map: startTex, toneMapped: false });
-  const endMat = new THREE.MeshBasicMaterial({ map: endTex, toneMapped: false });
+  const createSignFaceMat = (tex: THREE.CanvasTexture): THREE.MeshStandardMaterial =>
+    new THREE.MeshStandardMaterial({
+      map: tex,
+      emissiveMap: tex,
+      emissive: 0xffffff,
+      emissiveIntensity: 0.22,
+      roughness: 0.38,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    });
+  const warnMat = createSignFaceMat(warnTex);
+  const startMat = createSignFaceMat(startTex);
+  const endMat = createSignFaceMat(endTex);
 
   disposables.push(
     postGeo, housingGeo, faceGeo, entryRampGeo, exitRampGeo, sleeveGeo,

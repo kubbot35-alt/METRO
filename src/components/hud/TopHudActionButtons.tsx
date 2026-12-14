@@ -75,8 +75,8 @@ function SystemButtonsRow(p: ITopHudActionButtonsProps) {
   const muteLabel = p.muted ? tr('Włącz dźwięk [Shift+M]', 'Unmute audio [Shift+M]') : tr('Wycisz dźwięk [Shift+M]', 'Mute audio [Shift+M]');
   return (
     <>
-      <ToolbarActionButton testId="hud-mode-toggle-btn" label={tr('Tryb HUD [F1]', 'HUD Mode [F1]')} onClick={p.onCycleHudMode} className={`${PILL_BTN} bg-slate-900/75 hover:border-[#f5c71a]/70 border-slate-700/80 text-[#f5c71a]`}>
-        <EyeHudIcon /><span className="hidden 2xl:inline">[F1]</span>
+      <ToolbarActionButton testId="hud-mode-toggle-btn" label={tr('Ukryj / Tryb HUD [H]', 'Hide / Cycle HUD [H]')} onClick={p.onCycleHudMode} className={`${PILL_BTN} bg-slate-900/75 hover:border-[#f5c71a]/70 border-slate-700/80 text-[#f5c71a]`}>
+        <EyeHudIcon /><span className="hidden 2xl:inline">[H]</span>
       </ToolbarActionButton>
       <ToolbarActionButton testId="help-toggle-btn" label={tr('Pomoc [?]', 'Help [?]')} onClick={p.onToggleHelp} className={`${SQ_BTN} text-[#f5c71a] font-mono-tabular font-bold text-sm`}>?</ToolbarActionButton>
       <ToolbarActionButton testId="metro-mute-btn" pressed={p.muted} label={muteLabel} onClick={p.onToggleMute} className={`${SQ_BTN} ${p.muted ? 'border-rose-500/70 text-rose-300' : 'text-slate-200'}`}><MuteVolumeIcon muted={p.muted} /></ToolbarActionButton>

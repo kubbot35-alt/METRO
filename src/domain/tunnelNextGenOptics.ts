@@ -1,7 +1,7 @@
 import type { ITurnoutChamberSpec } from './turnoutChamberCatalog';
 import type { ISpeedLimitZone, IStationSpec } from './types';
 
-export type TunnelIndicatorKind = 'W4' | 'W5' | 'W11a' | 'W11b';
+export type TunnelIndicatorKind = 'W5' | 'W11a' | 'W11b';
 
 export interface ITunnelHeadlightInput {
   readonly noseWorldX: number;
@@ -139,7 +139,7 @@ export function evaluateThirdRailArcFlash(input: IThirdRailArcEvalInput): IThird
 }
 
 export function buildTunnelWIndicatorSpecs(
-  stations: readonly IStationSpec[],
+  _stations: readonly IStationSpec[],
   chambers: readonly ITurnoutChamberSpec[],
   speedZones: readonly ISpeedLimitZone[],
   undergroundStartM: number,
@@ -151,10 +151,6 @@ export function buildTunnelWIndicatorSpecs(
       specs.push(spec);
     }
   };
-  for (let i = 0; i < stations.length; i += 1) {
-    const st = stations[i];
-    pushIfValid({ id: `w4_${st.id}`, kind: 'W4', distanceM: st.distanceM + 2.5, lateralX: 2.05, label: 'W4' });
-  }
   for (let i = 0; i < chambers.length; i += 1) {
     const ch = chambers[i];
     pushIfValid({ id: `w5_${ch.id}`, kind: 'W5', distanceM: ch.startM + 4, lateralX: 2.28, label: 'W5' });

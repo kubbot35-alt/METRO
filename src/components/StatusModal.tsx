@@ -41,7 +41,7 @@ function PauseExtraButtons({ replayAvailable, onOpenReplay, onOpenPhotoMode, onO
       )}
       {onOpenHelp && (
         <button type="button" data-testid="pause-help-btn" onClick={onOpenHelp} className="w-full py-2.5 bg-slate-800/85 hover:bg-slate-700 border border-slate-600/80 text-slate-200 font-medium text-sm rounded-lg cursor-pointer">
-          {tr('Skróty Klawiszowe i Poradnik [H]', 'Controls & Quick Start Guide [H]')}
+          {tr('Skróty Klawiszowe i Poradnik [?]', 'Controls & Quick Start Guide [?]')}
         </button>
       )}
       {onOpenReplay && (

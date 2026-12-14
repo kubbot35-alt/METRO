@@ -17,8 +17,8 @@ export function StopApproachBar({
         <div className="absolute top-0 bottom-0 w-1.5 bg-amber-400 rounded" style={{ left: `${Math.max(0, Math.min(98, progressRatio * 100))}%` }} />
       </div>
       {!compact && (
-        <span className="text-[10px] font-mono-tabular text-slate-400 whitespace-nowrap">
-          {tr('W/S Moc · Spacja Hamulec · Cel: STOP', 'W/S Power · Space Brake · Target: STOP')}
+        <span className="block truncate text-[10px] font-mono-tabular text-slate-400">
+          {tr('W/S Moc · Spacja Ham. · STOP', 'W/S Pwr · Space Brk · STOP')}
         </span>
       )}
     </div>

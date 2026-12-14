@@ -52,8 +52,8 @@ function buildRiderSlots(cfg: IInTrainRiderConfig): { seated: IRiderSlot[]; stan
     cfg.poleCentersZ.forEach((pz, pIdx) => {
       for (let k = 0; k < 4; k += 1) {
         const seed = c * 31 + pIdx * 11 + k * 5;
-        const ox = ((k % 2 === 0 ? -1 : 1) * (0.24 + (seed % 3) * 0.08));
-        const oz = pz + (k < 2 ? -0.45 : 0.45) + ((seed % 5) - 2) * 0.06;
+        const ox = ((k % 2 === 0 ? -1 : 1) * (0.2 + (seed % 3) * 0.065));
+        const oz = pz + (k < 2 ? -0.52 : 0.52) + ((seed % 5) - 2) * 0.05;
         const yaw = (seed % 7) * 0.9;
         dummy.position.set(ox, cfg.floorY, oz);
         dummy.rotation.set(0, yaw, 0);

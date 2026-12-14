@@ -27,13 +27,13 @@ function createTowerMaterials(disposables: Array<{ dispose(): void }>): ITowerMa
     clearcoat: 0.9, clearcoatRoughness: 0.06, transparent: true, opacity: 0.58,
   });
   const consoleGlow = new THREE.MeshStandardMaterial({
-    color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.9, roughness: 0.25,
+    color: 0x38bdf8, emissive: 0x0ea5e9, emissiveIntensity: 0.48, roughness: 0.25,
   });
   const warmLight = new THREE.MeshStandardMaterial({
-    color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.85, roughness: 0.2,
+    color: 0xfef3c7, emissive: 0xfde68a, emissiveIntensity: 0.45, roughness: 0.2,
   });
   const beaconRed = new THREE.MeshStandardMaterial({
-    color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 2.0, roughness: 0.2,
+    color: 0xef4444, emissive: 0xef4444, emissiveIntensity: 0.75, roughness: 0.2,
   });
   disposables.push(concrete, steel, darkSteel, glass, consoleGlow, warmLight, beaconRed);
   return { concrete, steel, darkSteel, glass, consoleGlow, warmLight, beaconRed };
@@ -105,7 +105,7 @@ export function addDepotControlTower(
   const signMat = new THREE.MeshStandardMaterial({
     map: initialDepotId === 'stp_karolin' ? karolinTex : kabatyTex,
     emissiveMap: initialDepotId === 'stp_karolin' ? karolinTex : kabatyTex,
-    emissive: 0xffffff, emissiveIntensity: 0.6, roughness: 0.32,
+    emissive: 0xffffff, emissiveIntensity: 0.28, roughness: 0.32,
   });
   disposables.push(kabatyTex, karolinTex, signGeo, signMat);
 

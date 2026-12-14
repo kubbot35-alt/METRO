@@ -13,7 +13,7 @@ import type { TrackAlignment } from '../domain/trackAlignment';
 import { getStationPlatformLayout } from '../domain/trackGeometry';
 import type { IMetroLineSpec, ISimulationSnapshot, IStationSpec, LanguageId, TimeOfDayId } from '../domain/types';
 import type { IAdTexturePool } from './adTexturePool';
-import { createGranitePlatformPbrSet, createPlatformClockTexture, createStationSignTexture, createStationWallPbrSet, createStopMarkerTexture, createTactileSafetyStripPbrSet, resolveStationWallFinish } from './proceduralTextures';
+import { createGranitePlatformPbrSet, createPlatformClockTexture, createStationSignTexture, createStationWallPbrSet, createTactileSafetyStripPbrSet, resolveStationWallFinish } from './proceduralTextures';
 import { addStationAdvertisements, createStationAdsContext } from './stationAdsBuilder';
 import { addPlatformFurniture, type IStationSipMaterialPair } from './stationFurnitureBuilder';
 import { buildStationHallShell } from './stationHallBuilder';
@@ -129,12 +129,11 @@ function initSharedAssets(
 ): ISharedStationMats {
   const platformPbr = createGranitePlatformPbrSet(maxAnisotropy);
   const tactilePbr = createTactileSafetyStripPbrSet(maxAnisotropy);
-  const stopTex = createStopMarkerTexture(maxAnisotropy);
   const clockTexPlayer = createPlatformClockTexture(lineBadge, destLed, lineCss, maxAnisotropy);
   const clockTexOpp = createPlatformClockTexture(lineBadge, oppDestLed, lineCss, maxAnisotropy);
   const exitSignTex = createExitSignTexture(maxAnisotropy);
-  const sharedMats = createSharedStationMaterials(platformPbr, tactilePbr, stopTex, clockTexPlayer, clockTexOpp, liveClock.texture, exitSignTex);
-  disposables.push(platformPbr, tactilePbr, stopTex, clockTexPlayer, clockTexOpp, exitSignTex, liveClock, ...Object.values(sharedMats));
+  const sharedMats = createSharedStationMaterials(platformPbr, tactilePbr, clockTexPlayer, clockTexOpp, liveClock.texture, exitSignTex);
+  disposables.push(platformPbr, tactilePbr, clockTexPlayer, clockTexOpp, exitSignTex, liveClock, ...Object.values(sharedMats));
   return sharedMats;
 }
 
@@ -328,8 +327,8 @@ function createSingleStation(
   const signCode = activeProfile?.officialCode ?? station.code;
   const signLineBadge = m2Profile ? 'M2' : m1Profile ? 'M1' : lineBadge;
   const signTex = createStationSignTexture(station.name, signCode, activeProfile?.accentHex ?? station.accentHex, maxAnisotropy, signLineBadge);
-  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.48, roughness: 0.36 });
-  const accentGlowMat = new THREE.MeshStandardMaterial({ color: activeProfile?.accentHex ?? station.accentHex, emissive: activeProfile?.accentHex ?? station.accentHex, emissiveIntensity: 0.52, roughness: 0.32 });
+  const signMat = new THREE.MeshStandardMaterial({ map: signTex, emissiveMap: signTex, emissive: 0xffffff, emissiveIntensity: 0.32, roughness: 0.42 });
+  const accentGlowMat = new THREE.MeshStandardMaterial({ color: activeProfile?.accentHex ?? station.accentHex, emissive: activeProfile?.accentHex ?? station.accentHex, emissiveIntensity: 0.38, roughness: 0.36 });
   disposables.push(wallPbr, wallMat, signTex, signMat, accentGlowMat);
 
   const stationMats = createStationMaterialOverrides(mats, activeProfile, disposables);

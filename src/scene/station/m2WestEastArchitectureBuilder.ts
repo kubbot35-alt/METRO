@@ -102,7 +102,7 @@ function buildCortenCeilingCoffers(
 }
 
 function buildJanuszaGreenNeons(
-  group: THREE.Group, centerZ: number, ceilY: number, profile: IM2StationArchitectureProfile, disposables: Array<{ dispose(): void }>,
+  group: THREE.Group, centerZ: number, ceilY: number, _profile: IM2StationArchitectureProfile, disposables: Array<{ dispose(): void }>,
 ): void {
   const neonMat = new THREE.MeshStandardMaterial({ color: 0xbbf7d0, emissive: 0x22c55e, emissiveIntensity: 1.15, roughness: 0.18 });
   const copperMat = new THREE.MeshStandardMaterial({ color: 0x92400e, roughness: 0.36, metalness: 0.68 });
@@ -212,7 +212,7 @@ function buildZaciszeFluorescentGrid(
 }
 
 function buildBrodnoSkylightsAndSidings(
-  group: THREE.Group, centerZ: number, hallLength: number, ceilY: number, profile: IM2StationArchitectureProfile, disposables: Array<{ dispose(): void }>,
+  group: THREE.Group, centerZ: number, hallLength: number, ceilY: number, _profile: IM2StationArchitectureProfile, disposables: Array<{ dispose(): void }>,
 ): void {
   const glassMat = new THREE.MeshStandardMaterial({ color: 0xf0f9ff, emissive: 0xe0f2fe, emissiveIntensity: 0.88, roughness: 0.14 });
   const silverMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.28, metalness: 0.62 });

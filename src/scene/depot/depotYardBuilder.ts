@@ -1,8 +1,8 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { M1_SURFACE_ELEVATION_M, M1_TUNNEL_PORTAL_M, type TrackAlignment } from '../../domain/trackAlignment';
-import { createArchedRoofGeometry, createSculptedBogieFrameGeometry } from '../shared/sculptedGeometryUtils';
 import type { IDepotMaterials } from './depotMaterials';
+import { buildDetailedParkedConsist } from './depotParkedConsistBuilder';
 
 export function addOutdoorTerrainAndEmbankment(
   root: THREE.Group, alignment: TrackAlignment, mats: IDepotMaterials, disposables: Array<{ dispose(): void }>,
@@ -43,9 +43,9 @@ export function addStablingSidingsAndTrains(root: THREE.Group, mats: IDepotMater
   sleepers.instanceMatrix.needsUpdate = true;
   sleepers.frustumCulled = false;
   root.add(sleepers);
-  addParkedDepotTrain(root, -9.6, ySurf, -118, 3, mats, disposables);
-  addParkedDepotTrain(root, -14.2, ySurf, -95, 3, mats, disposables);
-  addParkedDepotTrain(root, 6.4, ySurf, -148, 3, mats, disposables);
+  buildDetailedParkedConsist(root, -9.6, -118, ySurf, 3, { body: 0xe2e8f0, stripe: 0xdc2626, lower: 0xfacc15, roof: 0x475569 }, disposables);
+  buildDetailedParkedConsist(root, -14.2, -95, ySurf, 3, { body: 0xf1f5f9, stripe: 0xe11d48, lower: 0xfacc15, roof: 0x334155 }, disposables);
+  buildDetailedParkedConsist(root, 6.4, -148, ySurf, 3, { body: 0xdbeafe, stripe: 0xdc2626, lower: 0xeab308, roof: 0x475569 }, disposables);
 }
 
 function buildSingleSiding(
@@ -71,50 +71,4 @@ function buildSingleSiding(
   bufGroup.add(bar, stripe, legL, legR);
   root.add(bufGroup);
   return idx;
-}
-
-interface IParkedCarGeos {
-  readonly body: THREE.BufferGeometry;
-  readonly roof: THREE.BufferGeometry;
-  readonly win: THREE.BufferGeometry;
-  readonly red: THREE.BufferGeometry;
-  readonly hvac: THREE.BufferGeometry;
-  readonly bogie: THREE.BufferGeometry;
-}
-
-function createParkedCarMeshes(cz: number, geos: IParkedCarGeos, mats: IDepotMaterials): THREE.Mesh[] {
-  const body = new THREE.Mesh(geos.body, mats.trainBody); body.position.set(0, 2.08, cz); body.receiveShadow = true;
-  const roof = new THREE.Mesh(geos.roof, mats.trainBody); roof.position.set(0, 3.45, cz);
-  const win = new THREE.Mesh(geos.win, mats.trainGlass); win.position.set(0, 2.45, cz);
-  const red = new THREE.Mesh(geos.red, mats.trainRed); red.position.set(0, 1.05, cz);
-  const hvacA = new THREE.Mesh(geos.hvac, mats.steel); hvacA.position.set(0, 3.74, cz - 4.0);
-  const hvacB = new THREE.Mesh(geos.hvac, mats.steel); hvacB.position.set(0, 3.74, cz + 4.0);
-  const bogieA = new THREE.Mesh(geos.bogie, mats.darkConcrete); bogieA.position.set(0, 0.55, cz - 5.2);
-  const bogieB = new THREE.Mesh(geos.bogie, mats.darkConcrete); bogieB.position.set(0, 0.55, cz + 5.2);
-  return [body, roof, win, red, hvacA, hvacB, bogieA, bogieB];
-}
-
-function addParkedDepotTrain(
-  root: THREE.Group, x: number, ySurf: number, frontZ: number, carCount: number, mats: IDepotMaterials, disposables: Array<{ dispose(): void }>,
-): void {
-  const [carLen, gap] = [17.2, 0.9];
-  const geos: IParkedCarGeos = {
-    body: new RoundedBoxGeometry(2.74, 2.86, carLen, 3, 0.14),
-    roof: createArchedRoofGeometry(2.7, carLen - 0.12, 0.16, 0.24),
-    win: new RoundedBoxGeometry(2.78, 1.05, carLen - 0.8, 2, 0.08),
-    red: new RoundedBoxGeometry(2.78, 0.52, carLen - 0.2, 2, 0.06),
-    hvac: new RoundedBoxGeometry(1.75, 0.28, 3.4, 2, 0.08),
-    bogie: createSculptedBogieFrameGeometry(),
-  };
-  const yellowNoseGeo = new RoundedBoxGeometry(2.72, 0.65, 0.28, 3, 0.09);
-  disposables.push(...Object.values(geos), yellowNoseGeo);
-  const trainGroup = new THREE.Group();
-  trainGroup.position.set(x, ySurf, frontZ);
-  for (let i = 0; i < carCount; i += 1) {
-    trainGroup.add(...createParkedCarMeshes(i * (carLen + gap) + carLen * 0.5, geos, mats));
-  }
-  const frontYellow = new THREE.Mesh(yellowNoseGeo, mats.trainYellow); frontYellow.position.set(0, 1.48, -0.05);
-  const rearYellow = new THREE.Mesh(yellowNoseGeo, mats.trainYellow); rearYellow.position.set(0, 1.48, carCount * (carLen + gap) - gap + 0.05);
-  trainGroup.add(frontYellow, rearYellow);
-  root.add(trainGroup);
 }

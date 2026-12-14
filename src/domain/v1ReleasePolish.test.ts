@@ -143,8 +143,9 @@ describe('v1.0 Release Polish — Incognito Fallback & Help Key H', () => {
     assert.equal(detectDefaultGraphicsQuality({ viewportWidth: 390, hasCoarsePointer: true, deviceMemoryGb: 4 }), 'low');
   });
 
-  it('plain KeyH toggles Help Guide while Shift+KeyH does not open Help', () => {
+  it('plain KeyH cycles/hides HUD while Shift+KeyH does not trigger HUD or Help, and ? toggles Help', () => {
     let helpToggled = 0;
+    let hudToggled = 0;
     const queued = new Set<Parameters<typeof dispatchOneShotKey>[5] extends Set<infer T> ? T : never>();
     const callbacks = {
       onPauseToggle: () => {},
@@ -152,17 +153,22 @@ describe('v1.0 Release Polish — Incognito Fallback & Help Key H', () => {
       onStartRequested: () => {},
       onFirstInteraction: () => {},
       onMuteToggle: () => {},
+      onHudModeCycle: () => {
+        hudToggled += 1;
+      },
       onHelpToggle: () => {
         helpToggled += 1;
       },
     };
     dispatchOneShotKey('KeyH', 'h', false, false, false, queued, callbacks);
-    assert.equal(helpToggled, 1);
+    assert.equal(hudToggled, 1);
+    assert.equal(helpToggled, 0);
 
     dispatchOneShotKey('KeyH', 'H', true, false, false, queued, callbacks);
-    assert.equal(helpToggled, 1);
+    assert.equal(hudToggled, 1);
+    assert.equal(helpToggled, 0);
 
     dispatchOneShotKey('Slash', '?', true, true, false, queued, callbacks);
-    assert.equal(helpToggled, 2);
+    assert.equal(helpToggled, 1);
   });
 });

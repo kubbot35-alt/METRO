@@ -24,17 +24,17 @@ export function buildInspiroAerodynamicNose(
 }
 
 function createInspiroWedgeApronGeo(carWidth: number): THREE.BufferGeometry {
-  const halfW = carWidth * 0.48;
+  const halfW = carWidth * 0.46;
   const shape = new THREE.Shape();
   shape.moveTo(-halfW, 0);
-  shape.quadraticCurveTo(-halfW * 0.96, 0.45, -halfW * 0.78, 0.74);
-  shape.quadraticCurveTo(0, 0.88, halfW * 0.78, 0.74);
-  shape.quadraticCurveTo(halfW * 0.96, 0.45, halfW, 0);
+  shape.quadraticCurveTo(-halfW * 0.94, 0.42, -halfW * 0.78, 0.76);
+  shape.quadraticCurveTo(0, 0.86, halfW * 0.78, 0.76);
+  shape.quadraticCurveTo(halfW * 0.94, 0.42, halfW, 0);
   shape.closePath();
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 1.02, bevelEnabled: true, bevelThickness: 0.14, bevelSize: 0.08, bevelSegments: 3, curveSegments: 12,
+    depth: 0.56, bevelEnabled: true, bevelThickness: 0.08, bevelSize: 0.06, bevelSegments: 3, curveSegments: 14,
   });
-  geo.translate(0, 0, -0.51);
+  geo.translate(0, 0, -0.28);
   geo.computeVertexNormals();
   return geo;
 }
@@ -61,20 +61,16 @@ function addSculptedWedgeNoseShell(
 ): void {
   const lowerApronGeo = createInspiroWedgeApronGeo(cfg.carWidth);
   const lowerApron = new THREE.Mesh(lowerApronGeo, mats.bodyRedWedge);
-  lowerApron.position.set(0, 0.68, zBase + dir * 0.56);
-
-  const bumperArchGeo = new THREE.CylinderGeometry(cfg.carWidth * 0.46, cfg.carWidth * 0.48, 0.72, 24, 1, false, 0, Math.PI);
-  if (dir < 0) bumperArchGeo.rotateY(Math.PI);
-  const bumperArch = new THREE.Mesh(bumperArchGeo, mats.bodyRedWedge);
-  bumperArch.position.set(0, 1.04, zBase + dir * 0.86);
+  lowerApron.position.set(0, 0.68, zBase + dir * 0.76);
+  lowerApron.rotation.x = dir * 0.14;
 
   const upperHoodGeo = createInspiroRoofCanopyGeo(cfg.carWidth);
   const upperHood = new THREE.Mesh(upperHoodGeo, mats.roofSilver);
   upperHood.position.set(0, 3.3, zBase + dir * 0.28);
   upperHood.rotation.x = dir * 0.18;
 
-  group.add(lowerApron, bumperArch, upperHood);
-  disposables.push(lowerApronGeo, bumperArchGeo, upperHoodGeo);
+  group.add(lowerApron, upperHood);
+  disposables.push(lowerApronGeo, upperHoodGeo);
 }
 
 function addSideRedYellowWedges(
@@ -184,7 +180,7 @@ function addSideCctvPodsAndCoupler(
   });
   const couplerGeo = createScharfenbergCouplerGeometry(dir);
   const coupler = new THREE.Mesh(couplerGeo, mats.bogieDark);
-  coupler.position.set(0, 0.56, zBase + dir * 0.96);
+  coupler.position.set(0, 0.56, zBase + dir * 0.88);
   group.add(coupler);
   disposables.push(stalkGeo, podGeo, couplerGeo);
 }

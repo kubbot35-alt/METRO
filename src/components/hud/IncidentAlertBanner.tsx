@@ -37,7 +37,7 @@ export function IncidentAlertBanner({
       <div
         role="status"
         data-testid="incident-resolution-toast"
-        className={`pointer-events-auto w-full max-w-xl rounded-xl border px-3.5 py-2 shadow-xl backdrop-blur-sm transition-all ${
+        className={`pointer-events-auto w-full max-w-xl rounded-lg border px-3.5 py-2 shadow-xl transition-all ${
           lastResolution.success
             ? 'border-emerald-400/75 bg-[#071913]/95 text-emerald-100'
             : 'border-amber-400/75 bg-[#1a1306]/95 text-amber-100'
@@ -93,7 +93,7 @@ export function IncidentAlertBanner({
       role="alert"
       data-testid="incident-alert-banner"
       data-incident-kind={activeIncident.kind}
-      className={`pointer-events-auto w-full max-w-xl rounded-xl border px-3.5 py-2.5 shadow-2xl backdrop-blur-sm ${
+      className={`pointer-events-auto w-full max-w-xl rounded-lg border px-3.5 py-2.5 shadow-2xl ${
         isSevere
           ? 'border-rose-400/85 bg-[#1b090d]/95 text-rose-50'
           : 'border-amber-400/85 bg-[#161005]/95 text-amber-50'

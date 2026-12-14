@@ -124,7 +124,7 @@ export function StpKabatyPulloutChecklistHud({
   return (
     <aside
       data-testid="stp-pullout-checklist-hud"
-      className="fixed top-[102px] right-3 z-20 w-[304px] pointer-events-auto metro-glass-hud rounded-xl border border-amber-400/55 p-3 space-y-2 shadow-2xl"
+      className="fixed top-[58px] right-3 z-20 w-[292px] pointer-events-auto metro-glass-hud rounded-xl border border-amber-400/50 p-2.5 space-y-2 shadow-2xl"
     >
       <div className="flex items-center justify-between gap-2">
         <div>

@@ -322,8 +322,7 @@ export function WtpHubScreen({
 
           <footer className="flex flex-wrap items-center justify-between gap-2 pt-2 text-[11px] font-mono-tabular text-slate-500">
             <span>
-              WTP Warszawa Simulator v2.0 FINAL ({HUB_SAVE_VERSION}) · {totalDistanceKm.toFixed(1)} km ·{' '}
-              {tr('F11: Monitor wydajności', 'F11: Performance Monitor')}
+              WTP Warszawa Simulator v2.0 FINAL ({HUB_SAVE_VERSION}) · {totalDistanceKm.toFixed(1)} km
             </span>
             <span>
               {tr(

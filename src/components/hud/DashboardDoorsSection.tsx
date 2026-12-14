@@ -5,12 +5,12 @@ import { useI18n } from '../../i18n/LanguageContext';
 const HIGHLIGHT_RING = 'ring-2 ring-cyan-300 shadow-[0_0_16px_rgba(34,211,238,0.85)] animate-pulse';
 
 function doorButtonClass(active: boolean, retryFault: boolean, recommended: boolean, canToggle: boolean, highlighted: boolean): string {
-  const base = active && retryFault ? 'bg-amber-500 border-amber-300 text-slate-950 cursor-pointer'
-    : active ? 'bg-emerald-500 border-emerald-300 text-slate-950 cursor-pointer'
-    : recommended ? 'bg-emerald-600 hover:bg-emerald-500 border-emerald-400 text-slate-950 cursor-pointer'
-    : canToggle ? 'bg-slate-800 hover:bg-slate-700 border-slate-600 text-slate-200 cursor-pointer'
-    : 'bg-slate-900 border-slate-800 text-slate-500 cursor-not-allowed';
-  return `px-1.5 py-1.5 rounded text-[10.5px] font-mono-tabular font-bold whitespace-nowrap transition-colors border ${base} ${highlighted ? HIGHLIGHT_RING : ''}`;
+  const base = active && retryFault ? 'bg-amber-950/85 border-amber-400/90 text-amber-200 cursor-pointer'
+    : active ? 'bg-emerald-950/85 border-emerald-400/90 text-emerald-200 cursor-pointer'
+    : recommended ? 'bg-slate-800/95 hover:bg-slate-800 border-emerald-400/80 text-emerald-200 cursor-pointer'
+    : canToggle ? 'bg-slate-900/90 hover:bg-slate-800 border-slate-700 text-slate-200 cursor-pointer'
+    : 'bg-slate-950/80 border-slate-800 text-slate-500 cursor-not-allowed';
+  return `px-1.5 py-1 rounded text-[10px] font-mono-tabular font-semibold whitespace-nowrap transition-colors border ${base} ${highlighted ? HIGHLIGHT_RING : ''}`;
 }
 
 function getDoorsMeta(snapshot: ISimulationSnapshot, tr: (p: string, e: string) => string) {

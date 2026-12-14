@@ -43,8 +43,8 @@ export function getHudModeToastLabel(mode: HudVisibilityMode, lang: LanguageId):
   const opt = HUD_VISIBILITY_MODES.find((item) => item.id === mode) ?? HUD_VISIBILITY_MODES[0];
   if (mode === 'clean') {
     return lang === 'en'
-      ? `${opt.labelEn} — press [F1] to restore HUD`
-      : `${opt.labelPl} — naciśnij [F1], aby przywrócić HUD`;
+      ? `${opt.labelEn} — press [H] or [F1] to restore HUD`
+      : `${opt.labelPl} — naciśnij [H] lub [F1], aby przywrócić HUD`;
   }
-  return lang === 'en' ? `HUD: ${opt.labelEn} [F1]` : `HUD: ${opt.labelPl} [F1]`;
+  return lang === 'en' ? `HUD: ${opt.labelEn} [H / F1]` : `HUD: ${opt.labelPl} [H / F1]`;
 }

@@ -108,8 +108,8 @@ export function dispatchOneShotKey(
   if (dispatchContextualKey(code, shiftKey, !isTitle && !isModalOpen, queued, callbacks, bindings)) {
     return;
   }
-  if (code === 'F1') callbacks?.onHudModeCycle?.();
-  else if (key === '?' || (code === 'KeyH' && !shiftKey)) callbacks?.onHelpToggle();
+  if (code === 'F1' || (code === 'KeyH' && !shiftKey)) callbacks?.onHudModeCycle?.();
+  else if (key === '?') callbacks?.onHelpToggle();
   else if (code === 'Escape' || (code === 'KeyP' && shiftKey)) callbacks?.onPauseToggle();
   else if (code === 'KeyU') callbacks?.onMuteToggle();
 }

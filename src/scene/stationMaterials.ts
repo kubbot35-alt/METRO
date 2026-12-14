@@ -8,19 +8,18 @@ export interface ISharedStationMats extends IHallMaterials, IStationFurnitureMat
 export function createSharedStationMaterials(
   platformPbr: IPbrTextureSet,
   tactilePbr: IPbrTextureSet,
-  stopTex: THREE.CanvasTexture,
   clockTexPlayer: THREE.CanvasTexture,
   clockTexOpp: THREE.CanvasTexture,
   liveClockTex: THREE.CanvasTexture,
   exitSignTex: THREE.CanvasTexture,
 ): ISharedStationMats {
   return {
-    ...createStructureAndLightingMaterials(platformPbr, stopTex),
+    ...createStructureAndLightingMaterials(platformPbr),
     ...createFurnitureAndClockMaterials(tactilePbr, clockTexPlayer, clockTexOpp, liveClockTex, exitSignTex),
   };
 }
 
-function createStructureAndLightingMaterials(platformPbr: IPbrTextureSet, stopTex: THREE.CanvasTexture) {
+function createStructureAndLightingMaterials(platformPbr: IPbrTextureSet) {
   return {
     platform: new THREE.MeshPhysicalMaterial({
       map: platformPbr.map,
@@ -48,7 +47,6 @@ function createStructureAndLightingMaterials(platformPbr: IPbrTextureSet, stopTe
     yellowBeacon: new THREE.MeshStandardMaterial({ color: 0xfacc15, emissive: 0xf59e0b, emissiveIntensity: 0.52, roughness: 0.22 }),
     yellowBeaconHalo: new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
     stopStrip: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, emissive: 0x94a3b8, emissiveIntensity: 0.1, roughness: 0.72, metalness: 0.04, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    stopBoard: new THREE.MeshStandardMaterial({ map: stopTex, emissiveMap: stopTex, emissive: 0xffffff, emissiveIntensity: 0.44, roughness: 0.28, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
   };
 }
 
@@ -104,9 +102,8 @@ export function applyStationNightLighting(
   sharedMats.clockScreenOpposite.emissiveIntensity = active ? 0.12 : 0.45;
   sharedMats.liveDigitalClock.emissiveIntensity = active ? 0.35 : 0.52;
   sharedMats.stopStrip.emissiveIntensity = active ? 0.04 : 0.1;
-  sharedMats.stopBoard.emissiveIntensity = active ? 0.32 : 0.44;
-  sharedMats.exitSign.emissiveIntensity = active ? 0.32 : 0.48;
-  accentGlowMats.forEach((m) => { m.emissiveIntensity = active ? 0.12 : 0.52; });
-  signMats.forEach((m) => { m.emissiveIntensity = active ? 0.18 : 0.45; });
+  sharedMats.exitSign.emissiveIntensity = active ? 0.24 : 0.34;
+  accentGlowMats.forEach((m) => { m.emissiveIntensity = active ? 0.12 : 0.38; });
+  signMats.forEach((m) => { m.emissiveIntensity = active ? 0.18 : 0.32; });
   nightGroups.forEach((ng) => { ng.visible = active; });
 }

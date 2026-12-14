@@ -41,6 +41,8 @@ function getAspectHex(aspect: SignalAspect): number {
 }
 
 export class SceneAtmosphereController implements ISceneAtmosphereController {
+  private readonly baseStationIntensity = new WeakMap<THREE.PointLight, number>();
+
   public applyAtmosphere(
     ctx: ISceneRendererContext,
     outdoorBlend: number,
@@ -72,6 +74,7 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
       const userMult = computeExposureMultiplier(ctx.settings.exposurePercent);
       ctx.renderer.toneMappingExposure = ctx.currentExposure * visorDim * userMult;
     }
+    this.applyStationLightAttenuation(ctx, b);
     this.applyHemiAndSunLights(ctx, b, timeOfDayId, Math.min(0.13, Math.max(0.042, tunnelAmbientIntensity)), preset);
   }
 
@@ -80,12 +83,25 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
     ctx.appliedTimeOfDayId = snapshot.timeOfDay.id;
     const tod = snapshot.timeOfDay;
     if (ctx.stationLightA) {
-      ctx.stationLightA.intensity = tod.stationLightIntensityA;
+      this.baseStationIntensity.set(ctx.stationLightA, tod.stationLightIntensityA);
       ctx.stationLightA.color.setHex(tod.stationLightColorHex);
     }
     if (ctx.stationLightB) {
-      ctx.stationLightB.intensity = tod.stationLightIntensityB;
+      this.baseStationIntensity.set(ctx.stationLightB, tod.stationLightIntensityB);
       ctx.stationLightB.color.setHex(tod.stationLightColorHex);
+    }
+    this.applyStationLightAttenuation(ctx, snapshot.trackProfile.outdoorBlend);
+  }
+
+  private applyStationLightAttenuation(ctx: ISceneRendererContext, outdoorBlend: number): void {
+    const undergroundWeight = 1 - THREE.MathUtils.smoothstep(outdoorBlend, 0.35, 0.85);
+    if (ctx.stationLightA) {
+      const baseA = this.baseStationIntensity.get(ctx.stationLightA) ?? 24;
+      ctx.stationLightA.intensity = baseA * 0.72 * undergroundWeight;
+    }
+    if (ctx.stationLightB) {
+      const baseB = this.baseStationIntensity.get(ctx.stationLightB) ?? 16;
+      ctx.stationLightB.intensity = baseB * 0.72 * undergroundWeight;
     }
   }
 

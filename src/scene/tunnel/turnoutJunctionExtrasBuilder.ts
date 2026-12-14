@@ -40,19 +40,19 @@ export function createJunctionHardwareAssets(
 
   const steelMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.28, metalness: 0.86 });
   const darkSteelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.58, metalness: 0.65 });
-  const driveYellowMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.42, metalness: 0.45 });
+  const driveYellowMat = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.56, metalness: 0.45 });
   const sidingWallMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.78, metalness: 0.16 });
   const sidingLampMat = new THREE.MeshStandardMaterial({
     color: 0xfffbeb,
     emissive: 0xfef3c7,
-    emissiveIntensity: 1.08,
-    roughness: 0.18,
+    emissiveIntensity: 0.42,
+    roughness: 0.24,
   });
   const redBufferLampMat = new THREE.MeshStandardMaterial({
     color: 0xfee2e2,
     emissive: 0xef4444,
-    emissiveIntensity: 1.35,
-    roughness: 0.2,
+    emissiveIntensity: 0.55,
+    roughness: 0.24,
   });
 
   disposables.push(
@@ -107,7 +107,7 @@ function appendFrogAndDrive(
 
   const driveD = chamber.frogM - 8.2;
   const driveSample = alignment.sample(driveD);
-  const drivePt = alignment.toWorldPoint(driveD, branchSign * 1.62, 0.04, false);
+  const drivePt = alignment.toWorldPoint(driveD, branchSign * 1.92, 0.04, false);
   const drive = buildPointMachineGroup(assets, branchSign);
   drive.position.set(drivePt.x, drivePt.y, drivePt.z);
   drive.rotation.order = 'YXZ';

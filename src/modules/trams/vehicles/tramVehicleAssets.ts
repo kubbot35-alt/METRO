@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { coreAssetRegistry, type VramResourceKind } from '../../../core';
-import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
 
 let assetCounter = 0;
 

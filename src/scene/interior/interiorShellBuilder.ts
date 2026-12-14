@@ -134,8 +134,8 @@ export function animateInteriorDoors(
 
 export function buildSaloonLights(root: THREE.Group): readonly THREE.PointLight[] {
   const lights: THREE.PointLight[] = [];
-  for (const lz of [3.2, 9.5, 15.6] as const) {
-    const light = new THREE.PointLight(0xf0f9ff, 1.2, 11.5, 0.5);
+  for (const lz of [5.2, 13.8] as const) {
+    const light = new THREE.PointLight(0xf0f9ff, 1.0, 12.5, 0.55);
     light.position.set(0, INTERIOR_CEIL_Y - 0.18, lz);
     root.add(light);
     lights.push(light);

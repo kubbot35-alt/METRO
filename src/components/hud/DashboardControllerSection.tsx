@@ -55,20 +55,20 @@ function getPowerDisplay(kinematics: ISimulationSnapshot['kinematics'], tr: (p: 
 function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaPanel, onSanderChange }: IControllerTopBarProps) {
   const { tr } = useI18n();
   const power = getPowerDisplay(snapshot.kinematics, tr);
-  const cabCls = snapshot.cabLightOn ? 'bg-amber-400/25 border-amber-300 text-amber-200 hover:bg-amber-400/35' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-800 hover:text-slate-200';
-  const paCls = paPanelOpen || snapshot.paIntercom.activeMessage ? 'bg-cyan-500/30 border-cyan-300 text-cyan-100 hover:bg-cyan-500/40' : 'bg-slate-900 border-slate-700 text-cyan-300 hover:bg-slate-800 hover:border-cyan-500/60';
+  const cabCls = snapshot.cabLightOn ? 'bg-slate-800/95 border-amber-400/80 text-amber-200 hover:bg-slate-800' : 'bg-slate-900/90 border-slate-700/80 text-slate-400 hover:bg-slate-800 hover:text-slate-200';
+  const paCls = paPanelOpen || snapshot.paIntercom.activeMessage ? 'bg-slate-800/95 border-cyan-400/85 text-cyan-200 hover:bg-slate-800' : 'bg-slate-900/90 border-slate-700/80 text-slate-300 hover:bg-slate-800 hover:border-cyan-500/60';
   const sanderOn = snapshot.weather.sanderActive;
   const slipOn = snapshot.weather.wheelSlipActive;
   const wspOn = Boolean(snapshot.weather.wspActive);
   const sandPct = Math.round(snapshot.weather.sandLevelPercent ?? 100);
   const sandEmpty = Boolean(snapshot.weather.sandEmpty);
   const sandCls = sanderOn
-    ? 'bg-amber-400 border-amber-200 text-slate-950 font-bold'
+    ? 'bg-slate-800/95 border-amber-400 text-amber-200 font-bold'
     : slipOn
-      ? 'bg-amber-500 border-amber-200 text-slate-950 font-bold animate-pulse'
+      ? 'bg-amber-950/85 border-amber-400 text-amber-200 font-bold animate-pulse'
       : sandEmpty
-        ? 'bg-rose-950/90 border-rose-500 text-rose-200'
-        : 'bg-slate-900 border-slate-700 text-amber-200 hover:bg-slate-800';
+        ? 'bg-rose-950/90 border-rose-500/80 text-rose-200'
+        : 'bg-slate-900/90 border-slate-700/80 text-slate-300 hover:bg-slate-800';
   const sandLabel = wspOn
     ? `WSP [P] ${sandPct}%`
     : slipOn
@@ -77,14 +77,14 @@ function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaP
         ? tr('P: 0%', 'S: 0%')
         : `[P] ${sandPct}%`;
   return (
-    <div className="flex items-center justify-between text-[11px] font-mono-tabular gap-1.5">
-      <div className="flex items-center gap-1">
+    <div className="flex items-center justify-between text-[10px] font-mono-tabular gap-1">
+      <div className="flex items-center gap-1 min-w-0">
         <span className="text-slate-400 uppercase hidden 2xl:inline">{tr('Nastawnik', 'Controller')}</span>
-        <button type="button" data-testid="cab-light-toggle" aria-pressed={snapshot.cabLightOn} title={tr('Lampka sufitowa w kabinie [K]', 'Cab ceiling light [K]')} onClick={(e) => { e.currentTarget.blur(); onToggleCabLight(); }} className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono-tabular font-semibold whitespace-nowrap cursor-pointer flex items-center gap-1 border ${cabCls}`}>
-          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${snapshot.cabLightOn ? 'bg-amber-300' : 'bg-slate-600'}`} aria-hidden="true" /><span>{tr('Kabina [K]', 'Cab [K]')}</span>
+        <button type="button" data-testid="cab-light-toggle" aria-pressed={snapshot.cabLightOn} title={tr('Lampka sufitowa w kabinie [K]', 'Cab ceiling light [K]')} onClick={(e) => { e.currentTarget.blur(); onToggleCabLight(); }} className={`px-1 py-0.5 rounded text-[9px] font-mono-tabular font-semibold whitespace-nowrap cursor-pointer flex items-center gap-1 border ${cabCls}`}>
+          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${snapshot.cabLightOn ? 'bg-amber-300' : 'bg-slate-600'}`} aria-hidden="true" /><span>{tr('Kab. [K]', 'Cab [K]')}</span>
         </button>
         {onTogglePaPanel && (
-          <button type="button" data-testid="pa-intercom-toggle" aria-pressed={paPanelOpen} title={tr('Interkom PA — komunikaty dla pasażerów [I]', 'PA Intercom — passenger announcements [I]')} onClick={(e) => { e.currentTarget.blur(); onTogglePaPanel(); }} className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono-tabular font-bold whitespace-nowrap cursor-pointer flex items-center gap-1 border ${paCls}`}>
+          <button type="button" data-testid="pa-intercom-toggle" aria-pressed={paPanelOpen} title={tr('Interkom PA — komunikaty dla pasażerów [I]', 'PA Intercom — passenger announcements [I]')} onClick={(e) => { e.currentTarget.blur(); onTogglePaPanel(); }} className={`px-1 py-0.5 rounded text-[9px] font-mono-tabular font-bold whitespace-nowrap cursor-pointer flex items-center gap-1 border ${paCls}`}>
             <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${snapshot.paIntercom.activeMessage ? 'bg-cyan-300 animate-pulse' : paPanelOpen ? 'bg-cyan-300' : 'bg-slate-600'}`} aria-hidden="true" /><span>PA [I]</span>
           </button>
         )}
@@ -94,27 +94,27 @@ function ControllerTopBar({ snapshot, paPanelOpen, onToggleCabLight, onTogglePaP
           onPointerDown={() => onSanderChange?.(true)} onPointerUp={() => onSanderChange?.(false)}
           onPointerLeave={() => onSanderChange?.(false)} onPointerCancel={() => onSanderChange?.(false)}
           onClick={(e) => e.currentTarget.blur()}
-          className={`px-1.5 py-0.5 rounded text-[9.5px] font-mono-tabular whitespace-nowrap cursor-pointer flex items-center gap-1 border ${sandCls}`}
+          className={`px-1 py-0.5 rounded text-[9px] font-mono-tabular whitespace-nowrap cursor-pointer flex items-center gap-1 border ${sandCls}`}
         >
           <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${sanderOn || slipOn ? 'bg-slate-950' : sandEmpty ? 'bg-rose-400' : 'bg-amber-400'}`} aria-hidden="true" />
           <span>{sandLabel}</span>
         </button>
         {snapshot.ecoCoast?.coastRecommended && (
-          <span data-testid="eco-coast-advisor-badge" className="px-1.5 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-emerald-200 text-[9px] font-bold animate-pulse whitespace-nowrap">
+          <span data-testid="eco-coast-advisor-badge" className="px-1 py-0.5 rounded bg-emerald-500/25 border border-emerald-400 text-emerald-200 text-[8.5px] font-bold animate-pulse whitespace-nowrap">
             {tr('● WYBIEG', '● COAST')}
           </span>
         )}
       </div>
-      <span className={power.cls}>{power.label}</span>
+      <span className={`${power.cls} whitespace-nowrap shrink-0`}>{power.label}</span>
     </div>
   );
 }
 
 function getControlButtonStyles(snapshot: ISimulationSnapshot, atoAllowed: boolean): { wipers: string; hl: string; ato: string } {
   const weatherAlert = snapshot.weather.rainIntensity > 0.1 || snapshot.weather.snowIntensity > 0.1 || snapshot.weather.frostIntensity > 0.15;
-  const wipers = snapshot.weather.wipersOn ? 'bg-sky-500/25 border-sky-400 text-sky-200 hover:bg-sky-500/35' : weatherAlert ? 'bg-amber-500/15 border-amber-400/70 text-amber-200 hover:bg-amber-500/25' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-800';
-  const hl = snapshot.headlightMode === 'high' ? 'bg-sky-400/30 border-sky-300 text-sky-100 hover:bg-sky-400/40 shadow-[0_0_10px_rgba(56,189,248,0.45)]' : snapshot.headlightMode === 'low' ? 'bg-amber-500/20 border-amber-400/70 text-amber-200 hover:bg-amber-500/30' : 'bg-slate-900 border-slate-700 text-slate-400 hover:bg-slate-800';
-  const ato = snapshot.atoEnabled ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 shadow-[0_0_10px_rgba(16,185,129,0.35)]' : atoAllowed ? 'bg-slate-800 hover:bg-emerald-950/70 border-emerald-500/50 text-emerald-200' : 'bg-slate-900 border-slate-700/80 text-slate-500 hover:text-slate-300';
+  const wipers = snapshot.weather.wipersOn ? 'bg-slate-800/95 border-sky-400/85 text-sky-200 hover:bg-slate-800' : weatherAlert ? 'bg-slate-900 border-amber-400/70 text-amber-200 hover:bg-slate-800' : 'bg-slate-900/90 border-slate-700/80 text-slate-400 hover:bg-slate-800';
+  const hl = snapshot.headlightMode === 'high' ? 'bg-slate-800/95 border-sky-400/85 text-sky-200 hover:bg-slate-800' : snapshot.headlightMode === 'low' ? 'bg-slate-800/95 border-amber-400/75 text-amber-200 hover:bg-slate-800' : 'bg-slate-900/90 border-slate-700/80 text-slate-400 hover:bg-slate-800';
+  const ato = snapshot.atoEnabled ? 'bg-emerald-950/85 border-emerald-400/90 text-emerald-200' : atoAllowed ? 'bg-slate-900/90 hover:bg-slate-800 border-emerald-500/45 text-emerald-300' : 'bg-slate-900/90 border-slate-700/80 text-slate-500 hover:text-slate-300';
   return { wipers, hl, ato };
 }
 
@@ -169,9 +169,9 @@ function ControllerActionGrid(props: IDashboardControllerSectionProps) {
       <CzuwakIndicator czuwak={snapshot.czuwak} highlighted={academyHighlight === 'czuwak'} onAcknowledge={props.onAcknowledgeCzuwak} />
       <RadioDispatchModule radio={snapshot.radio} highlighted={academyHighlight === 'radio'} onAcknowledge={props.onAcknowledgeRadio} />
       <WipersHeadlightsAtoButtons snapshot={snapshot} academyHighlight={academyHighlight} onToggleWipers={props.onToggleWipers} onToggleHeadlights={props.onToggleHeadlights} onToggleAto={props.onToggleAto} />
-      <button type="button" data-testid="hud-camera-btn" onClick={(e) => { e.currentTarget.blur(); props.onCycleCamera(); }} className="px-1 py-1 rounded text-[9.5px] font-mono-tabular font-semibold whitespace-nowrap cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700">{tr('Kam. [V]', 'Cam [V]')}</button>
-      <button type="button" data-testid="horn-btn" data-academy-highlight={academyHighlight === 'horn' ? '1' : '0'} onPointerDown={() => props.onHornChange(true)} onPointerUp={() => props.onHornChange(false)} onPointerLeave={() => props.onHornChange(false)} onPointerCancel={() => props.onHornChange(false)} onClick={(e) => e.currentTarget.blur()} className={`px-1 py-1 rounded text-[9.5px] font-mono-tabular font-semibold whitespace-nowrap cursor-pointer ${snapshot.hornActive ? 'bg-amber-400 text-slate-950' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'} ${academyHighlight === 'horn' ? HIGHLIGHT_RING : ''}`}>{tr('Klak. [N]', 'Horn [N]')}</button>
-      <button type="button" onClick={(e) => { e.currentTarget.blur(); props.onEmergencyBrake(); }} className={`px-1 py-1 rounded text-[9.5px] font-mono-tabular font-semibold whitespace-nowrap cursor-pointer ${snapshot.kinematics.emergencyBrake ? 'bg-red-600 text-white' : 'bg-slate-800 hover:bg-red-900/70 text-red-300'}`}>{tr('STOP [B]', 'E-Brk [B]')}</button>
+      <button type="button" data-testid="hud-camera-btn" onClick={(e) => { e.currentTarget.blur(); props.onCycleCamera(); }} className="px-1 py-1 rounded text-[9px] font-mono-tabular font-semibold whitespace-nowrap cursor-pointer bg-slate-900/90 hover:bg-slate-800 text-slate-200 border border-slate-700/80">{tr('Kam. [V]', 'Cam [V]')}</button>
+      <button type="button" data-testid="horn-btn" data-academy-highlight={academyHighlight === 'horn' ? '1' : '0'} onPointerDown={() => props.onHornChange(true)} onPointerUp={() => props.onHornChange(false)} onPointerLeave={() => props.onHornChange(false)} onPointerCancel={() => props.onHornChange(false)} onClick={(e) => e.currentTarget.blur()} className={`px-1 py-1 rounded text-[9px] font-mono-tabular font-semibold whitespace-nowrap cursor-pointer border ${snapshot.hornActive ? 'bg-amber-950/90 border-amber-400 text-amber-200' : 'bg-slate-900/90 hover:bg-slate-800 border-slate-700/80 text-slate-300'} ${academyHighlight === 'horn' ? HIGHLIGHT_RING : ''}`}>{tr('Klak. [N]', 'Horn [N]')}</button>
+      <button type="button" onClick={(e) => { e.currentTarget.blur(); props.onEmergencyBrake(); }} className={`px-1 py-1 rounded text-[9px] font-mono-tabular font-semibold whitespace-nowrap cursor-pointer border ${snapshot.kinematics.emergencyBrake ? 'bg-rose-950/95 border-rose-400 text-rose-100' : 'bg-slate-900/90 hover:bg-rose-950/70 border-rose-500/40 text-rose-300'}`}>{tr('STOP [B]', 'E-Brk [B]')}</button>
     </div>
   );
 }
@@ -183,7 +183,7 @@ export function DashboardControllerSection(props: IDashboardControllerSectionPro
   return (
     <div className={`border-l ${props.dividerClass} pl-2 flex items-center gap-1.5 min-w-0`}>
       <MasterControllerSlider leverTarget={snapshot.leverTarget} emergencyBrake={snapshot.kinematics.emergencyBrake} theme={snapshot.trainModel.visual.theme} highlighted={props.academyHighlight === 'throttle'} onLeverChange={props.onLeverChange} />
-      <div className="flex-1 flex flex-col gap-1 min-w-0 w-[264px]">
+      <div className="flex-1 flex flex-col gap-1 min-w-0 w-[248px]">
         <ControllerTopBar snapshot={snapshot} paPanelOpen={props.paPanelOpen} onToggleCabLight={props.onToggleCabLight} onTogglePaPanel={props.onTogglePaPanel} onSanderChange={props.onSanderChange} />
         <div className="grid grid-cols-2 gap-1 h-2 bg-slate-900 rounded p-0.5 border border-slate-800">
           <div className="w-full h-full bg-slate-800 rounded-l overflow-hidden flex justify-end"><div className={`h-full origin-right ${snapshot.kinematics.emergencyBrake ? 'bg-red-500' : 'bg-amber-500'}`} style={{ width: `${brakePct}%` }} /></div>

@@ -79,7 +79,7 @@ class MetroPostProcessingPipeline implements IScenePostProcessing {
     this.composer = new EffectComposer(renderer, this.renderTarget);
     this.composer.setPixelRatio(config.composerPixelRatio);
     this.composer.setSize(this.cssWidth, this.cssHeight);
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(this.cssWidth, this.cssHeight), 0.24, NEXT_GEN_BLOOM_RADIUS, NEXT_GEN_BLOOM_THRESHOLD);
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(this.cssWidth, this.cssHeight), 0.12, NEXT_GEN_BLOOM_RADIUS, NEXT_GEN_BLOOM_THRESHOLD);
     this.smaaPass = new SMAAPass();
     this.smaaPass.setSize(config.width, config.height);
     this.outputPass = new OutputPass();
