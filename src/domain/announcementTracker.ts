@@ -126,7 +126,7 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
     this.push(
       'Uwaga, drzwi się zamykają',
       'door_closing',
-      'Uwaga, drzwi się zamykają.',
+      'Uwaga, drzwi zamykają się. Proszę odsunąć się od drzwi.',
       stationName,
       undefined,
       DOOR_CLOSING_DURATION_SEC,
@@ -139,7 +139,9 @@ export class StationAnnouncementTracker implements IAnnouncementTracker {
     const sideLabel = platformSide === 'right' ? 'Peron po PRAWEJ [E]' : 'Peron po LEWEJ [Q]';
     const sideSpoken = platformSide === 'right' ? 'Peron po prawej stronie.' : 'Peron po lewej stronie.';
     const displayText = platformSide ? `Stacja: ${stationName} · ${sideLabel}` : `Stacja: ${stationName}`;
-    const spokenText = platformSide ? `Stacja: ${stationName}. ${sideSpoken}` : `Stacja: ${stationName}`;
+    const spokenText = platformSide
+      ? `Stacja: ${stationName}. Proszę odsunąć się od krawędzi peronu. ${sideSpoken}`
+      : `Stacja: ${stationName}. Proszę odsunąć się od krawędzi peronu.`;
     this.push(displayText, 'arrival', spokenText, stationName, platformSide, ANNOUNCEMENT_DURATION_SEC);
   }
 

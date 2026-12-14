@@ -88,24 +88,33 @@ export function TitlePlayTab(props: ITitleOverlayProps & { readonly onOpenCareer
           {props.selectedModelId.toUpperCase()} · {badge}
         </span>
       </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
         <button
           type="button"
           data-testid="quick-drive-m1-varsovia-btn"
           onClick={(e) => { e.currentTarget.blur(); props.onStartQuickDriveVarsoviaM1(); }}
-          className="px-3.5 py-2.5 rounded-lg bg-[#f5c71a] hover:bg-amber-300 active:bg-amber-500 text-slate-950 font-display font-bold text-xs sm:text-sm tracking-wide shadow-lg transition-colors cursor-pointer flex items-center justify-between gap-2"
+          className="px-3 py-2.5 rounded-lg bg-[#f5c71a] hover:bg-amber-300 active:bg-amber-500 text-slate-950 font-display font-bold text-xs tracking-wide shadow-lg transition-colors cursor-pointer flex items-center justify-between gap-2"
         >
-          <span>{tr('SZYBKA JAZDA (M1 – Škoda Varsovia)', 'QUICK DRIVE (M1 – Škoda Varsovia)')}</span>
-          <span className="px-1.5 py-0.5 rounded bg-slate-950/15 text-[10px] font-mono-tabular font-bold shrink-0">{tr('1 KLIK', '1-CLICK')}</span>
+          <span>{tr('SZYBKA JAZDA (M1)', 'QUICK DRIVE (M1)')}</span>
+          <span className="px-1.5 py-0.5 rounded bg-slate-950/15 text-[9.5px] font-mono-tabular font-bold shrink-0">{tr('1 KLIK', '1-CLICK')}</span>
+        </button>
+        <button
+          type="button"
+          data-testid="launch-stp-kabaty-pullout-btn"
+          onClick={(e) => { e.currentTarget.blur(); props.onStartStpKabatyPullout?.(); }}
+          className="px-3 py-2.5 rounded-lg border border-amber-400/75 bg-amber-500/18 hover:bg-amber-500/30 text-amber-100 font-display font-bold text-xs tracking-wide shadow transition-colors cursor-pointer flex items-center justify-between gap-2"
+        >
+          <span>{tr('WYJAZD Z STP KABATY', 'STP KABATY PULL-OUT')}</span>
+          <span className="px-1.5 py-0.5 rounded bg-amber-400/20 text-[9.5px] font-mono-tabular font-bold shrink-0">{tr('HALA → A1', 'DEPOT → A1')}</span>
         </button>
         <button
           type="button"
           data-testid="quick-start-academy-btn"
           onClick={(e) => { e.currentTarget.blur(); props.onStartAcademy(); }}
-          className="px-3.5 py-2.5 rounded-lg border border-cyan-400/70 bg-cyan-500/18 hover:bg-cyan-500/28 text-cyan-100 font-display font-bold text-xs sm:text-sm tracking-wide shadow transition-colors cursor-pointer flex items-center justify-between gap-2"
+          className="px-3 py-2.5 rounded-lg border border-cyan-400/70 bg-cyan-500/18 hover:bg-cyan-500/28 text-cyan-100 font-display font-bold text-xs tracking-wide shadow transition-colors cursor-pointer flex items-center justify-between gap-2"
         >
           <span>{tr('AKADEMIA MASZYNISTY', 'DRIVER ACADEMY')}</span>
-          <span className="px-1.5 py-0.5 rounded bg-cyan-400/20 text-[10px] font-mono-tabular font-bold shrink-0">{tr('PORADNIK', 'TUTORIAL')}</span>
+          <span className="px-1.5 py-0.5 rounded bg-cyan-400/20 text-[9.5px] font-mono-tabular font-bold shrink-0">{tr('PORADNIK', 'TUTORIAL')}</span>
         </button>
       </div>
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">

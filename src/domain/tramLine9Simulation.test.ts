@@ -35,20 +35,19 @@ class MemoryStorage {
 }
 
 describe('Warsaw Trams Line 9 & Line 17 + Pesa 120Na Swing & Konstal 105Na Simulation (Krok 2 & Krok 4)', () => {
-  it('defines 9 authentic WTP stops on Line 9 and 8 stops on Line 17 from PKP Służewiec / R-3 Mokotów to Rondo ONZ', () => {
+  it('defines 9 authentic WTP stops on Line 9 and 8 stops on Line 17 from Zajezdnia R-3 Mokotów to PKP Służewiec', () => {
     assert.equal(LINE_9_STOPS.length, 9);
     assert.equal(LINE_9_STOPS[0].id, 'pl_narutowicza');
     assert.equal(LINE_9_STOPS[5].id, 'most_poniatowskiego');
     assert.equal(LINE_9_STOPS[8].id, 'wiatraczna');
-    assert.equal(LINE_9_TOTAL_DISTANCE_M, 3200);
+    assert.equal(LINE_9_TOTAL_DISTANCE_M, 3680);
 
     assert.equal(LINE_17_STOPS.length, 8);
-    assert.equal(LINE_17_STOPS[0].id, 'sluzewiec');
-    assert.equal(LINE_17_STOPS[1].id, 'r3_mokotow_woronicza');
-    assert.equal(LINE_17_STOPS[7].id, 'rondo_onz');
+    assert.equal(LINE_17_STOPS[0].id, 'r3_mokotow_woronicza');
+    assert.equal(LINE_17_STOPS[7].id, 'sluzewiec');
 
     const loopStart = sampleLine9Spline(60);
-    const bridgeMid = sampleLine9Spline(1880);
+    const bridgeMid = sampleLine9Spline(2200);
     const r3Yard = sampleTramRouteSpline(28, '17');
 
     assert.equal(loopStart.surfaceType, 'loop_turnout');

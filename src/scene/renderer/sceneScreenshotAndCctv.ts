@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { computeArticulatedConsistPose } from '../../domain/articulatedConsistMath';
 import { buildPhotoCssFilter, normalizePhotoFilterId } from '../../domain/photoMode';
 import { ACTIVE_SCENE_CULL_RANGE_M } from '../../domain/routeVariant';
+import { computeAiTrainVisualTelemetry } from '../../domain/stationLifeAiSync';
 import { getOppositeTrackX, getOppositeTrackYaw } from '../../domain/trackGeometry';
 import type { ISimulationSnapshot, PhotoFilterId } from '../../domain/types';
 import type { ISceneRendererContext } from './rendererContext';
@@ -103,7 +104,7 @@ export function updateOncomingTrainPose(
   dtSec: number,
 ): void {
   if (!ctx.oncomingTrainRig) return;
-  if (ctx.oncomingLight) { ctx.oncomingLight.intensity = 0; ctx.oncomingLight.visible = false; }
+  if (ctx.oncomingLight) ctx.oncomingLight.intensity = 0;
   const oncoming = snapshot.oncomingTrain;
   ctx.oncomingTrainRig.group.visible = oncoming.active;
   if (!oncoming.active) return;
@@ -120,9 +121,24 @@ export function updateOncomingTrainPose(
   ctx.oncomingTrainRig.applyArticulatedPose?.(
     computeArticulatedConsistPose(ctx.alignment, oncoming.positionM, -1, oncomingX),
   );
+  const telemetry = computeAiTrainVisualTelemetry({
+    role: 'oncoming',
+    active: true,
+    distanceToPlayerM: distM,
+    speedMs: oncoming.speedMs,
+    doorsOpen: oncoming.doorsOpen,
+    headlightsOn: oncoming.headlightsOn,
+    outdoorBlend: snapshot.trackProfile.outdoorBlend,
+    passengerMultiplier: snapshot.timeOfDay.passengerMultiplier,
+    elapsedTimeSec: snapshot.elapsedTimeSec,
+    stationIndex: oncoming.stationIndex,
+  });
   ctx.oncomingTrainRig.setDoorsOpen(oncoming.doorsOpen ? oncoming.doorSide : null, dtSec);
-  ctx.oncomingTrainRig.setHeadlights(oncoming.headlightsOn);
-  ctx.oncomingTrainRig.updateHeadlightGlare?.(distM, snapshot.trackProfile.outdoorBlend, oncoming.headlightsOn);
+  if (ctx.oncomingTrainRig.setMarkerLightsMode) ctx.oncomingTrainRig.setMarkerLightsMode(telemetry.markerMode);
+  else ctx.oncomingTrainRig.setHeadlights(telemetry.headlightGlareActive);
+  ctx.oncomingTrainRig.setPassengerLoad?.(telemetry.passengerOccupancyRatio, telemetry.swayPitchRad, telemetry.swayRollRad, 0);
+  ctx.oncomingTrainRig.updateHeadlightGlare?.(distM, snapshot.trackProfile.outdoorBlend, telemetry.headlightGlareActive);
+  ctx.oncomingTrainRig.updateTailGlow?.(telemetry.eo1TailGlowIntensity);
   ctx.oncomingTrainRig.updateMotion?.(oncoming.speedMs, dtSec);
 }
 
@@ -132,7 +148,7 @@ export function updateLeadingTrainPose(
   dtSec: number,
 ): void {
   if (!ctx.leadingTrainRig) return;
-  if (ctx.leadingLight) { ctx.leadingLight.intensity = 0; ctx.leadingLight.visible = false; }
+  if (ctx.leadingLight) ctx.leadingLight.intensity = 0;
   if (snapshot.rescueTowing.active) {
     const rescuePosM = snapshot.rescueTowing.disabledHeadPositionM;
     const distAhead = rescuePosM - snapshot.kinematics.positionM;
@@ -148,8 +164,10 @@ export function updateLeadingTrainPose(
       computeArticulatedConsistPose(ctx.alignment, rescuePosM, 1, 0),
     );
     ctx.leadingTrainRig.setDoorsOpen(null, dtSec);
-    ctx.leadingTrainRig.setHeadlights(false);
+    ctx.leadingTrainRig.setMarkerLightsMode?.('parked');
+    ctx.leadingTrainRig.setPassengerLoad?.(0, 0, 0, 0);
     ctx.leadingTrainRig.updateHeadlightGlare?.(Math.abs(distAhead), snapshot.trackProfile.outdoorBlend, false);
+    ctx.leadingTrainRig.updateTailGlow?.(0.82);
     ctx.leadingTrainRig.updateMotion?.(snapshot.rescueTowing.coupled ? snapshot.kinematics.speedMs : 0, dtSec);
     return;
   }
@@ -166,8 +184,23 @@ export function updateLeadingTrainPose(
   ctx.leadingTrainRig.applyArticulatedPose?.(
     computeArticulatedConsistPose(ctx.alignment, lead.positionM, 1, 0),
   );
+  const telemetry = computeAiTrainVisualTelemetry({
+    role: 'leading',
+    active: true,
+    distanceToPlayerM: Math.abs(distAhead),
+    speedMs: lead.speedMs,
+    doorsOpen: lead.doorsOpen,
+    headlightsOn: lead.headlightsOn,
+    outdoorBlend: snapshot.trackProfile.outdoorBlend,
+    passengerMultiplier: snapshot.timeOfDay.passengerMultiplier,
+    elapsedTimeSec: snapshot.elapsedTimeSec,
+    stationIndex: lead.stationIndex,
+  });
   ctx.leadingTrainRig.setDoorsOpen(lead.doorsOpen ? lead.doorSide : null, dtSec);
-  ctx.leadingTrainRig.setHeadlights(lead.headlightsOn);
-  ctx.leadingTrainRig.updateHeadlightGlare?.(Math.abs(distAhead), snapshot.trackProfile.outdoorBlend, lead.headlightsOn);
+  if (ctx.leadingTrainRig.setMarkerLightsMode) ctx.leadingTrainRig.setMarkerLightsMode(telemetry.markerMode);
+  else ctx.leadingTrainRig.setHeadlights(telemetry.headlightGlareActive);
+  ctx.leadingTrainRig.setPassengerLoad?.(telemetry.passengerOccupancyRatio, telemetry.swayPitchRad, telemetry.swayRollRad, 0);
+  ctx.leadingTrainRig.updateHeadlightGlare?.(Math.abs(distAhead), snapshot.trackProfile.outdoorBlend, telemetry.headlightGlareActive);
+  ctx.leadingTrainRig.updateTailGlow?.(telemetry.eo1TailGlowIntensity);
   ctx.leadingTrainRig.updateMotion?.(lead.speedMs, dtSec);
 }

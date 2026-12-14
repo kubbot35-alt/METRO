@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import { ACTIVE_SCENE_CULL_RANGE_M, isWithinCullingRange } from '../../domain/routeVariant';
+import {
+  evaluatePlatformPassengerBehavior,
+  type IPlatformPassengerPhaseResult,
+} from '../../domain/stationLifeAiSync';
 import { computeEffectivePassengers } from '../../domain/timeOfDayCatalog';
 import type { ISimulationSnapshot } from '../../domain/types';
 import {
@@ -90,7 +94,15 @@ function updateSingleStationCrowd(
     crowd.playerUnits.forEach((u) => { u.group.visible = false; });
   } else if (crowd.stationIndex === activeIdx) {
     const doorsOpen = snapshot.doorState === 'open';
-    updateUnitGroup(crowd.playerUnits, crowd.baseWaiting, mult, doorsOpen, snapshot.boardingCompletedForCurrent, snapshot.boardingProgress, walkClock, isInterchange);
+    const doorWarningActive = snapshot.announcement?.kind === 'door_closing';
+    const phaseState = evaluatePlatformPassengerBehavior({
+      trainDistanceToStopM: crowd.stationDistanceM - playerPosM,
+      trainSpeedMs: snapshot.kinematics.speedMs,
+      doorsOpen,
+      boardingCompleted: snapshot.boardingCompletedForCurrent,
+      doorWarningActive,
+    });
+    updateUnitGroup(crowd.playerUnits, crowd.baseWaiting, mult, doorsOpen, snapshot.boardingCompletedForCurrent, snapshot.boardingProgress, walkClock, isInterchange, phaseState);
     updateAlightingGroup(crowd.alightingUnits, crowd.baseWaiting, mult, doorsOpen, snapshot.boardingProgress, walkClock);
   }
   updateOppositePlatformCrowd(crowd, snapshot, walkClock, dtSec, mult, isInterchange);
@@ -103,22 +115,64 @@ function updateOppositePlatformCrowd(
   const aiAtThisStation = oncoming.active && oncoming.stationIndex === crowd.stationIndex && oncoming.doorsOpen;
   if (aiAtThisStation) {
     crowd.aiBoardingProgress = Math.min(1, crowd.aiBoardingProgress + dtSec * 0.25);
-    updateUnitGroup(crowd.oppositeUnits, crowd.baseWaiting * 0.65, mult, true, crowd.aiBoardingProgress >= 1, crowd.aiBoardingProgress, walkClock, isInterchange);
+    const boardPhase = evaluatePlatformPassengerBehavior({
+      trainDistanceToStopM: 0,
+      trainSpeedMs: 0,
+      doorsOpen: true,
+      boardingCompleted: crowd.aiBoardingProgress >= 1,
+      doorWarningActive: false,
+    });
+    updateUnitGroup(crowd.oppositeUnits, crowd.baseWaiting * 0.65, mult, true, crowd.aiBoardingProgress >= 1, crowd.aiBoardingProgress, walkClock, isInterchange, boardPhase);
     if (crowd.aiBoardingProgress >= 1) crowd.aiCleared = true;
     return;
   }
   if (crowd.aiCleared) return;
+  const oppDistToStop = oncoming.active ? oncoming.positionM - (crowd.stationDistanceM - 116) : 999;
+  const oppPhase = evaluatePlatformPassengerBehavior({
+    trainDistanceToStopM: oppDistToStop,
+    trainSpeedMs: oncoming.active ? oncoming.speedMs : 25,
+    doorsOpen: false,
+    boardingCompleted: false,
+    doorWarningActive: oncoming.active && oncoming.stationIndex === crowd.stationIndex && oncoming.mode === 'station-departing',
+  });
   const oppActiveCount = Math.min(crowd.oppositeUnits.length, Math.max(3, computeEffectivePassengers(Math.round(crowd.baseWaiting * 0.65), mult)));
   for (let j = 0; j < crowd.oppositeUnits.length; j += 1) {
     const u = crowd.oppositeUnits[j];
     u.group.visible = j < oppActiveCount;
-    if (u.group.visible) applyWaitingPassengerPose(u, walkClock, isInterchange, setPassengerLimbPose);
+    if (u.group.visible) applyStagedWaitingPose(u, walkClock, isInterchange, oppPhase);
   }
+}
+
+function applyStagedWaitingPose(
+  u: IPassengerUnit,
+  walkClock: number,
+  isInterchange: boolean,
+  phaseState: IPlatformPassengerPhaseResult,
+): void {
+  if (phaseState.phase === 'approach_doors') {
+    const stepX = THREE.MathUtils.lerp(u.waitX, u.doorEntryX, phaseState.approachBlend * 0.42);
+    const stepZ = THREE.MathUtils.lerp(u.baseZ, u.targetDoorZ, phaseState.approachBlend * 0.55);
+    const walkPhase = walkClock * 6.4 + u.phaseOffset;
+    const moving = phaseState.approachBlend > 0.06 && phaseState.approachBlend < 0.96;
+    u.group.position.set(stepX, PLATFORM_TOP_Y + (moving ? Math.abs(Math.sin(walkPhase)) * 0.025 : 0), stepZ);
+    u.group.rotation.y = phaseState.trackIncomingTrain ? u.faceYaw + (u.faceYaw >= 0 ? -0.35 : 0.35) : u.faceYaw;
+    setPassengerLimbPose(u, moving ? Math.sin(walkPhase) * 0.24 : 0);
+    return;
+  }
+  if (phaseState.phase === 'step_back_warning') {
+    const awaySign = Math.sign(u.waitX - u.doorEntryX) || 1;
+    u.group.position.set(u.waitX + awaySign * 0.28, PLATFORM_TOP_Y, u.baseZ);
+    u.group.rotation.y = u.faceYaw;
+    setPassengerLimbPose(u, 0);
+    return;
+  }
+  applyWaitingPassengerPose(u, walkClock, isInterchange, setPassengerLimbPose);
 }
 
 function updateUnitGroup(
   units: readonly IPassengerUnit[], baseWaiting: number, multiplier: number,
   doorsOpen: boolean, completed: boolean, progress: number, walkClock: number, isInterchange: boolean,
+  phaseState: IPlatformPassengerPhaseResult,
 ): void {
   const activeCount = Math.min(units.length, computeEffectivePassengers(Math.round(baseWaiting), multiplier));
   for (let i = 0; i < units.length; i += 1) {
@@ -126,16 +180,18 @@ function updateUnitGroup(
     if (i >= activeCount || completed || (doorsOpen && progress >= u.endProgress)) { u.group.visible = false; continue; }
     if (!doorsOpen || progress <= u.startProgress) {
       u.group.visible = true;
-      applyWaitingPassengerPose(u, walkClock, isInterchange, setPassengerLimbPose);
+      applyStagedWaitingPose(u, walkClock, isInterchange, phaseState);
       continue;
     }
     const moveT = (progress - u.startProgress) / Math.max(0.01, u.endProgress - u.startProgress);
-    const nextX = THREE.MathUtils.lerp(u.waitX, u.doorEntryX, moveT);
-    const nextZ = THREE.MathUtils.lerp(u.baseZ, u.targetDoorZ, Math.min(1, moveT * 1.15));
+    const startX = THREE.MathUtils.lerp(u.waitX, u.doorEntryX, 0.42);
+    const startZ = THREE.MathUtils.lerp(u.baseZ, u.targetDoorZ, 0.55);
+    const nextX = THREE.MathUtils.lerp(startX, u.doorEntryX, moveT);
+    const nextZ = THREE.MathUtils.lerp(startZ, u.targetDoorZ, Math.min(1, moveT * 1.15));
     const phase = walkClock * 10.5 + u.phaseOffset;
     u.group.visible = true;
     u.group.position.set(nextX, PLATFORM_TOP_Y + Math.abs(Math.sin(phase)) * 0.048, nextZ);
-    u.group.rotation.y = Math.atan2(u.doorEntryX - u.waitX, u.targetDoorZ - u.baseZ);
+    u.group.rotation.y = Math.atan2(u.doorEntryX - startX, u.targetDoorZ - startZ);
     setPassengerLimbPose(u, Math.sin(phase) * 0.42);
   }
 }

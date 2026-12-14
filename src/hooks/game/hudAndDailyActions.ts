@@ -4,6 +4,7 @@ import { cycleHudVisibilityMode, getHudModeToastLabel } from '../../domain/hudVi
 import { getMetroLineSpec } from '../../domain/routeData';
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
 import type { ICustomScenarioSpec } from '../../domain/scenarioStudioTypes';
+import type { StpPulloutActionId } from '../../domain/stpKabatyPulloutScenario';
 import type { ExamId, HudVisibilityMode, IGameSettings, MetroLineId, RouteDirection, StoryScenarioId, TrainModelId } from '../../domain/types';
 import type { IGameRuntimeRefs } from './types';
 
@@ -126,6 +127,23 @@ export function createHudAndDailyActions(deps: IHudAndDailyDeps) {
     },
     startLicenseExam: (examId: ExamId): void => launchLicenseExam(deps, examId),
     startStoryScenario: (scenarioId: StoryScenarioId): void => launchStoryScenario(deps, scenarioId),
+    startStpKabatyPullout: (): void => {
+      deps.refs.dailyShiftActiveRef.current = false;
+      deps.setDailyShiftActive(false);
+      deps.refs.audio.current?.unlock();
+      deps.refs.input.current?.clearHeld();
+      deps.refs.sim.current.startStpKabatyPullout?.();
+      deps.syncNow();
+    },
+    stopStpKabatyPullout: (): void => {
+      deps.refs.sim.current.stopStpKabatyPullout?.();
+      deps.syncNow();
+    },
+    triggerStpPulloutAction: (action: StpPulloutActionId): void => {
+      deps.refs.audio.current?.unlock();
+      deps.refs.sim.current.triggerStpPulloutAction?.(action);
+      deps.syncNow();
+    },
     startCustomScenario: (spec: ICustomScenarioSpec): void => {
       deps.refs.dailyShiftActiveRef.current = false;
       deps.setDailyShiftActive(false);

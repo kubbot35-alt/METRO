@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeCabPbrMaterialProfile } from '../domain/cabNextGenProfile';
 import type { ISimulationSnapshot } from '../domain/types';
 import type { ICabMirrorHardware } from './cabMirrorAttachments';
 import {
@@ -65,10 +66,17 @@ export class InspiroCabInterior extends BaseCabInterior {
     aluminumMat: THREE.MeshStandardMaterial;
     bezelMat: THREE.MeshStandardMaterial;
   } {
-    const darkPanelMat = new THREE.MeshStandardMaterial({ color: 0x1d232d, roughness: 0.56, metalness: 0.36 });
-    const deskTopMat = new THREE.MeshStandardMaterial({ color: 0x121720, roughness: 0.74, metalness: 0.22 });
-    const aluminumMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.26, metalness: 0.82 });
-    const bezelMat = new THREE.MeshStandardMaterial({ color: 0x090d14, roughness: 0.32, metalness: 0.52 });
+    const pbr = computeCabPbrMaterialProfile('modern');
+    const darkPanelMat = new THREE.MeshStandardMaterial({ color: pbr.panelColorHex, roughness: pbr.panelRoughness, metalness: pbr.panelMetalness });
+    const deskTopMat = new THREE.MeshStandardMaterial({ color: pbr.deskColorHex, roughness: pbr.deskRoughness, metalness: pbr.deskMetalness });
+    const aluminumMat = new THREE.MeshStandardMaterial({ color: pbr.metalTrimColorHex, roughness: pbr.metalTrimRoughness, metalness: pbr.metalTrimMetalness });
+    const bezelMat = new THREE.MeshPhysicalMaterial({
+      color: pbr.bezelColorHex,
+      roughness: pbr.bezelRoughness,
+      metalness: pbr.bezelMetalness,
+      clearcoat: pbr.bezelClearcoat,
+      clearcoatRoughness: 0.18,
+    });
     this.registerDisposables(
       this.screens, darkPanelMat, deskTopMat, aluminumMat, bezelMat,
       this.lamps.doorMat, this.lamps.warnMat, this.lamps.headlightMat, this.lamps.czuwakMat,

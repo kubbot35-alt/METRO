@@ -31,6 +31,7 @@ import {
 } from '../../domain/simulation/rescueAndDispatcherStepHelper';
 import { stepStationDutySimulation } from '../../domain/simulation/stationDutyStepHelper';
 import { stepStoryScenarioSubstep } from '../../domain/simulation/storyScenarioStepHelper';
+import { stepStpKabatyPulloutSubstep } from '../../domain/simulation/stpPulloutStepHelper';
 import { stepTrainspottingSimulation } from '../../domain/simulation/trainspottingStepHelper';
 import { stepWalkAroundAndRadio } from '../../domain/simulation/walkAroundAndRadioStepHelper';
 import { TRACKWORK_BHP_BONUS_PTS, type ITunnelTechnicalStepResult } from '../../domain/tunnelTechnicalEvents';
@@ -370,7 +371,9 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     const inSiding = sys.turnaround.getState(state.kinematics.positionM).phase !== 'inactive';
     const leadStep = sys.leadingTrain.step(state.kinematics.positionM, state.kinematics.speedKmh, sys.signals.getSignals(), dt);
     const leadState = sys.leadingTrain.getState();
-    sys.signals.syncLeadingTrainBlocks?.(leadState.active ? leadState.positionM : null);
+    const trailingSnap = sys.trailingTraffic.getState();
+    const nearestTrailingPosM = trailingSnap.active && trailingSnap.trains.length > 0 ? trailingSnap.trains[0].positionM : null;
+    sys.signals.syncLeadingTrainBlocks?.(leadState.active ? leadState.positionM : null, 118, nearestTrailingPosM);
     const headwayRadio =
       leadStep.headwayWarningTriggeredNow &&
       Boolean(
@@ -470,6 +473,7 @@ export class SimulationStepPipeline implements ISimulationStepPipeline {
     stepPsdAndEquipmentCabinet(state, sys, dt, tcms.faultTriggeredNow);
     const em = stepEmergencyProcedures(state, sys, () => this.modeRules.advanceToNextStation(state, sys), dt);
     const cd = stepColdDarkSubsystem(state, sys, dt);
+    stepStpKabatyPulloutSubstep(state, sys, eff, dt);
     const exam = stepExamSubstep(state, sys);
     stepStoryScenarioSubstep(state, sys);
     stepCustomScenarioSubstep(state, sys);

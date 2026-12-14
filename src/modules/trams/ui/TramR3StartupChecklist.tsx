@@ -23,6 +23,7 @@ export const TramR3StartupChecklist: React.FC<ITramR3StartupChecklistProps> = ({
   onTestBrake,
   onTestBell,
 }) => {
+  const [collapsed, setCollapsed] = React.useState<boolean>(false);
   if (!state.active) return null;
   const isEn = locale === 'en';
 
@@ -36,55 +37,65 @@ export const TramR3StartupChecklist: React.FC<ITramR3StartupChecklistProps> = ({
   return (
     <aside
       data-testid="r3-startup-checklist"
-      className="pointer-events-auto mt-2 w-80 rounded-xl border border-amber-400/60 bg-slate-950/92 p-3 shadow-2xl"
+      className="pointer-events-auto mt-1.5 w-64 rounded-xl border border-amber-400/45 bg-slate-950/82 p-2 shadow-xl"
     >
-      <div className="mb-2 flex items-center justify-between border-b border-slate-800 pb-1.5">
-        <div>
-          <div className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-400">
-            {isEn ? 'R-3 MOKOTÓW DEPOT · WORONICZA' : 'ZAJEZDNIA R-3 MOKOTÓW · UL. WORONICZA'}
-          </div>
-          <div className="text-xs font-extrabold text-white">
-            {isEn ? 'Depot Pull-Out Checklist' : 'Procedura Wyjazdu z Zajezdni'}
+      <div className={`flex items-center justify-between gap-2 ${collapsed ? '' : 'mb-1.5 border-b border-slate-800/80 pb-1'}`}>
+        <div className="min-w-0">
+          <div className="truncate font-mono text-[10px] font-bold text-amber-300">
+            {isEn ? 'R-3 Mokotów · Pull-Out' : 'Zajezdnia R-3 · Wyjazd'}
           </div>
         </div>
-        <span className="rounded bg-amber-400 px-2 py-0.5 font-mono text-[11px] font-black text-slate-950">
-          {state.completedCount}/{state.totalSteps}
-        </span>
+        <div className="flex items-center gap-1 shrink-0">
+          <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-950 tabular-nums">
+            {state.completedCount}/{state.totalSteps}
+          </span>
+          <button
+            type="button"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? (isEn ? 'Expand checklist' : 'Rozwiń listę') : (isEn ? 'Collapse checklist' : 'Zwiń listę')}
+            onClick={() => setCollapsed((c) => !c)}
+            className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-300 cursor-pointer"
+          >
+            {collapsed ? '▴' : '▾'}
+          </button>
+        </div>
       </div>
 
-      <ul className="space-y-1">
-        {state.steps.map((step) => {
-          const clickable = step.id !== 'exit_woronicza' && !step.completed;
-          return (
-            <li key={step.id}>
-              <button
-                type="button"
-                disabled={!clickable}
-                data-testid={`r3-step-${step.id}`}
-                data-completed={String(step.completed)}
-                onClick={() => handleStepClick(step.id)}
-                className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-[11px] transition ${
-                  step.completed
-                    ? 'border-emerald-500/40 bg-emerald-950/40 text-emerald-200'
-                    : clickable
-                      ? 'cursor-pointer border-slate-700 bg-slate-900/90 text-slate-100 hover:border-amber-400'
-                      : 'border-slate-800 bg-slate-900/70 text-slate-300'
-                }`}
-              >
-                <span className="flex items-center gap-2 font-medium leading-tight">
-                  <span className="font-mono font-black">
-                    {step.completed ? '✓' : '○'}
+      {!collapsed && (
+        <ul className="space-y-1">
+          {state.steps.map((step) => {
+            const clickable = step.id !== 'exit_woronicza' && !step.completed;
+            return (
+              <li key={step.id}>
+                <button
+                  type="button"
+                  disabled={!clickable}
+                  data-testid={`r3-step-${step.id}`}
+                  data-completed={String(step.completed)}
+                  onClick={() => handleStepClick(step.id)}
+                  className={`flex w-full items-center justify-between gap-1.5 rounded-lg border px-2 py-1 text-left text-[10px] transition ${
+                    step.completed
+                      ? 'border-emerald-500/35 bg-emerald-950/35 text-emerald-200'
+                      : clickable
+                        ? 'cursor-pointer border-slate-700/80 bg-slate-900/85 text-slate-100 hover:border-amber-400'
+                        : 'border-slate-800/80 bg-slate-900/60 text-slate-300'
+                  }`}
+                >
+                  <span className="flex items-center gap-1.5 font-medium leading-tight">
+                    <span className="font-mono font-black">
+                      {step.completed ? '✓' : '○'}
+                    </span>
+                    <span className="truncate">{isEn ? step.labelEn : step.labelPl}</span>
                   </span>
-                  <span>{isEn ? step.labelEn : step.labelPl}</span>
-                </span>
-                <span className="shrink-0 rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] font-bold text-amber-300">
-                  [{step.hintKey}]
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+                  <span className="shrink-0 rounded bg-slate-800 px-1 py-0.5 font-mono text-[9px] font-bold text-amber-300">
+                    [{step.hintKey}]
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </aside>
   );
 };

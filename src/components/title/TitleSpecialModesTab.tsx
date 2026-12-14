@@ -24,6 +24,7 @@ interface ITitleSpecialModesTabProps {
   readonly onStartStationDutyPatrol: (lineId?: MetroLineId, stationIndex?: number) => void;
   readonly onStartLicenseExam: (examId: ExamId) => void;
   readonly onStartStoryScenario: (scenarioId: StoryScenarioId) => void;
+  readonly onStartStpKabatyPullout?: () => void;
   readonly onStartCustomScenario: (spec: ICustomScenarioSpec) => void;
   readonly onLaunchSpecialMode: (id: SpecialModeCardId) => void;
   readonly onSelectGameMode: (mode: GameModeId) => void;
@@ -126,6 +127,27 @@ export function TitleSpecialModesTab(props: ITitleSpecialModesTabProps) {
           className="px-3.5 py-2 rounded-lg border border-sky-400/60 bg-sky-500/20 hover:bg-sky-500/35 text-sky-100 text-xs font-display font-bold cursor-pointer transition-colors"
         >
           ✦ {tr('Otwórz Studio Scenariuszy i Awarii', 'Open Scenario & Failure Studio')}
+        </button>
+      </div>
+      <div className="rounded-xl border border-amber-400/45 bg-amber-500/10 p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[10px] font-mono-tabular uppercase tracking-wider text-amber-300 font-bold">
+            {tr('Scenariusz Specjalny · Baza Techniczno-Postojowa', 'Special Scenario · Surface Depot')}
+          </p>
+          <h3 className="font-display text-sm font-bold text-slate-50">
+            {tr('Poranny wyjazd z STP Kabaty na linię M1', 'Morning Pull-Out from STP Kabaty onto Line M1')}
+          </h3>
+          <p className="text-[11px] text-slate-300">
+            {tr('Bateria [1], 750V [2], test hamulca [3] i czuwaka [C], tarcza Ms1→Ms2, rozjazdy oraz podstawienie w A1 Kabaty.', 'Battery [1], 750V [2], brake [3] & czuwak [C] test, Ms1→Ms2 dwarf signal, turnouts & A1 Kabaty berthing.')}
+          </p>
+        </div>
+        <button
+          type="button"
+          data-testid="special-launch-stp-kabaty-btn"
+          onClick={() => props.onStartStpKabatyPullout?.()}
+          className="px-3.5 py-2 rounded-lg bg-[#f5c71a] hover:bg-amber-300 text-slate-950 font-display font-bold text-xs cursor-pointer shrink-0"
+        >
+          {tr('URUCHOM WYJAZD STP', 'START STP PULL-OUT')}
         </button>
       </div>
       <StoryScenariosSection driverProfile={props.driverProfile} onStartStoryScenario={props.onStartStoryScenario} />

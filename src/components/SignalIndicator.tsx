@@ -27,17 +27,19 @@ function getSignalStatus(
   if (code === 'S5') return { text: tr('S5 · 30 km/h', 'S5 · 30 km/h'), toneClass: 'text-amber-400 font-bold' };
   if (code === 'S10') return { text: tr('S10 · 40 km/h', 'S10 · 40 km/h'), toneClass: 'text-lime-300 font-bold' };
   if (code === 'S13') return { text: tr('S13 · 20 km/h', 'S13 · 20 km/h'), toneClass: 'text-lime-300 font-bold' };
+  if (code === 'Ms1') return { text: tr('Ms1 · STÓJ (M)', 'Ms1 · SHUNT STOP'), toneClass: 'text-blue-400 font-bold' };
   if (code === 'Ms2') return { text: tr('Ms2 · MANEWR', 'Ms2 · SHUNT'), toneClass: 'text-sky-100 font-bold' };
   return { text: tr('S2 · WOLNA', 'S2 · CLEAR'), toneClass: 'text-emerald-400 font-semibold' };
 }
 
 function SignalLampSvg({ code, speedStripKmh }: { readonly code: WarsawSignalCode; readonly speedStripKmh: 20 | 40 | null }) {
-  if (code === 'Ms2') {
+  if (code === 'Ms1' || code === 'Ms2') {
+    const isMs1 = code === 'Ms1';
     return (
       <svg width="20" height="52" viewBox="0 0 22 54" aria-hidden="true" className="shrink-0">
         <rect x="2" y="10" width="18" height="36" rx="4" fill="#090c12" stroke="#475569" strokeWidth="1.5" />
-        <circle cx="11" cy="21" r="4.6" fill="#f8fafc" />
-        <circle cx="11" cy="35" r="4.6" fill="#f8fafc" />
+        <circle cx="11" cy="21" r="4.6" fill={isMs1 ? '#3b82f6' : '#f8fafc'} />
+        <circle cx="11" cy="35" r="4.6" fill={isMs1 ? '#1e293b' : '#f8fafc'} />
       </svg>
     );
   }
@@ -61,7 +63,7 @@ function SignalLampSvg({ code, speedStripKmh }: { readonly code: WarsawSignalCod
 export function SignalIndicator({ nextSignal, atpActive, highlighted = false }: ISignalIndicatorProps) {
   const { lang, tr } = useI18n();
   const code = resolveDisplayCode(nextSignal);
-  const designation = nextSignal?.signal.designation ?? (code === 'Ms2' ? 'Tm1' : 'S2');
+  const designation = nextSignal?.signal.designation ?? (code === 'Ms1' || code === 'Ms2' ? 'Tm1' : 'S2');
   const speedStrip = nextSignal?.signal.speedStripKmh ?? (code === 'S13' ? 20 : code === 'S10' ? 40 : null);
   const distM = nextSignal ? Math.max(0, Math.round(nextSignal.distanceAheadM)) : null;
   const status = getSignalStatus(code, nextSignal?.signal.waitRemainingSec ?? null, lang, tr);
@@ -94,7 +96,7 @@ export function SignalIndicator({ nextSignal, atpActive, highlighted = false }: 
           {atpActive ? tr('SOP-2 STOP', 'SOP-2 STOP') : status.text}
         </span>
         <span className="text-[9.5px] font-mono-tabular text-slate-500 mt-0.5 truncate">
-          {atpActive ? tr('Hamowanie ATP', 'ATP Braking') : code === 'Sz' ? tr('Zastępczy ≤20 km/h', 'Substitute ≤20') : code === 'Ms2' ? tr('Tarcza manewr.', 'Shunt dwarf') : tr('Semafor MW', 'Metro signal')}
+          {atpActive ? tr('Hamowanie ATP', 'ATP Braking') : code === 'Sz' ? tr('Zastępczy ≤20 km/h', 'Substitute ≤20') : (code === 'Ms1' || code === 'Ms2') ? tr('Tarcza manewr.', 'Shunt dwarf') : tr('Semafor MW', 'Metro signal')}
         </span>
       </div>
     </div>

@@ -1,4 +1,6 @@
 export * from './tramPhysicsTypes';
+export * from './tramControllerAndDriveModel';
+export * from './tramCameraDamping';
 export * from './articulatedConsistMath';
 export * from './aiTrafficAndPedestrians';
 export * from './tramScoringAndCard';

@@ -10,17 +10,17 @@ export function addOutdoorTerrainAndEmbankment(
   const ySurf = M1_SURFACE_ELEVATION_M;
   const grassLeftGeo = new THREE.PlaneGeometry(420, 960);
   const grassRightGeo = new THREE.PlaneGeometry(420, 960);
-  const yardGravelGeo = new THREE.PlaneGeometry(54, 480);
+  const yardGravelGeo = new THREE.PlaneGeometry(62, 480);
   const portalHillGeo = new RoundedBoxGeometry(360, 4.6, 190, 2, 1.4);
   const fenceGeo = new RoundedBoxGeometry(0.32, 2.8, 520, 1, 0.08);
   disposables.push(grassLeftGeo, grassRightGeo, yardGravelGeo, portalHillGeo, fenceGeo);
   const grassLeft = new THREE.Mesh(grassLeftGeo, mats.grass); grassLeft.rotation.x = -Math.PI / 2; grassLeft.position.set(-220, ySurf - 0.16, -90); grassLeft.receiveShadow = true;
   const grassRight = new THREE.Mesh(grassRightGeo, mats.grass); grassRight.rotation.x = -Math.PI / 2; grassRight.position.set(215, ySurf - 0.16, -90); grassRight.receiveShadow = true;
-  const yardGravel = new THREE.Mesh(yardGravelGeo, mats.gravel); yardGravel.rotation.x = -Math.PI / 2; yardGravel.position.set(-3.5, ySurf - 0.08, -20); yardGravel.receiveShadow = true;
+  const yardGravel = new THREE.Mesh(yardGravelGeo, mats.gravel); yardGravel.rotation.x = -Math.PI / 2; yardGravel.position.set(-1.5, ySurf - 0.08, -20); yardGravel.receiveShadow = true;
   const portalFrame = alignment.sample(M1_TUNNEL_PORTAL_M);
   const portalHill = new THREE.Mesh(portalHillGeo, mats.grass); portalHill.position.set(portalFrame.x - 2, portalFrame.y + 7.7, portalFrame.z - 95); portalHill.receiveShadow = true;
-  const fenceRight = new THREE.Mesh(fenceGeo, mats.concrete); fenceRight.position.set(16.5, ySurf + 1.4, -40); fenceRight.receiveShadow = true;
-  const fenceLeft = new THREE.Mesh(fenceGeo, mats.concrete); fenceLeft.position.set(-22.5, ySurf + 1.4, -40); fenceLeft.receiveShadow = true;
+  const fenceRight = new THREE.Mesh(fenceGeo, mats.concrete); fenceRight.position.set(20.5, ySurf + 1.4, -40); fenceRight.receiveShadow = true;
+  const fenceLeft = new THREE.Mesh(fenceGeo, mats.concrete); fenceLeft.position.set(-23.5, ySurf + 1.4, -40); fenceLeft.receiveShadow = true;
   root.add(grassLeft, grassRight, yardGravel, portalHill, fenceRight, fenceLeft);
 }
 
@@ -44,6 +44,7 @@ export function addStablingSidingsAndTrains(root: THREE.Group, mats: IDepotMater
   sleepers.frustumCulled = false;
   root.add(sleepers);
   addParkedDepotTrain(root, -9.6, ySurf, -118, 3, mats, disposables);
+  addParkedDepotTrain(root, -14.2, ySurf, -95, 3, mats, disposables);
   addParkedDepotTrain(root, 6.4, ySurf, -148, 3, mats, disposables);
 }
 

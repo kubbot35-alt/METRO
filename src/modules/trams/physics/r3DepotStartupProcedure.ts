@@ -40,7 +40,7 @@ export interface ITramCzuwakState {
   readonly emergencyTriggered: boolean;
 }
 
-export const R3_WORONICZA_EXIT_M = 74;
+export const R3_WORONICZA_EXIT_M = 114;
 export const CZUWAK_WARN_SEC = 28;
 export const CZUWAK_EMERGENCY_SEC = 36;
 
@@ -55,7 +55,7 @@ function buildStartupSteps(
     { id: 'battery', labelPl: 'Załącz baterię i przetwornicę 24V/600V', labelEn: 'Switch ON Battery & Converter', hintKey: 'U', completed: battery },
     { id: 'pantograph', labelPl: 'Podnieś pantograf do sieci 600V DC', labelEn: 'Raise Pantograph to 600V Catenary', hintKey: 'P', completed: panto },
     { id: 'brake_test', labelPl: 'Wykonaj próbę hamulca (roboczy / szynowy)', labelEn: 'Perform Brake Test (Service / Track)', hintKey: 'S / T', completed: brake },
-    { id: 'bell_test', labelPl: 'Wykonaj próbę dzwonka ostrzegawczego', labelEn: 'Test Warning Bell', hintKey: 'H / B', completed: bell },
+    { id: 'bell_test', labelPl: 'Wykonaj próbę dzwonka ostrzegawczego', labelEn: 'Test Warning Bell', hintKey: 'B', completed: bell },
     { id: 'exit_woronicza', labelPl: 'Wyjedź z hali R-3 na ul. Woronicza', labelEn: 'Pull Out from R-3 onto Woronicza St.', hintKey: 'W', completed: exited },
   ];
 }

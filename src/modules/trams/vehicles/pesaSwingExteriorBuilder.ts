@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { lerpAngleRad } from '../physics/tramCameraDamping';
 import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
 import {
   createLedDestinationTexture,
@@ -10,6 +11,7 @@ import {
 
 export interface IPesaSwingExteriorRig {
   readonly root: THREE.Group;
+  setLeadSectionVisible(visible: boolean): void;
   update(snapshot: ITramSimulationSnapshot, elapsedSec: number): void;
 }
 
@@ -25,7 +27,7 @@ function buildSculptedPantograph(metalMat: THREE.Material, redMat: THREE.Materia
   const baseMesh = new THREE.Mesh(baseGeo, redMat);
   group.add(baseMesh);
 
-  const armGeo = registerTramVram(new THREE.CylinderGeometry(0.032, 0.038, 1.35, 10), 'geometry', 'panto-arm');
+  const armGeo = registerTramVram(new THREE.CylinderGeometry(0.032, 0.038, 1.48, 10), 'geometry', 'panto-arm');
   const lowerArm = new THREE.Mesh(armGeo, redMat);
   lowerArm.position.set(0, 0.45, -0.2);
   lowerArm.rotation.x = 0.65;
@@ -182,16 +184,20 @@ export function createPesaSwingExteriorRig(maxAnisotropy = 4): IPesaSwingExterio
       'material',
       'pesa-windshield',
     ),
-    ledMat: registerTramVram(
-      new THREE.MeshStandardMaterial({
-        map: createLedDestinationTexture('9  WIATRACZNA'),
-        emissive: new THREE.Color(0xf59e0b),
-        emissiveIntensity: 0.85,
-        roughness: 0.25,
-      }),
-      'material',
-      'pesa-led',
-    ),
+    ledMat: (() => {
+      const ledTex = createLedDestinationTexture('17  RONDO ONZ');
+      return registerTramVram(
+        new THREE.MeshStandardMaterial({
+          map: ledTex,
+          emissiveMap: ledTex,
+          emissive: new THREE.Color(0xfbbf24),
+          emissiveIntensity: 0.95,
+          roughness: 0.25,
+        }),
+        'material',
+        'pesa-led',
+      );
+    })(),
     sidePlateMat: registerTramVram(
       new THREE.MeshStandardMaterial({ map: liveryTex, roughness: 0.35, metalness: 0.15 }),
       'material',
@@ -301,6 +307,9 @@ export function createPesaSwingExteriorRig(maxAnisotropy = 4): IPesaSwingExterio
 
   return {
     root,
+    setLeadSectionVisible(visible: boolean): void {
+      sectionGroups[0].visible = visible;
+    },
     update(snapshot: ITramSimulationSnapshot, elapsedSec: number): void {
       const poses = snapshot.articulatedSections;
       // Hide section 0 solid exterior shell when inside the 3D cab or passenger saloon
@@ -312,14 +321,19 @@ export function createPesaSwingExteriorRig(maxAnisotropy = 4): IPesaSwingExterio
         const pose = poses[i];
         const grp = sectionGroups[i];
         grp.position.set(pose.x, pose.y, pose.z);
-        grp.rotation.set(pose.pitchRad, pose.yawRad, 0, 'YXZ');
+        grp.rotation.set(pose.pitchRad, pose.yawRad, pose.rollRad ?? 0, 'YXZ');
       }
       for (let i = 0; i < bellowsMeshes.length; i += 1) {
         const a = poses[i];
         const b = poses[i + 1];
         const bel = bellowsMeshes[i];
         bel.position.set((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + 1.58, (a.z + b.z) * 0.5);
-        bel.rotation.set((a.pitchRad + b.pitchRad) * 0.5, (a.yawRad + b.yawRad) * 0.5, 0, 'YXZ');
+        bel.rotation.set(
+          (a.pitchRad + b.pitchRad) * 0.5,
+          lerpAngleRad(a.yawRad, b.yawRad, 0.5),
+          ((a.rollRad ?? 0) + (b.rollRad ?? 0)) * 0.5,
+          'YXZ',
+        );
       }
 
       const openSlideZ = snapshot.doorOpenRatio * 0.64;
@@ -329,10 +343,19 @@ export function createPesaSwingExteriorRig(maxAnisotropy = 4): IPesaSwingExterio
         door.position.z = openSlideZ;
       }
 
-      const liftRatio = Math.max(0, Math.min(1, (snapshot.pantographHeightM - 3.68) / 1.72));
-      panto.lowerArm.rotation.x = 1.25 - liftRatio * 0.65;
-      panto.upperArm.rotation.x = -1.2 + liftRatio * 0.62;
-      panto.collectorHead.position.y = 0.55 + liftRatio * 1.18;
+      // Exact 2-bar single-arm pantograph kinematics contacting y = 5.35m catenary wire cleanly
+      const basePivotY = 0.08;
+      const armLen = 1.48;
+      const localHeadY = Math.max(0.42, snapshot.pantographHeightM - 3.08 - 0.035);
+      const halfSpanY = Math.min(armLen - 0.06, (localHeadY - basePivotY) * 0.5);
+      const kneeZ = -Math.sqrt(Math.max(0.04, armLen * armLen - halfSpanY * halfSpanY));
+      const armAngle = Math.atan2(Math.abs(kneeZ), Math.max(0.05, halfSpanY));
+      panto.lowerArm.position.set(0, basePivotY + halfSpanY * 0.5, kneeZ * 0.5);
+      panto.lowerArm.rotation.x = -armAngle;
+      panto.upperArm.position.set(0, basePivotY + halfSpanY * 1.5, kneeZ * 0.5);
+      panto.upperArm.rotation.x = armAngle;
+      panto.collectorHead.position.set(0, localHeadY, 0);
+      panto.arcSprite.position.set(0, localHeadY + 0.05, 0);
       (panto.arcSprite.material as THREE.SpriteMaterial).opacity = snapshot.arcFlashIntensity;
 
       trackSparkMat.opacity = snapshot.trackBrakeActive && snapshot.speedKmh > 2 ? 0.9 : 0;

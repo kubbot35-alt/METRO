@@ -53,13 +53,13 @@ function updateCones(
   const outdoor = snapshot.trackProfile.outdoorBlend;
   const atm = Math.max(1 - outdoor, snapshot.weather.mode === 'rain' ? 0.74 : snapshot.timeOfDay.id !== 'rush' ? 0.7 : 0.14);
   const isHigh = mode === 'high';
-  const lengthM = isHigh ? 62 : 30;
-  const widthScale = isHigh ? 1.38 : 0.92;
-  const ultraBoost = quality === 'ultra' ? 1.14 : 1.0;
-  const baseOpacity = (isHigh ? 0.24 : 0.14) * atm * ultraBoost;
-  beamMat.color.setHex(snapshot.trainModel.id === 'seria81' ? 0xffe5a3 : snapshot.trainModel.id === 'varsovia' ? 0xe0f8ff : 0xeff6ff);
-  beamMat.opacity = baseOpacity;
-  coreMat.opacity = baseOpacity * (isHigh ? 0.68 : 0.42);
+  const lengthM = isHigh ? 82 : 44;
+  const widthScale = isHigh ? 1.48 : 0.98;
+  const qualityScale = quality === 'ultra' ? 1.22 : quality === 'medium' ? 0.74 : 1.06;
+  const baseOpacity = (isHigh ? 0.34 : 0.21) * atm * qualityScale;
+  beamMat.color.setHex(snapshot.trainModel.id === 'seria81' ? 0xffe49e : snapshot.trainModel.id === 'varsovia' ? 0xe0f8ff : 0xf0f7ff);
+  beamMat.opacity = Math.min(0.44, baseOpacity);
+  coreMat.opacity = Math.min(0.34, baseOpacity * (isHigh ? 0.8 : 0.55));
   positionBeamGroup(beamGroup, leftCone, rightCone, centerCoreCone, frame, baseOpacity, widthScale, lengthM, isHigh, snapshot.cameraMode === 'cab');
 }
 
@@ -71,7 +71,7 @@ function positionBeamGroup(
   const shift = isCab ? -1.4 : 0;
   beamGroup.visible = baseOpacity > 0.015;
   beamGroup.position.set(frame.x, frame.y, frame.z);
-  beamGroup.rotation.set(frame.pitch - 0.032, frame.yaw, 0);
+  beamGroup.rotation.set(frame.pitch - (isHigh ? 0.014 : 0.026), frame.yaw, 0);
   leftCone.visible = true;
   rightCone.visible = true;
   centerCoreCone.visible = true;

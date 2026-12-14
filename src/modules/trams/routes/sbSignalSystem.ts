@@ -10,6 +10,18 @@ import type {
 
 const BLINK_WARNING_SEC = 4.0;
 
+export type RoadTrafficSignalAspect = 'green' | 'amber' | 'red';
+
+/**
+ * Synchronizes parallel Warsaw roadway traffic signals (R/Y/G) with the adjacent SB tram signal:
+ * vertical/branch bar -> green road light; blinking caution bar -> amber; horizontal stop bar -> red.
+ */
+export function resolveParallelRoadSignalAspect(sbAspect: SbSignalAspect): RoadTrafficSignalAspect {
+  if (sbAspect === 'stop') return 'red';
+  if (sbAspect === 'attention_blinking') return 'amber';
+  return 'green';
+}
+
 export function evaluateSbSignalState(spec: ITramSbSignalSpec, elapsedSec: number): ITramSbSignalState {
   const cycleTime = ((elapsedSec + spec.greenOffsetSec) % spec.cyclePeriodSec + spec.cyclePeriodSec) % spec.cyclePeriodSec;
   let aspect: SbSignalAspect = 'stop';

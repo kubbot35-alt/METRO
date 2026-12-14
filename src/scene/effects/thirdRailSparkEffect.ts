@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import type { TrackAlignment } from '../../domain/trackAlignment';
+import {
+  evaluateThirdRailArcFlash,
+  THIRD_RAIL_ARC_COLOR_HEX,
+} from '../../domain/tunnelNextGenOptics';
 import type { GraphicsQualityId, ISimulationSnapshot } from '../../domain/types';
 
 export interface IThirdRailSparkEffect {
@@ -23,6 +27,7 @@ interface ISparkBuffers {
   readonly mat: THREE.PointsMaterial;
   readonly arcCore: THREE.Mesh;
   readonly arcCoreMat: THREE.MeshBasicMaterial;
+  readonly arcLight: THREE.PointLight;
 }
 
 class ThirdRailSparkEffect implements IThirdRailSparkEffect {
@@ -69,12 +74,16 @@ class ThirdRailSparkEffect implements IThirdRailSparkEffect {
       this.grindAccumSec = 0;
     }
     this.flashClock = Math.max(0, this.flashClock - dt);
-    updateFlashLight(this.buf, snapshot, alignment, this.flashClock);
+    const hitDilatation = updateFlashLight(this.buf, snapshot, alignment, this.flashClock);
+    if (hitDilatation && this.flashClock <= 0.01) {
+      this.cursor = spawnSparkBurst(this.buf, snapshot, alignment, this.quality, this.budget, this.cursor);
+      this.flashClock = 0.085;
+    }
     advanceSparkParticles(this.buf, dt);
   }
 
   public dispose(targetScene: THREE.Scene): void {
-    targetScene.remove(this.buf.arcCore, this.buf.points);
+    targetScene.remove(this.buf.arcCore, this.buf.points, this.buf.arcLight);
     this.disposables.forEach((d) => d.dispose());
   }
 }
@@ -105,8 +114,11 @@ function initSparkBuffers(scene: THREE.Scene, disposables: Array<{ dispose(): vo
   points.frustumCulled = false;
   points.renderOrder = 4;
   scene.add(points);
+  const arcLight = new THREE.PointLight(THIRD_RAIL_ARC_COLOR_HEX, 0, 28, 1.65);
+  arcLight.visible = true;
+  scene.add(arcLight);
   disposables.push(arcCoreGeo, arcCoreMat, geo, tex, mat);
-  return { pos, vel, col, life, maxLife, isWarm, posAttr, colAttr, points, mat, arcCore, arcCoreMat };
+  return { pos, vel, col, life, maxLife, isWarm, posAttr, colAttr, points, mat, arcCore, arcCoreMat, arcLight };
 }
 
 function spawnGrindingSparks(
@@ -183,19 +195,46 @@ function spawnSparkBurst(
   return nextCursor;
 }
 
-function updateFlashLight(buf: ISparkBuffers, snapshot: ISimulationSnapshot, alignment: TrackAlignment, flashClock: number): void {
+function updateFlashLight(
+  buf: ISparkBuffers,
+  snapshot: ISimulationSnapshot,
+  alignment: TrackAlignment,
+  flashClock: number,
+): boolean {
   const fx = snapshot.lightingEffects;
-  const deadZoneArc = (snapshot.deadZone?.arcFlashRemainingSec ?? 0) > 0;
-  const flicker = 0.72 + Math.sin(performance.now() * 0.09) * 0.28;
-  const strength = Math.max(fx.sparkIntensity, flashClock > 0 ? 0.92 : 0, deadZoneArc ? 1.0 : 0);
-  if (strength <= 0.04 || (snapshot.cameraMode === 'cab' && !deadZoneArc)) { buf.arcCore.visible = false; return; }
-  const sideSign = deadZoneArc ? -1 : fx.sparkSide === 'left' ? -1 : 1;
-  const forwardOffset = deadZoneArc && snapshot.cameraMode === 'cab' ? 2.4 : -2.6;
-  const pt = alignment.toWorldPoint(snapshot.kinematics.positionM + forwardOffset, sideSign * 1.38, 0.42, false);
-  buf.arcCore.position.set(pt.x, pt.y, pt.z);
-  buf.arcCore.scale.setScalar(0.85 + strength * 1.45);
-  buf.arcCoreMat.opacity = Math.min(0.92, strength * flicker);
-  buf.arcCore.visible = true;
+  const arc = evaluateThirdRailArcFlash({
+    positionM: snapshot.kinematics.positionM,
+    speedKmh: snapshot.kinematics.speedKmh,
+    outdoorBlend: snapshot.trackProfile.outdoorBlend,
+    turnoutSwayFactor: snapshot.trackProfile.turnoutSwayFactor,
+    isInsideTurnout: Math.abs(snapshot.trackProfile.turnoutSwayFactor) >= 0.08,
+    sparkIntensity: fx.sparkIntensity,
+    sparkSide: fx.sparkSide,
+    deadZoneArcSec: snapshot.deadZone?.arcFlashRemainingSec ?? 0,
+    flashClockSec: flashClock,
+    timeSec: performance.now() * 0.001,
+  });
+  if (!arc.active) {
+    buf.arcCore.visible = false;
+    buf.arcLight.intensity = 0;
+    return false;
+  }
+  const inCab = snapshot.cameraMode === 'cab';
+  const fwdM = inCab ? arc.forwardOffsetM : -2.6;
+  const pt = alignment.toWorldPoint(snapshot.kinematics.positionM + fwdM, arc.sideSign * 1.4, 0.46, false);
+  buf.arcLight.position.set(pt.x, pt.y + 0.14, pt.z);
+  buf.arcLight.intensity = arc.pointLightIntensity;
+  buf.arcLight.distance = arc.pointLightDistanceM;
+  buf.arcLight.color.setHex(arc.colorHex);
+
+  const showCore = !inCab || (snapshot.deadZone?.arcFlashRemainingSec ?? 0) > 0;
+  buf.arcCore.visible = showCore;
+  if (showCore) {
+    buf.arcCore.position.set(pt.x, pt.y, pt.z);
+    buf.arcCore.scale.setScalar(0.9 + arc.intensity * 1.55);
+    buf.arcCoreMat.opacity = Math.min(0.96, arc.intensity);
+  }
+  return arc.dilatationJointHit;
 }
 
 function advanceSparkParticles(buf: ISparkBuffers, dt: number): void {

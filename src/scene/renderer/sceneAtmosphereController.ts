@@ -3,12 +3,13 @@ import { computeAdaptedExposure, computeExposureMultiplier, computeTunnelFogDens
 import { resolveDynamicSkyAtmosphere } from '../../domain/dynamicCycleSystem';
 import { computeSunDirectionVector, isNightOrEveningTime, resolveSkyAtmospherePreset } from '../../domain/skyAtmosphereCatalog';
 import { getStationPlatformLayout } from '../../domain/trackGeometry';
+import { computeTangentHeadlightPose } from '../../domain/tunnelNextGenOptics';
 import type { ISimulationSnapshot, IStationSpec, SignalAspect, TimeOfDayId, WeatherModeId } from '../../domain/types';
 import type { ICabMotionController } from '../cabMotionController';
 import type { ISceneRendererContext } from './rendererContext';
 
 const _bgColor = new THREE.Color();
-const _tunnelBg = new THREE.Color(0x06080d);
+const _tunnelBg = new THREE.Color(0x05070c);
 const _outdoorFogColor = new THREE.Color();
 const _hemiTunnelSky = new THREE.Color(0x6c88ab);
 const _hemiOutdoorSky = new THREE.Color();
@@ -71,7 +72,7 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
       const userMult = computeExposureMultiplier(ctx.settings.exposurePercent);
       ctx.renderer.toneMappingExposure = ctx.currentExposure * visorDim * userMult;
     }
-    this.applyHemiAndSunLights(ctx, b, timeOfDayId, Math.min(0.15, Math.max(0.05, tunnelAmbientIntensity)), preset);
+    this.applyHemiAndSunLights(ctx, b, timeOfDayId, Math.min(0.13, Math.max(0.042, tunnelAmbientIntensity)), preset);
   }
 
   public syncTimeOfDayLighting(ctx: ISceneRendererContext, snapshot: ISimulationSnapshot): void {
@@ -120,16 +121,25 @@ export class SceneAtmosphereController implements ISceneAtmosphereController {
   ): void {
     if (!ctx.headlight || !ctx.headlightTarget) return;
     const posM = snapshot.kinematics.positionM;
-    const isHighBeam = snapshot.headlightMode === 'high';
-    const headPos = ctx.alignment.toWorldPoint(posM + 1.45, 0, 1.52, false);
-    const headTgt = ctx.alignment.toWorldPoint(posM + (isHighBeam ? 132 : 76), 0, isHighBeam ? 0.92 : 0.68, false);
-    ctx.headlight.intensity = isHighBeam ? motionState.headlightIntensity : motionState.headlightIntensity * 0.9;
-    ctx.headlight.distance = isHighBeam ? 270 : 185;
-    ctx.headlight.decay = 1.25;
-    ctx.headlight.angle = isHighBeam ? Math.PI / 3.05 : Math.PI / 3.55;
-    ctx.headlight.penumbra = isHighBeam ? 0.62 : 0.56;
-    ctx.headlight.position.set(headPos.x, headPos.y, headPos.z);
-    ctx.headlightTarget.position.set(headTgt.x, headTgt.y, headTgt.z);
+    const frame = ctx.alignment.sample(posM);
+    const nose = ctx.alignment.toWorldPoint(posM + 1.48, 0, 1.52, false);
+    const pose = computeTangentHeadlightPose({
+      noseWorldX: nose.x,
+      noseWorldY: nose.y,
+      noseWorldZ: nose.z,
+      yawRad: frame.yaw,
+      pitchRad: frame.pitch,
+      highBeam: snapshot.headlightMode === 'high',
+      outdoorBlend: snapshot.trackProfile.outdoorBlend,
+      baseIntensity: motionState.headlightIntensity,
+    });
+    ctx.headlight.intensity = pose.intensity;
+    ctx.headlight.distance = pose.distanceM;
+    ctx.headlight.decay = pose.decay;
+    ctx.headlight.angle = pose.angleRad;
+    ctx.headlight.penumbra = pose.penumbra;
+    ctx.headlight.position.set(pose.posX, pose.posY, pose.posZ);
+    ctx.headlightTarget.position.set(pose.targetX, pose.targetY, pose.targetZ);
     ctx.headlightTarget.updateMatrixWorld();
   }
 

@@ -26,6 +26,7 @@ import { ScenarioEventRuntime } from '../../domain/scenarioStudioRuntime';
 import { MetroScheduleController } from '../../domain/scheduleSystem';
 import { StationDutySystem } from '../../domain/stationDutySystem';
 import { StoryScenarioSystem } from '../../domain/storyScenarioSystem';
+import { StpKabatyPulloutSystem } from '../../domain/stpKabatyPulloutScenario';
 import { TachographRecorder } from '../../domain/tachographSystem';
 import { TrafficDispatcherSystem } from '../../domain/trafficDispatcherSystem';
 import { buildTrainspottingSpots, pickDefaultTrainspottingSpotIndex } from '../../domain/trainspottingSystem';
@@ -141,6 +142,7 @@ export function buildDefaultSystems(
     passengerFreeRoam: overrides.passengerFreeRoam ?? new PassengerFreeRoamSystem(),
     pneumatics: overrides.pneumatics ?? new PneumaticBrakeSystem(),
     railfanCamera: overrides.railfanCamera ?? new RailfanCameraDirector(),
+    stpPullout: overrides.stpPullout ?? new StpKabatyPulloutSystem(),
   };
 }
 
@@ -402,4 +404,5 @@ export function resetSubsystemControllers(state: ISimulationState, sys: ISimulat
   sys.passengerFreeRoam.reset('onboard_seated');
   sys.pneumatics.reset(state.trainModel.id);
   sys.railfanCamera.deactivate();
+  sys.stpPullout.stop();
 }

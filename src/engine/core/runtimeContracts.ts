@@ -27,6 +27,7 @@ import type { IScenarioEventRunner } from '../../domain/scenarioStudioRuntime';
 import type { IScheduleController } from '../../domain/scheduleSystem';
 import type { IStationDutyController } from '../../domain/stationDutySystem';
 import type { IStoryScenarioController } from '../../domain/storyScenarioSystem';
+import type { IStpKabatyPulloutController } from '../../domain/stpKabatyPulloutScenario';
 import type { ITachographRecorder } from '../../domain/tachographSystem';
 import type { ITrafficDispatcherController } from '../../domain/trafficDispatcherTypes';
 import type { ITunnelInterventionController } from '../../domain/tunnelInterventionSystem';
@@ -133,6 +134,7 @@ export interface ISimulationSystems {
   readonly passengerFreeRoam: PassengerFreeRoamSystem;
   readonly pneumatics: IPneumaticBrakeController;
   readonly railfanCamera: IRailfanCameraDirector;
+  readonly stpPullout: IStpKabatyPulloutController;
 }
 
 export interface ISimulationRouteAndConfigState {

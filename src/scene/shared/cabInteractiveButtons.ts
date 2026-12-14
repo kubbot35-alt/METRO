@@ -78,6 +78,7 @@ export const SERIA81_BUTTON_LAYOUT: readonly ICabButtonPlacement[] = [
 function createButtonVisuals(
   placement: ICabButtonPlacement,
   bezelMat: THREE.MeshStandardMaterial,
+  metalRingMat: THREE.MeshStandardMaterial,
   collarMat: THREE.MeshStandardMaterial,
   hitMat: THREE.MeshBasicMaterial,
   disposables: Array<{ dispose(): void }>,
@@ -91,6 +92,8 @@ function createButtonVisuals(
   const bezelGeo = isMush
     ? new THREE.CylinderGeometry(0.032, 0.036, 0.016, 20)
     : new THREE.CylinderGeometry(0.025, 0.029, 0.014, 20);
+  const ringGeo = new THREE.TorusGeometry(isMush ? 0.032 : 0.025, 0.0024, 8, 22);
+  ringGeo.rotateX(Math.PI / 2);
   const capGeo = isMush
     ? new THREE.CylinderGeometry(0.025, 0.021, 0.024, 20)
     : new THREE.CylinderGeometry(0.0195, 0.0215, 0.016, 20);
@@ -98,20 +101,22 @@ function createButtonVisuals(
   const capMat = new THREE.MeshStandardMaterial({
     color: spec.baseHex,
     emissive: spec.baseHex,
-    emissiveIntensity: 0.42,
-    roughness: 0.2,
-    metalness: 0.14,
+    emissiveIntensity: 0.45,
+    roughness: 0.18,
+    metalness: 0.16,
   });
-  disposables.push(bezelGeo, capGeo, hitGeo, capMat);
+  disposables.push(bezelGeo, ringGeo, capGeo, hitGeo, capMat);
 
   const bezel = new THREE.Mesh(bezelGeo, isMush ? collarMat : bezelMat);
+  const ring = new THREE.Mesh(ringGeo, metalRingMat);
+  ring.position.y = 0.0075;
   const capMesh = new THREE.Mesh(capGeo, capMat);
   const baseY = isMush ? 0.018 : 0.013;
   capMesh.position.y = baseY;
   const hitMesh = new THREE.Mesh(hitGeo, hitMat);
   hitMesh.position.y = 0.02;
   hitMesh.userData.cabControlId = placement.id;
-  group.add(bezel, capMesh, hitMesh);
+  group.add(bezel, ring, capMesh, hitMesh);
   return {
     group,
     entry: {
@@ -133,8 +138,9 @@ export function attachInteractiveCabButtons(
   layout: readonly ICabButtonPlacement[],
   disposables: Array<{ dispose(): void }>,
 ): IInteractiveCabButtonsRig {
-  const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0b1018, roughness: 0.45, metalness: 0.62 });
-  const collarMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.36, metalness: 0.25 });
+  const bezelMat = new THREE.MeshStandardMaterial({ color: 0x0b1018, roughness: 0.42, metalness: 0.64 });
+  const metalRingMat = new THREE.MeshStandardMaterial({ color: 0xb8c4d4, roughness: 0.22, metalness: 0.88 });
+  const collarMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.34, metalness: 0.28 });
   const hitMat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false });
   const railGeo = new RoundedBoxGeometry(layout.length > 0 ? 1.02 : 0.8, 0.018, 0.072, 3, 0.006);
   const rail = new THREE.Mesh(railGeo, bezelMat);
@@ -143,12 +149,12 @@ export function attachInteractiveCabButtons(
     rail.rotation.x = layout[0].rx;
     root.add(rail);
   }
-  disposables.push(bezelMat, collarMat, hitMat, railGeo);
+  disposables.push(bezelMat, metalRingMat, collarMat, hitMat, railGeo);
 
   const entries: IButtonEntry[] = [];
   const interactiveMeshes: THREE.Mesh[] = [];
   for (let i = 0; i < layout.length; i += 1) {
-    const built = createButtonVisuals(layout[i], bezelMat, collarMat, hitMat, disposables);
+    const built = createButtonVisuals(layout[i], bezelMat, metalRingMat, collarMat, hitMat, disposables);
     root.add(built.group);
     entries.push(built.entry);
     interactiveMeshes.push(built.hitMesh);

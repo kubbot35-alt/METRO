@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeCabPbrMaterialProfile } from '../domain/cabNextGenProfile';
 import type { ISimulationSnapshot } from '../domain/types';
 import { addModernCabCctvMonitors, type ICabMirrorHardware } from './cabMirrorAttachments';
 import { BaseCabInterior, type ICabInterior } from './shared/baseCabInterior';
@@ -65,10 +66,17 @@ export class VarsoviaCabInterior extends BaseCabInterior {
     brushedSteel: THREE.MeshStandardMaterial;
     glossyBezel: THREE.MeshStandardMaterial;
   } {
-    const matteGraphite = new THREE.MeshStandardMaterial({ color: 0x141922, roughness: 0.62, metalness: 0.28 });
-    const deskDeckMat = new THREE.MeshStandardMaterial({ color: 0x0d121a, roughness: 0.72, metalness: 0.24 });
-    const brushedSteel = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.24, metalness: 0.85 });
-    const glossyBezel = new THREE.MeshStandardMaterial({ color: 0x05080f, roughness: 0.18, metalness: 0.6 });
+    const pbr = computeCabPbrMaterialProfile('varsovia');
+    const matteGraphite = new THREE.MeshStandardMaterial({ color: pbr.panelColorHex, roughness: pbr.panelRoughness, metalness: pbr.panelMetalness });
+    const deskDeckMat = new THREE.MeshStandardMaterial({ color: pbr.deskColorHex, roughness: pbr.deskRoughness, metalness: pbr.deskMetalness });
+    const brushedSteel = new THREE.MeshStandardMaterial({ color: pbr.metalTrimColorHex, roughness: pbr.metalTrimRoughness, metalness: pbr.metalTrimMetalness });
+    const glossyBezel = new THREE.MeshPhysicalMaterial({
+      color: pbr.bezelColorHex,
+      roughness: pbr.bezelRoughness,
+      metalness: pbr.bezelMetalness,
+      clearcoat: pbr.bezelClearcoat,
+      clearcoatRoughness: 0.14,
+    });
     this.registerDisposables(
       this.screens, matteGraphite, deskDeckMat, brushedSteel, glossyBezel,
       this.lamps.doorMat, this.lamps.warnMat, this.lamps.headlightMat, this.lamps.ambientLedMat,

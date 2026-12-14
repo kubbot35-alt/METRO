@@ -1,5 +1,5 @@
-import { LINE_9_TOTAL_DISTANCE_M } from '../routes/line9Catalog';
-import type { ITramSbSignalState } from '../routes/tramRouteTypes';
+import type { ITramSbSignalState, TramLineId } from '../routes/tramRouteTypes';
+import { getTramStreetCorridorBounds, wrapAiRoadVehiclePositionM } from '../scene/tramZoneIsolationSpec';
 import type { IAiPedestrianCrossingState, IAiRoadVehicleState } from './tramPhysicsTypes';
 
 const AI_VEHICLE_COLORS: readonly number[] = [
@@ -7,16 +7,20 @@ const AI_VEHICLE_COLORS: readonly number[] = [
 ];
 
 const CROSSWALK_DISTANCES_M: readonly number[] = [
-  240, 405, 620, 768, 960, 1122, 1340, 1482, 2298, 2560, 2890,
+  580, 740, 1175, 1340, 1645, 1890, 2150, 2610, 2890, 3115, 3380,
 ];
 
-export function createInitialAiVehicles(): readonly IAiRoadVehicleState[] {
+export function createInitialAiVehicles(lineId: TramLineId = '9'): readonly IAiRoadVehicleState[] {
+  const { streetStartM, streetEndM } = getTramStreetCorridorBounds(lineId);
+  const minS = streetStartM + 18;
+  const maxS = streetEndM - 18;
+  const span = Math.max(200, maxS - minS);
   const vehicles: IAiRoadVehicleState[] = [];
   for (let i = 0; i < 20; i += 1) {
     const isBus = i % 5 === 0;
     const dir: 1 | -1 = i % 2 === 0 ? 1 : -1;
-    const laneOffsetM = dir === 1 ? (isBus ? 6.8 : 5.4) : (isBus ? -6.8 : -5.4);
-    const sM = (i * 155 + 90) % LINE_9_TOTAL_DISTANCE_M;
+    const laneOffsetM = dir === 1 ? (isBus ? 8.8 : 7.2) : (isBus ? -8.8 : -7.2);
+    const sM = Number((minS + ((i + 0.5) / 20) * span).toFixed(2));
     vehicles.push({
       id: `ai_veh_${i}`,
       kind: isBus ? 'bus' : 'car',
@@ -60,6 +64,7 @@ export function stepAiTrafficAndPedestrians(
   signals: readonly ITramSbSignalState[],
   dtSec: number,
   rushDensityMultiplier = 1.0,
+  lineId: TramLineId = '9',
 ): {
   readonly vehicles: readonly IAiRoadVehicleState[];
   readonly pedestrians: readonly IAiPedestrianCrossingState[];
@@ -104,13 +109,15 @@ export function stepAiTrafficAndPedestrians(
 
     const rate = targetSpeed < v.speedKmh ? 4.5 : 2.8;
     const nextSpeed = Math.max(0, v.speedKmh + (targetSpeed - v.speedKmh) * Math.min(1, dtSec * rate));
-    const nextS = (v.sM + v.direction * (nextSpeed / 3.6) * dtSec + LINE_9_TOTAL_DISTANCE_M) % LINE_9_TOTAL_DISTANCE_M;
-    const targetLane = blocking ? (v.direction === 1 ? 1.15 : -1.15) : (v.direction === 1 ? 5.8 : -5.8);
+    const rawNextS = v.sM + v.direction * (nextSpeed / 3.6) * dtSec;
+    const nextS = wrapAiRoadVehiclePositionM(rawNextS, v.direction, lineId);
+    const laneBase = v.kind === 'bus' ? 8.8 : 7.2;
+    const targetLane = blocking ? (v.direction === 1 ? 1.85 : -1.85) : (v.direction === 1 ? laneBase : -laneBase);
     const laneOffsetM = Number((v.laneOffsetM + (targetLane - v.laneOffsetM) * Math.min(1, dtSec * 3.5)).toFixed(2));
 
     return {
       ...v,
-      sM: Number(nextS.toFixed(2)),
+      sM: nextS,
       speedKmh: Number(nextSpeed.toFixed(1)),
       laneOffsetM,
       yieldedToBell: yielded,
@@ -127,7 +134,7 @@ export function stepAiTrafficAndPedestrians(
     }
     const encroaching = p.encroachingTrack && !yielded && distAhead > 3 && distAhead < 75;
     if (encroaching) activeHazardKind = 'pedestrian';
-    const targetLat = encroaching ? 0.55 : (p.lateralOffsetM >= 0 ? 3.4 : -3.4);
+    const targetLat = encroaching ? 1.65 : (p.lateralOffsetM >= 0 ? 4.2 : -4.2);
     const lateralOffsetM = Number((p.lateralOffsetM + (targetLat - p.lateralOffsetM) * Math.min(1, dtSec * 4)).toFixed(2));
     return { ...p, lateralOffsetM, yieldedToBell: yielded };
   });

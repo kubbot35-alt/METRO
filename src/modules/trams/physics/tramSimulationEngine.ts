@@ -74,6 +74,7 @@ import {
   type IR3DepotStartupState,
   type ITramCzuwakState,
 } from './r3DepotStartupProcedure';
+import { stepTramControllerDetent, type TramBrakeMode } from './tramControllerAndDriveModel';
 
 /**
  * Evaluates Hyundai 140N Warsolino front radar collision-assist threat status.
@@ -133,6 +134,8 @@ export class TramSimulationEngine {
   private speedKmh = 0;
   private accelerationMs2 = 0;
   private controllerNotch = 0;
+  private appliedControllerNotch = 0;
+  private brakeMode: TramBrakeMode = 'none';
   private lastControllerNotch = 0;
   private contactorNotchStep = 0;
   private depotGateOpenRatio = 1;
@@ -208,6 +211,7 @@ export class TramSimulationEngine {
     this.selectedLine = lineId;
     this.positionM = getTramRouteCatalog(lineId).stops[0].distanceM;
     this.turnouts = createInitialTurnoutStates(lineId);
+    this.aiVehicles = createInitialAiVehicles(lineId);
   }
   public setLine(lineId: TramLineId): void { this.setSelectedLine(lineId); }
   public setStartMode(mode: TramStartMode): void { this.startMode = mode; }
@@ -277,6 +281,8 @@ export class TramSimulationEngine {
         : 0;
     this.accelerationMs2 = 0;
     this.controllerNotch = this.speedKmh > 5 ? 0.25 : 0;
+    this.appliedControllerNotch = this.controllerNotch;
+    this.brakeMode = 'none';
     this.lastControllerNotch = this.controllerNotch;
     this.contactorNotchStep = 0;
     this.depotGateOpenRatio = coldDark ? 0 : 1;
@@ -329,7 +335,7 @@ export class TramSimulationEngine {
     this.trackBrakeUses = 0;
     this.bellWarningsIssued = 0;
     this.turnouts = createInitialTurnoutStates(this.selectedLine);
-    this.aiVehicles = createInitialAiVehicles();
+    this.aiVehicles = createInitialAiVehicles(this.selectedLine);
     this.aiPedestrians = createInitialAiPedestrians();
     this.endlessShift = createInitialEndlessShiftState(endless);
     this.cabinEnv = createInitialCabinEnvironment(this.weather, this.timeOfDay, coldDark);
@@ -371,8 +377,8 @@ export class TramSimulationEngine {
       );
     } else if (coldDark) {
       this.setBanner(
-        'ZAJEZDNIA R-3 MOKOTÓW: [U] Bateria · [P] Pantograf · [S/T] Próba hamulca · [H/B] Dzwonek · [W] Wyjazd na ul. Woronicza!',
-        'R-3 MOKOTÓW DEPOT: [U] Battery · [P] Pantograph · [S/T] Brake test · [H/B] Bell · [W] Pull out to Woronicza St.!',
+        'ZAJEZDNIA R-3 MOKOTÓW: [U] Bateria · [P] Pantograf · [G] WS 600V · [S/T] Hamulec · [B] Dzwonek · [W] Wyjazd!',
+        'R-3 MOKOTÓW DEPOT: [U] Battery · [P] Pantograph · [G] WS 600V · [S/T] Brake · [B] Bell · [W] Pull out!',
       );
     } else if (endless) {
       this.setBanner(
@@ -522,6 +528,18 @@ export class TramSimulationEngine {
 
   public adjustControllerNotch(delta: number): void { this.setControllerNotch(this.controllerNotch + delta); }
 
+  public stepControllerDetent(direction: 1 | -1): void {
+    const next = stepTramControllerDetent(this.controllerNotch, direction);
+    this.setControllerNotch(next);
+  }
+
+  public releaseEmergencyTrackBrake(): void {
+    if (!this.trackBrakeActive) return;
+    this.trackBrakeActive = false;
+    this.sandingActive = false;
+    this.controllerNotch = 0;
+  }
+
   public triggerEmergencyTrackBrake(): void {
     if (!this.trackBrakeActive) this.trackBrakeUses += 1;
     this.trackBrakeActive = true;
@@ -572,11 +590,19 @@ export class TramSimulationEngine {
 
   public resetWsBreaker(): void {
     if (this.controllerNotch > 0.05) {
-      this.setBanner('Ustaw zadajnik na 0 przed załączeniem wyłącznika szybkiego!', 'Set controller to 0 before resetting the fast breaker!');
-      return;
+      this.controllerNotch = 0;
+      this.appliedControllerNotch = 0;
     }
+    if (!this.batteryConverterOn) this.batteryConverterOn = true;
     this.wsBreakerTripped = false;
-    this.setBanner('Wyłącznik szybki 600V załączony.', '600V Fast Circuit Breaker closed.');
+    this.setBanner(
+      this.pantographUp
+        ? 'Wyłącznik szybki WS 600V załączony ✓'
+        : 'Wyłącznik szybki WS gotowy — podnieś pantograf [P]!',
+      this.pantographUp
+        ? '600V Fast Circuit Breaker (WS) closed ✓'
+        : 'WS Breaker armed — raise pantograph [P]!',
+    );
   }
 
   public toggleDoors(side?: TramDoorSide): void {
@@ -869,6 +895,7 @@ export class TramSimulationEngine {
       positionM: this.positionM,
       speedKmh: this.speedKmh,
       controllerNotch: this.controllerNotch,
+      appliedControllerNotch: this.appliedControllerNotch,
       prevContactorStep: this.contactorNotchStep,
       depotGateOpenRatio: this.depotGateOpenRatio,
       trackBrakeActive: this.trackBrakeActive,
@@ -888,6 +915,8 @@ export class TramSimulationEngine {
     this.totalDistanceTravelledM += Math.abs(this.positionM - prevPosM);
     this.speedKmh = elec.speedKmh;
     this.accelerationMs2 = elec.accelerationMs2;
+    this.appliedControllerNotch = elec.appliedControllerNotch;
+    this.brakeMode = elec.brakeMode;
     this.contactorNotchStep = elec.contactorNotchStep;
     this.depotGateOpenRatio = elec.depotGateOpenRatio;
     this.trackBrakeActive = elec.trackBrakeActive;
@@ -1133,6 +1162,7 @@ export class TramSimulationEngine {
       signals,
       dtSec,
       rushTrafficMultiplier,
+      this.selectedLine,
     );
     this.aiVehicles = trafficStep.vehicles;
     this.aiPedestrians = trafficStep.pedestrians;
@@ -1217,6 +1247,8 @@ export class TramSimulationEngine {
       speedKmh: this.speedKmh,
       accelerationMs2: this.accelerationMs2,
       controllerNotch: this.controllerNotch,
+      appliedControllerNotch: this.appliedControllerNotch,
+      brakeMode: this.brakeMode,
       contactorNotchStep: this.contactorNotchStep,
       depotGateOpenRatio: this.depotGateOpenRatio,
       trackBrakeActive: this.trackBrakeActive,

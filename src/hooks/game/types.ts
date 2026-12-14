@@ -7,6 +7,7 @@ import type { PassengerSeatId } from '../../domain/passengerViewModel';
 import type { IReplayPlaybackState, ReplayCameraPreset, ReplaySpeedMultiplier } from '../../domain/replayBufferSystem';
 import type { CabRadioActionId, CabRadioChannelId } from '../../domain/cabRadioCatalog';
 import type { SpecialModeCardId } from '../../domain/specialModesCatalog';
+import type { StpPulloutActionId } from '../../domain/stpKabatyPulloutScenario';
 import type { DispatcherTimeScale, DispatcherTrackDirection } from '../../domain/trafficDispatcherTypes';
 import type { WalkInteractableId } from '../../domain/walkAroundTypes';
 import type {
@@ -152,6 +153,8 @@ export interface IMetroGameActions {
   setHudMode: (mode: HudVisibilityMode) => void; cycleHudMode: () => void;
   selectDailyShiftMode: () => void; startDailyShift: () => void;
   startLicenseExam: (examId: ExamId) => void; startStoryScenario: (scenarioId: StoryScenarioId) => void;
+  startStpKabatyPullout: () => void; stopStpKabatyPullout: () => void;
+  triggerStpPulloutAction: (action: StpPulloutActionId) => void;
   startCustomScenario: (spec: import('../../domain/scenarioStudioTypes').ICustomScenarioSpec) => void;
   launchSpecialMode: (id: SpecialModeCardId) => void;
   pauseGame: () => void; resumeGame: () => void; restartGame: () => void; returnToTitle: () => void;

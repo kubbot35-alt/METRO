@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { CabLightSweepCalculator, type ICabLightSweepCalculator } from '../../domain/cabLightSweepPhysics';
+import { computeCabPbrMaterialProfile } from '../../domain/cabNextGenProfile';
 import type { ISimulationSnapshot, TrainVisualTheme } from '../../domain/types';
 
 export interface IWindshieldGlassOptics {
@@ -17,6 +18,7 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
   private readonly smudgeGeo: THREE.PlaneGeometry;
   private readonly smudgeTex: THREE.CanvasTexture;
   private readonly smudgeMat: THREE.MeshBasicMaterial;
+  private readonly glassMat: THREE.MeshPhysicalMaterial;
   private readonly reflCanvas: HTMLCanvasElement;
   private readonly reflCtx: CanvasRenderingContext2D;
   private readonly reflTex: THREE.CanvasTexture;
@@ -25,6 +27,7 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
   private enabled = true;
   private accumSec = 0;
   private lastSig = '';
+  private lastTheme: TrainVisualTheme | null = null;
 
   public constructor(sweepCalc: ICabLightSweepCalculator = new CabLightSweepCalculator()) {
     this.sweepCalc = sweepCalc;
@@ -43,6 +46,23 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
     smudgeMesh.position.set(0, 0.14, -1.011);
     smudgeMesh.renderOrder = 2;
 
+    this.glassMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd8ecff,
+      transparent: true,
+      opacity: 0.068,
+      roughness: 0.06,
+      metalness: 0.08,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.08,
+      reflectivity: 0.9,
+      envMapIntensity: 0.55,
+      depthWrite: false,
+      depthTest: true,
+    });
+    const glassMesh = new THREE.Mesh(this.smudgeGeo, this.glassMat);
+    glassMesh.position.set(0, 0.14, -1.009);
+    glassMesh.renderOrder = 2;
+
     this.reflCanvas = document.createElement('canvas');
     this.reflCanvas.width = REFLECTION_W;
     this.reflCanvas.height = REFLECTION_H;
@@ -52,15 +72,15 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
     this.reflMat = new THREE.MeshBasicMaterial({
       map: this.reflTex,
       transparent: true,
-      opacity: 0.04,
-      blending: THREE.NormalBlending,
+      opacity: 0.052,
+      blending: THREE.AdditiveBlending,
       depthWrite: false,
       depthTest: true,
     });
     const reflMesh = new THREE.Mesh(this.smudgeGeo, this.reflMat);
     reflMesh.position.set(0, 0.14, -1.013);
     reflMesh.renderOrder = 2;
-    this.group.add(smudgeMesh, reflMesh);
+    this.group.add(glassMesh, smudgeMesh, reflMesh);
   }
 
   public setEnabled(enabled: boolean): void {
@@ -73,6 +93,14 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
     const isCab = snapshot.cameraMode === 'cab';
     this.group.visible = isCab;
     if (!isCab) return;
+    const theme = snapshot.trainModel.visual.theme;
+    const pbr = computeCabPbrMaterialProfile(theme);
+    if (this.lastTheme !== theme) {
+      this.lastTheme = theme;
+      this.glassMat.color.setHex(pbr.windshieldTintHex);
+      this.glassMat.clearcoat = pbr.windshieldClearcoat;
+      this.glassMat.clearcoatRoughness = pbr.windshieldClearcoatRoughness;
+    }
     const sweep = this.sweepCalc.compute({
       positionM: snapshot.kinematics.positionM,
       speedKmh: snapshot.kinematics.speedKmh,
@@ -87,17 +115,19 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
     });
     const stationProximity = Math.max(0, 1 - Math.abs(snapshot.currentStation.distanceToTargetM) / 95);
     const highBeamGlow = snapshot.headlightMode === 'high' ? 0.008 : snapshot.headlightMode === 'low' ? 0.004 : 0;
-    this.smudgeMat.opacity = Math.min(0.035, 0.014 + stationProximity * 0.012 + highBeamGlow + snapshot.weather.rainIntensity * 0.008);
-    this.reflMat.opacity = Math.min(0.055, sweep.windshieldReflectionOpacity * 0.18);
+    const darkTunnelFactor = 1 - Math.max(0, Math.min(1, snapshot.trackProfile.outdoorBlend));
+    this.glassMat.opacity = Math.min(0.11, pbr.windshieldBaseOpacity + stationProximity * 0.018 + (snapshot.cabLightOn ? 0.015 : 0));
+    this.smudgeMat.opacity = Math.min(0.038, 0.014 + stationProximity * 0.012 + highBeamGlow + snapshot.weather.rainIntensity * 0.008);
+    this.reflMat.opacity = Math.min(0.11, (sweep.windshieldReflectionOpacity * 0.24) + darkTunnelFactor * 0.028);
     this.accumSec += Math.max(0.001, Math.min(dtSec, 0.06));
     if (this.accumSec < 0.25) return;
     this.accumSec = 0;
     const alertOn = snapshot.sop2.status === 'intervention' || snapshot.sop2.status === 'warning' || snapshot.czuwak.active || snapshot.kinematics.emergencyBrake;
     const pulse = alertOn && Math.floor(snapshot.elapsedTimeSec * 4) % 2 === 0 ? 1 : 0;
-    const sig = `${snapshot.trainModel.visual.theme}|${snapshot.openDoorSide ?? 'c'}|${pulse}|${snapshot.headlightMode}|${snapshot.cabLightOn ? 1 : 0}`;
+    const sig = `${theme}|${snapshot.openDoorSide ?? 'c'}|${pulse}|${snapshot.headlightMode}|${snapshot.cabLightOn ? 1 : 0}`;
     if (sig === this.lastSig) return;
     this.lastSig = sig;
-    paintDashboardGlassReflection(this.reflCtx, snapshot.trainModel.visual.theme, snapshot.openDoorSide !== null, pulse === 1, snapshot.headlightMode === 'high', snapshot.cabLightOn);
+    paintDashboardGlassReflection(this.reflCtx, theme, snapshot.openDoorSide !== null, pulse === 1, snapshot.headlightMode === 'high', snapshot.cabLightOn);
     this.reflTex.needsUpdate = true;
   }
 
@@ -105,6 +135,7 @@ class WindshieldGlassOptics implements IWindshieldGlassOptics {
     this.smudgeGeo.dispose();
     this.smudgeTex.dispose();
     this.smudgeMat.dispose();
+    this.glassMat.dispose();
     this.reflTex.dispose();
     this.reflMat.dispose();
   }

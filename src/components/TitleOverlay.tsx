@@ -25,6 +25,7 @@ function renderSecondaryTab(
         onSelectSomLine={props.onSelectSomLine} onSelectSomStationIndex={props.onSelectSomStationIndex}
         onStartStationDutyPatrol={props.onStartStationDutyPatrol}
         onStartLicenseExam={props.onStartLicenseExam} onStartStoryScenario={props.onStartStoryScenario}
+        onStartStpKabatyPullout={props.onStartStpKabatyPullout}
         onStartCustomScenario={props.onStartCustomScenario}
         onLaunchSpecialMode={props.onLaunchSpecialMode}
         onSelectGameMode={props.onSelectGameMode} onSelectChallenge={props.onSelectChallenge}

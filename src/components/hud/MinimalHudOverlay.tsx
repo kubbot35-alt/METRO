@@ -30,13 +30,15 @@ function MinimalSpeedCard({ snapshot }: { readonly snapshot: ISimulationSnapshot
   const code = sig?.code ?? (sig?.aspect === 'red' ? 'S1' : sig?.aspect === 'yellow' ? 'S5' : 'S2');
   const badgeTone = code === 'S1'
     ? 'bg-red-600 text-white border-red-300'
-    : code === 'S5'
-      ? 'bg-amber-400 text-slate-950 border-amber-200'
-      : code === 'Ms2'
-        ? 'bg-slate-100 text-slate-950 border-slate-300'
-        : code === 'S10' || code === 'S13'
-          ? 'bg-lime-400 text-slate-950 border-lime-200'
-          : 'bg-emerald-500 text-slate-950 border-emerald-300';
+    : code === 'Ms1'
+      ? 'bg-blue-600 text-white border-blue-300'
+      : code === 'S5'
+        ? 'bg-amber-400 text-slate-950 border-amber-200'
+        : code === 'Ms2'
+          ? 'bg-slate-100 text-slate-950 border-slate-300'
+          : code === 'S10' || code === 'S13'
+            ? 'bg-lime-400 text-slate-950 border-lime-200'
+            : 'bg-emerald-500 text-slate-950 border-emerald-300';
   return (
     <div data-testid="minimal-hud-speed-card" className="pointer-events-auto metro-glass-hud rounded-xl px-3 py-2 flex items-center gap-3 shadow-2xl">
       <div className="flex items-baseline gap-1.5">

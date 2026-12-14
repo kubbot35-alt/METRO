@@ -6,6 +6,7 @@ import {
   computeExposureMultiplier,
   resolveEffectivePixelRatio,
 } from '../../domain/graphicsCalibration';
+import { applyShadowMapQuality } from '../../core/graphics/nextGenPostProcessing';
 import { getGraphicsQualityPreset } from '../../domain/settingsService';
 import type { IGameSettings } from '../../domain/types';
 import type { ISceneRendererContext } from './rendererContext';
@@ -40,7 +41,7 @@ export function createMetroWebGlRenderer(width: number, height: number, isSoftwa
   renderer.setPixelRatio(isSoftwareGl ? 1 : Math.max(1, Math.min(window.devicePixelRatio || 1, 1.5)));
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = !isSoftwareGl;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   return renderer;
 }
 
@@ -124,9 +125,8 @@ export function applyGraphicsQualityToRenderer(ctx: ISceneRendererContext, setti
     ctx.scene.environment = preset.enableIbl ? ctx.envTexture : null;
     if (!preset.enableIbl) ctx.scene.environmentIntensity = 0;
   }
-  if (ctx.sunLight) ctx.sunLight.castShadow = !ctx.isSoftwareGl && preset.enableShadows;
+  applyShadowMapQuality(ctx.sunLight, ctx.renderer, settings.graphicsQuality, ctx.isSoftwareGl);
   if (ctx.renderer) {
-    ctx.renderer.shadowMap.enabled = !ctx.isSoftwareGl && preset.enableShadows;
     ctx.renderer.toneMappingExposure = ctx.currentExposure * computeExposureMultiplier(settings.exposurePercent);
   }
   if (ctx.container) {

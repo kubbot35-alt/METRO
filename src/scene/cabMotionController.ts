@@ -1,5 +1,9 @@
 import * as THREE from 'three';
 import {
+  computeBrakeReleaseReboundOffset,
+  computeCabSuspensionProfile,
+} from '../domain/cabNextGenProfile';
+import {
   computeCabSuspensionTargets,
   computePassingTrainPressureImpulse,
 } from '../domain/cabSuspensionMath';
@@ -43,6 +47,8 @@ export class MetroCabMotionController implements ICabMotionController {
   private portalRollKick = 0;
   private portalYKick = 0;
   private portalZKick = 0;
+  private lastServiceBrake = 0;
+  private brakeReboundPitch = 0;
 
   public step(snapshot: ISimulationSnapshot, dtSec: number, cabShakeEnabled = true): ICabMotionState {
     const dt = Math.max(0, Math.min(dtSec, 0.1));
@@ -56,7 +62,7 @@ export class MetroCabMotionController implements ICabMotionController {
       offsetX: this.swayX,
       offsetY: this.bobY + this.portalYKick,
       offsetZ: this.zDipOffset + this.portalZKick,
-      pitchRad: BASE_PITCH_RAD + this.pitchOffset + this.portalPitchKick,
+      pitchRad: BASE_PITCH_RAD + this.pitchOffset + this.portalPitchKick + this.brakeReboundPitch,
       rollRad: this.rollRad + this.portalRollKick,
       targetFov: 64 + speedRatio * 7.5,
       leverAngleRad: this.leverAngle,
@@ -93,24 +99,32 @@ export class MetroCabMotionController implements ICabMotionController {
       snapshot.kinematics.speedKmh,
       track.outdoorBlend,
     );
+    const profile = computeCabSuspensionProfile(snapshot.trainModel.visual.theme);
+    const rebound = cabShakeEnabled
+      ? computeBrakeReleaseReboundOffset(this.lastServiceBrake, snapshot.kinematics.serviceBrake, snapshot.kinematics.speedKmh)
+      : 0;
+    this.lastServiceBrake = snapshot.kinematics.serviceBrake;
+    if (rebound > 0) this.brakeReboundPitch = Math.max(this.brakeReboundPitch, rebound);
+    this.brakeReboundPitch = THREE.MathUtils.damp(this.brakeReboundPitch, 0, profile.pitchDamping, dt);
+
     const targets = computeCabSuspensionTargets({
       speedKmh: snapshot.kinematics.speedKmh,
       netAccelerationMs2: snapshot.kinematics.netAccelerationMs2,
       cantRollRad: track.cantRollRad,
       curvatureRadPerM: track.curvatureRadPerM,
-      turnoutSwayFactor: track.turnoutSwayFactor,
+      turnoutSwayFactor: track.turnoutSwayFactor * profile.turnoutRollGain,
       bobPhaseRad: this.bobPhase,
       vibPhaseRad: this.vibPhase,
       cabShakeEnabled,
       passingTrainImpulse,
-      bogieTurnoutImpulseY: track.turnoutBogieImpulseY,
-      bogieTurnoutImpulseRollRad: track.turnoutBogieImpulseRollRad,
+      bogieTurnoutImpulseY: (track.turnoutBogieImpulseY ?? 0) * profile.verticalStiffness,
+      bogieTurnoutImpulseRollRad: (track.turnoutBogieImpulseRollRad ?? 0) * profile.turnoutRollGain,
     });
-    this.swayX = THREE.MathUtils.damp(this.swayX, targets.targetOffsetX, 11, dt);
-    this.bobY = THREE.MathUtils.damp(this.bobY, targets.targetOffsetY, 15, dt);
-    this.zDipOffset = THREE.MathUtils.damp(this.zDipOffset, targets.targetOffsetZ, 7, dt);
-    this.pitchOffset = THREE.MathUtils.damp(this.pitchOffset, targets.targetPitchOffsetRad, 7.5, dt);
-    this.rollRad = THREE.MathUtils.damp(this.rollRad, targets.targetRollRad, 7.2, dt);
+    this.swayX = THREE.MathUtils.damp(this.swayX, targets.targetOffsetX, profile.swayDamping, dt);
+    this.bobY = THREE.MathUtils.damp(this.bobY, targets.targetOffsetY * profile.verticalStiffness, profile.bobDamping, dt);
+    this.zDipOffset = THREE.MathUtils.damp(this.zDipOffset, targets.targetOffsetZ * profile.brakeDiveGain, profile.pitchDamping, dt);
+    this.pitchOffset = THREE.MathUtils.damp(this.pitchOffset, targets.targetPitchOffsetRad * profile.brakeDiveGain, profile.pitchDamping, dt);
+    this.rollRad = THREE.MathUtils.damp(this.rollRad, targets.targetRollRad, profile.rollDamping, dt);
   }
 
   private stepControlsAndLights(snapshot: ISimulationSnapshot, dt: number): void {

@@ -7,6 +7,10 @@ import {
 import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
 import type { ICabInteractiveControl, IPesaSwingCabRig, TramCabControlId } from './pesaSwingCabBuilder';
 import {
+  buildTramExteriorMirrorPod,
+  syncTramExteriorMirrorCameras,
+} from './tramCabMirrorRig';
+import {
   createLedDestinationTexture,
   createRoundedPanelGeometry,
   createSparkSpriteTexture,
@@ -15,6 +19,7 @@ import {
 
 export interface IKonstal105NaExteriorRig {
   readonly root: THREE.Group;
+  setLeadSectionVisible(visible: boolean): void;
   update(snapshot: ITramSimulationSnapshot, elapsedSec: number): void;
 }
 
@@ -105,46 +110,6 @@ function paintKonstalAnalogCluster(ctx: CanvasRenderingContext2D, snap: ITramSim
   ctx.fillText(`ROZRUSZNIK: ${snap.contactorNotchStep} · LINIA ${snap.selectedLine} · ${snap.wheelSlipActive ? 'POŚLIZG!' : 'OK'}`, 22, 238);
 }
 
-function buildKonstalMirrorPod(
-  side: -1 | 1,
-  targetTex: THREE.Texture,
-  shellMat: THREE.MeshStandardMaterial,
-  armMat: THREE.MeshStandardMaterial,
-): THREE.Group {
-  const g = new THREE.Group();
-  const px = side * 1.07;
-  const mx = side * 0.94;
-  const my = 1.98;
-  const mz = -2.38;
-  const curve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(px, my + 0.10, -2.40),
-    new THREE.Vector3(px - side * 0.04, my + 0.11, -2.40),
-    new THREE.Vector3(mx, my + 0.08, mz - 0.02),
-  ]);
-  const curveLow = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(px, my - 0.12, -2.38),
-    new THREE.Vector3(px - side * 0.04, my - 0.13, -2.38),
-    new THREE.Vector3(mx, my - 0.10, mz - 0.02),
-  ]);
-  g.add(
-    new THREE.Mesh(registerTramVram(new THREE.TubeGeometry(curve, 8, 0.01, 8, false), 'geometry', `k105-marm-u-${side}`), armMat),
-    new THREE.Mesh(registerTramVram(new THREE.TubeGeometry(curveLow, 8, 0.01, 8, false), 'geometry', `k105-marm-l-${side}`), armMat),
-  );
-  const pod = new THREE.Group();
-  pod.position.set(mx, my, mz);
-  pod.rotation.y = side === -1 ? 0.34 : -0.34;
-  const shell = new THREE.Mesh(createRoundedPanelGeometry(0.22, 0.34, 0.055, 0.032, 0.01), shellMat);
-  shell.position.z = -0.02;
-  const glass = new THREE.Mesh(
-    registerTramVram(new THREE.PlaneGeometry(0.185, 0.30), 'geometry', `k105-mgl-${side}`),
-    registerTramVram(new THREE.MeshBasicMaterial({ map: targetTex }), 'material', `k105-mmat-${side}`),
-  );
-  glass.position.z = 0.012;
-  pod.add(shell, glass);
-  g.add(pod);
-  return g;
-}
-
 /**
  * Builds the 2-car Warsaw Konstal 105Na ("Stopiątka") exterior consist with shadows
  * and grounded under-chassis contact shadows.
@@ -189,11 +154,13 @@ export function createKonstal105NaExteriorRig(): IKonstal105NaExteriorRig {
     'material',
     '105na-winband',
   );
+  const routeTex = createLedDestinationTexture('17  RONDO ONZ');
   const routeBoardMat = registerTramVram(
     new THREE.MeshStandardMaterial({
-      map: createLedDestinationTexture('17  RONDO ONZ'),
+      map: routeTex,
+      emissiveMap: routeTex,
       emissive: 0xf59e0b,
-      emissiveIntensity: 0.55,
+      emissiveIntensity: 0.85,
     }),
     'material',
     '105na-board',
@@ -260,7 +227,7 @@ export function createKonstal105NaExteriorRig(): IKonstal105NaExteriorRig {
       const pantoGroup = new THREE.Group();
       pantoGroup.position.set(0, 2.94, -3.2);
       const base = new THREE.Mesh(createRoundedPanelGeometry(1.05, 0.14, 1.2, 0.04, 0.01), redMat);
-      const armGeo = registerTramVram(new THREE.CylinderGeometry(0.03, 0.034, 1.45, 10), 'geometry', '105-panto-arm');
+      const armGeo = registerTramVram(new THREE.CylinderGeometry(0.03, 0.034, 1.48, 10), 'geometry', '105-panto-arm');
       pantoLower = new THREE.Mesh(armGeo, redMat);
       pantoLower.position.set(0, 0.5, -0.15);
       pantoUpper = new THREE.Mesh(armGeo, darkMetalMat);
@@ -321,21 +288,22 @@ export function createKonstal105NaExteriorRig(): IKonstal105NaExteriorRig {
 
   return {
     root,
+    setLeadSectionVisible(visible: boolean): void {
+      carGroups[0].visible = visible;
+    },
     update(snapshot: ITramSimulationSnapshot): void {
       const poses = snapshot.articulatedSections;
-      if (poses.length < 4) return;
+      if (poses.length < 2) return;
       carGroups[0].visible =
         snapshot.phase === 'title' || (snapshot.cameraMode !== 'cab' && snapshot.cameraMode !== 'passenger');
 
-      const p0 = poses[0];
-      const p1 = poses[1];
-      carGroups[0].position.set((p0.x + p1.x) * 0.5, (p0.y + p1.y) * 0.5, (p0.z + p1.z) * 0.5);
-      carGroups[0].rotation.set(p0.pitchRad, p0.yawRad, 0, 'YXZ');
+      const c0 = poses[0];
+      carGroups[0].position.set(c0.x, c0.y, c0.z);
+      carGroups[0].rotation.set(c0.pitchRad, c0.yawRad, c0.rollRad ?? 0, 'YXZ');
 
-      const p2 = poses[2];
-      const p3 = poses[3];
-      carGroups[1].position.set((p2.x + p3.x) * 0.5, (p2.y + p3.y) * 0.5, (p2.z + p3.z) * 0.5);
-      carGroups[1].rotation.set(p2.pitchRad, p2.yawRad, 0, 'YXZ');
+      const c1 = poses[1];
+      carGroups[1].position.set(c1.x, c1.y, c1.z);
+      carGroups[1].rotation.set(c1.pitchRad, c1.yawRad, c1.rollRad ?? 0, 'YXZ');
 
       for (const leaf of allFoldingDoorLeaves) {
         const sign = leaf.userData.leafSign as number;
@@ -343,10 +311,19 @@ export function createKonstal105NaExteriorRig(): IKonstal105NaExteriorRig {
         leaf.position.x = 1.2 + snapshot.doorOpenRatio * 0.14;
       }
 
-      const lift = Math.max(0, Math.min(1, (snapshot.pantographHeightM - 3.68) / 1.72));
-      pantoLower.rotation.x = 1.2 - lift * 0.6;
-      pantoUpper.rotation.x = -1.15 + lift * 0.58;
-      pantoHead.position.y = 0.58 + lift * 1.16;
+      // Exact 2-bar single-arm pantograph kinematics contacting y = 5.35m catenary wire cleanly
+      const basePivotY = 0.08;
+      const armLen = 1.48;
+      const localHeadY = Math.max(0.45, snapshot.pantographHeightM - 2.94 - 0.03);
+      const halfSpanY = Math.min(armLen - 0.06, (localHeadY - basePivotY) * 0.5);
+      const kneeZ = -Math.sqrt(Math.max(0.04, armLen * armLen - halfSpanY * halfSpanY));
+      const armAngle = Math.atan2(Math.abs(kneeZ), Math.max(0.05, halfSpanY));
+      pantoLower.position.set(0, basePivotY + halfSpanY * 0.5, kneeZ * 0.5);
+      pantoLower.rotation.x = -armAngle;
+      pantoUpper.position.set(0, basePivotY + halfSpanY * 1.5, kneeZ * 0.5);
+      pantoUpper.rotation.x = armAngle;
+      pantoHead.position.set(0, localHeadY, 0);
+      arcSprite.position.set(0, localHeadY + 0.05, 0);
       (arcSprite.material as THREE.SpriteMaterial).opacity = snapshot.arcFlashIntensity;
     },
   };
@@ -402,12 +379,16 @@ export function createKonstal105NaCabRig(): IKonstal105NaCabRig {
     '105-mush-ring',
   );
   const clearGlassMat = registerTramVram(
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshPhysicalMaterial({
       color: 0xe0f2fe,
       transparent: true,
-      opacity: 0.07,
-      roughness: 0.05,
-      envMapIntensity: 0.06,
+      opacity: 0.08,
+      roughness: 0.06,
+      metalness: 0.04,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      reflectivity: 0.7,
+      envMapIntensity: 0.32,
       depthWrite: false,
     }),
     'material',
@@ -554,7 +535,7 @@ export function createKonstal105NaCabRig(): IKonstal105NaCabRig {
   addSw('ws_breaker_btn', 'Wyłącznik Szybki WS [G]', 'WS Breaker [G]', 0xef4444, 0.59, 1.505, -2.02);
   addSw('turnout_switch', 'Zwrotnica [Z]', 'Turnout [Z]', 0xf59e0b, 0.67, 1.505, -2.00);
 
-  addSw('tram_bell', 'Dzwonek 105Na [H/B]', '105Na Bell [H/B]', 0xfef08a, 0.43, 1.498, -1.96);
+  addSw('tram_bell', 'Dzwonek 105Na [B]', '105Na Bell [B]', 0xfef08a, 0.43, 1.498, -1.96);
   addSw('sanding_btn', 'Piasecznica [X]', 'Sanding [X]', 0xfbbf24, 0.51, 1.498, -1.94);
   addSw('wipers_btn', 'Wycieraczki [V]', 'Wipers [V]', 0x38bdf8, 0.59, 1.498, -1.92);
   addSw('defog_toggle', 'Nadmuch szyby [F]', 'Defogger [F]', 0x60a5fa, 0.67, 1.498, -1.90);
@@ -601,14 +582,14 @@ export function createKonstal105NaCabRig(): IKonstal105NaCabRig {
     mesh: mushHead,
   });
 
-  // 6. Live Retro Exterior Side Mirrors on Physical Curved Arms
-  const leftMirrorTarget = registerTramVram(new THREE.WebGLRenderTarget(192, 128), 'renderTarget', 'k105-rt-l');
-  const rightMirrorTarget = registerTramVram(new THREE.WebGLRenderTarget(192, 128), 'renderTarget', 'k105-rt-r');
-  const leftMirrorCamera = new THREE.PerspectiveCamera(48, 1.45, 0.25, 220);
-  const rightMirrorCamera = new THREE.PerspectiveCamera(48, 1.45, 0.25, 220);
+  // 6. Live Retro Exterior Side Mirrors on Physical Curved Arms (portrait 0.64 aspect)
+  const leftMirrorTarget = registerTramVram(new THREE.WebGLRenderTarget(160, 250), 'renderTarget', 'k105-rt-l');
+  const rightMirrorTarget = registerTramVram(new THREE.WebGLRenderTarget(160, 250), 'renderTarget', 'k105-rt-r');
+  const leftMirrorCamera = new THREE.PerspectiveCamera(50, 0.64, 0.25, 240);
+  const rightMirrorCamera = new THREE.PerspectiveCamera(50, 0.64, 0.25, 240);
   group.add(
-    buildKonstalMirrorPod(-1, leftMirrorTarget.texture, bezelMat, chromeMat),
-    buildKonstalMirrorPod(1, rightMirrorTarget.texture, bezelMat, chromeMat),
+    buildTramExteriorMirrorPod(-1, leftMirrorTarget.texture, bezelMat, chromeMat, 'k105'),
+    buildTramExteriorMirrorPod(1, rightMirrorTarget.texture, bezelMat, chromeMat, 'k105'),
   );
 
   // 7. Retro Warsaw 105Na Passenger Saloon Behind Driver
@@ -653,11 +634,12 @@ export function createKonstal105NaCabRig(): IKonstal105NaCabRig {
       const lead = snapshot.articulatedSections[0];
       if (!lead) return;
       group.position.set(lead.x, lead.y, lead.z);
-      group.rotation.set(lead.pitchRad, lead.yawRad, 0, 'YXZ');
+      group.rotation.set(lead.pitchRad, lead.yawRad, lead.rollRad ?? 0, 'YXZ');
 
-      leverPivot.rotation.x = -snapshot.controllerNotch * 0.52;
-      pedalTraction.rotation.x = 0.28 - Math.max(0, snapshot.controllerNotch) * 0.24;
-      pedalBrake.rotation.x = 0.28 - Math.max(0, -snapshot.controllerNotch) * 0.24;
+      const smoothNotch = snapshot.appliedControllerNotch ?? snapshot.controllerNotch;
+      leverPivot.rotation.x = -smoothNotch * 0.52;
+      pedalTraction.rotation.x = 0.28 - Math.max(0, smoothNotch) * 0.24;
+      pedalBrake.rotation.x = 0.28 - Math.max(0, -smoothNotch) * 0.24;
       pedalCzuwak.rotation.x = snapshot.czuwakAlertActive ? 0.34 : 0.14;
 
       const isWet = snapshot.weather === 'rain' || snapshot.weather === 'winter_ice';
@@ -684,18 +666,7 @@ export function createKonstal105NaCabRig(): IKonstal105NaCabRig {
       ledMap.battery_btn.emissiveIntensity = snapshot.batteryConverterOn ? 1.9 : 0.15;
       ledMap.czuwak_btn.emissiveIntensity = snapshot.czuwakAlertActive && blink ? 2.4 : 0.22;
 
-      const cosY = Math.cos(lead.yawRad);
-      const sinY = Math.sin(lead.yawRad);
-      const setMirCam = (cam: THREE.PerspectiveCamera, lx: number, lz: number, yawBias: number) => {
-        cam.position.set(
-          lead.x + cosY * lx + sinY * lz,
-          lead.y + 2.04,
-          lead.z - sinY * lx + cosY * lz,
-        );
-        cam.rotation.set(-0.04, lead.yawRad + Math.PI + yawBias, 0, 'YXZ');
-      };
-      setMirCam(leftMirrorCamera, -1.28, -2.35, -0.06);
-      setMirCam(rightMirrorCamera, 1.28, -2.35, 0.06);
+      syncTramExteriorMirrorCameras(leftMirrorCamera, rightMirrorCamera, lead);
 
       if (analog.ctx && (snapshot.selectedLine !== lastLine || elapsedSec - lastPaintSec >= 0.12)) {
         lastPaintSec = elapsedSec;

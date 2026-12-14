@@ -4,7 +4,11 @@ import type { IDistanceSpan } from '../types/trackTypes';
 
 export type { IDistanceSpan };
 
-export type TurnoutChamberKind = 'terminal_throat' | 'siding_throat' | 'connector_junction';
+export type TurnoutChamberKind =
+  | 'terminal_throat'
+  | 'siding_throat'
+  | 'connector_junction'
+  | 'junction_crossover';
 
 export interface ITurnoutChamberSpec {
   readonly id: string;
@@ -14,6 +18,9 @@ export interface ITurnoutChamberSpec {
   readonly frogM: number;
   readonly branchSide: 'left' | 'right';
   readonly lanternLabel: string;
+  readonly hasLitSidingTunnel?: boolean;
+  readonly hasCrossoverLink?: boolean;
+  readonly stationHubName?: string;
 }
 
 export interface ITurnoutChamberResolver {
@@ -23,6 +30,30 @@ export interface ITurnoutChamberResolver {
     hasSurfaceStart: boolean,
     tunnelPortalDistanceM: number | null,
   ): readonly ITurnoutChamberSpec[];
+}
+
+interface IJunctionHubProfile {
+  readonly matchName: string;
+  readonly code: string;
+  readonly branchSide: 'left' | 'right';
+  readonly hasLitSidingTunnel: boolean;
+  readonly hasCrossoverLink: boolean;
+}
+
+const WARSAW_METRO_JUNCTION_HUBS: readonly IJunctionHubProfile[] = [
+  { matchName: 'Kabaty', code: 'ZW-A1', branchSide: 'left', hasLitSidingTunnel: true, hasCrossoverLink: true },
+  { matchName: 'Wilanowska', code: 'ZW-A7', branchSide: 'right', hasLitSidingTunnel: true, hasCrossoverLink: true },
+  { matchName: 'Politechnika', code: 'ZW-A11', branchSide: 'left', hasLitSidingTunnel: true, hasCrossoverLink: true },
+  { matchName: 'Świętokrzyska', code: 'ZW-SW', branchSide: 'left', hasLitSidingTunnel: true, hasCrossoverLink: true },
+  { matchName: 'Plac Wilsona', code: 'ZW-A18', branchSide: 'right', hasLitSidingTunnel: true, hasCrossoverLink: true },
+  { matchName: 'Młociny', code: 'ZW-A23', branchSide: 'right', hasLitSidingTunnel: true, hasCrossoverLink: true },
+  { matchName: 'Rondo Daszyńskiego', code: 'ZW-C9', branchSide: 'left', hasLitSidingTunnel: true, hasCrossoverLink: true },
+  { matchName: 'Stadion Narodowy', code: 'ZW-C14', branchSide: 'right', hasLitSidingTunnel: true, hasCrossoverLink: true },
+  { matchName: 'Bródno', code: 'ZW-C21', branchSide: 'right', hasLitSidingTunnel: true, hasCrossoverLink: true },
+];
+
+function spansOverlap(aStart: number, aEnd: number, bStart: number, bEnd: number, padM = 8): boolean {
+  return aStart < bEnd + padM && aEnd > bStart - padM;
 }
 
 function buildConnectorChambers(
@@ -40,6 +71,9 @@ function buildConnectorChambers(
       frogM: span.startM + 10,
       branchSide: 'left',
       lanternLabel: 'M1→M2',
+      hasLitSidingTunnel: true,
+      hasCrossoverLink: true,
+      stationHubName: 'Świętokrzyska',
     },
     {
       id: 'connector_exit',
@@ -49,6 +83,9 @@ function buildConnectorChambers(
       frogM: span.endM - 8,
       branchSide: 'right',
       lanternLabel: 'WŁ. M2',
+      hasLitSidingTunnel: true,
+      hasCrossoverLink: true,
+      stationHubName: 'Świętokrzyska',
     },
   ];
 }
@@ -59,40 +96,103 @@ function buildTerminalChambers(
 ): readonly ITurnoutChamberSpec[] {
   if (stations.length === 0) return [];
   const chambers: ITurnoutChamberSpec[] = [];
-  const firstDist = stations[0].distanceM;
-  if (firstDist - 188 > undergroundStartM + 20) {
+  const firstSt = stations[0];
+  if (firstSt.distanceM - 194 > undergroundStartM + 20) {
     chambers.push({
       id: 'first_approach_throat',
       kind: 'terminal_throat',
-      startM: firstDist - 188,
-      endM: firstDist - 136,
-      frogM: firstDist - 162,
+      startM: firstSt.distanceM - 194,
+      endM: firstSt.distanceM - 142,
+      frogM: firstSt.distanceM - 168,
       branchSide: 'left',
       lanternLabel: 'ZW1',
+      hasLitSidingTunnel: true,
+      hasCrossoverLink: true,
+      stationHubName: firstSt.name,
     });
   }
-  const lastDist = stations[stations.length - 1].distanceM;
+  const lastSt = stations[stations.length - 1];
   if (stations.length >= 2) {
     chambers.push({
       id: 'terminal_approach_throat',
       kind: 'terminal_throat',
-      startM: lastDist - 188,
-      endM: lastDist - 136,
-      frogM: lastDist - 162,
+      startM: lastSt.distanceM - 194,
+      endM: lastSt.distanceM - 142,
+      frogM: lastSt.distanceM - 168,
       branchSide: 'right',
       lanternLabel: 'ZW2',
+      hasLitSidingTunnel: true,
+      hasCrossoverLink: true,
+      stationHubName: lastSt.name,
     });
   }
   chambers.push({
     id: 'siding_exit_throat',
     kind: 'siding_throat',
-    startM: lastDist + 32,
-    endM: lastDist + 88,
-    frogM: lastDist + 60,
+    startM: lastSt.distanceM + 32,
+    endM: lastSt.distanceM + 88,
+    frogM: lastSt.distanceM + 60,
     branchSide: 'right',
     lanternLabel: 'TOR O2',
+    hasLitSidingTunnel: true,
+    hasCrossoverLink: true,
+    stationHubName: lastSt.name,
   });
   return chambers;
+}
+
+function findMatchingHub(stationName: string): IJunctionHubProfile | undefined {
+  return WARSAW_METRO_JUNCTION_HUBS.find((hub) => stationName.includes(hub.matchName));
+}
+
+function isChamberPlacementClear(
+  startM: number,
+  endM: number,
+  undergroundStartM: number,
+  stations: readonly IStationSpec[],
+  existing: readonly ITurnoutChamberSpec[],
+): boolean {
+  if (startM <= undergroundStartM + 14) return false;
+  for (let i = 0; i < stations.length; i += 1) {
+    if (spansOverlap(startM, endM, stations[i].distanceM - 139, stations[i].distanceM + 22, 4)) return false;
+  }
+  for (let i = 0; i < existing.length; i += 1) {
+    if (spansOverlap(startM, endM, existing[i].startM, existing[i].endM, 12)) return false;
+  }
+  return true;
+}
+
+function buildIntermediateJunctionChambers(
+  stations: readonly IStationSpec[],
+  undergroundStartM: number,
+  existing: readonly ITurnoutChamberSpec[],
+): readonly ITurnoutChamberSpec[] {
+  const added: ITurnoutChamberSpec[] = [];
+  const all = [...existing];
+  for (let i = 0; i < stations.length; i += 1) {
+    const st = stations[i];
+    const hub = findMatchingHub(st.name);
+    if (!hub) continue;
+    const approachStart = st.distanceM - 196;
+    const approachEnd = st.distanceM - 144;
+    if (isChamberPlacementClear(approachStart, approachEnd, undergroundStartM, stations, all)) {
+      const spec: ITurnoutChamberSpec = {
+        id: `junction_${st.id}_approach`,
+        kind: 'junction_crossover',
+        startM: approachStart,
+        endM: approachEnd,
+        frogM: st.distanceM - 170,
+        branchSide: hub.branchSide,
+        lanternLabel: hub.code,
+        hasLitSidingTunnel: hub.hasLitSidingTunnel,
+        hasCrossoverLink: hub.hasCrossoverLink,
+        stationHubName: hub.matchName,
+      };
+      added.push(spec);
+      all.push(spec);
+    }
+  }
+  return added;
 }
 
 export function resolveTurnoutChambers(
@@ -104,7 +204,9 @@ export function resolveTurnoutChambers(
   const undergroundStartM = hasSurfaceStart ? (tunnelPortalDistanceM ?? 300) : 0;
   const base = buildTerminalChambers(stations, undergroundStartM);
   const connector = buildConnectorChambers(lineId, stations);
-  return [...base, ...connector].sort((a, b) => a.startM - b.startM);
+  const preExisting = [...base, ...connector];
+  const junctions = buildIntermediateJunctionChambers(stations, undergroundStartM, preExisting);
+  return [...preExisting, ...junctions].sort((a, b) => a.startM - b.startM);
 }
 
 export function isInsideTurnoutChamber(

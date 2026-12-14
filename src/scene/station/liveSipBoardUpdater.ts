@@ -73,11 +73,12 @@ function paintSipBoardFrame(
 }
 
 function paintRowOne(ctx: CanvasRenderingContext2D, data: IPlatformSipDisplayData): void {
-  const dest = data.row1.destination;
+  const arrow = data.directionHeader?.directionArrow ? `${data.directionHeader.directionArrow} ` : '';
+  const dest = `${arrow}${data.row1.destination}`;
   ctx.fillStyle = '#fbbf24';
-  ctx.font = `bold ${dest.length > 13 ? 21 : 26}px "JetBrains Mono", monospace`;
+  ctx.font = `bold ${dest.length > 14 ? 20 : 25}px "JetBrains Mono", monospace`;
   ctx.textAlign = 'left';
-  ctx.fillText(dest, 104, 38);
+  ctx.fillText(dest, 102, 38);
   ctx.fillStyle = data.row1.isImminent ? '#34d399' : '#fef3c7';
   ctx.textAlign = 'right';
   ctx.font = 'bold 26px "JetBrains Mono", monospace';
@@ -128,9 +129,12 @@ function paintBottomTicker(
   ctx.font = 'bold 16px "JetBrains Mono", monospace';
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
+  const liveArrivalPrefix = data.directionHeader?.pulseHighlight
+    ? `${data.directionHeader.countdownSubtext} · `
+    : '';
   const message = hasTicker
-    ? data.tickerText!
-    : `${stationLabel} · ${data.clockText} · WTP WARSZAWA`;
+    ? `${liveArrivalPrefix}${data.tickerText!}`
+    : `${liveArrivalPrefix}${stationLabel} · ${data.clockText} · WTP WARSZAWA`;
   const textWidth = Math.max(240, ctx.measureText(message).width);
   const loopSpan = textWidth + 90;
   const shift = tickerOffsetPx % loopSpan;
@@ -300,14 +304,16 @@ export class LiveSipBoardUpdater implements ILiveSipBoardUpdater {
       wtpTickerSeverity: wtpMeta.tickerSeverity,
     };
     const scrollTag = scrollTicker ? String(this.tickerOffsetPx) : '0';
-    const pData = computePlatformSipCountdown({ ...base, trackSide: 'player' });
-    const pSig = `${pData.row1.destination}|${pData.row1.etaText}|${pData.row2.etaText}|${wtpMeta.tickerText ?? ''}|${wtpMeta.tickerSeverity}|${scrollTag}`;
+    const playerDoorsHere = snapshot.currentStation.stationIndex === pair.stationIndex && snapshot.doorState === 'open';
+    const oppDoorsHere = snapshot.oncomingTrain.active && snapshot.oncomingTrain.stationIndex === pair.stationIndex && snapshot.oncomingTrain.doorsOpen;
+    const pData = computePlatformSipCountdown({ ...base, trackSide: 'player', doorsOpenAtStation: playerDoorsHere });
+    const pSig = `${pData.row1.destination}|${pData.row1.etaText}|${pData.row2.etaText}|${pData.directionHeader?.countdownSubtext ?? ''}|${wtpMeta.tickerText ?? ''}|${wtpMeta.tickerSeverity}|${scrollTag}`;
     if (pSig !== pair.lastPlayerSig) {
       pair.lastPlayerSig = pSig;
       pair.redrawPlayer(pData, scrollTicker ? this.tickerOffsetPx : 0);
     }
-    const oData = computePlatformSipCountdown({ ...base, trackSide: 'opposite' });
-    const oSig = `${oData.row1.destination}|${oData.row1.etaText}|${oData.row2.etaText}|${wtpMeta.tickerText ?? ''}|${wtpMeta.tickerSeverity}|${scrollTag}`;
+    const oData = computePlatformSipCountdown({ ...base, trackSide: 'opposite', doorsOpenAtStation: oppDoorsHere });
+    const oSig = `${oData.row1.destination}|${oData.row1.etaText}|${oData.row2.etaText}|${oData.directionHeader?.countdownSubtext ?? ''}|${wtpMeta.tickerText ?? ''}|${wtpMeta.tickerSeverity}|${scrollTag}`;
     if (oSig !== pair.lastOppSig) {
       pair.lastOppSig = oSig;
       pair.redrawOpp(oData, scrollTicker ? this.tickerOffsetPx : 0);

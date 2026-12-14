@@ -64,6 +64,7 @@ import type { IPsdState } from '../../domain/platformScreenDoorsSystem';
 import type { IRailfanCameraState } from '../../domain/railfanCameraDirector';
 import type { IStationDutyState } from '../../domain/stationDutySystem';
 import type { IStoryScenarioState } from '../../domain/storyScenarioCatalog';
+import type { IStpKabatyPulloutState } from '../../domain/stpKabatyPulloutScenario';
 import type { ITrafficDispatcherState } from '../../domain/trafficDispatcherTypes';
 import type { ITrainspottingState } from '../../domain/trainspottingSystem';
 import type { ITunnelInterventionState } from '../../domain/tunnelInterventionSystem';
@@ -342,6 +343,7 @@ export interface IGameModeAndCameraSnapshot {
   readonly trainspotting: ITrainspottingState;
   readonly walkAround?: IWalkAroundState;
   readonly railfanCamera?: IRailfanCameraState;
+  readonly stpPullout?: IStpKabatyPulloutState;
 }
 
 /**

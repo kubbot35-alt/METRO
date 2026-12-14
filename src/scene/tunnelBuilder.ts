@@ -9,6 +9,7 @@ import { addThirdRailDeadZoneProps } from './tunnel/thirdRailDeadZoneBuilder';
 import { addChunkedTunnelInfraDetails, addEmergencyExitSigns, type ITunnelInfraFansController } from './tunnel/tunnelInfraDetailsBuilder';
 import { addChunkedTunnelRibsAndLamps, addCurvedTunnelShells } from './tunnel/tunnelShellAndRibsBuilder';
 import { addCurveWarningSigns, addMeterMarkerPlaques, addSpeedLimitSigns } from './tunnel/tunnelSignageBuilder';
+import { addInstancedSblBoxesAndCableBundles, addPolishWSeriesIndicators } from './tunnel/tunnelWIndicatorsBuilder';
 import { addChunkedInstancedSleepers, addChunkedTrackBedAndRails } from './tunnel/tunnelTrackBedBuilder';
 import type { ITurnoutSwitchState } from '../domain/turnoutSwitchSystem';
 import { addTurnoutChambers } from './tunnel/turnoutChamberBuilder';
@@ -87,6 +88,8 @@ class MetroTunnelRig implements IMetroTunnelRig {
     addSpeedLimitSigns(this.root, alignment, speedZones, maxAnisotropy, this.disposables, register);
     addCurveWarningSigns(this.root, alignment, maxAnisotropy, this.disposables, register);
     addMeterMarkerPlaques(this.root, alignment, routeLengthM, stations, maxAnisotropy, this.disposables, register);
+    addInstancedSblBoxesAndCableBundles(this.root, alignment, routeLengthM, stations, this.disposables, register);
+    addPolishWSeriesIndicators(this.root, alignment, routeLengthM, stations, speedZones, maxAnisotropy, this.disposables, register);
     addConnectorTunnelDetails(this.root, alignment, stations, maxAnisotropy, this.disposables, register);
     addThirdRailDeadZoneProps(this.root, alignment, deadZones, maxAnisotropy, this.disposables, register);
     addGradientIndicatorBoards(this.root, alignment, maxAnisotropy, this.disposables, register);

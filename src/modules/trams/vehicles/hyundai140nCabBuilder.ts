@@ -6,134 +6,12 @@ import {
 } from '../../../core';
 import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
 import type { ICabInteractiveControl, IPesaSwingCabRig, TramCabControlId } from './pesaSwingCabBuilder';
+import { createTramDualScreenConsoleRig } from './tramCabDualScreenBuilder';
+import {
+  buildTramExteriorMirrorPod,
+  syncTramExteriorMirrorCameras,
+} from './tramCabMirrorRig';
 import { createRoundedPanelGeometry, registerTramVram } from './tramVehicleAssets';
-
-function paintWarsolinoDmiCanvas(
-  ctx: CanvasRenderingContext2D,
-  snap: ITramSimulationSnapshot,
-  isLeftScreen: boolean,
-): void {
-  ctx.fillStyle = '#070b13';
-  ctx.fillRect(0, 0, 512, 256);
-  ctx.strokeStyle = '#1e293b';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(4, 4, 504, 248);
-
-  if (isLeftScreen) {
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 17px "JetBrains Mono", monospace';
-    ctx.fillText(`HYUNDAI 140N · KABINA ${snap.activeCab ?? 'A'}`, 20, 32);
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 64px "JetBrains Mono", monospace';
-    ctx.fillText(`${Math.round(snap.speedKmh)}`, 24, 114);
-    ctx.fillStyle = '#94a3b8';
-    ctx.font = 'bold 18px "JetBrains Mono", monospace';
-    ctx.fillText(`km/h  (LIM ${snap.splineSample.speedLimitKmh})`, 146, 108);
-
-    const pNorm = Math.max(-1, Math.min(1, snap.controllerNotch));
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(22, 138, 468, 22);
-    if (pNorm >= 0) {
-      ctx.fillStyle = '#22c55e';
-      ctx.fillRect(256, 138, pNorm * 234, 22);
-    } else {
-      ctx.fillStyle = '#f59e0b';
-      ctx.fillRect(256 + pNorm * 234, 138, -pNorm * 234, 22);
-    }
-
-    ctx.fillStyle = '#e2e8f0';
-    ctx.font = 'bold 16px "JetBrains Mono", monospace';
-    ctx.fillText(
-      `600V SiC: ${Math.round(snap.lineVoltageV)}V  ${Math.round(snap.tractionCurrentA)}A  BAT:${snap.batteryConverterOn ? 'OK' : 'OFF'}`,
-      22,
-      194,
-    );
-    ctx.fillStyle = snap.collisionAssistWarning || snap.wheelSlipActive || snap.czuwakAlertActive ? '#ef4444' : '#10b981';
-    ctx.fillText(
-      snap.wheelSlipActive
-        ? '⚠ POŚLIZG KÓŁ! UŻYJ PIASECZNICY [X]'
-        : snap.czuwakAlertActive
-          ? '⚠ CZUWAK AKTYWNY! POTWIERDŹ [Y]'
-          : snap.collisionAssistWarning
-            ? '⚠ RADAR FCA: PRZESZKODA NA TORZE!'
-            : '● RADAR FCA: TOR WOLNY · CZUWAK OK',
-      22,
-      230,
-    );
-  } else {
-    ctx.fillStyle = '#f5c71a';
-    ctx.font = 'bold 17px "JetBrains Mono", monospace';
-    ctx.fillText(`LINIA ${snap.selectedLine} · SYSTEM DRZWI L+P & SIP`, 20, 32);
-
-    const lOpen = Boolean(snap.leftDoorsOpen);
-    const rOpen = Boolean(snap.rightDoorsOpen);
-    ctx.fillStyle = lOpen ? '#22c55e' : '#1e293b';
-    ctx.fillRect(24, 52, 210, 44);
-    ctx.fillStyle = lOpen ? '#052e16' : '#cbd5e1';
-    ctx.font = 'bold 15px "JetBrains Mono", monospace';
-    ctx.fillText(lOpen ? '◄ DRZWI LEWE: OTW' : '◄ DRZWI LEWE: ZAMK', 36, 80);
-
-    ctx.fillStyle = rOpen ? '#22c55e' : '#1e293b';
-    ctx.fillRect(274, 52, 210, 44);
-    ctx.fillStyle = rOpen ? '#052e16' : '#cbd5e1';
-    ctx.fillText(rOpen ? 'DRZWI PRAWE: OTW ►' : 'DRZWI PRAWE: ZAMK ►', 286, 80);
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = 'bold 20px sans-serif';
-    ctx.fillText(`NAST.: ${snap.nextStop.namePl.slice(0, 28)}`, 24, 146);
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 18px "JetBrains Mono", monospace';
-    ctx.fillText(`DYSTANS: ${Math.max(0, Math.round(snap.distanceToNextStopM))} m`, 24, 180);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = 'bold 15px "JetBrains Mono", monospace';
-    ctx.fillText(
-      `TEMP: ${snap.cabinEnv.cabinTempC.toFixed(1)}°C  KOMFORT: ${snap.cabinEnv.passengerComfortPct}%`,
-      24,
-      228,
-    );
-  }
-}
-
-function buildWarsolinoCameraPod(
-  side: -1 | 1,
-  targetTex: THREE.Texture,
-  shellMat: THREE.MeshStandardMaterial,
-  armMat: THREE.MeshStandardMaterial,
-): THREE.Group {
-  const g = new THREE.Group();
-  const px = side * 1.07;
-  const mx = side * 0.94;
-  const my = 2.00;
-  const mz = -2.36;
-
-  // Sleek Hyundai digital CCTV camera wing arm + interior A-pillar OLED monitor screen
-  const armCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(px, my, -2.38),
-    new THREE.Vector3(px - side * 0.05, my + 0.01, -2.38),
-    new THREE.Vector3(mx, my, mz),
-  ]);
-  g.add(
-    new THREE.Mesh(
-      registerTramVram(new THREE.TubeGeometry(armCurve, 8, 0.012, 8, false), 'geometry', `w140-cam-arm-${side}`),
-      armMat,
-    ),
-  );
-  const pod = new THREE.Group();
-  pod.position.set(mx, my, mz);
-  pod.rotation.y = side === -1 ? 0.34 : -0.34;
-  const shell = new THREE.Mesh(createRoundedPanelGeometry(0.21, 0.34, 0.048, 0.036, 0.01), shellMat);
-  shell.position.z = -0.018;
-  const oled = new THREE.Mesh(
-    registerTramVram(new THREE.PlaneGeometry(0.18, 0.305), 'geometry', `w140-cam-oled-${side}`),
-    registerTramVram(new THREE.MeshBasicMaterial({ map: targetTex }), 'material', `w140-cam-mat-${side}`),
-  );
-  oled.position.z = 0.011;
-  pod.add(shell, oled);
-  g.add(pod);
-  return g;
-}
 
 /**
  * Remastered 2026 Hyundai Rotem 140N "Warsolino" dual-OLED glass cockpit with dark vinyl PBR,
@@ -184,12 +62,16 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
     'warsolino-mush-ring',
   );
   const clearWindshieldMat = registerTramVram(
-    new THREE.MeshStandardMaterial({
+    new THREE.MeshPhysicalMaterial({
       color: 0xe0f2fe,
       transparent: true,
-      opacity: 0.06,
-      roughness: 0.04,
-      envMapIntensity: 0.05,
+      opacity: 0.08,
+      roughness: 0.06,
+      metalness: 0.04,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      reflectivity: 0.7,
+      envMapIntensity: 0.32,
       depthWrite: false,
     }),
     'material',
@@ -207,12 +89,16 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
     'warsolino-sunvisor',
   );
 
-  // 1. Sleek Curved Warsolino Console & Wing Bezels
-  const mainDesk = new THREE.Mesh(createRoundedPanelGeometry(2.1, 0.26, 0.72, 0.11, 0.028), deskMat);
+  // 1. Sleek Multi-Tiered Matte Warsolino Console & Wing Bezels
+  const lowerKneeCowl = new THREE.Mesh(createRoundedPanelGeometry(2.06, 0.36, 0.56, 0.06, 0.02), bezelMat);
+  lowerKneeCowl.position.set(0, 1.05, -2.02);
+  const mainDesk = new THREE.Mesh(createRoundedPanelGeometry(2.12, 0.26, 0.74, 0.11, 0.028), deskMat);
   mainDesk.position.set(0, 1.33, -2.14);
   mainDesk.rotation.x = 0.14;
   mainDesk.receiveShadow = true;
-  group.add(mainDesk);
+  const frontLipTrim = new THREE.Mesh(createRoundedPanelGeometry(2.06, 0.022, 0.04, 0.008, 0.004), brushedMat);
+  frontLipTrim.position.set(0, 1.46, -1.78);
+  group.add(lowerKneeCowl, mainDesk, frontLipTrim);
 
   const rightBezel = new THREE.Mesh(createRoundedPanelGeometry(0.42, 0.018, 0.34, 0.018, 0.005), bezelMat);
   rightBezel.position.set(0.60, 1.48, -2.02);
@@ -247,12 +133,14 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
   rainOverlay.mesh.rotation.x = -0.14;
   group.add(rainOverlay.mesh);
 
-  // Horizontally-parked single wide Warsolino pantograph wiper along lower edge when off
+  // Horizontally-parked wide Warsolino pantograph wiper visible along lower windshield edge
   const wiperPivot = new THREE.Group();
-  wiperPivot.position.set(0, 1.48, -2.42);
-  const blade = new THREE.Mesh(createRoundedPanelGeometry(0.016, 0.62, 0.012, 0.003, 0.002), bezelMat);
-  blade.position.y = 0.30;
-  wiperPivot.add(blade);
+  wiperPivot.position.set(0.18, 1.68, -2.41);
+  const bladeArm = new THREE.Mesh(createRoundedPanelGeometry(0.016, 0.66, 0.012, 0.003, 0.002), brushedMat);
+  bladeArm.position.y = 0.32;
+  const bladeRubber = new THREE.Mesh(createRoundedPanelGeometry(0.012, 0.54, 0.014, 0.002, 0.002), bezelMat);
+  bladeRubber.position.set(-0.012, 0.34, -0.006);
+  wiperPivot.add(bladeArm, bladeRubber);
   group.add(wiperPivot);
 
   // 3. Sculpted Left-Hand Master Controller Joystick
@@ -276,39 +164,26 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
     mesh: grip,
   });
 
-  // 4. Twin 12" Wide Glass-Cockpit OLED Screens inside Sleek Recessed Glare Hood
-  const screenHood = new THREE.Mesh(createRoundedPanelGeometry(1.04, 0.275, 0.10, 0.025, 0.008), deskMat);
-  screenHood.position.set(-0.04, 1.585, -2.23);
-  screenHood.rotation.x = -0.24;
-  group.add(screenHood);
-
-  const leftCanvas = document.createElement('canvas');
-  leftCanvas.width = 512;
-  leftCanvas.height = 256;
-  const leftCtx = leftCanvas.getContext('2d');
-  const leftTex = registerTramVram(new THREE.CanvasTexture(leftCanvas), 'texture', 'w140-dmi-l');
-  leftTex.colorSpace = THREE.SRGBColorSpace;
-
-  const rightCanvas = document.createElement('canvas');
-  rightCanvas.width = 512;
-  rightCanvas.height = 256;
-  const rightCtx = rightCanvas.getContext('2d');
-  const rightTex = registerTramVram(new THREE.CanvasTexture(rightCanvas), 'texture', 'w140-dmi-r');
-  rightTex.colorSpace = THREE.SRGBColorSpace;
-
-  const screenGeo = registerTramVram(new THREE.PlaneGeometry(0.46, 0.225), 'geometry', 'w140-dmi-geo');
-  const leftScreen = new THREE.Mesh(
-    screenGeo,
-    registerTramVram(new THREE.MeshBasicMaterial({ map: leftTex }), 'material', 'w140-dmi-mat-l'),
+  // 4. Exterior Side Mirrors & Dual Cohesive Non-Duplicating OLED Displays inside Matte Hood
+  const leftMirrorTarget = registerTramVram(new THREE.WebGLRenderTarget(160, 250), 'renderTarget', 'w140-rt-l');
+  const rightMirrorTarget = registerTramVram(new THREE.WebGLRenderTarget(160, 250), 'renderTarget', 'w140-rt-r');
+  const leftMirrorCamera = new THREE.PerspectiveCamera(50, 0.64, 0.25, 240);
+  const rightMirrorCamera = new THREE.PerspectiveCamera(50, 0.64, 0.25, 240);
+  group.add(
+    buildTramExteriorMirrorPod(-1, leftMirrorTarget.texture, bezelMat, brushedMat, 'w140'),
+    buildTramExteriorMirrorPod(1, rightMirrorTarget.texture, bezelMat, brushedMat, 'w140'),
   );
-  leftScreen.position.set(-0.25, 0, 0.062);
 
-  const rightScreen = new THREE.Mesh(
-    screenGeo,
-    registerTramVram(new THREE.MeshBasicMaterial({ map: rightTex }), 'material', 'w140-dmi-mat-r'),
-  );
-  rightScreen.position.set(0.25, 0, 0.062);
-  screenHood.add(leftScreen, rightScreen);
+  const dualScreens = createTramDualScreenConsoleRig({
+    prefix: 'w140',
+    vehicleTitle: (snap) => `HYUNDAI 140N · KABINA ${snap.activeCab ?? 'A'}`,
+    deskMat,
+    bezelMat,
+    trimMat: brushedMat,
+    leftMirrorTex: leftMirrorTarget.texture,
+    rightMirrorTex: rightMirrorTarget.texture,
+  });
+  group.add(dualScreens.group);
 
   // 5. Low-Profile Dark-Graphite Pushbutton Matrix (6.5mm tall + 2mm LED strip)
   const capGeo = createRoundedPanelGeometry(0.034, 0.007, 0.026, 0.004, 0.0015);
@@ -353,7 +228,7 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
   addSw('turnout_switch', 'Zwrotnica [Z]', 'Turnout [Z]', 0x818cf8, 0.61, 1.488, -1.94);
   addSw('sanding_btn', 'Piasecznica [X]', 'Sanding [X]', 0xfbbf24, 0.69, 1.488, -1.92);
 
-  addSw('tram_bell', 'Dzwonek [H/B]', 'Bell [H/B]', 0xfef08a, 0.45, 1.482, -1.89);
+  addSw('tram_bell', 'Dzwonek [B]', 'Bell [B]', 0xfef08a, 0.45, 1.482, -1.89);
   addSw('wipers_btn', 'Wycieraczki [V]', 'Wipers [V]', 0x38bdf8, 0.53, 1.482, -1.87);
   addSw('hvac_toggle', 'Klimatyzacja [O]', 'HVAC [O]', 0x10b981, 0.61, 1.482, -1.85);
   addSw('defog_toggle', 'Odparowanie [F]', 'Defogger [F]', 0x60a5fa, 0.69, 1.482, -1.83);
@@ -384,17 +259,7 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
     mesh: mushHead,
   });
 
-  // 6. Live Digital CCTV Side Mirrors on Physical Curved Arms
-  const leftMirrorTarget = registerTramVram(new THREE.WebGLRenderTarget(192, 128), 'renderTarget', 'w140-rt-l');
-  const rightMirrorTarget = registerTramVram(new THREE.WebGLRenderTarget(192, 128), 'renderTarget', 'w140-rt-r');
-  const leftMirrorCamera = new THREE.PerspectiveCamera(48, 1.45, 0.25, 220);
-  const rightMirrorCamera = new THREE.PerspectiveCamera(48, 1.45, 0.25, 220);
-  group.add(
-    buildWarsolinoCameraPod(-1, leftMirrorTarget.texture, bezelMat, brushedMat),
-    buildWarsolinoCameraPod(1, rightMirrorTarget.texture, bezelMat, brushedMat),
-  );
-
-  // 7. Saloon Interior Behind Driver
+  // 6. Saloon Interior Behind Driver
   const interior = createSurfaceCabInterior({
     moduleTag: 'trams',
     labelPrefix: 'w140',
@@ -407,15 +272,11 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
   });
   group.add(interior.group);
 
-  // 8. Dashboard `.GLB` Gadget Anchor
+  // 7. Dashboard `.GLB` Gadget Anchor
   const gadgetAnchor = new THREE.Group();
   gadgetAnchor.name = 'warsolino-cab-gadget-anchor';
   gadgetAnchor.position.set(0.62, 1.49, -2.26);
   group.add(gadgetAnchor);
-
-  let lastPaintSec = -1;
-  let lastLine = '';
-  let lastStopId = '';
 
   return {
     group,
@@ -439,7 +300,8 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
       group.position.set(lead.x, lead.y, lead.z);
       group.rotation.set(lead.pitchRad, lead.yawRad, 0, 'YXZ');
 
-      leverPivot.rotation.x = -snapshot.controllerNotch * 0.56;
+      const smoothNotch = snapshot.appliedControllerNotch ?? snapshot.controllerNotch;
+      leverPivot.rotation.x = -smoothNotch * 0.56;
 
       // Single wide pantograph wiper parked FLAT horizontally along bottom gasket when off
       const isWet = snapshot.weather === 'rain' || snapshot.weather === 'winter_ice';
@@ -463,33 +325,8 @@ export function createHyundai140nCabRig(): IPesaSwingCabRig {
       ledMap.battery_btn.emissiveIntensity = snapshot.batteryConverterOn ? 1.9 : 0.15;
       ledMap.czuwak_btn.emissiveIntensity = snapshot.czuwakAlertActive && blink ? 2.4 : 0.22;
 
-      const cosY = Math.cos(lead.yawRad);
-      const sinY = Math.sin(lead.yawRad);
-      const setMirCam = (cam: THREE.PerspectiveCamera, lx: number, lz: number, yawBias: number) => {
-        cam.position.set(
-          lead.x + cosY * lx + sinY * lz,
-          lead.y + 2.04,
-          lead.z - sinY * lx + cosY * lz,
-        );
-        cam.rotation.set(-0.04, lead.yawRad + Math.PI + yawBias, 0, 'YXZ');
-      };
-      setMirCam(leftMirrorCamera, -1.28, -2.35, -0.06);
-      setMirCam(rightMirrorCamera, 1.28, -2.35, 0.06);
-
-      const stateChanged = snapshot.selectedLine !== lastLine || snapshot.nextStop.id !== lastStopId;
-      if (stateChanged || elapsedSec - lastPaintSec >= 0.14) {
-        lastPaintSec = elapsedSec;
-        lastLine = snapshot.selectedLine;
-        lastStopId = snapshot.nextStop.id;
-        if (leftCtx) {
-          paintWarsolinoDmiCanvas(leftCtx, snapshot, true);
-          leftTex.needsUpdate = true;
-        }
-        if (rightCtx) {
-          paintWarsolinoDmiCanvas(rightCtx, snapshot, false);
-          rightTex.needsUpdate = true;
-        }
-      }
+      syncTramExteriorMirrorCameras(leftMirrorCamera, rightMirrorCamera, lead);
+      dualScreens.update(snapshot, elapsedSec);
     },
   };
 }

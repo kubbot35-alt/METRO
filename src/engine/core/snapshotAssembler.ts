@@ -333,6 +333,7 @@ export class SnapshotAssembler implements ISnapshotAssembler {
       passengerFreeRoam: sys.passengerFreeRoam.getState(),
       pneumatics: pneuState,
       railfanCamera: sys.railfanCamera.getState(),
+      stpPullout: sys.stpPullout.getState(),
     };
     return {
       ...partialSnap,

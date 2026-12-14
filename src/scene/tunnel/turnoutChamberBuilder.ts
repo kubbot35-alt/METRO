@@ -12,6 +12,10 @@ import {
   type IAnimatedTurnoutEntry,
   type IAnimatedTurnoutRig,
 } from './turnoutBladesHelper';
+import {
+  appendJunctionTurnoutHardware,
+  createJunctionHardwareAssets,
+} from './turnoutJunctionExtrasBuilder';
 import type { CullableRegistrar } from './tunnelTrackBedBuilder';
 
 interface ITurnoutSharedAssets {
@@ -177,11 +181,13 @@ export function addTurnoutChambers(
   const animatedEntries: IAnimatedTurnoutEntry[] = [];
   if (chambers.length === 0) return createAnimatedTurnoutRig(animatedEntries);
   const assets = createTurnoutAssets(tubingPbr, disposables);
+  const junctionHardware = createJunctionHardwareAssets(disposables);
   chambers.forEach((chamber) => {
     const chamberGroup = new THREE.Group();
     chamberGroup.name = `TurnoutChamber_${chamber.id}`;
     appendChamberBays(chamberGroup, chamber, alignment, stations, assets);
     appendCrossoverSwitchRails(chamberGroup, chamber, alignment, stations, assets, disposables);
+    appendJunctionTurnoutHardware(chamberGroup, chamber, alignment, stations, junctionHardware);
     appendSwitchLantern(chamberGroup, chamber, alignment, maxAnisotropy, disposables);
     animatedEntries.push(
       appendAnimatedSwitchMechanism(chamberGroup, chamber, alignment, assets.railMat, assets.steelMat, maxAnisotropy, disposables),

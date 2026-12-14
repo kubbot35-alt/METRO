@@ -67,6 +67,11 @@ import {
   executeWalkAroundInteract,
 } from '../../domain/simulation/walkAroundAndRadioStepHelper';
 import { applyWtpLiveSnapshotToSimulation } from '../../domain/simulation/wtpStepHelper';
+import {
+  startStpKabatyPulloutSession,
+  triggerStpPulloutActionCommand,
+} from '../../domain/simulation/stpPulloutStepHelper';
+import type { StpPulloutActionId } from '../../domain/stpKabatyPulloutScenario';
 import type { ITachographRecorder } from '../../domain/tachographSystem';
 import type { DispatcherTimeScale, DispatcherTrackDirection } from '../../domain/trafficDispatcherTypes';
 import type { TunnelInterventionKind } from '../../domain/tunnelInterventionSystem';
@@ -115,6 +120,7 @@ import {
   type IMetroSimulationCollaborators,
 } from './simulationContextFactory';
 import { buildNextSignalProgress, buildStationProgress } from './simulationHelpers';
+import { resetRunMetrics, resetSubsystemControllers } from './simulationState';
 import type { IAudioEvents, IScoringEvaluator, ISimulationSnapshot } from './snapshotSlices';
 
 export class MetroSimulationEngine implements IMetroSimulation {
@@ -672,6 +678,24 @@ export class MetroSimulationEngine implements IMetroSimulation {
     return executeSwietokrzyskaHubLineTransfer(this.ctx.state, this.ctx.sys, (l) =>
       this.ctx.modeRules.applyLineSpec(this.ctx.state, this.ctx.sys, l),
     );
+  }
+
+  public startStpKabatyPullout(): void {
+    startStpKabatyPulloutSession(
+      this.ctx.state,
+      this.ctx.sys,
+      this.ctx.modeRules,
+      resetRunMetrics,
+      resetSubsystemControllers,
+    );
+  }
+
+  public stopStpKabatyPullout(): void {
+    this.ctx.sys.stpPullout.stop();
+  }
+
+  public triggerStpPulloutAction(action: StpPulloutActionId): boolean {
+    return triggerStpPulloutActionCommand(this.ctx.state, this.ctx.sys, action);
   }
 
   public start(): void {

@@ -125,8 +125,8 @@ export class WebSpeechAnnouncer implements ISpeechAnnouncer {
       const utterance = new SpeechSynthesisUtterance(item.text);
       utterance.lang = item.language === 'en' ? (voice?.lang || 'en-US') : (voice?.lang || 'pl-PL');
       if (voice) utterance.voice = voice;
-      utterance.rate = item.style === 'pa' ? 0.93 : item.language === 'en' ? 0.96 : 0.98;
-      utterance.pitch = item.style === 'pa' ? 0.94 : 1.0;
+      utterance.rate = item.style === 'pa' ? 0.92 : item.language === 'en' ? 0.96 : 0.95;
+      utterance.pitch = item.style === 'pa' ? 0.94 : item.language === 'pl' ? 0.97 : 1.0;
       utterance.volume = item.volume;
       const onFinish = (): void => {
         this.speakingNow = false;

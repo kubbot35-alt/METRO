@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { ISimulationSnapshot, LanguageId } from '../../domain/types';
 import type { IDisposableResource } from '../shared/baseTrainConsist';
+import { buildCabClockManometerPod, type ICabClockManometerPod } from './cabClockManometerPod';
 import { buildCabDoorHandleUnit } from './cabDoorHandleBuilder';
 import { buildCabEquipmentCabinet3d, type ICabEquipmentCabinetRig } from './cabEquipmentCabinet3d';
 import { paintETimetableTablet, type ETimetablePageMode } from './eTimetablePainter';
@@ -135,6 +136,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
   private readonly domeBulbMat: THREE.MeshStandardMaterial;
   private readonly domeLight: THREE.PointLight;
   private readonly equipmentCabinet: ICabEquipmentCabinetRig;
+  private readonly clockManometerPod: ICabClockManometerPod;
   private tabletPage: ETimetablePageMode = 'full';
   private visorDeploy = 0;
   private accumSec = 1;
@@ -147,6 +149,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
     const dome = buildDomeLightPod(this.disposables);
     const doorHandle = buildCabDoorHandleUnit(this.disposables);
     this.equipmentCabinet = buildCabEquipmentCabinet3d(maxAnisotropy, this.disposables);
+    this.clockManometerPod = buildCabClockManometerPod(maxAnisotropy, this.disposables);
     this.visorCurtain = visor.curtain;
     this.tabletCtx = tablet.ctx;
     this.tabletTex = tablet.tex;
@@ -159,7 +162,7 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
       doorHandle.hitMesh,
       ...this.equipmentCabinet.interactiveMeshes,
     ];
-    this.group.add(visor.group, tablet.group, dome.group, doorHandle.group, this.equipmentCabinet.group);
+    this.group.add(visor.group, tablet.group, dome.group, doorHandle.group, this.equipmentCabinet.group, this.clockManometerPod.group);
   }
 
   public cycleTimetablePage(): void {
@@ -173,13 +176,13 @@ class CabAccessoriesRig implements ICabAccessoriesRig {
     this.group.visible = isCab;
     if (!isCab) return;
     this.equipmentCabinet.update(snapshot, dtSec);
+    this.clockManometerPod.update(snapshot, dtSec);
     this.visorDeploy = THREE.MathUtils.damp(this.visorDeploy, snapshot.sunVisorDown ? 1 : 0, 10, Math.max(0.008, dtSec));
     const scaleY = 0.08 + this.visorDeploy * 0.92;
     this.visorCurtain.scale.y = scaleY;
     this.visorCurtain.position.y = -0.17 * scaleY;
     const domeTarget = snapshot.cabLightOn ? 0.52 : 0;
     this.domeLight.intensity = THREE.MathUtils.damp(this.domeLight.intensity, domeTarget, 12, Math.max(0.008, dtSec));
-    this.domeLight.visible = this.domeLight.intensity > 0.01;
     this.domeBulbMat.emissiveIntensity = snapshot.cabLightOn ? 0.6 : 0.08;
     this.accumSec += Math.max(0.01, dtSec);
     if (this.accumSec < 0.25) return;

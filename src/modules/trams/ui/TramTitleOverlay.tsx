@@ -83,8 +83,8 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
             <div className="text-sm font-bold text-slate-100">
               {isLine17
                 ? isEn
-                  ? 'Line 17: PKP Służewiec / R-3 Mokotów ↔ Wołoska ↔ Pole Mokotowskie ↔ Central Station ↔ Rondo ONZ'
-                  : 'Linia 17: PKP Służewiec / R-3 Mokotów ↔ Wołoska ↔ Pole Mokotowskie ↔ Dw. Centralny ↔ Rondo ONZ'
+                  ? 'Line 17: R-3 Mokotów Depot (Woronicza) ↔ Wołoska ↔ Pole Mokotowskie ↔ Central Station ↔ PKP Służewiec (Loop)'
+                  : 'Linia 17: Zajezdnia R-3 Mokotów (ul. Woronicza) ↔ Wołoska ↔ Pole Mokotowskie ↔ Dw. Centralny ↔ PKP Służewiec (Pętla)'
                 : isEn
                   ? 'Line 9: Narutowicz Sq. (Loop) ↔ Poniatowski Bridge ↔ Wiatraczna (Loop)'
                   : 'Linia 9: Pl. Narutowicza (Pętla) ↔ Most Poniatowskiego ↔ Wiatraczna (Pętla)'}
@@ -126,8 +126,8 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
         <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white mb-1.5">
           {isLine17
             ? isEn
-              ? 'LINE 17 & DEPOT R-3 MOKOTÓW (SŁUŻEWIEC – WOŁOSKA – RONDO ONZ)'
-              : 'LINIA 17 & ZAJEZDNIA R-3 MOKOTÓW (SŁUŻEWIEC – WOŁOSKA – RONDO ONZ)'
+              ? 'LINE 17 & DEPOT R-3 MOKOTÓW (WORONICZA – WOŁOSKA – PKP SŁUŻEWIEC)'
+              : 'LINIA 17 & ZAJEZDNIA R-3 MOKOTÓW (WORONICZA – WOŁOSKA – PKP SŁUŻEWIEC)'
             : isEn
               ? 'LINE 9 CORRIDOR (AL. JEROZOLIMSKIE & PONIATOWSKI BRIDGE)'
               : 'LINIA 9: ALEJE JEROZOLIMSKIE & MOST PONIATOWSKIEGO'}
@@ -211,7 +211,7 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
                     : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
                 }`}
               >
-                {isEn ? 'Line 17: Służewiec / R-3 ↔ Rondo ONZ' : 'Linia 17: Służewiec / R-3 ↔ Rondo ONZ'}
+                {isEn ? 'Line 17: R-3 Depot ↔ PKP Służewiec (Loop)' : 'Linia 17: Zajezdnia R-3 ↔ PKP Służewiec (Pętla)'}
               </button>
             </div>
           </div>
@@ -467,8 +467,8 @@ export const TramTitleOverlay: React.FC<ITramTitleOverlayProps> = ({
       {/* Flat Bottom Control Reference Bar */}
       <div className="max-w-4xl mx-auto w-full bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-2 text-center text-xs font-mono text-slate-300 pointer-events-auto">
         {isEn
-          ? '[W/S] Traction/Brake · [H/B/Space] Bell · [U] Battery · [P] Pantograph · [X] Sander · [T] Track Brake · [Y] Czuwak · [D] Doors · [1-5/C] Cam'
-          : '[W/S] Zadajnik · [H/B/Spacja] Dzwonek · [U] Bateria · [P] Pantograf · [X] Piasek · [T] Szynowy · [Y] Czuwak · [D] Drzwi · [1-5/C] Kamery'}
+          ? '[W/S / ↑↓] Controller · [Space/T] Brake · [B] Bell · [H] Hide/Show HUD · [D] Doors · [Z] Turnout · [X] Sand · [1-6] Cameras'
+          : '[W/S / ↑↓] Zadajnik · [Spacja/T] Hamulec · [B] Dzwonek · [H] Ukryj/Pokaż HUD · [D] Drzwi · [Z] Zwrotnica · [X] Piasek · [1-6] Kamery'}
       </div>
     </div>
   );

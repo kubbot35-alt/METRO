@@ -1,3 +1,4 @@
+import { computeSipDirectionHeader, type ISipDirectionHeader } from '../../domain/stationLifeAiSync';
 import type { LanguageId, TimeOfDayId } from '../types/stationTypes';
 
 export interface IPlatformSipRow {
@@ -13,6 +14,7 @@ export interface IPlatformSipDisplayData {
   readonly clockText: string;
   readonly tickerText?: string | null;
   readonly tickerSeverity?: 'info' | 'warning' | 'disruption';
+  readonly directionHeader?: ISipDirectionHeader;
 }
 
 export interface IPlatformSipCountdownInput {
@@ -36,6 +38,7 @@ export interface IPlatformSipCountdownInput {
   readonly wtpHeadwaySec?: number | null;
   readonly wtpTickerText?: string | null;
   readonly wtpTickerSeverity?: 'info' | 'warning' | 'disruption';
+  readonly doorsOpenAtStation?: boolean;
 }
 
 export interface IPlatformSipCalculator {
@@ -134,6 +137,20 @@ export function computePlatformSipCountdown(input: IPlatformSipCountdownInput): 
     input.trackSide === 'player'
       ? computePlayerTrackRows(input, headwayMin)
       : computeOppositeTrackRows(input, headwayMin);
+  const nearestDist =
+    input.trackSide === 'player'
+      ? input.stationDistanceM - input.playerPositionM
+      : input.oncomingTrainActive
+        ? input.oncomingTrainPositionM - input.stationDistanceM
+        : 999;
+  const nearestSpeed = input.trackSide === 'player' ? input.playerSpeedMs : input.oncomingTrainSpeedMs;
+  const directionHeader = computeSipDirectionHeader(
+    input.trackSide,
+    nearestDist,
+    nearestSpeed,
+    Boolean(input.doorsOpenAtStation),
+    input.lang,
+  );
   return {
     lineBadge: input.lineBadge,
     row1: rows.row1,
@@ -141,6 +158,7 @@ export function computePlatformSipCountdown(input: IPlatformSipCountdownInput): 
     clockText: formatClockText(input.clockSec),
     tickerText: input.wtpTickerText ?? null,
     tickerSeverity: input.wtpTickerSeverity ?? 'info',
+    directionHeader,
   };
 }
 

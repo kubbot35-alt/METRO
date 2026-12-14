@@ -30,6 +30,7 @@ export interface IStreetscapeBuildOptions {
   readonly detailDensity?: StreetDetailDensityId;
   readonly msiSigns?: readonly IMsiSignSpec[];
   readonly stopMarkers?: readonly IStreetscapeStopMarker[];
+  readonly skipZones?: readonly { readonly fromM: number; readonly toM: number }[];
   readonly getPoseAtS: (sM: number) => IStreetPoseSample;
 }
 
@@ -93,6 +94,13 @@ export function computeStreetscapeCountsForDensity(
   };
 }
 
+function isInSkipZones(s: number, skipZones: readonly { readonly fromM: number; readonly toM: number }[]): boolean {
+  for (const z of skipZones) {
+    if (s >= z.fromM && s <= z.toM) return true;
+  }
+  return false;
+}
+
 /**
  * Builds a single continuous raised +0.14m sidewalk with chamfered curb bevel and dropped pedestrian ramp zones.
  */
@@ -102,6 +110,7 @@ function buildRaisedSidewalkRibbon(
   sideSign: -1 | 1,
   sidewalkWidthM: number,
   stopMarkers: readonly IStreetscapeStopMarker[],
+  skipZones: readonly { readonly fromM: number; readonly toM: number }[],
   getPoseAtS: (sM: number) => IStreetPoseSample,
 ): { readonly curbGeom: THREE.BufferGeometry; readonly walkGeom: THREE.BufferGeometry } {
   const stepM = 6;
@@ -159,12 +168,16 @@ function buildRaisedSidewalkRibbon(
     walkUv.push(0, s / 4.0, sidewalkWidthM / 4.0, s / 4.0);
 
     if (i < count) {
-      const cb = i * 3;
-      curbIdx.push(cb, cb + 1, cb + 3, cb + 1, cb + 4, cb + 3);
-      curbIdx.push(cb + 1, cb + 2, cb + 4, cb + 2, cb + 5, cb + 4);
+      const sNext = Math.min(totalLengthM, (i + 1) * stepM);
+      const midS = (s + sNext) * 0.5;
+      if (!isInSkipZones(midS, skipZones)) {
+        const cb = i * 3;
+        curbIdx.push(cb, cb + 1, cb + 3, cb + 1, cb + 4, cb + 3);
+        curbIdx.push(cb + 1, cb + 2, cb + 4, cb + 2, cb + 5, cb + 4);
 
-      const wb = i * 2;
-      walkIdx.push(wb, wb + 1, wb + 2, wb + 1, wb + 3, wb + 2);
+        const wb = i * 2;
+        walkIdx.push(wb, wb + 1, wb + 2, wb + 1, wb + 3, wb + 2);
+      }
     }
   }
 
@@ -188,6 +201,7 @@ function buildDdrCycleRibbon(
   totalLengthM: number,
   offsetFromCenterM: number,
   widthM: number,
+  skipZones: readonly { readonly fromM: number; readonly toM: number }[],
   getPoseAtS: (sM: number) => IStreetPoseSample,
 ): THREE.BufferGeometry {
   const stepM = 8;
@@ -212,8 +226,11 @@ function buildDdrCycleRibbon(
     norm.push(0, 1, 0, 0, 1, 0);
     uv.push(0, s / 6.0, 1, s / 6.0);
     if (i < count) {
-      const b = i * 2;
-      idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+      const sNext = Math.min(totalLengthM, (i + 1) * stepM);
+      if (!isInSkipZones((s + sNext) * 0.5, skipZones)) {
+        const b = i * 2;
+        idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2);
+      }
     }
   }
 
@@ -300,6 +317,7 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
     isHistoricZone = false,
     msiSigns,
     stopMarkers = [],
+    skipZones = [],
     getPoseAtS,
   } = options;
 
@@ -484,10 +502,10 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
     regMat(new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4, side: THREE.DoubleSide }), `msi-mat-${i}`),
   );
 
-  // Permanent continuous sidewalks + optional DDR cycle lane
+  // Permanent continuous sidewalks + optional DDR cycle lane (skipping isolated depot/loop zones)
   const sidewalkWidth = 3.8;
-  const leftSw = buildRaisedSidewalkRibbon(totalLengthM, roadHalfWidthM, -1, sidewalkWidth, stopMarkers, getPoseAtS);
-  const rightSw = buildRaisedSidewalkRibbon(totalLengthM, roadHalfWidthM, 1, sidewalkWidth, stopMarkers, getPoseAtS);
+  const leftSw = buildRaisedSidewalkRibbon(totalLengthM, roadHalfWidthM, -1, sidewalkWidth, stopMarkers, skipZones, getPoseAtS);
+  const rightSw = buildRaisedSidewalkRibbon(totalLengthM, roadHalfWidthM, 1, sidewalkWidth, stopMarkers, skipZones, getPoseAtS);
   const leftCurbMesh = new THREE.Mesh(regGeo(leftSw.curbGeom, 'left-curb'), curbMat);
   const leftWalkMesh = new THREE.Mesh(regGeo(leftSw.walkGeom, 'left-walk'), sidewalkMat);
   const rightCurbMesh = new THREE.Mesh(regGeo(rightSw.curbGeom, 'right-curb'), curbMat);
@@ -499,7 +517,7 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
 
   if (hasCycleLane) {
     const cycleOffset = roadHalfWidthM + 0.28 + 1.05;
-    const cycleGeom = regGeo(buildDdrCycleRibbon(totalLengthM, cycleOffset, 1.9, getPoseAtS), 'ddr-cycle-lane');
+    const cycleGeom = regGeo(buildDdrCycleRibbon(totalLengthM, cycleOffset, 1.9, skipZones, getPoseAtS), 'ddr-cycle-lane');
     const cycleMesh = new THREE.Mesh(cycleGeom, cycleLaneMat);
     cycleMesh.receiveShadow = true;
     rootGroup.add(cycleMesh);
@@ -556,6 +574,7 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
     const lampGlobeMats: THREE.Matrix4[] = [];
     const lampOffset = roadHalfWidthM + 0.55;
     for (let s = 35; s < totalLengthM - 25; s += cfg.lampStepM) {
+      if (isInSkipZones(s, skipZones)) continue;
       const p = getPoseAtS(s);
       const cosY = Math.cos(p.yawRad);
       const sinY = Math.sin(p.yawRad);
@@ -590,12 +609,13 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
     addInst(lampArmGeo, lampMetalMat, lampArmMats, undefined, true, true);
     addInst(lampGlobeGeo, lampGlobeMat, lampGlobeMats, undefined, false, false);
 
-    // 2. P-10 Crosswalks, P-8 Lane Arrows & Drain Grates (always present)
+    // 2. P-10 Crosswalks, P-8 Lane Arrows & Drain Grates (strictly outside skipZones)
     const cwMats: THREE.Matrix4[] = [];
     const arrowMats: THREE.Matrix4[] = [];
     const drainMats: THREE.Matrix4[] = [];
     for (const st of stopMarkers) {
       const sCw = Math.max(12, st.sM - 34);
+      if (isInSkipZones(sCw, skipZones) || isInSkipZones(st.sM, skipZones)) continue;
       const p = getPoseAtS(sCw);
       dummy.position.set(p.x, p.y + 0.08, p.z);
       dummy.rotation.set(0, p.yawRad, 0);
@@ -603,13 +623,17 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
       dummy.updateMatrix();
       cwMats.push(dummy.matrix.clone());
 
-      const pArr = getPoseAtS(Math.max(8, st.sM - 52));
-      dummy.position.set(pArr.x + Math.cos(pArr.yawRad) * 2.2, pArr.y + 0.08, pArr.z - Math.sin(pArr.yawRad) * 2.2);
-      dummy.rotation.set(0, pArr.yawRad, 0);
-      dummy.updateMatrix();
-      arrowMats.push(dummy.matrix.clone());
+      const sArr = Math.max(8, st.sM - 52);
+      if (!isInSkipZones(sArr, skipZones)) {
+        const pArr = getPoseAtS(sArr);
+        dummy.position.set(pArr.x + Math.cos(pArr.yawRad) * 2.2, pArr.y + 0.08, pArr.z - Math.sin(pArr.yawRad) * 2.2);
+        dummy.rotation.set(0, pArr.yawRad, 0);
+        dummy.updateMatrix();
+        arrowMats.push(dummy.matrix.clone());
+      }
     }
     for (let s = 42; s < totalLengthM - 20; s += 46) {
+      if (isInSkipZones(s, skipZones)) continue;
       const p = getPoseAtS(s);
       const cosY = Math.cos(p.yawRad);
       const sinY = Math.sin(p.yawRad);
@@ -632,9 +656,11 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
       const rails: THREE.Matrix4[] = [];
       const bOff = roadHalfWidthM + 0.42;
       for (const st of stopMarkers) {
+        if (isInSkipZones(st.sM, skipZones)) continue;
         for (let k = -3; k <= 3; k += 1) {
           if (k === 0) continue;
           const sB = Math.max(10, Math.min(totalLengthM - 10, st.sM - 34 + k * 2.4));
+          if (isInSkipZones(sB, skipZones)) continue;
           const p = getPoseAtS(sB);
           const cosY = Math.cos(p.yawRad);
           const sinY = Math.sin(p.yawRad);
@@ -674,7 +700,9 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
       const sOff = roadHalfWidthM + 0.68;
 
       stopMarkers.forEach((st, idx) => {
+        if (isInSkipZones(st.sM, skipZones)) return;
         const sSign = Math.max(10, st.sM - 38);
+        if (isInSkipZones(sSign, skipZones)) return;
         const p = getPoseAtS(sSign);
         const px = p.x + Math.cos(p.yawRad) * sOff;
         const pz = p.z - Math.sin(p.yawRad) * sOff;
@@ -732,6 +760,7 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
       const binMats: THREE.Matrix4[] = [];
       const furOff = roadHalfWidthM + 2.7;
       for (const st of stopMarkers) {
+        if (isInSkipZones(st.sM, skipZones)) continue;
         const p = getPoseAtS(st.sM - 6);
         const cosY = Math.cos(p.yawRad);
         const sinY = Math.sin(p.yawRad);
@@ -749,7 +778,7 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
       addInst(binGeo, binMat, binMats, undefined, true, true);
     }
 
-    // 6. Traffic/Tech Cabinets & Parked Cars (high density)
+    // 6. Traffic/Tech Cabinets & Parked Cars (high density, strictly outside skipZones)
     if (cfg.includeCabinetsAndCars) {
       const cabMats: THREE.Matrix4[] = [];
       const carMats: THREE.Matrix4[] = [];
@@ -757,6 +786,7 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
       const carPalette = [0x64748b, 0x334155, 0x94a3b8, 0x1e3a8a, 0x7f1d1d, 0x0f172a];
 
       for (let s = 95; s < totalLengthM - 60; s += 130) {
+        if (isInSkipZones(s, skipZones)) continue;
         const p = getPoseAtS(s);
         const cosY = Math.cos(p.yawRad);
         const sinY = Math.sin(p.yawRad);
@@ -766,6 +796,7 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
         cabMats.push(dummy.matrix.clone());
       }
       for (let s = 140; s < totalLengthM - 90; s += 88) {
+        if (isInSkipZones(s, skipZones)) continue;
         // Keep away from stop zones
         if (stopMarkers.some((st) => Math.abs(st.sM - s) < 42)) continue;
         const p = getPoseAtS(s);
@@ -781,13 +812,15 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
       addInst(carGeo, parkedCarMat, carMats, carColors, true, true);
     }
 
-    // 7. Animated Sidewalk Pedestrians (strictly outside raised curb: roadHalfWidthM + 1.55m .. +3.2m)
-    if (cfg.pedestrianCount > 0) {
+    // 7. Animated Sidewalk Pedestrians (strictly outside raised curb and outside skipZones)
+    const minPedS = skipZones.reduce((acc, z) => (z.fromM <= 10 ? Math.max(acc, z.toM + 10) : acc), 20);
+    const maxPedS = skipZones.reduce((acc, z) => (z.toM >= totalLengthM - 20 ? Math.min(acc, z.fromM - 10) : acc), totalLengthM - 20);
+    if (cfg.pedestrianCount > 0 && maxPedS > minPedS + 40) {
       const pedColors = [0x334155, 0x1e3a8a, 0x7f1d1d, 0x0f766e, 0x92400e, 0x374151];
       const torsoCols: THREE.Color[] = [];
       const initMats: THREE.Matrix4[] = [];
       for (let i = 0; i < cfg.pedestrianCount; i += 1) {
-        const sM = (i / cfg.pedestrianCount) * (totalLengthM - 40) + 20;
+        const sM = minPedS + (i / cfg.pedestrianCount) * (maxPedS - minPedS);
         const sideSign: -1 | 1 = i % 2 === 0 ? 1 : -1;
         const lateralOffsetM = roadHalfWidthM + 1.55 + ((i * 37) % 15) * 0.1;
         pedAgents.push({
@@ -810,14 +843,17 @@ export function createWarsawStreetscapeRig(options: IStreetscapeBuildOptions): I
 
   populateDetails(activeDensity);
 
+  const pedClampMinS = skipZones.reduce((acc, z) => (z.fromM <= 10 ? Math.max(acc, z.toM + 8) : acc), 12);
+  const pedClampMaxS = skipZones.reduce((acc, z) => (z.toM >= totalLengthM - 20 ? Math.min(acc, z.fromM - 8) : acc), totalLengthM - 12);
+
   function updatePedestrians(dtSec: number): void {
     if (!pedTorsoInst || !pedHeadInst || pedAgents.length === 0) return;
     elapsedSec += dtSec;
     for (let i = 0; i < pedAgents.length; i += 1) {
       const a = pedAgents[i];
       a.sM += a.dir * a.speedMs * dtSec;
-      if (a.sM > totalLengthM - 12) a.dir = -1;
-      else if (a.sM < 12) a.dir = 1;
+      if (a.sM > pedClampMaxS) a.dir = -1;
+      else if (a.sM < pedClampMinS) a.dir = 1;
 
       const p = getPoseAtS(a.sM);
       const cosY = Math.cos(p.yawRad);

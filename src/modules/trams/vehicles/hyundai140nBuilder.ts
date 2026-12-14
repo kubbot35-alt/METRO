@@ -11,6 +11,7 @@ import {
 export interface IHyundai140nExteriorRig {
   readonly root: THREE.Group;
   setLivery(livery: ISurfaceVehicleLiveryConfig): void;
+  setLeadSectionVisible(visible: boolean): void;
   update(snapshot: ITramSimulationSnapshot, elapsedSec: number): void;
 }
 
@@ -57,7 +58,7 @@ function buildWarsolinoPantograph(metalMat: THREE.Material, redMat: THREE.Materi
   const baseGeo = createRoundedPanelGeometry(1.02, 0.14, 1.15, 0.04, 0.015);
   group.add(new THREE.Mesh(baseGeo, redMat));
 
-  const armGeo = registerTramVram(new THREE.CylinderGeometry(0.03, 0.036, 1.38, 10), 'geometry', 'warsolino-panto-arm');
+  const armGeo = registerTramVram(new THREE.CylinderGeometry(0.03, 0.036, 1.48, 10), 'geometry', 'warsolino-panto-arm');
   const lowerArm = new THREE.Mesh(armGeo, redMat);
   lowerArm.position.set(0, 0.46, -0.2);
   lowerArm.rotation.x = 0.65;
@@ -149,11 +150,13 @@ export function createHyundai140nExteriorRig(maxAnisotropy = 4): IHyundai140nExt
     'material',
     'warsolino-glass',
   );
+  const whiteLedTex = createLedDestinationTexture('17  RONDO ONZ');
   const whiteLedMat = registerTramVram(
     new THREE.MeshStandardMaterial({
-      map: createLedDestinationTexture('17  RONDO ONZ'),
+      map: whiteLedTex,
+      emissiveMap: whiteLedTex,
       emissive: 0xf8fafc,
-      emissiveIntensity: 0.85,
+      emissiveIntensity: 0.95,
     }),
     'material',
     'warsolino-white-led',
@@ -399,13 +402,16 @@ export function createHyundai140nExteriorRig(maxAnisotropy = 4): IHyundai140nExt
       yellowMat.color.set(livery.primaryHex);
       redMat.color.set(livery.secondaryHex);
     },
+    setLeadSectionVisible(visible: boolean): void {
+      if (sections[0]) sections[0].visible = visible;
+    },
     update(snapshot: ITramSimulationSnapshot, elapsedSec: number): void {
       const hideFront = snapshot.phase === 'playing' && snapshot.cameraMode === 'cab';
       for (let i = 0; i < Math.min(sections.length, snapshot.articulatedSections.length); i += 1) {
         const pose = snapshot.articulatedSections[i];
         const sec = sections[i];
         sec.position.set(pose.x, pose.y, pose.z);
-        sec.rotation.set(pose.pitchRad, pose.yawRad, 0, 'YXZ');
+        sec.rotation.set(pose.pitchRad, pose.yawRad, pose.rollRad ?? 0, 'YXZ');
         sec.visible = !(hideFront && i === 0);
       }
 
@@ -423,10 +429,19 @@ export function createHyundai140nExteriorRig(maxAnisotropy = 4): IHyundai140nExt
         rightDoors[i].position.z = baseZ + dirSign * rRatio * 0.62;
       }
 
-      const pNorm = Math.max(0, Math.min(1, (snapshot.pantographHeightM - 3.68) / 1.67));
-      panto.lowerArm.rotation.x = 0.2 + pNorm * 0.55;
-      panto.upperArm.rotation.x = -0.2 - pNorm * 0.45;
-      panto.collectorHead.position.y = 0.55 + pNorm * 1.15;
+      // Exact 2-bar single-arm pantograph kinematics contacting y = 5.35m catenary wire cleanly
+      const basePivotY = 0.08;
+      const armLen = 1.48;
+      const localHeadY = Math.max(0.42, snapshot.pantographHeightM - 3.12 - 0.035);
+      const halfSpanY = Math.min(armLen - 0.06, (localHeadY - basePivotY) * 0.5);
+      const kneeZ = -Math.sqrt(Math.max(0.04, armLen * armLen - halfSpanY * halfSpanY));
+      const armAngle = Math.atan2(Math.abs(kneeZ), Math.max(0.05, halfSpanY));
+      panto.lowerArm.position.set(0, basePivotY + halfSpanY * 0.5, kneeZ * 0.5);
+      panto.lowerArm.rotation.x = -armAngle;
+      panto.upperArm.position.set(0, basePivotY + halfSpanY * 1.5, kneeZ * 0.5);
+      panto.upperArm.rotation.x = armAngle;
+      panto.collectorHead.position.set(0, localHeadY, 0);
+      panto.arcSprite.position.set(0, localHeadY + 0.05, 0);
       const sparkMat = panto.arcSprite.material as THREE.SpriteMaterial;
       sparkMat.opacity = snapshot.pantographUp ? snapshot.arcFlashIntensity : 0;
       panto.arcSprite.scale.setScalar(1.0 + Math.sin(elapsedSec * 42) * 0.25);

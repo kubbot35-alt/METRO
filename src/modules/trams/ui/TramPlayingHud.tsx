@@ -6,9 +6,15 @@ import {
   type IPassengerTransferOption,
   type LanguageId,
 } from '../../../core';
-import { IncidentAlertBanner } from '../../../components/hud/IncidentAlertBanner';
+import {
+  formatTramNotchLabelEn,
+  formatTramNotchLabelPl,
+} from '../physics/tramControllerAndDriveModel';
 import type { ITramSimulationSnapshot, TramCameraMode } from '../physics/tramPhysicsTypes';
-import { TramR3StartupChecklist } from './TramR3StartupChecklist';
+import {
+  formatTramTopBarPowerAndDoors,
+  resolveTramCriticalBanner,
+} from './tramHudVisibilityRules';
 
 export interface ITramPlayingHudProps {
   readonly snapshot: ITramSimulationSnapshot;
@@ -16,6 +22,7 @@ export interface ITramPlayingHudProps {
   readonly muted: boolean;
   readonly dockCollapsed: boolean;
   readonly onToggleDock: () => void;
+  readonly onHideHud?: () => void;
   readonly onToggleMute: () => void;
   readonly onCycleCamera: () => void;
   readonly onSetCamera: (mode: TramCameraMode) => void;
@@ -60,9 +67,9 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   muted,
   dockCollapsed,
   onToggleDock,
+  onHideHud,
   onToggleMute,
-  onCycleCamera,
-  onOpenPhotoMode,
+  onSetCamera,
   onOpenHelpModal,
   onPause,
   onReturnToHub,
@@ -73,19 +80,12 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   onToggleLeftDoors,
   onToggleRightDoors,
   onSwitchCab,
-  onTogglePermit,
   onTogglePantograph,
   onToggleBattery,
   onAcknowledgeCzuwak,
-  onTestBrake,
   onResetBreaker,
   onToggleSanding,
   onSwitchTurnout,
-  onToggleTurnSignal,
-  onToggleWipers,
-  onToggleHvac,
-  onToggleDefogger,
-  onOpenRadio,
   onManualTurnoutThrow,
   onTrackBrakeDown,
   onTrackBrakeUp,
@@ -101,9 +101,8 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   const isWarsolino = snapshot.selectedVehicle === 'hyundai_140n_warsolino';
   const nextSb = snapshot.nextSbSignal;
   const sbDist = nextSb ? Math.max(0, Math.round(Math.abs(nextSb.spec.distanceM - snapshot.positionM))) : null;
-  const alertText = isEn
-    ? snapshot.hazardAheadAlertEn || snapshot.statusBannerEn
-    : snapshot.hazardAheadAlertPl || snapshot.statusBannerPl;
+  const criticalBanner = resolveTramCriticalBanner(snapshot);
+  const topBadges = formatTramTopBarPowerAndDoors(snapshot);
   const edgeFog = snapshot.cabinEnv.windshieldEdgeFog;
   const fogAlpha = Math.min(0.42, Number((edgeFog * 0.42).toFixed(2)));
   const canManualThrow =
@@ -111,210 +110,187 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
   const activeTrialSpec = snapshot.academyTrial.trialId
     ? getAcademyTrialById(snapshot.academyTrial.trialId)
     : undefined;
+  const overSpeedLimit = snapshot.speedKmh > snapshot.splineSample.speedLimitKmh + 2;
+  const needsPowerStartup = !snapshot.batteryConverterOn || !snapshot.pantographUp;
 
   return (
-    <div className="absolute inset-0 z-10 flex flex-col justify-between p-4 pointer-events-none select-none">
-      {/* Edge-only perimeter frost/condensation overlay when defogger is OFF (center stays 100% clear) */}
+    <div
+      data-testid="tram-playing-hud-root"
+      className="absolute inset-0 z-10 flex flex-col justify-between p-2.5 pointer-events-none select-none"
+    >
+      {/* Subtle perimeter condensation only when defogger is off (center remains 100% clear) */}
       {snapshot.cameraMode === 'cab' && edgeFog > 0.05 && (
         <div
           aria-hidden="true"
           data-testid="tram-edge-frost-overlay"
           className="absolute inset-0 pointer-events-none"
           style={{
-            background: `radial-gradient(circle at 50% 45%, rgba(226,232,240,0) 64%, rgba(203,213,225,${fogAlpha}) 100%)`,
+            background: `radial-gradient(circle at 50% 45%, rgba(226,232,240,0) 66%, rgba(203,213,225,${fogAlpha}) 100%)`,
           }}
         />
       )}
-      {/* Top Row: Compact Telemetry Pill + R-3 Checklist (Left) + Utility Controls (Right) */}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col items-start">
-          <div className="bg-slate-950/90 border border-slate-800 rounded-xl px-4 py-2.5 shadow-xl pointer-events-auto flex flex-wrap items-center gap-4">
-          <div className="flex items-center gap-2.5">
-            <span className="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-mono font-black text-base">
-              {snapshot.selectedLine}
+
+      {/* ELEMENT 1 + ELEMENT 2: Thin Top Status Strip & Compact Collapsible GPS (Zero Floating Procedure Cards) */}
+      <div className="flex items-start justify-between gap-2 min-w-0">
+        <div
+          data-testid="tram-compact-top-bar"
+          className="bg-slate-950/90 border border-slate-800/80 rounded-xl px-3 py-1.5 shadow-lg pointer-events-auto flex items-center gap-2.5 whitespace-nowrap min-w-0 max-w-[calc(100%-390px)] overflow-hidden"
+        >
+          <span className="px-2 py-0.5 rounded-md bg-amber-400 text-slate-950 font-mono font-black text-xs leading-tight shrink-0">
+            {snapshot.selectedLine}
+          </span>
+
+          <div className="flex items-baseline gap-1.5 min-w-0">
+            <span className="text-xs font-bold text-white truncate max-w-[220px]">
+              {isEn ? snapshot.nextStop.nameEn : snapshot.nextStop.namePl}
             </span>
-            <div>
-              <div className="text-[10px] font-mono uppercase text-amber-400">
-                {snapshot.selectedVehicle === 'konstal_105na'
-                  ? '105Na'
-                  : isWarsolino
-                    ? `WARSOLINO · ${isEn ? 'CAB' : 'KAB'} ${snapshot.activeCab ?? 'A'}`
-                    : 'SWING'}{' '}
-                · {isEn ? 'NEXT STOP' : 'NASTĘPNY PRZYSTANEK'} · {snapshot.clockLabel}
-              </div>
-              <div className="text-sm font-bold text-white">
-                {isEn ? snapshot.nextStop.nameEn : snapshot.nextStop.namePl}{' '}
-                <span className="text-amber-300 font-mono">
-                  ({Math.max(0, Math.round(snapshot.distanceToNextStopM))} m)
-                </span>
-              </div>
-            </div>
+            <span className="text-[11px] font-mono tabular-nums text-amber-300 shrink-0">
+              {Math.max(0, Math.round(snapshot.distanceToNextStopM))} m
+            </span>
           </div>
 
-          <div className="h-7 w-px bg-slate-800" />
+          <div className="h-3.5 w-px bg-slate-700/80 shrink-0" />
 
-          <div className="font-mono">
-            <div className="text-[10px] uppercase text-slate-400">
-              {isEn ? 'SPEED / LIMIT' : 'PRĘDKOŚĆ / LIMIT'}
-            </div>
-            <div className="text-sm font-bold text-white">
-              {Math.round(snapshot.speedKmh)} km/h{' '}
-              <span className="text-xs text-slate-400">/ {snapshot.splineSample.speedLimitKmh}</span>
-            </div>
+          <div className="font-mono tabular-nums text-xs flex items-baseline gap-1 shrink-0">
+            <strong className={overSpeedLimit ? 'text-red-400 text-sm' : 'text-white text-sm'}>
+              {Math.round(snapshot.speedKmh)}
+            </strong>
+            <span className="text-slate-400 text-[11px]">/ {snapshot.splineSample.speedLimitKmh} km/h</span>
           </div>
 
-          <div className="h-7 w-px bg-slate-800" />
+          <div className="h-3.5 w-px bg-slate-700/80 shrink-0" />
 
-          <div className="font-mono">
-            <div className="text-[10px] uppercase text-slate-400">
-              {snapshot.selectedVehicle === 'konstal_105na'
-                ? `600V DC · STYCZNIK [${snapshot.contactorNotchStep >= 0 ? `+${snapshot.contactorNotchStep}` : snapshot.contactorNotchStep}]`
-                : isWarsolino
-                  ? `600V SiC · ${snapshot.collisionAssistWarning ? '⚠ RADAR FCA' : 'RADAR FCA OK'}`
-                  : '600V DC · REKUPERACJA'}
-            </div>
-            <div className="text-xs font-bold text-emerald-400">
-              {snapshot.lineVoltageV}V · {snapshot.tractionCurrentA}A · +{snapshot.ecoRegenKwh.toFixed(2)} kWh
-            </div>
-          </div>
+          <span
+            data-testid="tram-top-doors-status"
+            className={`font-mono text-[11px] font-bold shrink-0 ${
+              topBadges.doorsOpen ? 'text-amber-300' : 'text-emerald-300'
+            }`}
+          >
+            {isEn ? topBadges.doorsLabelEn : topBadges.doorsLabelPl}
+          </span>
 
-          {nextSb && sbDist !== null && sbDist < 240 && (
+          <div className="h-3.5 w-px bg-slate-700/80 shrink-0" />
+
+          <span
+            data-testid="tram-top-power-status"
+            className={`font-mono text-[11px] font-bold shrink-0 ${
+              topBadges.powerTone === 'danger'
+                ? 'text-red-400'
+                : topBadges.powerTone === 'warn'
+                  ? 'text-amber-300'
+                  : 'text-emerald-300'
+            }`}
+          >
+            {isEn ? topBadges.powerLabelEn : topBadges.powerLabelPl}
+          </span>
+
+          {nextSb && sbDist !== null && sbDist < 220 && nextSb.aspect === 'stop' && (
             <>
-              <div className="h-7 w-px bg-slate-800" />
-              <div className="font-mono flex items-center gap-2">
-                <span
-                  className={`px-2 py-0.5 rounded text-xs font-black ${
-                    nextSb.aspect === 'stop'
-                      ? 'bg-red-500/20 text-red-300 border border-red-500/40'
-                      : nextSb.aspect === 'go_straight'
-                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
-                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  }`}
-                >
-                  {nextSb.aspect === 'stop' ? 'SB: — STOP' : nextSb.aspect === 'go_straight' ? 'SB: | JEDŹ' : 'SB: ••• UWAGA'}
-                </span>
-                <span className="text-xs text-slate-300">{sbDist} m</span>
-              </div>
-            </>
-          )}
-
-          <div className="h-7 w-px bg-slate-800" />
-          <div className="font-mono">
-            <div className="text-[10px] uppercase text-slate-400">
-              {isEn ? 'CAB / COMFORT' : 'KLIMA / KOMFORT'}
-            </div>
-            <div className="text-xs font-bold text-cyan-300">
-              {snapshot.cabinEnv.cabinTempC.toFixed(1)}°C · {Math.round(snapshot.cabinEnv.passengerComfortPct)}%
-              {snapshot.rushHour.isRushHour && (
-                <span className="ml-1.5 text-amber-300">{isEn ? 'PEAK' : 'SZCZYT'}</span>
-              )}
-            </div>
-          </div>
-
-          {snapshot.wheelSlipActive && (
-            <>
-              <div className="h-7 w-px bg-slate-800" />
-              <span
-                data-testid="tram-wheel-slip-badge"
-                className="rounded border border-orange-400/70 bg-orange-500/20 px-2 py-0.5 font-mono text-xs font-black text-orange-300"
-              >
-                {isEn ? '⚠ WHEEL SLIP [X] SAND' : '⚠ POŚLIZG KÓŁ [X] PIASEK'}
+              <div className="h-3.5 w-px bg-slate-700/80 shrink-0" />
+              <span className="font-mono text-[11px] font-black text-red-400 shrink-0">
+                SB STOP · {sbDist} m
               </span>
             </>
           )}
 
-          {snapshot.endlessShift.enabled && (
+          {snapshot.wheelSlipActive && (
             <>
-              <div className="h-7 w-px bg-slate-800" />
-              <div className="font-mono text-xs font-bold text-amber-300">
-                24H · #{snapshot.endlessShift.completedHalfTrips} · {snapshot.endlessShift.shiftMultiplier.toFixed(2)}x
-              </div>
+              <div className="h-3.5 w-px bg-slate-700/80 shrink-0" />
+              <span
+                data-testid="tram-wheel-slip-badge"
+                className="font-mono text-[11px] font-black text-orange-300 shrink-0"
+              >
+                {isEn ? 'SLIP [X]' : 'POŚLIZG [X]'}
+              </span>
             </>
           )}
-          </div>
 
-          {!snapshot.passengerMode.enabled && (
-            <TramR3StartupChecklist
-              state={snapshot.r3Startup}
-              locale={locale}
-              onToggleBattery={() => onToggleBattery?.()}
-              onTogglePantograph={onTogglePantograph}
-              onTestBrake={() => onTestBrake?.()}
-              onTestBell={() => {
-                onBellDown();
-                setTimeout(onBellUp, 220);
-              }}
-            />
+          {criticalBanner && (
+            <>
+              <div className="h-3.5 w-px bg-slate-700/80 shrink-0" />
+              <span
+                data-testid={criticalBanner.testId ?? 'tram-critical-alert'}
+                className={`font-mono text-[11px] font-black truncate min-w-0 max-w-[230px] ${
+                  criticalBanner.severity === 'danger' ? 'text-red-400' : 'text-amber-300'
+                }`}
+              >
+                {isEn ? criticalBanner.textEn : criticalBanner.textPl}
+              </span>
+            </>
           )}
         </div>
 
-        {/* Top-Right Utility Bar + Onboard GPS OpenStreetMap */}
-        <div className="flex flex-col items-end gap-2">
-          <div className="flex items-center gap-1.5 bg-slate-950/90 border border-slate-800 rounded-xl p-1.5 shadow-xl pointer-events-auto">
+        {/* Top-Right Compact Controls + Collapsible GPS */}
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          <div className="flex items-center gap-1 bg-slate-950/90 border border-slate-800/80 rounded-xl p-1 shadow-lg pointer-events-auto whitespace-nowrap">
+            {(
+              [
+                ['cab', isEn ? '1:Cab' : '1:Kab'],
+                ['mirror_left', '2:L'],
+                ['mirror_right', isEn ? '3:R' : '3:P'],
+                ['exterior', isEn ? '4:Ext' : '4:Zew'],
+                ['pantograph', '5:Panto'],
+              ] as readonly [TramCameraMode, string][]
+            ).map(([camMode, camLabel]) => {
+              const active =
+                snapshot.cameraMode === camMode ||
+                (camMode === 'mirror_right' && snapshot.cameraMode === 'mirror');
+              return (
+                <button
+                  key={camMode}
+                  type="button"
+                  data-testid={`tram-cam-${camMode}`}
+                  onClick={() => onSetCamera(camMode)}
+                  className={`px-1.5 py-0.5 rounded-lg text-[11px] font-mono transition cursor-pointer ${
+                    active
+                      ? 'bg-amber-400 text-slate-950 font-bold'
+                      : 'bg-slate-900/90 hover:bg-slate-800 text-slate-200'
+                  }`}
+                >
+                  {camLabel}
+                </button>
+              );
+            })}
             <button
               type="button"
-              onClick={onCycleCamera}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
+              data-testid="tram-hud-hide-btn"
+              title={isEn ? 'Hide HUD [H]' : 'Ukryj HUD [H]'}
+              onClick={() => onHideHud?.()}
+              className="px-1.5 py-0.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-[11px] font-mono text-sky-300 cursor-pointer"
             >
-              {isEn ? `Cam: ${snapshot.cameraMode.toUpperCase()} [1-5/C]` : `Kamera: ${snapshot.cameraMode.toUpperCase()} [1-5/C]`}
+              [H]
             </button>
             <button
               type="button"
               data-testid="tram-mute-btn"
               aria-pressed={muted}
-              aria-label={muted ? (isEn ? 'Unmute audio [M]' : 'Włącz dźwięk [M]') : (isEn ? 'Mute audio [M]' : 'Wycisz dźwięk [M]')}
-              title={muted ? (isEn ? 'Unmute audio [M]' : 'Włącz dźwięk [M]') : (isEn ? 'Mute audio [M]' : 'Wycisz dźwięk [M]')}
+              title={muted ? (isEn ? 'Unmute [M]' : 'Włącz dźwięk [M]') : (isEn ? 'Mute [M]' : 'Wycisz [M]')}
               onClick={onToggleMute}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-mono cursor-pointer transition-colors ${
-                muted
-                  ? 'bg-rose-950/70 hover:bg-rose-900/70 text-rose-200 border border-rose-500/50'
-                  : 'bg-slate-900 hover:bg-slate-800 text-slate-200'
+              className={`px-1.5 py-0.5 rounded-lg text-[11px] font-mono cursor-pointer ${
+                muted ? 'bg-rose-950/80 text-rose-200 border border-rose-500/50' : 'bg-slate-900/90 hover:bg-slate-800 text-slate-200'
               }`}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M11 5L6 9H2v6h4l5 4V5z" />
-                {muted ? (
-                  <path d="M23 9l-6 6M17 9l6 6" />
-                ) : (
-                  <path d="M15.5 8.5a5 5 0 010 7M19 5a9.5 9.5 0 010 14" />
-                )}
-              </svg>
-              <span>{muted ? (isEn ? 'Mute [M]' : 'WYŁ [M]') : (isEn ? 'Audio [M]' : 'WŁ [M]')}</span>
-            </button>
-            <button
-              type="button"
-              data-testid="tram-photo-mode-btn"
-              onClick={onOpenPhotoMode}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-sky-300 cursor-pointer"
-            >
-              {isEn ? 'Photo [F10]' : 'Foto [F10]'}
+              [M]
             </button>
             <button
               type="button"
               data-testid="tram-help-modal-btn"
               onClick={onOpenHelpModal}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-amber-300 cursor-pointer"
+              className="px-1.5 py-0.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-[11px] font-mono text-amber-300 cursor-pointer"
             >
-              {isEn ? 'Help [F1]' : 'Pomoc [F1]'}
-            </button>
-            <button
-              type="button"
-              onClick={onToggleDock}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-300 cursor-pointer"
-            >
-              {dockCollapsed ? (isEn ? '▴ Desk' : '▴ Pulpit') : (isEn ? '▾ Desk' : '▾ Pulpit')}
+              [F1]
             </button>
             <button
               type="button"
               onClick={onPause}
-              className="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-xs font-mono text-slate-200 cursor-pointer"
+              className="px-1.5 py-0.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 text-[11px] font-mono text-slate-200 cursor-pointer"
             >
-              {isEn ? 'Pause [Esc]' : 'Pauza [Esc]'}
+              [Esc]
             </button>
             <button
               type="button"
               onClick={onReturnToHub}
-              className="px-2.5 py-1.5 rounded-lg bg-red-950/80 hover:bg-red-900/80 border border-red-700/40 text-xs font-mono text-red-200 cursor-pointer"
+              className="px-1.5 py-0.5 rounded-lg bg-red-950/80 hover:bg-red-900/80 border border-red-700/40 text-[11px] font-mono text-red-200 cursor-pointer"
             >
               Hub
             </button>
@@ -331,191 +307,134 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
             nextStopName={isEn ? snapshot.nextStop.nameEn : snapshot.nextStop.namePl}
             distanceToNextStopM={snapshot.distanceToNextStopM}
             lineCode={snapshot.selectedLine}
+            defaultExpanded={false}
+            compact
+            translucent
           />
         </div>
       </div>
 
-      {/* Top-Center Status / Academy Exam / Hazard / Jammed Turnout Action (anchored above horizon) */}
-      <div className="mx-auto mb-auto mt-1 flex w-full max-w-2xl flex-col items-center gap-1.5 pointer-events-auto">
-        {snapshot.academyTrial.active && activeTrialSpec && (
-          <div
-            data-testid="tram-academy-exam-hud"
-            className="w-full rounded-xl border border-emerald-400/80 bg-[#071512]/95 px-4 py-2.5 text-slate-100 shadow-xl"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-emerald-300">
-                  {isEn ? activeTrialSpec.depotLabelEn : activeTrialSpec.depotLabelPl} · {isEn ? 'LICENSE EXAM' : 'EGZAMIN LICENCYJNY'}
-                </p>
-                <p className="text-sm font-extrabold text-white">
+      {/* Special Context Controls ONLY (Academy License Exam or Walk-Around Jammed Turnout Throw) */}
+      {(snapshot.academyTrial.active || canManualThrow) && (
+        <div className="mx-auto mb-auto mt-1 flex w-full max-w-lg flex-col items-center gap-1.5 pointer-events-auto">
+          {snapshot.academyTrial.active && activeTrialSpec && (
+            <div
+              data-testid="tram-academy-exam-hud"
+              className="w-full rounded-xl border border-emerald-400/80 bg-[#071512]/92 px-3.5 py-2 text-slate-100 shadow-xl"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-extrabold text-white">
                   {isEn ? activeTrialSpec.titleEn : activeTrialSpec.titlePl}
                 </p>
-              </div>
-              <span className="rounded bg-emerald-500 px-2.5 py-1 font-mono text-xs font-extrabold text-slate-950">
-                {snapshot.academyTrial.scorePct}%
-              </span>
-            </div>
-            <p className="mt-1 font-mono text-xs text-emerald-200">
-              {isEn ? snapshot.academyTrial.stepProgressLabelEn : snapshot.academyTrial.stepProgressLabelPl}
-            </p>
-            {snapshot.academyTrial.status === 'passed' && (
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-emerald-700/60 pt-2">
-                <span className="text-xs font-extrabold text-emerald-300">
-                  {isEn
-                    ? `EXAM PASSED! Official TW License Granted (+${activeTrialSpec.xpReward} XP)`
-                    : `EGZAMIN ZDANY! Przyznano Licencję TW (+${activeTrialSpec.xpReward} XP)`}
+                <span className="rounded bg-emerald-500 px-2 py-0.5 font-mono text-[11px] font-extrabold text-slate-950">
+                  {snapshot.academyTrial.scorePct}%
                 </span>
-                {onReturnToTitle && (
-                  <button
-                    type="button"
-                    onClick={onReturnToTitle}
-                    className="cursor-pointer rounded bg-emerald-400 px-3 py-1 font-mono text-[11px] font-extrabold text-slate-950"
-                  >
-                    {isEn ? 'Next Trial' : 'Kolejna próba'}
-                  </button>
-                )}
               </div>
-            )}
-          </div>
-        )}
-        <IncidentAlertBanner />
-        {alertText && !snapshot.passengerMode.enabled && (
-          <div
-            data-testid={snapshot.collisionAssistWarning ? 'tram-fca-warning' : undefined}
-            className={`px-5 py-2 rounded-xl font-mono text-xs sm:text-sm font-bold shadow-xl border ${
-              snapshot.collisionAssistWarning
-                ? 'bg-red-950/95 border-red-400 text-red-100'
-                : 'bg-slate-950/95 border-amber-400/60 text-amber-200'
-            }`}
-          >
-            {alertText}
-          </div>
-        )}
-        {canManualThrow && (
-          <button
-            type="button"
-            data-testid="tram-manual-throw-btn"
-            onClick={onManualTurnoutThrow}
-            className="px-4 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-xs font-extrabold uppercase shadow-xl cursor-pointer"
-          >
-            {isEn
-              ? '🔧 Throw Jammed Turnout with Iron Bar [E]'
-              : '🔧 Przestaw zablokowaną zwrotnicę drągiem [E]'}
-          </button>
-        )}
-      </div>
+              <p className="mt-0.5 font-mono text-[11px] text-emerald-200">
+                {isEn ? snapshot.academyTrial.stepProgressLabelEn : snapshot.academyTrial.stepProgressLabelPl}
+              </p>
+              {snapshot.academyTrial.status === 'passed' && onReturnToTitle && (
+                <button
+                  type="button"
+                  onClick={onReturnToTitle}
+                  className="mt-1.5 cursor-pointer rounded bg-emerald-400 px-2.5 py-1 font-mono text-[11px] font-extrabold text-slate-950"
+                >
+                  {isEn ? 'Next Trial' : 'Kolejna próba'}
+                </button>
+              )}
+            </div>
+          )}
+          {canManualThrow && (
+            <button
+              type="button"
+              data-testid="tram-manual-throw-btn"
+              onClick={onManualTurnoutThrow}
+              className="px-4 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-mono text-xs font-extrabold uppercase shadow-xl cursor-pointer"
+            >
+              {isEn ? 'Throw Jammed Turnout [E]' : 'Przestaw zwrotnicę drągiem [E]'}
+            </button>
+          )}
+        </div>
+      )}
 
-      {/* Bottom Dock: Passenger Mode Bar OR Motorniczy Control Dock */}
+      {/* ELEMENT 3: Single Clean Bottom Control Bar (Key Actions Only) */}
       {snapshot.passengerMode.enabled ? (
         <div
           data-testid="tram-passenger-hud"
-          className="pointer-events-auto mx-auto w-full max-w-3xl space-y-2 rounded-xl border border-sky-400/70 bg-slate-950/95 p-3 text-slate-100 shadow-2xl"
+          className="pointer-events-auto mx-auto w-full max-w-3xl space-y-2 rounded-xl border border-sky-400/70 bg-slate-950/92 p-2.5 text-slate-100 shadow-2xl"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
-            <div>
-              <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-sky-400">
-                {isEn ? 'WTP PASSENGER MODE · TW AI MOTORMAN OPERATING' : 'TRYB PASAŻERA WTP · MOTORNICZY AI TW PROWADZI SKŁAD'}
-              </p>
-              <p className="text-sm font-bold text-white">
-                {snapshot.passengerMode.phase === 'waiting_at_stop'
-                  ? isEn
-                    ? `Waiting at stop: ${snapshot.passengerMode.currentStopNameEn} — board the tram!`
-                    : `Czekasz na przystanku: ${snapshot.passengerMode.currentStopNamePl} — wsiądź do tramwaju!`
-                  : isEn
-                    ? `Riding Line ${snapshot.selectedLine} · Next: ${snapshot.nextStop.nameEn}`
-                    : `Podróż Linią ${snapshot.selectedLine} · Następny: ${snapshot.nextStop.namePl}`}
-              </p>
-            </div>
-            <span
-              data-testid="tram-passenger-ticket-badge"
-              className={`rounded px-2.5 py-1 font-mono text-xs font-extrabold ${
-                snapshot.passengerMode.ticketValidated
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'bg-amber-400 text-slate-950'
-              }`}
-            >
-              {snapshot.passengerMode.ticketValidated
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-bold text-white">
+              {snapshot.passengerMode.phase === 'waiting_at_stop'
                 ? isEn
-                  ? 'TICKET VALIDATED ✓'
-                  : 'BILET SKASOWANY ✓'
+                  ? `Waiting at stop: ${snapshot.passengerMode.currentStopNameEn}`
+                  : `Przystanek: ${snapshot.passengerMode.currentStopNamePl}`
                 : isEn
-                  ? 'VALIDATE ZTM TICKET'
-                  : 'SKASUJ BILET ZTM'}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {snapshot.passengerMode.phase === 'waiting_at_stop' ? (
-              <button
-                type="button"
-                data-testid="tram-passenger-board-btn"
-                onClick={onPassengerBoard}
-                className="cursor-pointer rounded-lg bg-amber-400 px-4 py-2 text-xs font-extrabold uppercase text-slate-950 hover:bg-amber-300"
-              >
-                {isEn ? '▶ Board Tram [E]' : '▶ Wsiądź do tramwaju [E]'}
-              </button>
-            ) : (
-              <>
+                  ? `Passenger · Line ${snapshot.selectedLine} → ${snapshot.nextStop.nameEn}`
+                  : `Pasażer · Linia ${snapshot.selectedLine} → ${snapshot.nextStop.namePl}`}
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {snapshot.passengerMode.phase === 'waiting_at_stop' ? (
                 <button
                   type="button"
-                  data-testid="tram-passenger-validate-btn"
-                  onClick={onPassengerValidateTicket}
-                  className={`cursor-pointer rounded-lg px-3.5 py-2 font-mono text-xs font-extrabold uppercase ${
-                    snapshot.passengerMode.ticketValidated
-                      ? 'border border-emerald-500 bg-emerald-500/20 text-emerald-300'
-                      : 'bg-amber-400 text-slate-950 hover:bg-amber-300'
-                  }`}
+                  data-testid="tram-passenger-board-btn"
+                  onClick={onPassengerBoard}
+                  className="cursor-pointer rounded-lg bg-amber-400 px-3 py-1 text-xs font-extrabold uppercase text-slate-950"
                 >
-                  {snapshot.passengerMode.ticketValidated
-                    ? isEn
-                      ? '✓ ZTM Validator: OK'
-                      : '✓ Kasownik ZTM: OK'
-                    : isEn
-                      ? '🎫 Validate Ticket [E]'
-                      : '🎫 Skasuj bilet ZTM [E]'}
+                  {isEn ? 'Board [E]' : 'Wsiądź [E]'}
                 </button>
-                <button
-                  type="button"
-                  data-testid="tram-passenger-stop-btn"
-                  onClick={onPassengerPressStop}
-                  className={`cursor-pointer rounded-lg px-3.5 py-2 font-mono text-xs font-extrabold uppercase ${
-                    snapshot.passengerMode.stopButtonPressed
-                      ? 'bg-red-600 text-white ring-2 ring-red-300'
-                      : 'border border-red-500/80 bg-red-600/20 text-red-200 hover:bg-red-600/40'
-                  }`}
-                >
-                  {snapshot.passengerMode.stopButtonPressed
-                    ? isEn
-                      ? '● STOP REQUESTED'
-                      : '● STOP ZGŁOSZONY'
-                    : isEn
-                      ? 'Handrail STOP [Space]'
-                      : 'Przycisk STOP [Spacja]'}
-                </button>
-                <button
-                  type="button"
-                  onClick={onPassengerCycleSeat}
-                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs font-bold text-slate-200 hover:border-sky-400"
-                >
-                  {isEn ? `Seat #${snapshot.passengerMode.seatIndex + 1} [V]` : `Miejsce #${snapshot.passengerMode.seatIndex + 1} [V]`}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTransferDrawerOpen((prev) => !prev)}
-                  className="ml-auto cursor-pointer rounded-lg border border-sky-500/80 bg-sky-500/15 px-3 py-2 font-mono text-xs font-bold text-sky-200 hover:bg-sky-500/25"
-                >
-                  {isEn ? '⇄ Alight & WTP Transfer' : '⇄ Wysiądź i Przesiadka WTP'}
-                </button>
-              </>
-            )}
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    data-testid="tram-passenger-validate-btn"
+                    onClick={onPassengerValidateTicket}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold ${
+                      snapshot.passengerMode.ticketValidated
+                        ? 'border border-emerald-500 bg-emerald-500/20 text-emerald-300'
+                        : 'bg-amber-400 text-slate-950'
+                    }`}
+                  >
+                    {snapshot.passengerMode.ticketValidated ? 'Bilet OK ✓' : isEn ? 'Ticket [E]' : 'Skasuj [E]'}
+                  </button>
+                  <button
+                    type="button"
+                    data-testid="tram-passenger-stop-btn"
+                    onClick={onPassengerPressStop}
+                    className={`cursor-pointer rounded-lg px-2.5 py-1 font-mono text-[11px] font-bold ${
+                      snapshot.passengerMode.stopButtonPressed
+                        ? 'bg-red-600 text-white'
+                        : 'border border-red-500/70 bg-red-600/20 text-red-200'
+                    }`}
+                  >
+                    STOP [Spacja]
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onPassengerCycleSeat}
+                    className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-[11px] text-slate-200"
+                  >
+                    {isEn ? `Seat #${snapshot.passengerMode.seatIndex + 1} [V]` : `Miejsce #${snapshot.passengerMode.seatIndex + 1} [V]`}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setTransferDrawerOpen((prev) => !prev)}
+                    className="cursor-pointer rounded-lg border border-sky-500/70 bg-sky-500/15 px-2.5 py-1 font-mono text-[11px] text-sky-200"
+                  >
+                    {isEn ? '⇄ Transfer' : '⇄ Przesiadka'}
+                  </button>
+                </>
+              )}
+            </div>
           </div>
           {transferDrawerOpen && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 border-t border-slate-800 pt-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 border-t border-slate-800 pt-2">
               {WARSAW_PASSENGER_TRANSFER_HUBS.map((hub) => (
                 <button
                   key={hub.id}
                   type="button"
                   onClick={() => onPassengerTransfer?.(hub)}
-                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-left hover:border-amber-400"
+                  className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-left hover:border-amber-400"
                 >
                   <p className="font-mono text-[10px] font-bold uppercase text-amber-400">
                     {isEn ? hub.hubNameEn : hub.hubNamePl}
@@ -529,259 +448,215 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
           )}
         </div>
       ) : !dockCollapsed ? (
-        <div className="max-w-5xl mx-auto w-full bg-slate-950/92 border border-slate-800 rounded-2xl p-3 shadow-2xl pointer-events-auto">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {/* Traction / Brake Joystick Slider */}
-            <div className="flex items-center gap-2 bg-slate-900 px-3 py-1.5 rounded-xl border border-slate-800">
+        <div
+          data-testid="tram-bottom-desk"
+          className="mx-auto w-fit max-w-[98vw] bg-slate-950/90 border border-slate-800/80 rounded-xl px-2.5 py-1.5 shadow-xl pointer-events-auto"
+        >
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            {/* Master Controller W/S */}
+            <div className="flex items-center gap-1.5 bg-slate-900/90 px-2 py-1 rounded-lg border border-slate-800">
               <span className="text-[11px] font-mono text-slate-300">
-                {isEn ? 'JOYSTICK [W/S]:' : 'ZADAJNIK [W/S]:'}{' '}
-                <strong className="text-amber-400">{Math.round(snapshot.controllerNotch * 100)}%</strong>
+                {isEn ? 'W/S:' : 'W/S:'}{' '}
+                <strong
+                  data-testid="tram-notch-readout"
+                  className={
+                    snapshot.trackBrakeActive || snapshot.controllerNotch <= -0.75
+                      ? 'text-red-400'
+                      : snapshot.controllerNotch > 0
+                        ? 'text-emerald-400'
+                        : 'text-amber-400'
+                  }
+                >
+                  {isEn
+                    ? formatTramNotchLabelEn(snapshot.controllerNotch, snapshot.trackBrakeActive)
+                    : formatTramNotchLabelPl(snapshot.controllerNotch, snapshot.trackBrakeActive)}
+                </strong>
               </span>
               <input
                 type="range"
                 min={-100}
                 max={100}
-                step={5}
+                step={25}
                 value={Math.round(snapshot.controllerNotch * 100)}
                 onChange={(e) => onSetNotch(Number(e.target.value) / 100)}
-                className="w-28 accent-amber-400 cursor-pointer"
+                className="w-24 accent-amber-400 cursor-pointer"
               />
             </div>
 
-            {/* Tram Bell Button */}
-            <button
-              type="button"
-              data-testid="tram-bell-btn"
-              onMouseDown={onBellDown}
-              onMouseUp={onBellUp}
-              onMouseLeave={onBellUp}
-              className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
-                snapshot.bellActive
-                  ? 'bg-amber-400 text-slate-950 border-amber-300'
-                  : 'bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border-amber-500/40'
-              }`}
-            >
-              {isEn ? '🔔 BELL [H/B]' : '🔔 DZWONEK [H/B]'}
-            </button>
-
-            {/* Doors & Warm Button (or Warsolino Independent Left/Right Doors + Cab A↔B) */}
+            {/* Doors */}
             {isWarsolino ? (
               <>
                 <button
                   type="button"
                   data-testid="tram-doors-left-btn"
                   onClick={onToggleLeftDoors ?? onToggleDoors}
-                  className={`px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg font-mono text-[11px] font-bold border transition cursor-pointer ${
                     snapshot.leftDoorsOpen
                       ? 'bg-sky-400 text-slate-950 border-sky-300'
-                      : snapshot.canBoardAtStop
-                        ? 'bg-sky-500/25 text-sky-200 border-sky-400'
-                        : 'bg-slate-900 text-slate-300 border-slate-700'
+                      : 'bg-slate-900 text-slate-200 border-slate-700'
                   }`}
                 >
-                  {isEn ? '◀ L DOORS [[]' : '◀ DRZWI L [[]'}
+                  {isEn ? '◀ L [[]' : '◀ Drzwi L [[]'}
                 </button>
                 <button
                   type="button"
                   data-testid="tram-doors-right-btn"
                   onClick={onToggleRightDoors ?? onToggleDoors}
-                  className={`px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
+                  className={`px-2 py-1 rounded-lg font-mono text-[11px] font-bold border transition cursor-pointer ${
                     snapshot.rightDoorsOpen
                       ? 'bg-emerald-500 text-slate-950 border-emerald-300'
-                      : snapshot.canBoardAtStop
-                        ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400'
-                        : 'bg-slate-900 text-slate-300 border-slate-700'
+                      : 'bg-slate-900 text-slate-200 border-slate-700'
                   }`}
                 >
-                  {isEn ? 'R DOORS []] ▶' : 'DRZWI P []] ▶'}
+                  {isEn ? 'R []] ▶' : 'Drzwi P []] ▶'}
                 </button>
                 <button
                   type="button"
                   data-testid="tram-switch-cab-btn"
                   onClick={onSwitchCab}
-                  className={`px-2.5 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
-                    snapshot.stubCrossoverAvailable
-                      ? 'bg-amber-400 text-slate-950 border-amber-200'
-                      : 'bg-slate-900 text-amber-300 border-amber-500/40'
-                  }`}
+                  className="px-2 py-1 rounded-lg font-mono text-[11px] font-bold border bg-slate-900 text-amber-300 border-amber-500/40 cursor-pointer"
                 >
-                  {isEn
-                    ? `⇄ CAB ${snapshot.activeCab ?? 'A'} [K]`
-                    : `⇄ KABINA ${snapshot.activeCab ?? 'A'} [K]`}
+                  {isEn ? `Cab ${snapshot.activeCab ?? 'A'} [K]` : `Kab ${snapshot.activeCab ?? 'A'} [K]`}
                 </button>
               </>
             ) : (
               <button
                 type="button"
+                data-testid="tram-doors-btn"
                 onClick={onToggleDoors}
-                className={`px-3 py-1.5 rounded-xl font-mono text-xs font-bold border transition cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold border transition cursor-pointer ${
                   snapshot.doorState !== 'closed'
                     ? 'bg-emerald-500 text-slate-950 border-emerald-300'
                     : snapshot.canBoardAtStop
                       ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400'
-                      : 'bg-slate-900 text-slate-300 border-slate-700'
+                      : 'bg-slate-900 text-slate-200 border-slate-700'
                 }`}
               >
-                {isEn ? `DOORS (${snapshot.doorState.toUpperCase()}) [D]` : `DRZWI (${snapshot.doorState.toUpperCase()}) [D]`}
+                {isEn ? 'Doors [D]' : 'Drzwi [D]'}
               </button>
             )}
 
+            {/* Bell [B] */}
             <button
               type="button"
-              onClick={onTogglePermit}
-              className={`px-2.5 py-1.5 rounded-xl font-mono text-xs border transition cursor-pointer ${
-                snapshot.passengerDoorPermit
-                  ? 'bg-sky-500/25 text-sky-300 border-sky-500/50'
-                  : 'bg-slate-900 text-slate-400 border-slate-800'
+              data-testid="tram-bell-btn"
+              onMouseDown={onBellDown}
+              onMouseUp={onBellUp}
+              onMouseLeave={onBellUp}
+              className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold border transition cursor-pointer ${
+                snapshot.bellActive
+                  ? 'bg-amber-400 text-slate-950 border-amber-300'
+                  : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border-amber-500/40'
               }`}
             >
-              {isEn ? 'Warm Btn' : 'Ciepły guzik'}
+              {isEn ? 'Bell [B]' : 'Dzwonek [B]'}
             </button>
 
-            {/* Turnout Switch [Z], Sanding [X], Pantograph [P], Breaker [G] */}
+            {/* Turnout [Z] */}
             <button
               type="button"
               onClick={onSwitchTurnout}
-              className="px-2.5 py-1.5 rounded-xl font-mono text-xs bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-500/40 cursor-pointer"
+              className="px-2.5 py-1 rounded-lg font-mono text-[11px] bg-slate-900 hover:bg-slate-800 text-purple-200 border border-purple-500/40 cursor-pointer"
             >
               {isEn ? 'Turnout [Z]' : 'Zwrotnica [Z]'}
             </button>
 
+            {/* Sand [X] */}
             <button
               type="button"
               onClick={onToggleSanding}
-              className={`px-2.5 py-1.5 rounded-xl font-mono text-xs border cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-mono text-[11px] border cursor-pointer ${
                 snapshot.sandingActive
                   ? 'bg-amber-400 text-slate-950 font-bold border-amber-300'
-                  : 'bg-slate-900 text-slate-300 border-slate-700'
+                  : 'bg-slate-900 text-slate-200 border-slate-700'
               }`}
             >
               {isEn ? 'Sand [X]' : 'Piasek [X]'}
             </button>
 
-            <button
-              type="button"
-              data-testid="tram-battery-btn"
-              onClick={() => onToggleBattery?.()}
-              className={`px-2.5 py-1.5 rounded-xl font-mono text-xs border cursor-pointer ${
-                snapshot.batteryConverterOn
-                  ? 'bg-emerald-500/25 text-emerald-200 border-emerald-400/60 font-bold'
-                  : 'bg-slate-900 text-slate-300 border-slate-700'
-              }`}
-            >
-              {snapshot.batteryConverterOn
-                ? isEn
-                  ? 'Bat: ON [U]'
-                  : 'Bat: ZAŁ [U]'
-                : isEn
-                  ? 'Bat: OFF [U]'
-                  : 'Bat: WYŁ [U]'}
-            </button>
+            {/* Power / Startup actions when cold-dark or tripped */}
+            {(needsPowerStartup || snapshot.startMode === 'depot_r3_cold_dark') && (
+              <>
+                <button
+                  type="button"
+                  data-testid="tram-battery-btn"
+                  onClick={() => onToggleBattery?.()}
+                  className={`px-2 py-1 rounded-lg font-mono text-[11px] border cursor-pointer ${
+                    snapshot.batteryConverterOn
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                      : 'bg-amber-400 text-slate-950 font-bold border-amber-300'
+                  }`}
+                >
+                  {isEn ? 'Bat [U]' : 'Bateria [U]'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="tram-panto-btn"
+                  onClick={onTogglePantograph}
+                  className={`px-2 py-1 rounded-lg font-mono text-[11px] border cursor-pointer ${
+                    snapshot.pantographUp
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                      : snapshot.batteryConverterOn
+                        ? 'bg-amber-400 text-slate-950 font-bold border-amber-300'
+                        : 'bg-slate-900 text-slate-300 border-slate-700'
+                  }`}
+                >
+                  {isEn ? 'Panto [P]' : 'Panto [P]'}
+                </button>
+              </>
+            )}
 
-            <button
-              type="button"
-              data-testid="tram-panto-btn"
-              onClick={onTogglePantograph}
-              className="px-2.5 py-1.5 rounded-xl font-mono text-xs bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 cursor-pointer"
-            >
-              {snapshot.pantographUp ? 'Panto: UP [P]' : 'Panto: DN [P]'}
-            </button>
-
-            <button
-              type="button"
-              data-testid="tram-czuwak-btn"
-              onClick={() => onAcknowledgeCzuwak?.()}
-              className={`px-2.5 py-1.5 rounded-xl font-mono text-xs border cursor-pointer ${
-                snapshot.czuwakAlertActive
-                  ? 'bg-amber-400 text-slate-950 font-black border-amber-200 animate-pulse'
-                  : 'bg-slate-900 text-slate-300 border-slate-700'
-              }`}
-            >
-              {isEn ? 'Vigilance [Y]' : 'Czuwak [Y]'}
-            </button>
-
-            {snapshot.wsBreakerTripped && (
+            {(snapshot.wsBreakerTripped || needsPowerStartup || snapshot.startMode === 'depot_r3_cold_dark') && (
               <button
                 type="button"
+                data-testid="tram-ws-breaker-btn"
                 onClick={onResetBreaker}
-                className="px-3 py-1.5 rounded-xl font-mono text-xs font-bold bg-red-500 text-white border border-red-300 cursor-pointer"
+                className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-bold border cursor-pointer ${
+                  snapshot.wsBreakerTripped
+                    ? 'bg-red-500 text-white border-red-300'
+                    : snapshot.pantographUp && snapshot.batteryConverterOn
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/50'
+                      : 'bg-slate-900 text-slate-300 border-slate-700'
+                }`}
               >
-                {isEn ? 'RESET 600V WS [G]' : 'ZAŁĄCZ WS 600V [G]'}
+                WS 600V [G]
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => onToggleTurnSignal('left')}
-              className="px-2 py-1.5 rounded-lg font-mono text-xs bg-slate-900 text-amber-300 border border-slate-700 cursor-pointer"
-            >
-              ◀ [Q]
-            </button>
-            <button
-              type="button"
-              onClick={() => onToggleTurnSignal('right')}
-              className="px-2 py-1.5 rounded-lg font-mono text-xs bg-slate-900 text-amber-300 border border-slate-700 cursor-pointer"
-            >
-              [E] ▶
-            </button>
-            <button
-              type="button"
-              onClick={onToggleWipers}
-              className="px-2 py-1.5 rounded-lg font-mono text-xs bg-slate-900 text-slate-300 border border-slate-700 cursor-pointer"
-            >
-              {isEn ? 'Wipers [V]' : 'Wycier. [V]'}
-            </button>
-            <button
-              type="button"
-              data-testid="tram-hvac-btn"
-              onClick={onToggleHvac}
-              className={`px-2 py-1.5 rounded-lg font-mono text-xs border cursor-pointer ${
-                snapshot.cabinEnv.hvacOn
-                  ? 'bg-orange-500/25 text-orange-200 border-orange-400/50'
-                  : 'bg-slate-900 text-slate-400 border-slate-700'
-              }`}
-            >
-              {isEn ? 'HVAC [O]' : 'Klima [O]'}
-            </button>
-            <button
-              type="button"
-              data-testid="tram-defog-btn"
-              onClick={onToggleDefogger}
-              className={`px-2 py-1.5 rounded-lg font-mono text-xs border cursor-pointer ${
-                snapshot.cabinEnv.defoggerOn
-                  ? 'bg-sky-500/25 text-sky-200 border-sky-400/50'
-                  : 'bg-slate-900 text-slate-400 border-slate-700'
-              }`}
-            >
-              {isEn ? 'Defog [F]' : 'Szyba [F]'}
-            </button>
-            <button
-              type="button"
-              data-testid="tram-radio-btn"
-              onClick={onOpenRadio}
-              className={`px-2.5 py-1.5 rounded-lg font-mono text-xs font-bold border cursor-pointer ${
-                snapshot.cityEvents.activeKind
-                  ? 'bg-amber-400 text-slate-950 border-amber-300'
-                  : 'bg-slate-900 text-amber-300 border-amber-500/40'
-              }`}
-            >
-              {isEn ? '📻 ZTM [R]' : '📻 Radio [R]'}
-            </button>
+            {snapshot.czuwakAlertActive && (
+              <button
+                type="button"
+                data-testid="tram-czuwak-btn"
+                onClick={() => onAcknowledgeCzuwak?.()}
+                className="px-2.5 py-1 rounded-lg font-mono text-[11px] font-black bg-amber-400 text-slate-950 border border-amber-200 animate-pulse cursor-pointer"
+              >
+                {isEn ? 'Vigilance [Y]' : 'Czuwak [Y]'}
+              </button>
+            )}
 
-            {/* Emergency Magnetic Track Brake Mushroom */}
+            {/* Emergency Brake */}
             <button
               type="button"
               data-testid="tram-track-brake-btn"
               onMouseDown={onTrackBrakeDown}
               onMouseUp={onTrackBrakeUp}
               onMouseLeave={onTrackBrakeUp}
-              className={`px-3 py-1.5 rounded-xl font-mono text-xs font-extrabold border transition cursor-pointer ${
+              className={`px-2.5 py-1 rounded-lg font-mono text-[11px] font-extrabold border transition cursor-pointer ${
                 snapshot.trackBrakeActive
                   ? 'bg-red-500 text-white border-white'
                   : 'bg-red-600/25 hover:bg-red-600/40 text-red-300 border-red-500/50'
               }`}
             >
-              {isEn ? '🛑 TRACK BRAKE [T]' : '🛑 SZYNOWY [T]'}
+              {isEn ? 'Brake [Space]' : 'Hamulec [Spacja]'}
+            </button>
+
+            <button
+              type="button"
+              onClick={onToggleDock}
+              title={isEn ? 'Collapse bar' : 'Zwiń pasek'}
+              className="px-1.5 py-1 rounded-lg font-mono text-[11px] bg-slate-900 hover:bg-slate-800 text-slate-400 border border-slate-800 cursor-pointer"
+            >
+              ▾
             </button>
           </div>
         </div>
@@ -790,9 +665,9 @@ export const TramPlayingHud: React.FC<ITramPlayingHudProps> = ({
           <button
             type="button"
             onClick={onToggleDock}
-            className="px-4 py-1.5 rounded-full bg-slate-950/90 border border-slate-700 text-xs font-mono text-amber-300 cursor-pointer"
+            className="px-3 py-1 rounded-full bg-slate-950/85 border border-slate-700 text-[11px] font-mono text-amber-300 cursor-pointer"
           >
-            {isEn ? '▴ Show Motorniczy Desk' : '▴ Pokaż pulpit motorniczego'}
+            {isEn ? '▴ Controls' : '▴ Sterowanie'}
           </button>
         </div>
       )}

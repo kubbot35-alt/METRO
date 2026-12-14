@@ -17,6 +17,8 @@ export interface IOsmCabinGpsWidgetProps {
   readonly distanceToNextStopM: number;
   readonly lineCode: string;
   readonly defaultExpanded?: boolean;
+  readonly compact?: boolean;
+  readonly translucent?: boolean;
 }
 
 export const OsmCabinGpsWidget: React.FC<IOsmCabinGpsWidgetProps> = ({
@@ -28,6 +30,8 @@ export const OsmCabinGpsWidget: React.FC<IOsmCabinGpsWidgetProps> = ({
   distanceToNextStopM,
   lineCode,
   defaultExpanded = true,
+  compact = false,
+  translucent = false,
 }) => {
   const { tr } = useI18n();
   const [expanded, setExpanded] = useState<boolean>(defaultExpanded);
@@ -82,37 +86,50 @@ export const OsmCabinGpsWidget: React.FC<IOsmCabinGpsWidgetProps> = ({
   );
   const currentStreet = resolveOsmStreetNameForCorridor(corridorId, throttledState.sM);
 
+  const widthClass = !expanded && compact
+    ? 'w-auto max-w-[230px]'
+    : compact
+      ? 'w-56'
+      : 'w-72 sm:w-80';
+  const surfaceClass = translucent
+    ? 'border-slate-700/60 bg-[#070b14]/68 hover:bg-[#070b14]/88 opacity-85 hover:opacity-100 transition-opacity'
+    : 'border-slate-700/90 bg-[#070b14]/95';
+
   return (
     <aside
       data-testid="osm-cabin-gps-widget"
       aria-label={tr('Pokładowy terminal GPS OpenStreetMap', 'Onboard OpenStreetMap GPS Terminal')}
-      className="pointer-events-auto w-72 sm:w-80 rounded-xl border border-slate-700/90 bg-[#070b14]/95 p-2.5 shadow-2xl font-mono-tabular text-xs"
+      className={`pointer-events-auto rounded-xl border shadow-xl font-mono-tabular text-xs ${widthClass} ${surfaceClass} ${compact ? 'p-1.5' : 'p-2.5'}`}
     >
-      <div className="flex items-center justify-between gap-2 mb-1.5">
+      <div className={`flex items-center justify-between gap-2 ${expanded ? 'mb-1.5' : ''}`}>
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="rounded bg-[#f5c71a] px-1.5 py-0.5 text-[10px] font-black text-slate-950 whitespace-nowrap shrink-0">
             GPS · {lineCode}
           </span>
           <span
             data-testid="osm-gps-street-name"
-            className="truncate font-bold text-slate-100 text-[11px]"
+            className="truncate font-bold text-slate-100 text-[10px]"
           >
             {currentStreet}
           </span>
         </div>
         <div className="flex items-center gap-1 shrink-0">
-          <button
-            type="button"
-            onClick={() => setHeadingUp((h) => !h)}
-            className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[9px] text-sky-300 cursor-pointer whitespace-nowrap"
-          >
-            {headingUp ? 'HDG-UP' : 'N-UP'}
-          </button>
+          {expanded && (
+            <button
+              type="button"
+              onClick={() => setHeadingUp((h) => !h)}
+              className="rounded border border-slate-700 bg-slate-900/90 px-1.5 py-0.5 text-[9px] text-sky-300 cursor-pointer whitespace-nowrap"
+            >
+              {headingUp ? 'HDG-UP' : 'N-UP'}
+            </button>
+          )}
           <button
             type="button"
             data-testid="osm-gps-toggle-btn"
+            aria-expanded={expanded}
+            aria-label={expanded ? tr('Zwiń minimapę GPS', 'Collapse GPS minimap') : tr('Rozwiń minimapę GPS', 'Expand GPS minimap')}
             onClick={() => setExpanded((e) => !e)}
-            className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[9px] text-slate-300 cursor-pointer"
+            className="rounded border border-slate-700 bg-slate-900/90 px-1.5 py-0.5 text-[9px] text-slate-200 cursor-pointer"
           >
             {expanded ? '▾' : '▴'}
           </button>
@@ -125,14 +142,14 @@ export const OsmCabinGpsWidget: React.FC<IOsmCabinGpsWidgetProps> = ({
             centerLat={gpsPos.lat}
             centerLon={gpsPos.lon}
             initialZoom={15}
-            heightPx={158}
+            heightPx={compact ? 112 : 158}
             headingUpRad={headingUp ? -throttledState.headingYawRad : 0}
             geoJson={geoJson}
             vehiclePos={gpsPos}
             compactHud
           />
-          <div className="mt-1.5 flex items-center justify-between text-[10px] text-slate-300">
-            <span className="truncate max-w-[175px]">
+          <div className="mt-1 flex items-center justify-between text-[10px] text-slate-300">
+            <span className="truncate max-w-[140px]">
               {tr('Cel:', 'Next:')} <strong className="text-amber-300">{nextStopName}</strong>
             </span>
             <span className="font-bold text-emerald-400">

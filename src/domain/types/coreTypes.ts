@@ -6,7 +6,7 @@ export type DoorSide = 'left' | 'right';
 
 export type SignalAspect = 'green' | 'yellow' | 'red';
 
-export type WarsawSignalCode = 'S1' | 'S2' | 'S5' | 'S10' | 'S13' | 'Ms2' | 'Sz';
+export type WarsawSignalCode = 'S1' | 'S2' | 'S5' | 'S10' | 'S13' | 'Ms1' | 'Ms2' | 'Sz';
 
 export type SemaphoreKind = 'tunnel' | 'mast' | 'dwarf_shunt';
 

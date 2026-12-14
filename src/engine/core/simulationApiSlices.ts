@@ -4,6 +4,7 @@ import type { ICustomLiveryConfig } from '../../domain/customLiveryTypes';
 import type { McbCircuitId } from '../../domain/equipmentCabinetSystem';
 import type { IntercomCallTopicId } from '../../domain/passengerIntercomAndEvacuationSystem';
 import type { ICustomScenarioSpec } from '../../domain/scenarioStudioTypes';
+import type { StpPulloutActionId } from '../../domain/stpKabatyPulloutScenario';
 import type { TunnelInterventionKind } from '../../domain/tunnelInterventionSystem';
 import type {
   ChallengeId,
@@ -189,6 +190,9 @@ export interface IGameModeAndExplorationCommandController {
   togglePassengerBoardOrAlight?(): boolean;
   completeSwietokrzyskaFootTransfer?(): boolean;
   transferAtSwietokrzyskaHub?(): boolean;
+  startStpKabatyPullout?(): void;
+  stopStpKabatyPullout?(): void;
+  triggerStpPulloutAction?(action: StpPulloutActionId): boolean;
 }
 
 /**

@@ -10,6 +10,8 @@ import { addStablingHallAndParkedFleet } from './depot/depotHallBuilder';
 import { addAutomaticTrainWash } from './depot/depotWashBuilder';
 import { addDepotGatesAndWheelLathe } from './depot/depotGatesAndLatheBuilder';
 import { addOutdoorTerrainAndEmbankment, addStablingSidingsAndTrains } from './depot/depotYardBuilder';
+import { addDepotControlTower, type IDepotControlTowerRig } from './depot/depotControlTowerBuilder';
+import { addDepotYardExpansion } from './depot/depotYardExpansionBuilder';
 import type { IDepotLatheAndWashState } from '../domain/depotLatheAndWashSystem';
 
 export interface ISurfaceDepotRig {
@@ -45,10 +47,13 @@ export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment,
   const hallVariant = addStablingHallAndParkedFleet(root, maxAnisotropy, disposables, initialDepotId, sharedMats.hangarSign);
   let washRig: ReturnType<typeof addAutomaticTrainWash> | null = null;
   let gatesLatheRig: ReturnType<typeof addDepotGatesAndWheelLathe> | null = null;
+  let controlTowerRig: IDepotControlTowerRig | null = null;
   let effects: ReturnType<typeof createDepotPuddlesAndMist> | null = null;
   if (alignment.hasSurfaceStart) {
     addOutdoorTerrainAndEmbankment(root, alignment, sharedMats, disposables);
     addStablingSidingsAndTrains(root, sharedMats, disposables);
+    addDepotYardExpansion(root, sharedMats, disposables);
+    controlTowerRig = addDepotControlTower(root, maxAnisotropy, initialDepotId, disposables);
     washRig = addAutomaticTrainWash(root, maxAnisotropy, disposables);
     gatesLatheRig = addDepotGatesAndWheelLathe(root, maxAnisotropy, disposables);
     addDepotHangarAndGantry(root, sharedMats, disposables);
@@ -71,7 +76,10 @@ export function buildSurfaceDepot(scene: THREE.Scene, alignment: TrackAlignment,
       washRig?.update(dtSec, washSprayActive, depotVisible, latheWashState);
       gatesLatheRig?.sync(latheWashState, dtSec, depotVisible);
     },
-    setDepotId: (depotId) => hallVariant.setDepotId(depotId),
+    setDepotId: (depotId) => {
+      hallVariant.setDepotId(depotId);
+      controlTowerRig?.setDepotId(depotId);
+    },
     getDepotId: () => hallVariant.getDepotId(),
     setMuseumOpenBay: (open) => hallVariant.setMuseumOpenBay?.(open),
     dispose: () => { scene.remove(root); disposables.forEach((d) => d.dispose()); },

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { computeCabPbrMaterialProfile } from '../domain/cabNextGenProfile';
 import { computeWiperPendulumAngle } from '../domain/metroAnimationsMath';
 import type { ISimulationSnapshot } from '../domain/types';
 import { addSeria81CabWingMirrors, type ICabMirrorHardware } from './cabMirrorAttachments';
@@ -108,11 +109,12 @@ export class Seria81CabInterior extends BaseCabInterior {
     speedDialTex: THREE.CanvasTexture;
     pressDialTex: THREE.CanvasTexture;
   } {
+    const pbr = computeCabPbrMaterialProfile('retro');
     const steelPbr = createSeria81SteelPbrSet(maxAnisotropy);
-    const cabGreenMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: steelPbr.cabGreenMap, bumpMap: steelPbr.bumpMap, bumpScale: 0.008, roughnessMap: steelPbr.roughnessMap, roughness: 0.72, metalness: 0.28 });
-    const deskGreyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: steelPbr.deskGreyMap, bumpMap: steelPbr.bumpMap, bumpScale: 0.009, roughnessMap: steelPbr.roughnessMap, roughness: 0.78, metalness: 0.26 });
-    const steelTrimMat = new THREE.MeshStandardMaterial({ color: 0x9aa7b4, roughness: 0.28, metalness: 0.84 });
-    const gasketMat = new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: 0.92, metalness: 0.08 });
+    const cabGreenMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: steelPbr.cabGreenMap, bumpMap: steelPbr.bumpMap, bumpScale: 0.0085, roughnessMap: steelPbr.roughnessMap, roughness: pbr.panelRoughness, metalness: pbr.panelMetalness });
+    const deskGreyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, map: steelPbr.deskGreyMap, bumpMap: steelPbr.bumpMap, bumpScale: 0.0095, roughnessMap: steelPbr.roughnessMap, roughness: pbr.deskRoughness, metalness: pbr.deskMetalness });
+    const steelTrimMat = new THREE.MeshStandardMaterial({ color: pbr.metalTrimColorHex, roughness: pbr.metalTrimRoughness, metalness: pbr.metalTrimMetalness });
+    const gasketMat = new THREE.MeshStandardMaterial({ color: 0x0a0d10, roughness: 0.9, metalness: 0.08 });
     const speedDialTex = createAnalogSpeedometerDialTexture(maxAnisotropy);
     const pressDialTex = createAnalogManometerDialTexture(maxAnisotropy);
     this.registerDisposables(

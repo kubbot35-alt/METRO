@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Sky } from 'three/addons/objects/Sky.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
   coreAssetRegistry,
   createHeadlightGroundBeamRig,
@@ -16,8 +16,22 @@ import {
   subscribeOsmCorridorUpdates,
   type WtpCorridorId,
 } from '../../../core';
-import type { MirrorQualityId, StreetDetailDensityId } from '../../../domain/types';
-import type { ITramSimulationSnapshot, TramTimeOfDay } from '../physics/tramPhysicsTypes';
+import {
+  applyShadowMapQuality,
+  createNextGenPostProcessingPipeline,
+} from '../../../core/graphics/nextGenPostProcessing';
+import { computeExposureMultiplier, resolveEffectivePixelRatio } from '../../../domain/graphicsCalibration';
+import {
+  computeSurfaceToneMappingExposure,
+  resolveNextGenGraphicsProfile,
+} from '../../../domain/nextGenGraphicsProfile';
+import type { GraphicsQualityId, MirrorQualityId, StreetDetailDensityId } from '../../../domain/types';
+import {
+  computeStationarySafeSuspensionScale,
+  createInitialTramCameraDampingState,
+  stepTramCameraDamping,
+} from '../physics/tramCameraDamping';
+import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
 import type { TramVehicleId } from '../routes/tramRouteTypes';
 import { evaluateElevationY, sampleTramRouteSpline } from '../routes/line9SplineMath';
 import {
@@ -30,17 +44,25 @@ import {
   type IPesaSwingCabRig,
   type TramCabControlId,
 } from '../vehicles';
+import {
+  computeTramMirrorCameraPose,
+  computeTramPantographCameraPose,
+} from '../vehicles/tramMirrorOpticsMath';
 import { createDepotR3AndLine17Rig } from './depotR3AndLine17Rig';
+import { createOncomingTramsVisualRig } from './oncomingTramsVisualRig';
 import { createSignalsAndTrafficRig } from './signalsAndTrafficRig';
 import { createStopsAndLandmarksRig } from './stopsAndLandmarksBuilder';
 import { createTrackAndCatenaryRig } from './trackAndCatenaryBuilder';
+import { createTramAtmosphereRig } from './tramAtmosphereRig';
 import { createTramManeuveringYardRig } from './tramManeuveringYardRig';
+import { createTramTerminalLoopsRig } from './tramTerminalLoopsBuilder';
 
 export interface ITramSceneRenderer {
   renderFrame(snapshot: ITramSimulationSnapshot, elapsedSec: number): void;
   afterDraw(cb: () => void): void;
   resize(width: number, height: number): void;
   adjustCameraLook(dYawRad: number, dPitchRad: number): void;
+  resetCameraLook(): void;
   setCameraFov(fovDeg: number): void;
   setCameraRollDeg(rollDeg: number): void;
   setPhotoSolarHour(hour: number | null): void;
@@ -49,124 +71,41 @@ export interface ITramSceneRenderer {
   dispose(): void;
 }
 
-interface ITramLightingPreset {
-  readonly elevDeg: number;
-  readonly azimDeg: number;
-  readonly fogHex: number;
-  readonly sunColor: number;
-  readonly sunInt: number;
-  readonly hemiSky: number;
-  readonly hemiGround: number;
-  readonly hemiInt: number;
-  readonly turbidity: number;
-  readonly rayleigh: number;
-}
-
-const TIME_PRESETS: Record<TramTimeOfDay, ITramLightingPreset> = {
-  morning: {
-    elevDeg: 20,
-    azimDeg: 122,
-    fogHex: 0xa4bdd6,
-    sunColor: 0xffe4bc,
-    sunInt: 2.25,
-    hemiSky: 0x9ec7ee,
-    hemiGround: 0x354030,
-    hemiInt: 0.76,
-    turbidity: 3.6,
-    rayleigh: 2.1,
-  },
-  noon: {
-    elevDeg: 43,
-    azimDeg: 158,
-    fogHex: 0x9cb8d4,
-    sunColor: 0xfff3de,
-    sunInt: 2.45,
-    hemiSky: 0x95c2ed,
-    hemiGround: 0x323d2d,
-    hemiInt: 0.8,
-    turbidity: 3.2,
-    rayleigh: 2.15,
-  },
-  sunset: {
-    elevDeg: 7.5,
-    azimDeg: 248,
-    fogHex: 0xb68674,
-    sunColor: 0xffac68,
-    sunInt: 2.0,
-    hemiSky: 0xd99677,
-    hemiGround: 0x2c2522,
-    hemiInt: 0.68,
-    turbidity: 7.8,
-    rayleigh: 2.6,
-  },
-  night: {
-    elevDeg: -10,
-    azimDeg: 290,
-    fogHex: 0x0c1322,
-    sunColor: 0x7ba1d6,
-    sunInt: 0.42,
-    hemiSky: 0x1e2c44,
-    hemiGround: 0x0b0f17,
-    hemiInt: 0.5,
-    turbidity: 2.0,
-    rayleigh: 0.35,
-  },
-};
-
 function mirrorResolutionForQuality(q: MirrorQualityId): { readonly w: number; readonly h: number } {
-  if (q === 'low') return { w: 128, h: 85 };
-  if (q === 'high') return { w: 256, h: 170 };
-  return { w: 192, h: 128 };
-}
-
-function lightingFromSolarHour(hour: number): { readonly preset: ITramLightingPreset; readonly isNight: boolean } {
-  const h = ((hour % 24) + 24) % 24;
-  // Smooth solar elevation peaking at 13:00 (+46 deg) and dipping below horizon at night
-  const elevDeg = Math.sin(((h - 6.5) / 13) * Math.PI) * 46;
-  const azimDeg = 75 + (h / 24) * 240;
-  if (elevDeg < -2) {
-    return { preset: { ...TIME_PRESETS.night, elevDeg, azimDeg }, isNight: true };
-  }
-  if (elevDeg < 13) {
-    const t = Math.max(0, Math.min(1, (elevDeg + 2) / 15));
-    return {
-      preset: {
-        ...TIME_PRESETS.sunset,
-        elevDeg,
-        azimDeg,
-        sunInt: 0.8 + t * 1.25,
-      },
-      isNight: elevDeg < 2,
-    };
-  }
-  const noonMix = Math.min(1, (elevDeg - 13) / 30);
-  return {
-    preset: {
-      ...TIME_PRESETS.noon,
-      elevDeg,
-      azimDeg,
-      sunInt: 2.15 + noonMix * 0.35,
-      turbidity: 4.0 - noonMix * 0.8,
-    },
-    isNight: false,
-  };
+  if (q === 'low') return { w: 120, h: 188 };
+  if (q === 'high') return { w: 164, h: 256 };
+  return { w: 160, h: 250 };
 }
 
 export function createTramSceneRenderer(container: HTMLElement): ITramSceneRenderer {
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 1800);
+  const camera = new THREE.PerspectiveCamera(58, 16 / 9, 0.08, 2800);
 
-  const renderer = new THREE.WebGLRenderer({ powerPreference: 'high-performance', antialias: true });
+  const isSoftwareGl = (() => {
+    const probeGl = document.createElement('canvas').getContext('webgl2');
+    if (!probeGl) return true;
+    const ext = probeGl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : probeGl.RENDERER;
+    const gpu = String(probeGl.getParameter(param));
+    probeGl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
+  })();
+
+  const renderer = new THREE.WebGLRenderer({
+    powerPreference: 'high-performance',
+    antialias: !isSoftwareGl,
+    preserveDrawingBuffer: isSoftwareGl,
+  });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.74;
+  renderer.toneMappingExposure = 0.88;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (isSoftwareGl) {
+    camera.far = 640;
+    camera.updateProjectionMatrix();
+  }
 
   const gl = renderer.getContext() as WebGL2RenderingContext;
-  const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-  const gpuStr = dbg ? String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)) : '';
-  const isSoftwareGl = /swiftshader|llvmpipe|software/i.test(gpuStr);
-
-  const basePixelRatio = isSoftwareGl ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.75);
+  const basePixelRatio = isSoftwareGl ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.75);
   renderer.setPixelRatio(basePixelRatio);
   renderer.shadowMap.enabled = !isSoftwareGl;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -180,52 +119,63 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
   camera.updateProjectionMatrix();
   renderer.setSize(initW, initH, false);
 
-  // Physical THREE.Sky dome + dedicated PMREM sky environment scene (2026 daylight IBL)
-  const sky = new Sky();
-  sky.scale.setScalar(4500);
-  scene.add(sky);
-
-  const envSkyScene = new THREE.Scene();
-  const envSky = new Sky();
-  envSky.scale.setScalar(100);
-  envSkyScene.add(envSky);
+  const atmo = createTramAtmosphereRig(isSoftwareGl);
+  scene.add(atmo.sky, atmo.cloudDome, atmo.hemiLight, atmo.sunLight, atmo.sunLight.target);
+  scene.fog = atmo.fog;
+  scene.background = new THREE.Color(atmo.fog.color.getHex());
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
   let currentEnvRt: THREE.WebGLRenderTarget | null = null;
+  // Studio IBL baseline on every device (including software WebGL) so metallic rails & physical glass never reflect void
+  currentEnvRt = pmrem.fromScene(new RoomEnvironment(), 0.04);
+  scene.environment = currentEnvRt.texture;
+  scene.environmentIntensity = 0.78;
 
-  // Calibrated 2026 Daylight Rig: Cool Sky / Urban Earth Hemisphere + Real 2048x2048 Sun Shadow
-  const hemiLight = new THREE.HemisphereLight(0xaad0f5, 0x364232, 0.82);
-  const sunLight = new THREE.DirectionalLight(0xfff5e4, 2.45);
-  sunLight.castShadow = !isSoftwareGl;
-  sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.near = 10;
-  sunLight.shadow.camera.far = 360;
-  const shadowExtent = 75;
-  sunLight.shadow.camera.left = -shadowExtent;
-  sunLight.shadow.camera.right = shadowExtent;
-  sunLight.shadow.camera.top = shadowExtent;
-  sunLight.shadow.camera.bottom = -shadowExtent;
-  sunLight.shadow.bias = -0.0005;
-  sunLight.shadow.normalBias = 0.024;
-  scene.add(hemiLight, sunLight, sunLight.target);
-
-  // Horizon-matched linear atmospheric fog (eliminates hard horizon cut-off!)
-  const fog = new THREE.Fog(0xb9cfe3, 135, 420);
-  scene.fog = fog;
-  scene.background = new THREE.Color(0xb9cfe3);
+  const postPipeline = createNextGenPostProcessingPipeline(renderer, scene, camera, initW, initH, isSoftwareGl, 'surface');
 
   let activeLineId: '9' | '17' = '9';
   const settingsService = new SettingsStorageService();
   let cachedSettings = settingsService.load();
+  let lastGraphicsQuality: GraphicsQualityId = cachedSettings.graphicsQuality;
+  let lastBloomEnabled = cachedSettings.bloomEnabled ?? true;
+  let lastAoEnabled = cachedSettings.aoEnabled ?? false;
   let lastStreetDensity: StreetDetailDensityId = cachedSettings.streetDetailDensity ?? 'high';
   let lastMirrorQuality: MirrorQualityId = cachedSettings.mirrorQuality ?? 'medium';
   const maxAniso = isSoftwareGl ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  let lastEffectiveNight = false;
+
+  const applyLiveGraphicsQuality = (): void => {
+    const q = cachedSettings.graphicsQuality;
+    const profile = resolveNextGenGraphicsProfile(q, isSoftwareGl, renderer.capabilities.isWebGL2, maxAniso, {
+      bloomEnabled: cachedSettings.bloomEnabled,
+      aoEnabled: cachedSettings.aoEnabled,
+    });
+    const effPr = isSoftwareGl
+      ? 0.75
+      : resolveEffectivePixelRatio(
+          cachedSettings.resolutionScale,
+          profile.pixelRatioCap,
+          window.devicePixelRatio || 1,
+          false,
+        );
+    renderer.setPixelRatio(effPr);
+    applyShadowMapQuality(atmo.sunLight, renderer, q, isSoftwareGl);
+    postPipeline.setPixelRatio(effPr);
+    postPipeline.applyProfile(q, {
+      bloomEnabled: cachedSettings.bloomEnabled,
+      aoEnabled: cachedSettings.aoEnabled,
+    });
+    scene.environment = profile.enableIbl && currentEnvRt ? currentEnvRt.texture : null;
+    scene.environmentIntensity = profile.enableIbl ? (lastEffectiveNight ? 0.36 : profile.iblIntensitySurface) : 0;
+  };
 
   const trackRig = createTrackAndCatenaryRig(lastStreetDensity, maxAniso);
   const stopsRig = createStopsAndLandmarksRig();
   const signalsRig = createSignalsAndTrafficRig();
-  const depotR3Rig = createDepotR3AndLine17Rig();
+  const oncomingTramsRig = createOncomingTramsVisualRig();
+  const depotR3Rig = createDepotR3AndLine17Rig(maxAniso);
+  const terminalLoopsRig = createTramTerminalLoopsRig();
   const academyYardRig = createTramManeuveringYardRig();
   let lastAcademyTrialKey = '';
   const osmWorldRig = createOsm3DWorldRig({
@@ -248,17 +198,24 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
   const headlightBeamRig = createHeadlightGroundBeamRig('trams', 'tram-hl', -3.15, 0.9);
   const glbRig = createSurfaceGlbRuntimeRig();
 
-  const initMirrorRes = mirrorResolutionForQuality(lastMirrorQuality);
-  pesaCab.setMirrorResolution(initMirrorRes.w, initMirrorRes.h);
-  konstalCab.setMirrorResolution(initMirrorRes.w, initMirrorRes.h);
-  hyundaiCab.setMirrorResolution(initMirrorRes.w, initMirrorRes.h);
+  const initMirrorRes = isSoftwareGl ? { w: 84, h: 132 } : mirrorResolutionForQuality(lastMirrorQuality);
+  const mirrorFar = isSoftwareGl ? 140 : 360;
+  for (const cab of [pesaCab, konstalCab, hyundaiCab]) {
+    cab.setMirrorResolution(initMirrorRes.w, initMirrorRes.h);
+    cab.leftMirrorCamera.far = mirrorFar;
+    cab.leftMirrorCamera.updateProjectionMatrix();
+    cab.rightMirrorCamera.far = mirrorFar;
+    cab.rightMirrorCamera.updateProjectionMatrix();
+  }
 
   scene.add(
     osmWorldRig.group,
     trackRig.group,
     stopsRig.group,
     signalsRig.group,
+    oncomingTramsRig.group,
     depotR3Rig.group,
+    terminalLoopsRig.group,
     academyYardRig.group,
     livingIncidentRig.group,
     pesaExterior.root,
@@ -272,6 +229,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
     snowRig.points,
     pantoArcRig.sprite,
   );
+  applyLiveGraphicsQuality();
 
   let lookYawOffset = 0;
   let lookPitchOffset = 0;
@@ -284,16 +242,18 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
   let lastFrameElapsedSec = 0;
   let smoothedFps = 60;
   let frameCounter = 0;
-  let mirrorsRenderedOnce = false;
+  let lastMirrorRenderKey = '';
   let activeVehicle: TramVehicleId = 'pesa_120na_swing';
   let lastGadgetHost: THREE.Group | null = null;
   let suspensionState = createInitialSurfaceSuspensionState();
+  let camDampState = createInitialTramCameraDampingState();
+  let lastCamMode = '';
+  let lastPhase = '';
   let lastCamPitchSusp = 0;
   let lastCamRollSusp = 0;
   let lastCamHeaveSusp = 0;
   let disposed = false;
 
-  const activeSunDir = new THREE.Vector3(0.4, 0.7, 0.5).normalize();
   const raycaster = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
 
@@ -316,20 +276,6 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
     if (updatedId === lastCorridorId) syncCorridorWorld(updatedId);
   });
 
-  function applySkyUniforms(
-    targetSky: Sky,
-    sunDir: THREE.Vector3,
-    turbidity: number,
-    rayleigh: number,
-  ): void {
-    const u = targetSky.material.uniforms;
-    if (u['turbidity']) u['turbidity'].value = turbidity;
-    if (u['rayleigh']) u['rayleigh'].value = rayleigh;
-    if (u['mieCoefficient']) u['mieCoefficient'].value = 0.005;
-    if (u['mieDirectionalG']) u['mieDirectionalG'].value = 0.82;
-    if (u['sunPosition']) u['sunPosition'].value.copy(sunDir);
-  }
-
   function updateAtmosphere(snapshot: ITramSimulationSnapshot): void {
     const solarKey = photoSolarHourOverride !== null ? photoSolarHourOverride.toFixed(1) : 'none';
     if (
@@ -344,75 +290,44 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
     lastTimeOfDay = snapshot.timeOfDay;
     lastSolarHourKey = solarKey;
 
-    const resolved =
-      photoSolarHourOverride !== null
-        ? lightingFromSolarHour(photoSolarHourOverride)
-        : { preset: TIME_PRESETS[snapshot.timeOfDay], isNight: snapshot.timeOfDay === 'night' };
-    const preset = resolved.preset;
-    const isNight = resolved.isNight;
-    const isRain = snapshot.weather === 'rain';
-    const isWinter = snapshot.weather === 'winter_ice';
-    trackRig.setWetness(isRain, isWinter);
+    const { isNight } = atmo.applyLighting(snapshot.timeOfDay, snapshot.weather, photoSolarHourOverride);
+    lastEffectiveNight = isNight;
+    trackRig.setWetness(snapshot.weather === 'rain', snapshot.weather === 'winter_ice');
     osmWorldRig.setNightMode(isNight);
 
-    const phi = THREE.MathUtils.degToRad(90 - preset.elevDeg);
-    const theta = THREE.MathUtils.degToRad(preset.azimDeg);
-    activeSunDir.setFromSphericalCoords(1, phi, theta).normalize();
+    const baseExp = computeSurfaceToneMappingExposure(
+      isNight ? 'night' : snapshot.timeOfDay,
+      snapshot.weather === 'rain',
+      snapshot.weather === 'winter_ice',
+    );
+    const userExpScale = computeExposureMultiplier(cachedSettings.exposurePercent) / 0.72;
+    renderer.toneMappingExposure = Math.max(0.65, Math.min(1.28, baseExp * userExpScale));
 
-    const turb = isRain ? 9.0 : isWinter ? 6.5 : preset.turbidity;
-    const rayl = isRain ? 0.9 : isWinter ? 1.15 : preset.rayleigh;
-    applySkyUniforms(sky, activeSunDir, turb, rayl);
-    applySkyUniforms(envSky, activeSunDir, turb, rayl);
-
-    if (lightingChanged || !currentEnvRt) {
-      const nextRt = pmrem.fromScene(envSkyScene, 0.04);
+    if (!isSoftwareGl && (lightingChanged || !currentEnvRt)) {
+      const nextRt = pmrem.fromScene(atmo.envSkyScene, 0.04);
       if (currentEnvRt) currentEnvRt.dispose();
       currentEnvRt = nextRt;
-      scene.environment = nextRt.texture;
     }
-
-    sunLight.color.setHex(preset.sunColor);
-    sunLight.intensity = isRain ? preset.sunInt * 0.62 : isWinter ? preset.sunInt * 0.78 : preset.sunInt;
-    hemiLight.color.setHex(isRain ? 0x8ea2b8 : preset.hemiSky);
-    hemiLight.groundColor.setHex(isWinter ? 0x8d9aa6 : preset.hemiGround);
-    hemiLight.intensity = isRain ? preset.hemiInt * 0.85 : preset.hemiInt;
-
-    const fogHex = isWinter
-      ? isNight
-        ? 0x1a2434
-        : 0xc9d6e3
-      : isRain
-        ? isNight
-          ? 0x121824
-          : 0x6f7e8e
-        : preset.fogHex;
-    fog.color.setHex(fogHex);
-    fog.near = isWinter ? 95 : isRain ? 105 : 135;
-    fog.far = isWinter ? 300 : isRain ? 330 : 420;
-    if (scene.background instanceof THREE.Color) {
-      scene.background.setHex(fogHex);
-    }
-  }
-
-  function updateSunShadowTracking(worldX: number, worldY: number, worldZ: number): void {
-    const snapX = Math.round(worldX * 0.5) * 2;
-    const snapY = Math.round(worldY * 0.5) * 2;
-    const snapZ = Math.round(worldZ * 0.5) * 2;
-    sunLight.target.position.set(snapX, snapY, snapZ);
-    const sunDist = 145;
-    const clampedY = Math.max(0.28, activeSunDir.y);
-    sunLight.position.set(
-      snapX + activeSunDir.x * sunDist,
-      snapY + clampedY * sunDist,
-      snapZ + activeSunDir.z * sunDist,
+    const profile = resolveNextGenGraphicsProfile(
+      cachedSettings.graphicsQuality,
+      isSoftwareGl,
+      renderer.capabilities.isWebGL2,
+      maxAniso,
     );
-    sunLight.target.updateMatrixWorld();
+    scene.environment = profile.enableIbl && currentEnvRt ? currentEnvRt.texture : null;
+    scene.environmentIntensity = profile.enableIbl ? (isNight ? 0.36 : profile.iblIntensitySurface) : 0;
+    if (scene.background instanceof THREE.Color) {
+      scene.background.copy(atmo.fog.color);
+    }
   }
 
-  function updateCameraPose(snapshot: ITramSimulationSnapshot, elapsedSec: number): void {
+  function updateCameraPose(snapshot: ITramSimulationSnapshot, elapsedSec: number, dtSec: number): void {
     const front = snapshot.articulatedSections[0];
     const cosY = Math.cos(front.yawRad);
     const sinY = Math.sin(front.yawRad);
+    const snapNow = snapshot.cameraMode !== lastCamMode || snapshot.phase !== lastPhase;
+    lastCamMode = snapshot.cameraMode;
+    lastPhase = snapshot.phase;
 
     if (snapshot.phase === 'title') {
       const orbitAngle = front.yawRad - 0.52 + Math.sin(elapsedSec * 0.35) * 0.22;
@@ -428,25 +343,44 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
 
     if (snapshot.cameraMode === 'cab') {
       const localZ = -1.32;
-      camera.position.set(
-        front.x + sinY * localZ,
-        front.y + 1.90 + lastCamHeaveSusp,
-        front.z + cosY * localZ,
-      );
+      camDampState = stepTramCameraDamping(camDampState, {
+        posX: front.x + sinY * localZ,
+        posY: front.y + 1.90 + lastCamHeaveSusp,
+        posZ: front.z + cosY * localZ,
+        yawRad: front.yawRad,
+        pitchRad: front.pitchRad - 0.10 + lastCamPitchSusp,
+        rollRad: (front.rollRad ?? 0) * 0.55 + lastCamRollSusp + cameraRollRad,
+        targetLookYawRad: lookYawOffset,
+        targetLookPitchRad: lookPitchOffset,
+        dtSec,
+        snapImmediately: snapNow,
+      });
+      camera.position.set(camDampState.posX, camDampState.posY, camDampState.posZ);
       camera.rotation.set(
-        front.pitchRad + lookPitchOffset - 0.11 + lastCamPitchSusp,
-        front.yawRad + lookYawOffset,
-        lastCamRollSusp + cameraRollRad,
+        camDampState.pitchRad + camDampState.lookPitchRad,
+        camDampState.yawRad + camDampState.lookYawRad,
+        camDampState.rollRad,
         'YXZ',
       );
-    } else if (snapshot.cameraMode === 'pantograph') {
-      const sec2 = snapshot.articulatedSections[Math.min(1, snapshot.articulatedSections.length - 1)];
-      camera.position.set(sec2.x + 2.3, sec2.y + 4.45, sec2.z + 4.2);
-      camera.lookAt(sec2.x, sec2.y + 4.3, sec2.z);
+    } else if (snapshot.cameraMode === 'mirror_left' || snapshot.cameraMode === 'mirror_right' || snapshot.cameraMode === 'mirror') {
+      const side: -1 | 1 = snapshot.cameraMode === 'mirror_left' ? -1 : 1;
+      const mp = computeTramMirrorCameraPose(front, side);
+      camera.position.set(mp.posX, mp.posY, mp.posZ);
+      camera.lookAt(
+        mp.targetX + lookYawOffset * 3.5,
+        mp.targetY + lookPitchOffset * 2.5,
+        mp.targetZ,
+      );
       if (Math.abs(cameraRollRad) > 0.001) camera.rotation.z += cameraRollRad;
-    } else if (snapshot.cameraMode === 'mirror') {
-      camera.position.set(front.x + cosY * 1.48, front.y + 2.18, front.z - sinY * 1.48 - 2.6);
-      camera.rotation.set(-0.08, front.yawRad + Math.PI + 0.14, cameraRollRad, 'YXZ');
+    } else if (snapshot.cameraMode === 'pantograph') {
+      const is105Cam = snapshot.selectedVehicle === 'konstal_105na';
+      const pantoSec = is105Cam
+        ? front
+        : snapshot.articulatedSections[Math.min(1, snapshot.articulatedSections.length - 1)];
+      const pp = computeTramPantographCameraPose(pantoSec, snapshot.pantographHeightM);
+      camera.position.set(pp.posX, pp.posY, pp.posZ);
+      camera.lookAt(pp.targetX, pp.targetY, pp.targetZ);
+      if (Math.abs(cameraRollRad) > 0.001) camera.rotation.z += cameraRollRad;
     } else if (snapshot.cameraMode === 'cinematic') {
       const slowOrbit = front.yawRad + lookYawOffset + elapsedSec * 0.18 - 0.55;
       const dist = snapshot.selectedVehicle === 'hyundai_140n_warsolino' ? 14.2 : 12.2;
@@ -459,7 +393,6 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
       camera.lookAt(front.x, front.y + 1.6, front.z);
       if (Math.abs(cameraRollRad) > 0.001) camera.rotation.z += cameraRollRad;
     } else if (snapshot.cameraMode === 'passenger') {
-      // Passenger seat inside saloon looking forward past 3D yellow ZTM ticket validator, red STOP button & motorman cab
       const seatIdx = (snapshot.passengerMode?.seatIndex ?? 0) % 3;
       const lx = seatIdx === 0 ? -0.18 : seatIdx === 1 ? -0.46 : 0.38;
       const lz = seatIdx === 0 ? 0.28 : seatIdx === 1 ? 1.38 : 2.35;
@@ -503,6 +436,8 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
       activeLineId = snapshot.selectedLine;
       trackRig.setLine(snapshot.selectedLine);
       stopsRig.setLine(snapshot.selectedLine);
+      stopsRig.setStartMode(snapshot.startMode);
+      terminalLoopsRig.setContext(snapshot.selectedLine, snapshot.startMode);
       const nextCorridor: WtpCorridorId = snapshot.selectedLine === '17' ? 'line_17' : 'line_9';
       if (nextCorridor !== lastCorridorId) {
         lastCorridorId = nextCorridor;
@@ -511,6 +446,15 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
 
       if (frameCounter % 30 === 0) {
         cachedSettings = settingsService.load();
+        const nextQ = cachedSettings.graphicsQuality;
+        const nextBloom = cachedSettings.bloomEnabled ?? true;
+        const nextAo = cachedSettings.aoEnabled ?? false;
+        if (nextQ !== lastGraphicsQuality || nextBloom !== lastBloomEnabled || nextAo !== lastAoEnabled) {
+          lastGraphicsQuality = nextQ;
+          lastBloomEnabled = nextBloom;
+          lastAoEnabled = nextAo;
+          applyLiveGraphicsQuality();
+        }
         const nextDensity = cachedSettings.streetDetailDensity ?? 'high';
         if (nextDensity !== lastStreetDensity) {
           lastStreetDensity = nextDensity;
@@ -528,6 +472,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
           const targetPr = smoothedFps < 44 ? Math.max(1.0, basePixelRatio * 0.78) : basePixelRatio;
           if (Math.abs(renderer.getPixelRatio() - targetPr) > 0.05) {
             renderer.setPixelRatio(targetPr);
+            postPipeline.setPixelRatio(targetPr);
           }
         }
       }
@@ -540,7 +485,8 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
       const isWarsolino = activeVehicle === 'hyundai_140n_warsolino';
       const isPesa = !is105 && !isWarsolino;
       const activeCab: IPesaSwingCabRig = is105 ? konstalCab : isWarsolino ? hyundaiCab : pesaCab;
-      const activeExtRoot = is105 ? konstalExterior.root : isWarsolino ? hyundaiExterior.root : pesaExterior.root;
+      const activeExtRig = is105 ? konstalExterior : isWarsolino ? hyundaiExterior : pesaExterior;
+      const activeExtRoot = activeExtRig.root;
 
       if (lastGadgetHost !== activeCab.gadgetAnchor) {
         lastGadgetHost = activeCab.gadgetAnchor;
@@ -577,31 +523,32 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
         glbRig.exteriorGroup.rotation.set(frontPose.pitchRad, frontPose.yawRad, 0, 'YXZ');
       }
 
-      // Bogie suspension & natural cab motion
-      const speedMs = Math.abs(snapshot.speedKmh) / 3.6;
-      const lateralAccel = speedMs * speedMs * (snapshot.splineSample?.curvature ?? 0);
-      const motionScale = cachedSettings.cabShakeEnabled ? (cachedSettings.cabCameraMotionScale ?? 1.0) : 0;
+      // Gently damped bogie suspension with exact zero tremor when stationary
+      const speedAbs = Math.abs(snapshot.speedKmh);
+      const isStationary = speedAbs <= 0.4;
+      const speedMs = speedAbs / 3.6;
+      const lateralAccel = isStationary ? 0 : speedMs * speedMs * (snapshot.splineSample?.curvature ?? 0);
+      const rawMotionScale = cachedSettings.cabShakeEnabled ? (cachedSettings.cabCameraMotionScale ?? 1.0) * 0.46 : 0;
+      const motionScale = computeStationarySafeSuspensionScale(snapshot.speedKmh, rawMotionScale);
       const susp = stepSurfaceSuspension(suspensionState, {
         dtSec,
-        speedKmh: snapshot.speedKmh,
-        accelerationMs2: snapshot.accelerationMs2,
+        speedKmh: isStationary ? 0 : snapshot.speedKmh,
+        accelerationMs2: isStationary ? 0 : snapshot.accelerationMs2,
         lateralAccelMs2: lateralAccel,
-        surfaceRoughness01: snapshot.splineSample?.surfaceType === 'bridge_viaduct' ? 0.42 : 0.24,
-        bumpImpulseMs: snapshot.audioEvents.frogClatterPulse ? 0.26 : 0,
+        surfaceRoughness01: isStationary ? 0 : snapshot.splineSample?.surfaceType === 'bridge_viaduct' ? 0.3 : 0.14,
+        bumpImpulseMs: isStationary ? 0 : snapshot.audioEvents.frogClatterPulse ? 0.12 : 0,
         motionScale,
         profile: 'tram_bogie',
       });
       suspensionState = susp.state;
-      lastCamPitchSusp = susp.camPitchRad;
-      lastCamRollSusp = susp.camRollRad;
-      lastCamHeaveSusp = susp.camHeaveM;
+      lastCamPitchSusp = isStationary ? 0 : susp.camPitchRad;
+      lastCamRollSusp = isStationary ? 0 : susp.camRollRad;
+      lastCamHeaveSusp = isStationary ? 0 : susp.camHeaveM;
 
       updateAtmosphere(snapshot);
-      updateSunShadowTracking(frontPose.x, frontPose.y, frontPose.z);
-      const effectiveNight =
-        photoSolarHourOverride !== null
-          ? lightingFromSolarHour(photoSolarHourOverride).isNight
-          : snapshot.timeOfDay === 'night';
+      atmo.update(frontPose.x, frontPose.z, elapsedSec);
+      atmo.updateSunShadow(frontPose.x, frontPose.y, frontPose.z);
+      const effectiveNight = lastEffectiveNight;
       const isNightOrDusk = effectiveNight || snapshot.timeOfDay === 'sunset';
 
       trackRig.update(dtSec, effectiveNight);
@@ -618,6 +565,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
       depotR3Rig.update(snapshot, elapsedSec);
       stopsRig.update(elapsedSec);
       signalsRig.update(snapshot, elapsedSec);
+      oncomingTramsRig.update(snapshot.selectedLine, dtSec, effectiveNight);
 
       // Night/dusk headlight ground projection beam
       headlightBeamRig.group.position.set(frontPose.x, frontPose.y, frontPose.z);
@@ -639,18 +587,23 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
         snapshot.arcFlashIntensity,
       );
 
-      // Live side rearview mirrors (rendered at adaptive cadence to preserve 60 FPS)
-      const mirrorInterval = isSoftwareGl ? 8 : smoothedFps < 45 ? 5 : 3;
+      // Live side rearview mirrors (temporarily show full lead + rear exterior sections so front doors & platform appear)
+      const mirrorInterval = smoothedFps < 45 ? 4 : 2;
+      const mirrorKey = `${snapshot.selectedVehicle}:${snapshot.selectedLine}:${snapshot.startMode}:${snapshot.phase}:${snapshot.cameraMode}`;
+      const shouldRenderMirrors = isSoftwareGl
+        ? mirrorKey !== lastMirrorRenderKey
+        : mirrorKey !== lastMirrorRenderKey || frameCounter % mirrorInterval === 0;
       if (
         snapshot.phase === 'playing' &&
         snapshot.cameraMode === 'cab' &&
-        (!mirrorsRenderedOnce || frameCounter % mirrorInterval === 0)
+        shouldRenderMirrors
       ) {
-        mirrorsRenderedOnce = true;
+        lastMirrorRenderKey = mirrorKey;
         const prevCabVis = activeCab.group.visible;
         const prevExtVis = activeExtRoot.visible;
         activeCab.group.visible = false;
-        activeExtRoot.visible = false;
+        activeExtRoot.visible = !hasGlbExterior;
+        activeExtRig.setLeadSectionVisible(true);
         renderer.setRenderTarget(activeCab.leftMirrorTarget);
         renderer.render(scene, activeCab.leftMirrorCamera);
         renderer.setRenderTarget(activeCab.rightMirrorTarget);
@@ -660,8 +613,8 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
         activeExtRoot.visible = prevExtVis;
       }
 
-      updateCameraPose(snapshot, elapsedSec);
-      renderer.render(scene, camera);
+      updateCameraPose(snapshot, elapsedSec, dtSec);
+      postPipeline.render();
     },
     afterDraw(cb: () => void): void {
       if (disposed) return;
@@ -670,28 +623,43 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
         return;
       }
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+      if (!sync) {
+        setTimeout(cb, 220);
+        return;
+      }
       gl.flush();
+      const startedAt = performance.now();
       const poll = (): void => {
-        if (disposed || !sync) return;
+        if (disposed) return;
         const st = gl.clientWaitSync(sync, 0, 0);
-        if (st === gl.ALREADY_SIGNALED || st === gl.CONDITION_SATISFIED) {
+        if (
+          st === gl.ALREADY_SIGNALED ||
+          st === gl.CONDITION_SATISFIED ||
+          st === gl.WAIT_FAILED ||
+          performance.now() - startedAt > 1500
+        ) {
           gl.deleteSync(sync);
-          setTimeout(cb, 80);
+          setTimeout(cb, 220);
         } else {
-          setTimeout(poll, 4);
+          setTimeout(poll, 16);
         }
       };
-      setTimeout(poll, 4);
+      setTimeout(poll, 16);
     },
     resize(width: number, height: number): void {
       if (disposed || width <= 0 || height <= 0) return;
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height, false);
+      postPipeline.setSize(width, height);
     },
     adjustCameraLook(dYawRad: number, dPitchRad: number): void {
       lookYawOffset = Math.max(-1.65, Math.min(1.65, lookYawOffset + dYawRad));
       lookPitchOffset = Math.max(-0.65, Math.min(0.65, lookPitchOffset + dPitchRad));
+    },
+    resetCameraLook(): void {
+      lookYawOffset = 0;
+      lookPitchOffset = 0;
     },
     setCameraFov(fovDeg: number): void {
       if (disposed) return;
@@ -753,6 +721,7 @@ export function createTramSceneRenderer(container: HTMLElement): ITramSceneRende
         currentEnvRt.dispose();
         currentEnvRt = null;
       }
+      postPipeline.dispose();
       pmrem.dispose();
       renderer.dispose();
       renderer.forceContextLoss();

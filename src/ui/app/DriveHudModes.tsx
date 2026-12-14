@@ -19,6 +19,7 @@ import { PassengerIntercomAndEvacOverlay } from '../../components/hud/PassengerI
 import { PsdAndEquipmentCabinetHudBar } from '../../components/hud/PsdAndEquipmentCabinetHudBar';
 import { RescueTowingHudBanner } from '../../components/hud/RescueTowingHudBanner';
 import { StoryScenarioHudTracker } from '../../components/hud/StoryScenarioHudTracker';
+import { StpKabatyPulloutChecklistHud } from '../../components/hud/StpKabatyPulloutChecklistHud';
 import { SwietokrzyskaTransferOverlay } from '../../components/hud/SwietokrzyskaTransferOverlay';
 import { LiveDispatchMapOverlay } from '../../components/LiveDispatchMapOverlay';
 import { PaIntercomPanel } from '../../components/PaIntercomPanel';
@@ -69,7 +70,9 @@ export function FullDriveHud({ game }: { readonly game: IMetroGameController }) 
       <ReturnToOccButton active={snapshot.occJumpInActive} trainCode={snapshot.occJumpInTrainCode} onReturnToOcc={game.returnToOccDispatcher} />
       {snapshot.storyScenario && <StoryScenarioHudTracker scenario={snapshot.storyScenario} />}
       <FullShiftStageBanner fullShift={snapshot.fullShift} />
-      <DepotZoneBanner depotZone={snapshot.depotZone} depotId={snapshot.line.depotId} />
+      {!snapshot.stpPullout?.active && (
+        <DepotZoneBanner depotZone={snapshot.depotZone} depotId={snapshot.line.depotId} />
+      )}
       <DepotShuntingAndLatheBanner snapshot={snapshot} onRequestOpenGates={game.requestOpenDepotGates} onStartWheelReprofiling={game.startWheelReprofiling} onToggleWipers={game.toggleWipers} />
       <PassengerIntercomAndEvacOverlay snapshot={snapshot} onSelectIntercomChoice={game.selectPassengerIntercomChoice} onToggleEmergencyLights={game.toggleEmergencyTunnelLights} onTransmitRadio={game.transmitCabRadio} onDeployEvacuationRamp={game.deployTunnelEvacuationRamp} onToggleWalkAround={game.toggleWalkAround} />
       <PowerOutageBanner powerOutage={snapshot.powerOutage} />
@@ -79,11 +82,12 @@ export function FullDriveHud({ game }: { readonly game: IMetroGameController }) 
       {!game.dispatchMapOpen && !game.swietokrzyskaWalkthrough.active && (
         <div
           className={`fixed left-1/2 -translate-x-1/2 z-30 pointer-events-none px-3 w-full max-w-xl flex justify-center ${
-            snapshot.depotZone.inHall ||
-            snapshot.depotZone.inTurnout ||
-            snapshot.depotZone.inWashZone ||
-            snapshot.challenge?.id === 'depot_shunting' ||
-            (snapshot.kinematics.positionM <= 12 && snapshot.trackProfile.outdoorBlend > 0.25)
+            !snapshot.stpPullout?.active &&
+            (snapshot.depotZone.inHall ||
+              snapshot.depotZone.inTurnout ||
+              snapshot.depotZone.inWashZone ||
+              snapshot.challenge?.id === 'depot_shunting' ||
+              (snapshot.kinematics.positionM <= 12 && snapshot.trackProfile.outdoorBlend > 0.25))
               ? 'top-[236px]'
               : 'top-[108px]'
           }`}
@@ -120,7 +124,17 @@ export function FullDriveHud({ game }: { readonly game: IMetroGameController }) 
           ⧉ Companion HUD
         </button>
       </div>
-      {showColdHints && !game.swietokrzyskaWalkthrough.active && <ColdDarkChecklistHud coldDark={snapshot.coldDark} onTriggerStep={game.triggerColdDarkStep} onToggleHeadlights={game.toggleHeadlights} />}
+      {showColdHints && !game.swietokrzyskaWalkthrough.active && !snapshot.stpPullout?.active && <ColdDarkChecklistHud coldDark={snapshot.coldDark} onTriggerStep={game.triggerColdDarkStep} onToggleHeadlights={game.toggleHeadlights} />}
+      {snapshot.stpPullout?.active && snapshot.phase === 'playing' && (
+        <StpKabatyPulloutChecklistHud
+          pullout={snapshot.stpPullout}
+          coldDark={snapshot.coldDark}
+          headlightsOn={snapshot.headlightsOn}
+          nextSignalCode={snapshot.nextSignal?.signal.code ?? null}
+          onAction={game.triggerStpPulloutAction}
+          onDismiss={game.stopStpKabatyPullout}
+        />
+      )}
       <ActiveOverlaysAndControls game={game} />
       <CrewHandoverAndLogbookOverlay handover={snapshot.crewHandover} trainModelName={snapshot.trainModel.name} onBoardCab={game.boardHandoverCab} onSignLogbook={game.signHandoverLogbook} />
       {!game.swietokrzyskaWalkthrough.active && <TurnaroundOverlay turnaround={snapshot.turnaround} speedKmh={snapshot.kinematics.speedKmh} onSwitchCab={game.triggerCabSwitch} onPerformStepAction={game.performTurnaroundStepAction} onToggleWalkAround={game.toggleWalkAround} />}

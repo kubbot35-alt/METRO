@@ -5,7 +5,7 @@ import type {
   ITramTurnoutSpec,
 } from './tramRouteTypes';
 
-export const LINE_9_TOTAL_DISTANCE_M = 3200;
+export const LINE_9_TOTAL_DISTANCE_M = 3680;
 
 export const LINE_9_STOPS: readonly ITramStopSpec[] = [
   {
@@ -25,7 +25,7 @@ export const LINE_9_STOPS: readonly ITramStopSpec[] = [
     index: 1,
     namePl: 'Pl. Zawiszy',
     nameEn: 'Zawisza Sq.',
-    distanceM: 420,
+    distanceM: 480,
     dwellSec: 15,
     isTerminalLoop: false,
     metroTransferLine: null,
@@ -37,7 +37,7 @@ export const LINE_9_STOPS: readonly ITramStopSpec[] = [
     index: 2,
     namePl: 'Dw. Centralny',
     nameEn: 'Central Railway Station',
-    distanceM: 780,
+    distanceM: 900,
     dwellSec: 18,
     isTerminalLoop: false,
     metroTransferLine: null,
@@ -49,7 +49,7 @@ export const LINE_9_STOPS: readonly ITramStopSpec[] = [
     index: 3,
     namePl: 'Centrum',
     nameEn: 'Centrum (Downtown)',
-    distanceM: 1140,
+    distanceM: 1320,
     dwellSec: 20,
     isTerminalLoop: false,
     metroTransferLine: 'M1_M2',
@@ -61,7 +61,7 @@ export const LINE_9_STOPS: readonly ITramStopSpec[] = [
     index: 4,
     namePl: 'Muzeum Narodowe',
     nameEn: 'National Museum',
-    distanceM: 1500,
+    distanceM: 1740,
     dwellSec: 16,
     isTerminalLoop: false,
     metroTransferLine: null,
@@ -73,7 +73,7 @@ export const LINE_9_STOPS: readonly ITramStopSpec[] = [
     index: 5,
     namePl: 'Most Poniatowskiego',
     nameEn: 'Poniatowski Bridge',
-    distanceM: 1880,
+    distanceM: 2180,
     dwellSec: 14,
     isTerminalLoop: false,
     metroTransferLine: null,
@@ -85,7 +85,7 @@ export const LINE_9_STOPS: readonly ITramStopSpec[] = [
     index: 6,
     namePl: 'Rondo Waszyngtona',
     nameEn: 'Washington Roundabout',
-    distanceM: 2320,
+    distanceM: 2640,
     dwellSec: 18,
     isTerminalLoop: false,
     metroTransferLine: 'M2',
@@ -97,7 +97,7 @@ export const LINE_9_STOPS: readonly ITramStopSpec[] = [
     index: 7,
     namePl: 'Kinowa',
     nameEn: 'Kinowa St.',
-    distanceM: 2700,
+    distanceM: 3080,
     dwellSec: 14,
     isTerminalLoop: false,
     metroTransferLine: null,
@@ -109,7 +109,7 @@ export const LINE_9_STOPS: readonly ITramStopSpec[] = [
     index: 8,
     namePl: 'Wiatraczna (Pętla)',
     nameEn: 'Wiatraczna (Loop)',
-    distanceM: 3060,
+    distanceM: 3520,
     dwellSec: 18,
     isTerminalLoop: true,
     metroTransferLine: null,
@@ -119,23 +119,23 @@ export const LINE_9_STOPS: readonly ITramStopSpec[] = [
 ];
 
 export const LINE_9_SECTION_INSULATORS: readonly ISectionInsulatorZone[] = [
-  { id: 'ins_zawiszy', labelPl: 'Izolator sekcyjny 600V Pl. Zawiszy', labelEn: '600V Section Insulator Zawisza Sq.', startM: 340, endM: 354 },
-  { id: 'ins_dmowskiego', labelPl: 'Izolator sekcyjny 600V Rondo Dmowskiego', labelEn: '600V Section Insulator Dmowski Rnd.', startM: 1050, endM: 1064 },
-  { id: 'ins_poniatowski', labelPl: 'Izolator sekcyjny 600V Przyczółek Mostu', labelEn: '600V Section Insulator Bridge Abutment', startM: 1710, endM: 1724 },
-  { id: 'ins_waszyngtona', labelPl: 'Izolator sekcyjny 600V Rondo Waszyngtona', labelEn: '600V Section Insulator Washington Rnd.', startM: 2230, endM: 2244 },
+  { id: 'ins_zawiszy', labelPl: 'Izolator sekcyjny 600V Pl. Zawiszy', labelEn: '600V Section Insulator Zawisza Sq.', startM: 390, endM: 404 },
+  { id: 'ins_dmowskiego', labelPl: 'Izolator sekcyjny 600V Rondo Dmowskiego', labelEn: '600V Section Insulator Dmowski Rnd.', startM: 1225, endM: 1239 },
+  { id: 'ins_poniatowski', labelPl: 'Izolator sekcyjny 600V Przyczółek Mostu', labelEn: '600V Section Insulator Bridge Abutment', startM: 1965, endM: 1979 },
+  { id: 'ins_waszyngtona', labelPl: 'Izolator sekcyjny 600V Rondo Waszyngtona', labelEn: '600V Section Insulator Washington Rnd.', startM: 2545, endM: 2559 },
 ];
 
 export const LINE_9_SB_SIGNALS: readonly ITramSbSignalSpec[] = [
-  { id: 'sb_zawiszy', junctionNamePl: 'Skrzyżowanie Pl. Zawiszy', junctionNameEn: 'Zawisza Sq. Junction', distanceM: 392, cyclePeriodSec: 46, greenOffsetSec: 0, greenDurationSec: 28 },
-  { id: 'sb_dmowskiego', junctionNamePl: 'Rondo Dmowskiego (Centrum)', junctionNameEn: 'Dmowski Roundabout (Centrum)', distanceM: 1108, cyclePeriodSec: 50, greenOffsetSec: 10, greenDurationSec: 30 },
-  { id: 'sb_de_gaulle', junctionNamePl: 'Rondo de Gaulle’a (Palma)', junctionNameEn: 'De Gaulle Roundabout (Palm)', distanceM: 1468, cyclePeriodSec: 44, greenOffsetSec: 18, greenDurationSec: 27 },
-  { id: 'sb_waszyngtona', junctionNamePl: 'Rondo Waszyngtona (Stadion)', junctionNameEn: 'Washington Roundabout (Stadium)', distanceM: 2288, cyclePeriodSec: 48, greenOffsetSec: 6, greenDurationSec: 29 },
-  { id: 'sb_wiatraczna_loop', junctionNamePl: 'Wjazd na Pętlę Wiatraczna', junctionNameEn: 'Wiatraczna Loop Entry', distanceM: 3018, cyclePeriodSec: 40, greenOffsetSec: 0, greenDurationSec: 32 },
+  { id: 'sb_zawiszy', junctionNamePl: 'Skrzyżowanie Pl. Zawiszy', junctionNameEn: 'Zawisza Sq. Junction', distanceM: 448, cyclePeriodSec: 46, greenOffsetSec: 0, greenDurationSec: 28 },
+  { id: 'sb_dmowskiego', junctionNamePl: 'Rondo Dmowskiego (Centrum)', junctionNameEn: 'Dmowski Roundabout (Centrum)', distanceM: 1288, cyclePeriodSec: 50, greenOffsetSec: 10, greenDurationSec: 30 },
+  { id: 'sb_de_gaulle', junctionNamePl: 'Rondo de Gaulle’a (Palma)', junctionNameEn: 'De Gaulle Roundabout (Palm)', distanceM: 1708, cyclePeriodSec: 44, greenOffsetSec: 18, greenDurationSec: 27 },
+  { id: 'sb_waszyngtona', junctionNamePl: 'Rondo Waszyngtona (Stadion)', junctionNameEn: 'Washington Roundabout (Stadium)', distanceM: 2608, cyclePeriodSec: 48, greenOffsetSec: 6, greenDurationSec: 29 },
+  { id: 'sb_wiatraczna_loop', junctionNamePl: 'Wjazd na Pętlę Wiatraczna', junctionNameEn: 'Wiatraczna Loop Entry', distanceM: 3478, cyclePeriodSec: 40, greenOffsetSec: 0, greenDurationSec: 32 },
 ];
 
 export const LINE_9_TURNOUTS: readonly ITramTurnoutSpec[] = [
   { id: 'sw_narutowicza_exit', namePl: 'Zwrotnica wyjazdowa Pl. Narutowicza', nameEn: 'Narutowicz Loop Exit Turnout', distanceM: 128, requiredDirection: 'straight' },
-  { id: 'sw_zawiszy_junction', namePl: 'Zwrotnica rozjazdowa Pl. Zawiszy', nameEn: 'Zawisza Junction Turnout', distanceM: 382, requiredDirection: 'straight' },
-  { id: 'sw_waszyngtona_junction', namePl: 'Zwrotnica Rondo Waszyngtona', nameEn: 'Washington Roundabout Turnout', distanceM: 2278, requiredDirection: 'straight' },
-  { id: 'sw_wiatraczna_loop', namePl: 'Zwrotnica wjazdowa Pętla Wiatraczna', nameEn: 'Wiatraczna Loop Entry Turnout', distanceM: 3008, requiredDirection: 'loop' },
+  { id: 'sw_zawiszy_junction', namePl: 'Zwrotnica rozjazdowa Pl. Zawiszy', nameEn: 'Zawisza Junction Turnout', distanceM: 438, requiredDirection: 'straight' },
+  { id: 'sw_waszyngtona_junction', namePl: 'Zwrotnica Rondo Waszyngtona', nameEn: 'Washington Roundabout Turnout', distanceM: 2595, requiredDirection: 'straight' },
+  { id: 'sw_wiatraczna_loop', namePl: 'Zwrotnica wjazdowa Pętla Wiatraczna', nameEn: 'Wiatraczna Loop Entry Turnout', distanceM: 3465, requiredDirection: 'loop' },
 ];

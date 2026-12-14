@@ -1,136 +1,82 @@
 import * as THREE from 'three';
 import type { ITramSimulationSnapshot } from '../physics/tramPhysicsTypes';
-import { R3_MOKOTOW_DEPOT_GATE_M, sampleTramRouteSpline } from '../routes';
+import { sampleTramRouteSpline, type TramLineId } from '../routes';
+import { createDepotR3HallRig } from './depotR3HallBuilder';
 import {
-  createLedDestinationTexture,
-  createRoundedPanelGeometry,
-  registerTramVram,
-} from '../vehicles/tramVehicleAssets';
-import { createDepotR3YardPropsRig } from './depotR3YardPropsBuilder';
+  DEPOT_R3_HALL_GATE_S_M,
+  DEPOT_R3_HALL_START_S_M,
+} from './depotR3LayoutSpec';
+import { createDepotR3MaterialSuite } from './depotR3Materials';
+import { createDepotR3PerimeterAndGateGroup } from './depotR3PerimeterAndGateBuilder';
+import { createDepotR3WoroniczaTurnoutGroup } from './depotR3WoroniczaTurnoutBuilder';
+import { createDepotR3YardRig } from './depotR3YardBuilder';
 
 export interface IDepotR3AndLine17Rig {
   readonly group: THREE.Group;
   update(snapshot: ITramSimulationSnapshot, elapsedSec?: number): void;
 }
 
+function alignDepotComplexToTrackChord(depotRoot: THREE.Group, lineId: TramLineId): void {
+  const back = sampleTramRouteSpline(DEPOT_R3_HALL_START_S_M, lineId);
+  const gate = sampleTramRouteSpline(DEPOT_R3_HALL_GATE_S_M, lineId);
+  const hallYaw = Math.atan2(-(gate.x - back.x), -(gate.z - back.z));
+  depotRoot.position.set((back.x + gate.x) * 0.5, back.y, (back.z + gate.z) * 0.5);
+  depotRoot.rotation.set(0, hallYaw, 0);
+}
+
 /**
- * Zajezdnia Tramwajowa R-3 Mokotów hall, parallel storage tracks, and bi-parting sliding depot doors.
- * Shown strictly during `depot_r3_cold_dark` pull-out runs so Line 17 quick-start opens cleanly onto
- * the full 2026 Warsaw streetscape & PBR cityscape.
+ * Composes the complete enclosed Zajezdnia Tramwajowa R-3 Mokotów (ul. Woronicza) complex:
+ * 3-bay steel-truss hall with clerestory glazing, recessed inspection pits, overhead 5.35m
+ * catenary, cobblestone/ballast turnout yard with cantilevers, outdoor stabling tracks,
+ * enclosed perimeter fence, security gatehouse & Woronicza exit gantry portal, depot SB signals,
+ * and the curved Woronicza mainline turnout junction.
  */
-export function createDepotR3AndLine17Rig(): IDepotR3AndLine17Rig {
+export function createDepotR3AndLine17Rig(maxAniso = 4): IDepotR3AndLine17Rig {
   const group = new THREE.Group();
-
-  const brickMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x7c3420, roughness: 0.82, metalness: 0.08 }),
-    'material',
-    'r3-brick',
-  );
-  const steelMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x263140, roughness: 0.48, metalness: 0.62 }),
-    'material',
-    'r3-steel',
-  );
-  const gateYellowMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0xe6b91c, roughness: 0.42, metalness: 0.22 }),
-    'material',
-    'r3-gate-mat',
-  );
-
-  // Zajezdnia Tramwajowa R-3 Mokotów Hall & Parallel Yard Tracks (s = 8..62m)
   const depotRoot = new THREE.Group();
-  const depotSample = sampleTramRouteSpline(35, '17');
-  depotRoot.position.set(depotSample.x, depotSample.y, depotSample.z);
+  const mats = createDepotR3MaterialSuite(maxAniso);
 
-  const hallWallL = new THREE.Mesh(createRoundedPanelGeometry(0.6, 6.2, 54, 0.08, 0.02), brickMat);
-  hallWallL.position.set(-8.5, 3.1, 0);
-  const hallWallR = new THREE.Mesh(createRoundedPanelGeometry(0.6, 6.2, 54, 0.08, 0.02), brickMat);
-  hallWallR.position.set(8.5, 3.1, 0);
-  const hallRoof = new THREE.Mesh(createRoundedPanelGeometry(17.8, 0.45, 55, 0.1, 0.03), steelMat);
-  hallRoof.position.set(0, 6.3, 0);
-  depotRoot.add(hallWallL, hallWallR, hallRoof);
+  const hallRig = createDepotR3HallRig(mats);
+  const yardRig = createDepotR3YardRig(mats);
+  const perimeterGroup = createDepotR3PerimeterAndGateGroup(mats);
+  const woroniczaTurnoutGroup = createDepotR3WoroniczaTurnoutGroup(mats);
 
-  const yardTrackGeo = createRoundedPanelGeometry(2.6, 0.12, 50, 0.04, 0.01);
-  for (const offset of [-4.8, 4.8]) {
-    const yt = new THREE.Mesh(yardTrackGeo, steelMat);
-    yt.position.set(offset, 0.05, 0);
-    depotRoot.add(yt);
-  }
+  // Single wide-radius warm-neutral workshop fill light for uniform non-clipping hall illumination
+  const fillHall = new THREE.PointLight(0xfff5e4, 2.35, 56, 1.1);
+  fillHall.position.set(0, 5.6, -2);
 
-  // Bi-parting horizontal sliding depot doors at R3_MOKOTOW_DEPOT_GATE_M
-  const gateSample = sampleTramRouteSpline(R3_MOKOTOW_DEPOT_GATE_M, '17');
-  const gatePortalGroup = new THREE.Group();
-  gatePortalGroup.position.set(gateSample.x, gateSample.y, gateSample.z);
-
-  const pillarGeo = createRoundedPanelGeometry(0.45, 6.2, 0.45, 0.04, 0.01);
-  const pillarL = new THREE.Mesh(pillarGeo, brickMat);
-  pillarL.position.set(-2.65, 3.1, 0);
-  const pillarR = new THREE.Mesh(pillarGeo, brickMat);
-  pillarR.position.set(2.65, 3.1, 0);
-
-  const doorLeafGeo = createRoundedPanelGeometry(2.25, 4.2, 0.16, 0.05, 0.015);
-  const doorGlassGeo = createRoundedPanelGeometry(1.5, 1.15, 0.18, 0.03, 0.01);
-  const doorGlassMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.25, metalness: 0.5 }),
-    'material',
-    'r3-gate-window',
-  );
-  const depotDoorLeft = new THREE.Mesh(doorLeafGeo, gateYellowMat);
-  depotDoorLeft.position.set(-1.14, 2.1, 0);
-  const glassL = new THREE.Mesh(doorGlassGeo, doorGlassMat);
-  glassL.position.set(0, 0.65, 0);
-  depotDoorLeft.add(glassL);
-
-  const depotDoorRight = new THREE.Mesh(doorLeafGeo, gateYellowMat);
-  depotDoorRight.position.set(1.14, 2.1, 0);
-  const glassR = new THREE.Mesh(doorGlassGeo, doorGlassMat);
-  glassR.position.set(0, 0.65, 0);
-  depotDoorRight.add(glassR);
-
-  const yardProps = createDepotR3YardPropsRig();
-  depotRoot.add(yardProps.group);
-
-  const signBoard = new THREE.Mesh(
-    createRoundedPanelGeometry(6.4, 0.78, 0.22, 0.04, 0.01),
-    registerTramVram(
-      new THREE.MeshBasicMaterial({ map: createLedDestinationTexture('ZAJEZDNIA R-3 MOKOTÓW · WORONICZA') }),
-      'material',
-      'r3-sign',
-    ),
-  );
-  signBoard.position.set(0, 5.9, 0);
-  gatePortalGroup.add(pillarL, pillarR, depotDoorLeft, depotDoorRight, signBoard);
-
-  depotRoot.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
+  depotRoot.add(hallRig.group, yardRig.group, perimeterGroup, fillHall);
+  depotRoot.traverse((obj) => {
+    if ((obj as THREE.Mesh).isMesh) {
+      obj.receiveShadow = true;
     }
   });
-  gatePortalGroup.traverse((o) => {
-    if ((o as THREE.Mesh).isMesh) {
-      o.castShadow = true;
-      o.receiveShadow = true;
-    }
-  });
-  group.add(depotRoot, gatePortalGroup);
+
+  alignDepotComplexToTrackChord(depotRoot, '17');
+  group.add(depotRoot, woroniczaTurnoutGroup);
+  let alignedLine: TramLineId = '17';
 
   return {
     group,
     update(snapshot: ITramSimulationSnapshot, elapsedSec = 0): void {
-      const showDepot = snapshot.startMode === 'depot_r3_cold_dark';
+      const showDepot = snapshot.selectedLine === '17';
       depotRoot.visible = showDepot;
-      gatePortalGroup.visible = showDepot;
+      fillHall.visible = showDepot;
+      woroniczaTurnoutGroup.visible = showDepot;
       if (!showDepot) return;
 
-      const gateSampleNow = sampleTramRouteSpline(R3_MOKOTOW_DEPOT_GATE_M, snapshot.selectedLine);
-      gatePortalGroup.position.set(gateSampleNow.x, gateSampleNow.y, gateSampleNow.z);
-      const slideOffset = snapshot.depotGateOpenRatio * 2.25;
-      depotDoorLeft.position.x = -1.14 - slideOffset;
-      depotDoorRight.position.x = 1.14 + slideOffset;
+      if (snapshot.selectedLine !== alignedLine) {
+        alignedLine = snapshot.selectedLine;
+        alignDepotComplexToTrackChord(depotRoot, alignedLine);
+      }
 
-      const exitCleared = snapshot.r3Startup.readyForExitSignal || snapshot.depotGateOpenRatio > 0.75;
-      yardProps.update(exitCleared, elapsedSec);
+      // Keep exit portal sightline unobstructed (leaf parked cleanly at y >= 4.55m, rising to 5.65m)
+      const openRatio = Math.max(0, Math.min(1, snapshot.depotGateOpenRatio));
+      hallRig.exitGateLeaf.position.y = 4.55 + openRatio * 1.1;
+      hallRig.exitGateLeaf.visible = openRatio < 0.96;
+
+      const exitCleared = snapshot.r3Startup.readyForExitSignal || openRatio > 0.75;
+      yardRig.update(exitCleared, elapsedSec);
     },
   };
 }

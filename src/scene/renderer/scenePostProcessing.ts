@@ -7,12 +7,13 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import {
-  BLOOM_RADIUS,
-  BLOOM_STRENGTH_ULTRA,
-  BLOOM_THRESHOLD,
   resolvePostProcessingFeatures,
   type IPostProcessingOverrides,
 } from '../../domain/graphicsCalibration';
+import {
+  NEXT_GEN_BLOOM_RADIUS,
+  NEXT_GEN_BLOOM_THRESHOLD,
+} from '../../domain/nextGenGraphicsProfile';
 import { resolveSafeComposerPixelRatio } from '../../domain/postProcessingSafety';
 import { getGraphicsQualityPreset } from '../../domain/settingsService';
 import type { CameraMode, GraphicsQualityId } from '../../domain/types';
@@ -78,7 +79,7 @@ class MetroPostProcessingPipeline implements IScenePostProcessing {
     this.composer = new EffectComposer(renderer, this.renderTarget);
     this.composer.setPixelRatio(config.composerPixelRatio);
     this.composer.setSize(this.cssWidth, this.cssHeight);
-    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(this.cssWidth, this.cssHeight), BLOOM_STRENGTH_ULTRA, BLOOM_RADIUS, BLOOM_THRESHOLD);
+    this.bloomPass = new UnrealBloomPass(new THREE.Vector2(this.cssWidth, this.cssHeight), 0.24, NEXT_GEN_BLOOM_RADIUS, NEXT_GEN_BLOOM_THRESHOLD);
     this.smaaPass = new SMAAPass();
     this.smaaPass.setSize(config.width, config.height);
     this.outputPass = new OutputPass();
@@ -116,8 +117,8 @@ class MetroPostProcessingPipeline implements IScenePostProcessing {
     this.ensureGtaoPass(flags.enableGtao);
     this.bloomPass.enabled = flags.enableBloom && this.supportsHalfFloat;
     this.bloomPass.strength = preset.bloomStrength;
-    this.bloomPass.threshold = BLOOM_THRESHOLD;
-    this.bloomPass.radius = BLOOM_RADIUS;
+    this.bloomPass.threshold = NEXT_GEN_BLOOM_THRESHOLD;
+    this.bloomPass.radius = NEXT_GEN_BLOOM_RADIUS;
     this.smaaPass.enabled = flags.enableSmaa;
     this.gradePass.enabled = flags.enableColorGrade;
     this.gradePass.uniforms.uChromatic.value = this.chromaticAmount;

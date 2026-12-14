@@ -4,14 +4,18 @@ import {
   LINE_9_STOPS,
   LINE_17_STOPS,
   sampleTramRouteSpline,
+  sampleTramTrackPose,
   type ITramStopSpec,
   type TramLineId,
 } from '../routes';
+import type { TramStartMode } from '../routes';
 import { createRoundedPanelGeometry, registerTramVram } from '../vehicles/tramVehicleAssets';
+import { createStopWaitingPassengersGroup } from './stopPassengersBuilder';
 
 export interface IStopsAndLandmarksRig {
   readonly group: THREE.Group;
   setLine(lineId: TramLineId): void;
+  setStartMode(startMode: TramStartMode): void;
   update(elapsedSec: number): void;
 }
 
@@ -75,7 +79,7 @@ function createStopSipTexture(stop: ITramStopSpec, lineId: TramLineId): THREE.Ca
     const deps =
       lineId === '17'
         ? [
-            { line: '17', dest: 'Rondo ONZ / Winnica', min: Math.max(1, Math.round(2 * snapshot.activeGameplayEffect.aiHeadwayMultiplier)) },
+            { line: '17', dest: 'PKP Służewiec (Pętla)', min: Math.max(1, Math.round(2 * snapshot.activeGameplayEffect.aiHeadwayMultiplier)) },
             { line: '31', dest: 'Metro Wierzbno', min: 4 },
             { line: '33', dest: 'Metro Młociny', min: 7 },
           ]
@@ -128,7 +132,7 @@ function createVistulaNormalTexture(): THREE.CanvasTexture {
 export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
   const group = new THREE.Group();
 
-  const platformGeo = createRoundedPanelGeometry(2.6, 0.30, 32, 0.06, 0.018);
+  const platformGeo = createRoundedPanelGeometry(2.4, 0.30, 32, 0.06, 0.018);
   const tactileGeo = createRoundedPanelGeometry(0.24, 0.32, 31.4, 0.02, 0.008);
   const shelterRoofGeo = createRoundedPanelGeometry(1.75, 0.08, 6.2, 0.03, 0.01);
   const shelterPostGeo = registerTramVram(new THREE.CylinderGeometry(0.03, 0.03, 2.38, 8), 'geometry', 'tram-sh-post');
@@ -140,8 +144,35 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
   const sipGeo = createRoundedPanelGeometry(1.18, 0.56, 0.11, 0.03, 0.008);
   const sipPostGeo = registerTramVram(new THREE.CylinderGeometry(0.045, 0.055, 2.02, 10), 'geometry', 'tram-sip-post');
 
+  const platCanvas = document.createElement('canvas');
+  platCanvas.width = 256;
+  platCanvas.height = 256;
+  const pCtx = platCanvas.getContext('2d');
+  if (pCtx) {
+    pCtx.fillStyle = '#5a636f';
+    pCtx.fillRect(0, 0, 256, 256);
+    for (let y = 0; y < 256; y += 32) {
+      for (let x = 0; x < 256; x += 32) {
+        const dv = ((x * 11 + y * 7) % 17) - 8;
+        pCtx.fillStyle = `rgb(${88 + dv},${96 + dv},${108 + dv})`;
+        pCtx.fillRect(x + 1, y + 1, 30, 30);
+      }
+    }
+  }
+  const platTex = registerTramVram(new THREE.CanvasTexture(platCanvas), 'texture', 'tram-stop-plat-tex');
+  platTex.colorSpace = THREE.SRGBColorSpace;
+  platTex.wrapS = THREE.RepeatWrapping;
+  platTex.wrapT = THREE.RepeatWrapping;
+  platTex.repeat.set(2, 22);
   const platformMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0x47505c, roughness: 0.84, metalness: 0.06 }),
+    new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: platTex,
+      bumpMap: platTex,
+      bumpScale: 0.018,
+      roughness: 0.84,
+      metalness: 0.06,
+    }),
     'material',
     'tram-stop-plat',
   );
@@ -177,47 +208,69 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
     'material',
     'tram-shelter-frame',
   );
+  const wtpRedMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0xc81e2b, roughness: 0.42, metalness: 0.14 }),
+    'material',
+    'tram-wtp-red-band',
+  );
+  const timetableMat = registerTramVram(
+    new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.52, metalness: 0.06 }),
+    'material',
+    'tram-shelter-timetable',
+  );
+  const fasciaYellowGeo = createRoundedPanelGeometry(0.06, 0.11, 6.18, 0.01, 0.004);
+  const fasciaRedGeo = createRoundedPanelGeometry(0.06, 0.055, 6.18, 0.01, 0.004);
+  const timetableGeo = createRoundedPanelGeometry(0.05, 0.92, 1.35, 0.02, 0.006);
 
   const buildStopsGroup = (lineId: TramLineId, stops: readonly ITramStopSpec[]): THREE.Group => {
     const lineStopsGroup = new THREE.Group();
     for (const stop of stops) {
-      const sample = sampleTramRouteSpline(stop.distanceM, lineId);
+      const sample = sampleTramTrackPose(stop.distanceM, lineId, 'player');
       const stopRoot = new THREE.Group();
       stopRoot.position.set(sample.x, sample.y, sample.z);
       stopRoot.rotation.set(sample.pitchRad, sample.yawRad, 0, 'YXZ');
 
+      // Right-hand platform aligned cleanly 14cm from the 2.40m tram body (+1.20m -> +1.34m edge)
       const plat = new THREE.Mesh(platformGeo, platformMat);
-      plat.position.set(2.8, 0.14, 0);
+      plat.position.set(2.54, 0.14, 0);
       plat.receiveShadow = true;
       plat.castShadow = true;
 
       const tactile = new THREE.Mesh(tactileGeo, yellowMat);
-      tactile.position.set(1.68, 0.155, 0);
+      tactile.position.set(1.50, 0.155, 0);
       tactile.receiveShadow = true;
 
-      // Slim dark-graphite Warsaw glass shelter with 6cm posts & timber bench
+      // Slim dark-graphite Warsaw glass shelter with WTP yellow-red fascia, timetable showcase & timber bench
       const roof = new THREE.Mesh(shelterRoofGeo, darkFrameMat);
-      roof.position.set(3.05, 2.52, 0);
+      roof.position.set(2.80, 2.52, 0);
       roof.castShadow = true;
       roof.receiveShadow = true;
 
+      const fasciaY = new THREE.Mesh(fasciaYellowGeo, yellowMat);
+      fasciaY.position.set(1.94, 2.58, 0);
+      const fasciaR = new THREE.Mesh(fasciaRedGeo, wtpRedMat);
+      fasciaR.position.set(1.94, 2.49, 0);
+
       const backGlass = new THREE.Mesh(shelterGlassGeo, shelterGlassMat);
-      backGlass.position.set(3.88, 1.38, 0);
+      backGlass.position.set(3.62, 1.38, 0);
+
+      const timetable = new THREE.Mesh(timetableGeo, timetableMat);
+      timetable.position.set(3.56, 1.48, -1.65);
 
       for (const pz of [-2.9, 0, 2.9] as const) {
         const post = new THREE.Mesh(shelterPostGeo, darkFrameMat);
-        post.position.set(3.86, 1.35, pz);
+        post.position.set(3.60, 1.35, pz);
         post.castShadow = true;
         stopRoot.add(post);
       }
 
       const bench = new THREE.Mesh(benchGeo, benchWoodMat);
-      bench.position.set(3.52, 0.62, 0);
+      bench.position.set(3.26, 0.62, 0);
       bench.castShadow = true;
 
       // Human-scaled WTP Stop Pole (Ø 8cm × 2.7m) + 35×45cm WTP route plate
       const pole = new THREE.Mesh(stopPoleGeo, poleMetalMat);
-      pole.position.set(2.15, 1.48, -13.6);
+      pole.position.set(1.95, 1.48, -13.6);
       pole.castShadow = true;
 
       const plateTex = createWtpStopPlateTexture(stop, lineId);
@@ -227,7 +280,7 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
         `tram-plate-mat-${lineId}-${stop.id}`,
       );
       const plate = new THREE.Mesh(stopPlateGeo, darkFrameMat);
-      plate.position.set(2.15, 2.52, -13.6);
+      plate.position.set(1.95, 2.52, -13.6);
       const plateFaceGeo = registerTramVram(new THREE.PlaneGeometry(0.33, 0.43), 'geometry', `tram-pface-${lineId}-${stop.id}`);
       const pFront = new THREE.Mesh(plateFaceGeo, plateMat);
       pFront.position.z = 0.018;
@@ -236,15 +289,23 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
       pBack.rotation.y = Math.PI;
       plate.add(pFront, pBack);
 
-      // Compact SIP Electronic Departure Display
+      // Compact SIP Electronic Departure Display (calibrated emissive for subtle selective Bloom)
       const sipTex = createStopSipTexture(stop, lineId);
       const sipScreenMat = registerTramVram(
-        new THREE.MeshBasicMaterial({ map: sipTex }),
+        new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          map: sipTex,
+          emissiveMap: sipTex,
+          emissive: 0xffffff,
+          emissiveIntensity: 1.15,
+          roughness: 0.25,
+          metalness: 0.05,
+        }),
         'material',
         `tram-sip-mat-${lineId}-${stop.id}`,
       );
       const sipBoard = new THREE.Mesh(sipGeo, darkFrameMat);
-      sipBoard.position.set(2.75, 2.28, -5.0);
+      sipBoard.position.set(2.50, 2.28, -5.0);
       sipBoard.castShadow = true;
       const sipFaceGeo = registerTramVram(new THREE.PlaneGeometry(1.10, 0.50), 'geometry', `tram-sip-face-${lineId}-${stop.id}`);
       const sipFront = new THREE.Mesh(sipFaceGeo, sipScreenMat);
@@ -255,12 +316,13 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
       sipBoard.add(sipFront, sipBack);
 
       const sipPost = new THREE.Mesh(sipPostGeo, poleMetalMat);
-      sipPost.position.set(2.75, 1.15, -5.0);
+      sipPost.position.set(2.50, 1.15, -5.0);
       sipPost.castShadow = true;
 
-      stopRoot.add(plat, tactile, roof, backGlass, bench, pole, plate, sipPost, sipBoard);
+      stopRoot.add(plat, tactile, roof, fasciaY, fasciaR, backGlass, timetable, bench, pole, plate, sipPost, sipBoard);
       lineStopsGroup.add(stopRoot);
     }
+    lineStopsGroup.add(createStopWaitingPassengersGroup(lineId, stops));
     return lineStopsGroup;
   };
 
@@ -278,7 +340,7 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
   );
 
   // 1. Pałac Kultury i Nauki (PKiN)
-  const pkinSample = sampleTramRouteSpline(1060, '9');
+  const pkinSample = sampleTramRouteSpline(1240, '9');
   const pkinGroup = new THREE.Group();
   pkinGroup.position.set(pkinSample.x - 105, 0, pkinSample.z);
   const pkinBase = new THREE.Mesh(createRoundedPanelGeometry(46, 52, 46, 1.5, 0.4), stoneMat);
@@ -299,8 +361,8 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
   });
   line9Landmarks.add(pkinGroup);
 
-  // 2. Palma na Rondzie de Gaulle'a (s = 1485m)
-  const palmSample = sampleTramRouteSpline(1485, '9');
+  // 2. Palma na Rondzie de Gaulle'a (s = 1720m)
+  const palmSample = sampleTramRouteSpline(1720, '9');
   const palmGroup = new THREE.Group();
   palmGroup.position.set(palmSample.x - 8.8, palmSample.y, palmSample.z);
   const trunkMat = registerTramVram(new THREE.MeshStandardMaterial({ color: 0x6b4c35, roughness: 0.88 }), 'material', 'palm-trunk');
@@ -319,7 +381,7 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
   }
   line9Landmarks.add(palmGroup);
 
-  // 3. Most Poniatowskiego Stone Pavilions & Animated Vistula River (s = 1650..2160m)
+  // 3. Most Poniatowskiego Stone Pavilions & Animated Vistula River (s = 1930..2470m)
   const vistulaNormal = createVistulaNormalTexture();
   const waterMat = registerTramVram(
     new THREE.MeshStandardMaterial({
@@ -331,14 +393,14 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
     'material',
     'vistula-water',
   );
-  const riverGeo = registerTramVram(new THREE.PlaneGeometry(420, 480), 'geometry', 'vistula-plane');
+  const riverGeo = registerTramVram(new THREE.PlaneGeometry(420, 520), 'geometry', 'vistula-plane');
   riverGeo.rotateX(-Math.PI * 0.5);
   const riverMesh = new THREE.Mesh(riverGeo, waterMat);
-  riverMesh.position.set(0, -0.08, -1905);
+  riverMesh.position.set(0, -0.08, -2200);
   riverMesh.receiveShadow = true;
   line9Landmarks.add(riverMesh);
 
-  for (const towerS of [1700, 2110]) {
+  for (const towerS of [1980, 2410]) {
     const ts = sampleTramRouteSpline(towerS, '9');
     for (const side of [-1, 1] as const) {
       const pav = new THREE.Mesh(createRoundedPanelGeometry(3.6, 15.2, 4.0, 0.22, 0.06), stoneMat);
@@ -349,8 +411,8 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
     }
   }
 
-  // 4. PGE Narodowy at Rondo Waszyngtona (s = 2295m)
-  const stadiumSample = sampleTramRouteSpline(2295, '9');
+  // 4. PGE Narodowy at Rondo Waszyngtona (s = 2615m)
+  const stadiumSample = sampleTramRouteSpline(2615, '9');
   const stadiumGroup = new THREE.Group();
   stadiumGroup.position.set(stadiumSample.x - 92, 0, stadiumSample.z);
   const bowlGeo = registerTramVram(new THREE.CylinderGeometry(48, 42, 26, 32, 1, false), 'geometry', 'pge-bowl');
@@ -379,6 +441,9 @@ export function createStopsAndLandmarksRig(): IStopsAndLandmarksRig {
       line9StopsGroup.visible = lineId === '9';
       line9Landmarks.visible = lineId === '9';
       line17StopsGroup.visible = lineId === '17';
+    },
+    setStartMode(_startMode: TramStartMode): void {
+      // PKP Służewiec loop is located at s = 3640m (far outside R-3 Mokotów depot), so all stops stay visible.
     },
     update(elapsedSec: number): void {
       vistulaNormal.offset.set(elapsedSec * 0.03, elapsedSec * 0.05);

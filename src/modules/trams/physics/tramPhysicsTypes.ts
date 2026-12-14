@@ -19,7 +19,16 @@ import type {
 import type { IR3DepotStartupState } from './r3DepotStartupProcedure';
 
 export type TramPhase = 'title' | 'playing' | 'paused' | 'gameover';
-export type TramCameraMode = 'cab' | 'exterior' | 'pantograph' | 'mirror' | 'cinematic' | 'walk' | 'passenger';
+export type TramCameraMode =
+  | 'cab'
+  | 'mirror_left'
+  | 'mirror_right'
+  | 'exterior'
+  | 'pantograph'
+  | 'mirror'
+  | 'cinematic'
+  | 'walk'
+  | 'passenger';
 export type TramWeatherMode = 'clear' | 'rain' | 'autumn_leaves' | 'winter_ice';
 export type TramTimeOfDay = 'morning' | 'noon' | 'sunset' | 'night';
 export type TramTurnSignal = 'off' | 'left' | 'right' | 'hazard';
@@ -34,6 +43,7 @@ export interface ITramArticulatedSectionPose {
   readonly z: number;
   readonly yawRad: number;
   readonly pitchRad: number;
+  readonly rollRad?: number;
   readonly hingeAngleRad: number;
   readonly hasBogie: boolean;
 }
@@ -131,6 +141,8 @@ export interface ITramSimulationSnapshot {
   readonly speedKmh: number;
   readonly accelerationMs2: number;
   readonly controllerNotch: number;
+  readonly appliedControllerNotch?: number;
+  readonly brakeMode?: 'none' | 'electrodynamic' | 'service' | 'emergency';
   readonly contactorNotchStep: number;
   readonly depotGateOpenRatio: number;
   readonly trackBrakeActive: boolean;

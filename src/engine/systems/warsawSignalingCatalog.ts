@@ -59,6 +59,12 @@ export const WARSAW_SIGNAL_CATALOG: Readonly<Record<WarsawSignalCode, IWarsawSig
     detailPl: 'Jazda na tor zwrotny / łącznicę z ograniczeniem maks. 20 km/h',
     detailEn: 'Proceed onto diverging connector / siding at max 20 km/h',
   },
+  Ms1: {
+    code: 'Ms1', aspect: 'red', maxSpeedKmh: 0, speedStripKmh: null,
+    labelPl: 'Ms1 · ZAKAZ MANEWRÓW', labelEn: 'Ms1 · SHUNT STOP',
+    detailPl: 'Tarcza manewrowa (niebieskie): jazda manewrowa ZABRONIONA — czekaj na podanie Ms2',
+    detailEn: 'Dwarf shunting signal (blue): shunting prohibited — wait for Ms2 clearance',
+  },
   Ms2: {
     code: 'Ms2', aspect: 'green', maxSpeedKmh: 20, speedStripKmh: null,
     labelPl: 'Ms2 · JAZDA MANEWROWA', labelEn: 'Ms2 · SHUNT CLEAR',
@@ -83,7 +89,8 @@ export function resolveWarsawSignalCode(
   substituteAuthorized = false,
 ): { readonly code: WarsawSignalCode; readonly speedStripKmh: 20 | 40 | null } {
   if (aspect === 'red') {
-    return substituteAuthorized ? { code: 'Sz', speedStripKmh: null } : { code: 'S1', speedStripKmh: null };
+    if (substituteAuthorized) return { code: 'Sz', speedStripKmh: null };
+    return profile.isShunting ? { code: 'Ms1', speedStripKmh: null } : { code: 'S1', speedStripKmh: null };
   }
   if (profile.isShunting) return { code: 'Ms2', speedStripKmh: null };
   if (aspect === 'yellow') return { code: 'S5', speedStripKmh: null };

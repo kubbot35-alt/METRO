@@ -13,9 +13,24 @@ import {
   LINE_17_STOPS,
   LINE_17_TOTAL_DISTANCE_M,
   sampleTramRouteSpline,
+  sampleTramTrackPose,
+  TRAM_HALF_GAUGE_M,
   type TramLineId,
+  type TramTrackSide,
 } from '../routes';
 import { createRoundedPanelGeometry, registerTramVram } from '../vehicles/tramVehicleAssets';
+import { DEPOT_R3_CONTACT_WIRE_Y_M, DEPOT_R3_HALL_GATE_S_M, TRAM_STEEL_RAIL_TOP_Y_M } from './depotR3LayoutSpec';
+import { buildTramTrackbedDetailGroup } from './tramTrackbedDetailBuilder';
+import {
+  getTramIsolatedClearZones,
+  getTramStreetCorridorBounds,
+  getTramStreetscapeSkipZones,
+  isInIsolatedTramZone,
+} from './tramZoneIsolationSpec';
+import {
+  createWarsawLandmarkArchitectureRig,
+  type IWarsawLandmarkArchitectureRig,
+} from './warsawLandmarkArchitectureRig';
 
 export interface ITrackAndCatenaryRig {
   readonly group: THREE.Group;
@@ -40,6 +55,7 @@ function buildSplineRibbonGeometry(
   vMetersPerRepeat: number,
   sFrom = 0,
   sTo = totalLengthM,
+  trackSide?: TramTrackSide,
 ): THREE.BufferGeometry {
   const positions: number[] = [];
   const normals: number[] = [];
@@ -53,7 +69,7 @@ function buildSplineRibbonGeometry(
 
   for (let i = 0; i <= steps; i += 1) {
     const s = start + ((end - start) * i) / steps;
-    const smp = sampleTramRouteSpline(s, lineId);
+    const smp = trackSide ? sampleTramTrackPose(s, lineId, trackSide) : sampleTramRouteSpline(s, lineId);
     const cosY = Math.cos(smp.yawRad);
     const sinY = Math.sin(smp.yawRad);
 
@@ -162,7 +178,7 @@ export function createTrackAndCatenaryRig(
     'tram-pbr-bridge',
   );
   const railMat = registerTramVram(
-    new THREE.MeshStandardMaterial({ color: 0xb8c4d0, roughness: 0.24, metalness: 0.88 }),
+    new THREE.MeshStandardMaterial({ color: 0xd0dce8, roughness: 0.16, metalness: 0.92 }),
     'material',
     'tram-rail-steel',
   );
@@ -190,16 +206,20 @@ export function createTrackAndCatenaryRig(
     readonly container: THREE.Group;
     readonly cityscape: IWarsawCityscapeCoreRig;
     readonly streetscape: IWarsawStreetscapeRig;
+    readonly landmarks: IWarsawLandmarkArchitectureRig;
   } => {
     const container = new THREE.Group();
     container.name = `tram-corridor-${lineId}`;
     const totalLen = lineId === '17' ? LINE_17_TOTAL_DISTANCE_M : LINE_9_TOTAL_DISTANCE_M;
     const stops = lineId === '17' ? LINE_17_STOPS : LINE_9_STOPS;
 
-    // 1. Flanking PBR Asphalt Roadways (Left & Right 7.2m wide 2-lane carriageways)
+    const bounds = getTramStreetCorridorBounds(lineId);
+    const { streetStartM, streetEndM } = bounds;
+
+    // 1. Flanking PBR Asphalt Roadways strictly within public street corridor (clear of right-hand stop platforms!)
     for (const side of [-1, 1] as const) {
       const roadGeo = registerTramVram(
-        buildSplineRibbonGeometry(totalLen, 10, lineId, side * 6.8, 7.2, 0.01, 18),
+        buildSplineRibbonGeometry(totalLen, 5, lineId, side * 7.8, 7.6, 0.01, 18, streetStartM, streetEndM),
         'geometry',
         `tram-road-${lineId}-${side}`,
       );
@@ -208,11 +228,22 @@ export function createTrackAndCatenaryRig(
       container.add(roadMesh);
     }
 
-    // 2. Center Warsaw Green Sedum Tramway Trackbed (and Most Poniatowskiego viaduct deck on Line 9)
+    // Clean cross-street T-junction intersection aprons capping street ends cleanly where loops/depot meet the street
+    const capGeo = createRoundedPanelGeometry(24.0, 0.04, 12.0, 0.02, 0.008);
+    for (const endS of [streetStartM, streetEndM] as const) {
+      const smp = sampleTramRouteSpline(endS, lineId);
+      const cap = new THREE.Mesh(capGeo, asphaltMat);
+      cap.position.set(smp.x, smp.y + 0.008, smp.z);
+      cap.rotation.set(smp.pitchRad, smp.yawRad, 0, 'YXZ');
+      cap.receiveShadow = true;
+      container.add(cap);
+    }
+
+    // 2. Center Warsaw Green Sedum Trackbed strictly on public street corridor (zero grass inside R-3 hall or loop plazas)
     if (lineId === '9') {
       const sedumWest = new THREE.Mesh(
         registerTramVram(
-          buildSplineRibbonGeometry(totalLen, 10, '9', 0, 6.2, 0.025, 10, 0, 1645),
+          buildSplineRibbonGeometry(totalLen, 5, '9', 0, 6.2, 0.025, 10, streetStartM, 1935),
           'geometry',
           'tram-sedum-9-w',
         ),
@@ -220,7 +251,7 @@ export function createTrackAndCatenaryRig(
       );
       const bridgeMid = new THREE.Mesh(
         registerTramVram(
-          buildSplineRibbonGeometry(totalLen, 8, '9', 0, 19.6, 0.03, 12, 1635, 2175),
+          buildSplineRibbonGeometry(totalLen, 5, '9', 0, 19.6, 0.03, 12, 1925, 2475),
           'geometry',
           'tram-bridge-9',
         ),
@@ -228,7 +259,7 @@ export function createTrackAndCatenaryRig(
       );
       const sedumEast = new THREE.Mesh(
         registerTramVram(
-          buildSplineRibbonGeometry(totalLen, 10, '9', 0, 6.2, 0.025, 10, 2165, totalLen),
+          buildSplineRibbonGeometry(totalLen, 5, '9', 0, 6.2, 0.025, 10, 2465, streetEndM),
           'geometry',
           'tram-sedum-9-e',
         ),
@@ -241,7 +272,7 @@ export function createTrackAndCatenaryRig(
     } else {
       const sedum17 = new THREE.Mesh(
         registerTramVram(
-          buildSplineRibbonGeometry(totalLen, 10, '17', 0, 6.2, 0.025, 10),
+          buildSplineRibbonGeometry(totalLen, 5, '17', 0, 6.2, 0.025, 10, streetStartM, streetEndM),
           'geometry',
           'tram-sedum-17',
         ),
@@ -251,11 +282,26 @@ export function createTrackAndCatenaryRig(
       container.add(sedum17);
     }
 
-    // 3. Grooved Steel Rails (4 rails: active track ±0.7175m + oncoming track -3.2m ±0.7175m)
-    const railOffsets = [-0.7175, 0.7175, -3.2 - 0.7175, -3.2 + 0.7175];
-    for (let rIdx = 0; rIdx < railOffsets.length; rIdx += 1) {
+    // 3. Grooved Steel Rails: player right-hand track (+1.60m, merging cleanly from R-3 Bay 2 on Line 17)
+    //    and oncoming left-hand track (-1.60m, starting at Woronicza merge so it NEVER enters R-3 depot).
+    const activeStartS = lineId === '17' ? DEPOT_R3_HALL_GATE_S_M : stops[0].distanceM;
+    const activeEndS = stops[stops.length - 1].distanceM;
+    const oncomingStartS = lineId === '17' ? 208 : stops[0].distanceM;
+    const railSpecs: readonly {
+      readonly track: TramTrackSide;
+      readonly offset: number;
+      readonly fromS: number;
+      readonly toS: number;
+    }[] = [
+      { track: 'player', offset: -TRAM_HALF_GAUGE_M, fromS: activeStartS, toS: activeEndS },
+      { track: 'player', offset: TRAM_HALF_GAUGE_M, fromS: activeStartS, toS: activeEndS },
+      { track: 'oncoming', offset: -TRAM_HALF_GAUGE_M, fromS: oncomingStartS, toS: activeEndS },
+      { track: 'oncoming', offset: TRAM_HALF_GAUGE_M, fromS: oncomingStartS, toS: activeEndS },
+    ];
+    for (let rIdx = 0; rIdx < railSpecs.length; rIdx += 1) {
+      const rs = railSpecs[rIdx];
       const railGeo = registerTramVram(
-        buildSplineRibbonGeometry(totalLen, 10, lineId, railOffsets[rIdx], 0.095, 0.068, 4),
+        buildSplineRibbonGeometry(totalLen, 4, lineId, rs.offset, 0.095, TRAM_STEEL_RAIL_TOP_Y_M, 4, rs.fromS, rs.toS, rs.track),
         'geometry',
         `tram-rail-${lineId}-${rIdx}`,
       );
@@ -264,31 +310,31 @@ export function createTrackAndCatenaryRig(
       container.add(railMesh);
     }
 
-    // 4. Overhead 600V DC Contact Wire & Messenger Wire (continuous TubeGeometry)
+    // 4. Overhead 600V DC Contact Wire & Messenger Wire centered directly over player right-hand track
     const contactPts: THREE.Vector3[] = [];
     const messengerPts: THREE.Vector3[] = [];
-    for (let s = 0; s <= totalLen; s += 20) {
-      const smp = sampleTramRouteSpline(s, lineId);
-      contactPts.push(new THREE.Vector3(smp.x, smp.y + 5.38, smp.z));
-      messengerPts.push(new THREE.Vector3(smp.x, smp.y + 6.08, smp.z));
+    for (let s = activeStartS; s <= activeEndS; s += 10) {
+      const smp = sampleTramTrackPose(s, lineId, 'player');
+      contactPts.push(new THREE.Vector3(smp.x, smp.y + DEPOT_R3_CONTACT_WIRE_Y_M, smp.z));
+      messengerPts.push(new THREE.Vector3(smp.x, smp.y + 6.02, smp.z));
     }
     const contactCurve = new THREE.CatmullRomCurve3(contactPts);
     const messengerCurve = new THREE.CatmullRomCurve3(messengerPts);
     const contactWire = new THREE.Mesh(
-      registerTramVram(new THREE.TubeGeometry(contactCurve, 180, 0.016, 5, false), 'geometry', `tram-cwire-${lineId}`),
+      registerTramVram(new THREE.TubeGeometry(contactCurve, 260, 0.016, 5, false), 'geometry', `tram-cwire-${lineId}`),
       wireMat,
     );
     const messengerWire = new THREE.Mesh(
-      registerTramVram(new THREE.TubeGeometry(messengerCurve, 140, 0.013, 5, false), 'geometry', `tram-mwire-${lineId}`),
+      registerTramVram(new THREE.TubeGeometry(messengerCurve, 180, 0.013, 5, false), 'geometry', `tram-mwire-${lineId}`),
       wireMat,
     );
     container.add(contactWire, messengerWire);
 
-    // 5. Overhead Catenary Steel Masts & Cantilever Arms (InstancedMesh, frustumCulled = false, castShadow = true)
+    // 5. Overhead Catenary Steel Masts & Double-Track Cantilever Arms spanning both -1.60m and +1.60m wires
     const mastSpacing = 34;
     const mastCount = Math.floor(totalLen / mastSpacing);
     const mastGeo = registerTramVram(new THREE.CylinderGeometry(0.11, 0.16, 7.2, 8), 'geometry', `tram-mast-${lineId}`);
-    const armGeo = createRoundedPanelGeometry(4.4, 0.09, 0.09, 0.02, 0.008);
+    const armGeo = createRoundedPanelGeometry(5.85, 0.09, 0.09, 0.02, 0.008);
     const mastInst = new THREE.InstancedMesh(mastGeo, poleMat, mastCount);
     const armInst = new THREE.InstancedMesh(armGeo, poleMat, mastCount);
     mastInst.frustumCulled = false;
@@ -298,38 +344,44 @@ export function createTrackAndCatenaryRig(
     armInst.castShadow = true;
 
     const dummy = new THREE.Object3D();
+    let placedMasts = 0;
     for (let i = 0; i < mastCount; i += 1) {
       const s = i * mastSpacing + 14;
+      if (isInIsolatedTramZone(lineId, s, 4)) continue;
       const smp = sampleTramRouteSpline(s, lineId);
       const cosY = Math.cos(smp.yawRad);
       const sinY = Math.sin(smp.yawRad);
 
-      dummy.position.set(smp.x + cosY * -3.85, smp.y + 3.6, smp.z - sinY * -3.85);
+      dummy.position.set(smp.x + cosY * -3.65, smp.y + 3.6, smp.z - sinY * -3.65);
       dummy.rotation.set(0, smp.yawRad, 0);
       dummy.scale.set(1, 1, 1);
       dummy.updateMatrix();
-      mastInst.setMatrixAt(i, dummy.matrix);
+      mastInst.setMatrixAt(placedMasts, dummy.matrix);
 
-      dummy.position.set(smp.x + cosY * -1.7, smp.y + 5.72, smp.z - sinY * -1.7);
+      dummy.position.set(smp.x + cosY * -0.78, smp.y + 5.72, smp.z - sinY * -0.78);
       dummy.rotation.set(0, smp.yawRad, 0);
       dummy.updateMatrix();
-      armInst.setMatrixAt(i, dummy.matrix);
+      armInst.setMatrixAt(placedMasts, dummy.matrix);
+      placedMasts += 1;
     }
+    mastInst.count = placedMasts;
+    armInst.count = placedMasts;
     mastInst.instanceMatrix.needsUpdate = true;
     armInst.instanceMatrix.needsUpdate = true;
     container.add(mastInst, armInst);
 
-    // 6. Warsaw Sidewalks, Granite Curbs, Lamps & Pedestrians
+    // 6. Warsaw Sidewalks, Granite Curbs, Lamps & Pedestrians (strictly skipping isolated depot & loop zones)
     const streetscape = createWarsawStreetscapeRig({
       moduleTag: 'trams',
       corridorName: lineId === '17' ? 'Linia 17 (Wołoska / al. Niepodległości)' : 'Linia 9 (Al. Jerozolimskie)',
       totalLengthM: totalLen,
-      roadHalfWidthM: 10.5,
+      roadHalfWidthM: 11.7,
       sidewalkStyle: lineId === '9' ? 'royal_granite' : 'paving_slabs',
       hasCycleLane: lineId === '17',
       isHistoricZone: lineId === '9',
       detailDensity,
-      stopMarkers: stops.map((st) => ({ sM: st.distanceM, namePl: st.namePl })),
+      stopMarkers: stops.filter((st) => !st.isTerminalLoop).map((st) => ({ sM: st.distanceM, namePl: st.namePl })),
+      skipZones: getTramStreetscapeSkipZones(lineId),
       getPoseAtS: (sM: number) => {
         const smp = sampleTramRouteSpline(sM, lineId);
         return { x: smp.x, y: smp.y, z: smp.z, yawRad: smp.yawRad };
@@ -344,14 +396,21 @@ export function createTrackAndCatenaryRig(
       totalLengthM: totalLen,
       sampleSpline: (sM) => sampleTramRouteSpline(sM, lineId),
       stops,
-      clearZones: lineId === '9' ? [{ side: 0, fromM: 1625, toM: 2175 }] : [],
+      clearZones: getTramIsolatedClearZones(lineId),
       baseSetbackM: 17.8,
       treeLateralM: 14.5,
       maxAnisotropy,
     });
-    container.add(cityscape.group);
+    const trackbedDetails = buildTramTrackbedDetailGroup({
+      lineId,
+      totalLengthM: totalLen,
+      stops,
+      maxAnisotropy,
+    });
+    const landmarks = createWarsawLandmarkArchitectureRig(lineId, totalLen, maxAnisotropy);
+    container.add(cityscape.group, trackbedDetails, landmarks.group);
 
-    return { container, cityscape, streetscape };
+    return { container, cityscape, streetscape, landmarks };
   };
 
   const corridor9 = buildCorridor('9');
@@ -381,6 +440,8 @@ export function createTrackAndCatenaryRig(
     setNightMode(isNight: boolean): void {
       corridor9.cityscape.setNightMode(isNight);
       corridor17.cityscape.setNightMode(isNight);
+      corridor9.landmarks.setNightMode(isNight);
+      corridor17.landmarks.setNightMode(isNight);
     },
     setDetailDensity(density: StreetDetailDensityId): void {
       corridor9.streetscape.setDetailDensity(density);

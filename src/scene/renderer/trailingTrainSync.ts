@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { computeArticulatedConsistPose } from '../../domain/articulatedConsistMath';
 import { ACTIVE_SCENE_CULL_RANGE_M } from '../../domain/routeVariant';
+import { computeAiTrainVisualTelemetry } from '../../domain/stationLifeAiSync';
 import { getTrainModelSpec } from '../../domain/trainCatalog';
 import type { ISimulationSnapshot, TrainModelId } from '../../domain/types';
 import { buildMetroConsist, type ITrainConsistRig } from '../trainMeshBuilder';
@@ -52,9 +53,24 @@ export function updateTrailingTrainPose(
   rig.consist.group.position.set(frame.x, frame.y, frame.z);
   rig.consist.group.rotation.set(frame.pitch, frame.yaw, frame.cantRollRad * 0.7);
   rig.consist.applyArticulatedPose?.(computeArticulatedConsistPose(ctx.alignment, nearest.positionM, 1, 0));
+  const telemetry = computeAiTrainVisualTelemetry({
+    role: 'trailing',
+    active: true,
+    distanceToPlayerM: distBehind,
+    speedMs: nearest.speedMs,
+    doorsOpen: false,
+    headlightsOn: nearest.headlightsOn,
+    outdoorBlend: snapshot.trackProfile.outdoorBlend,
+    passengerMultiplier: snapshot.timeOfDay.passengerMultiplier,
+    elapsedTimeSec: snapshot.elapsedTimeSec,
+    stationIndex: null,
+  });
   rig.consist.setDoorsOpen(null, dtSec);
-  rig.consist.setHeadlights(nearest.headlightsOn);
-  rig.consist.updateHeadlightGlare?.(distBehind, snapshot.trackProfile.outdoorBlend, nearest.headlightsOn);
+  if (rig.consist.setMarkerLightsMode) rig.consist.setMarkerLightsMode(telemetry.markerMode);
+  else rig.consist.setHeadlights(telemetry.headlightGlareActive);
+  rig.consist.setPassengerLoad?.(telemetry.passengerOccupancyRatio, telemetry.swayPitchRad, telemetry.swayRollRad, 0);
+  rig.consist.updateHeadlightGlare?.(distBehind, snapshot.trackProfile.outdoorBlend, telemetry.headlightGlareActive);
+  rig.consist.updateTailGlow?.(telemetry.eo1TailGlowIntensity);
   rig.consist.updateMotion?.(nearest.speedMs, dtSec);
 }
 

@@ -2,7 +2,12 @@ import * as THREE from 'three';
 import type { IArticulatedConsistPose } from '../domain/articulatedConsistMath';
 import type { DoorSide, ISimulationSnapshot, ITrainVisualProfile, LanguageId, MetroLineId, TrainVisualTheme } from '../domain/types';
 import { buildAlstomConsist } from './alstomTrainBuilder';
-import { attachTrainHeadlightGlareSprites, type ITrainHeadlightGlareRig } from './effects/lensGlareHelper';
+import {
+  attachTrainEo1TailGlowSprites,
+  attachTrainHeadlightGlareSprites,
+  type ITrainHeadlightGlareRig,
+  type ITrainTailGlowRig,
+} from './effects/lensGlareHelper';
 import { buildInspiroConsist } from './inspiroTrainBuilder';
 import { buildSeria81Consist } from './seria81TrainBuilder';
 import type { ConsistMarkerLightMode, ITrainConsist } from './shared/baseTrainConsist';
@@ -29,6 +34,7 @@ export interface ITrainConsistRig {
   setIsolatedDoorCars?(isolatedCars: readonly number[]): void;
   applyArticulatedPose?(pose: IArticulatedConsistPose): void;
   updateHeadlightGlare?(distanceM: number, outdoorBlend: number, headlightsOn: boolean): void;
+  updateTailGlow?(intensity01: number): void;
   updateMotion?(speedMs: number, dtSec: number): void;
   dispose(): void;
 }
@@ -40,6 +46,7 @@ class MetroConsistRig implements ITrainConsistRig {
   private readonly disposables: Array<{ dispose(): void }> = [];
   private readonly contactShadows: IArticulatedContactShadows;
   private readonly glareRig: ITrainHeadlightGlareRig | null;
+  private readonly tailGlowRig: ITrainTailGlowRig | null;
   private readonly customDecalOverlay: ICustomLiveryDecalOverlay | null;
   private readonly holidayOverlay: IHolidayFestiveOverlay | null;
   private readonly doorOutOfOrderOverlay: IDoorOutOfOrderOverlay | null;
@@ -65,6 +72,7 @@ class MetroConsistRig implements ITrainConsistRig {
     this.consists.forEach((consist) => this.group.add(consist.group));
     this.contactShadows = addTrainContactShadows(this.group, maxAnisotropy, this.disposables);
     this.glareRig = isAiTrain ? attachTrainHeadlightGlareSprites(this.group, maxAnisotropy) : null;
+    this.tailGlowRig = isAiTrain ? attachTrainEo1TailGlowSprites(this.group, maxAnisotropy) : null;
     this.customDecalOverlay = isAiTrain ? null : createCustomLiveryDecalOverlay(maxAnisotropy);
     if (this.customDecalOverlay) this.group.add(this.customDecalOverlay.group);
     this.holidayOverlay = isAiTrain ? null : createHolidayFestiveOverlay(maxAnisotropy);
@@ -131,11 +139,16 @@ class MetroConsistRig implements ITrainConsistRig {
     this.lastPose = pose;
     this.consists.get(this.activeTheme)?.applyArticulatedPose?.(pose);
     this.contactShadows.update(pose);
+    this.tailGlowRig?.updatePose(pose);
     this.doorOutOfOrderOverlay?.updatePose(pose);
   }
 
   public updateHeadlightGlare(distanceM: number, outdoorBlend: number, headlightsOn: boolean): void {
     this.glareRig?.update(distanceM, outdoorBlend, headlightsOn);
+  }
+
+  public updateTailGlow(intensity01: number): void {
+    this.tailGlowRig?.updateIntensity(intensity01);
   }
 
   public updateMotion(speedMs: number, dtSec: number): void {
@@ -145,6 +158,7 @@ class MetroConsistRig implements ITrainConsistRig {
   public dispose(): void {
     this.scene.remove(this.group);
     this.glareRig?.dispose();
+    this.tailGlowRig?.dispose();
     this.customDecalOverlay?.dispose();
     this.holidayOverlay?.dispose();
     this.doorOutOfOrderOverlay?.dispose();

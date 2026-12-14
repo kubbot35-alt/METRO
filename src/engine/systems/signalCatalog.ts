@@ -1,3 +1,4 @@
+import { evaluateSblAiBlockOccupancy } from '../../domain/stationLifeAiSync';
 import { LINE_M1_STATIONS } from '../stations/metroLineCatalog';
 import type { IStationSpec } from '../types/stationTypes';
 import type { ISemaphoreState, SignalAspect } from '../types/systemTypes';
@@ -28,7 +29,8 @@ export interface ISignalController {
   configureScriptedSignals?(configs: readonly IScriptedSignalConfig[]): void;
   cycleNextSignalAspect?(positionM: number): SignalAspect | null;
   authorizeSubstituteSignal?(signalId: number): boolean;
-  syncLeadingTrainBlocks?(leadPosM: number | null, trainLengthM?: number): void;
+  setShuntingExitAspect?(aspect: SignalAspect): void;
+  syncLeadingTrainBlocks?(leadPosM: number | null, trainLengthM?: number, trailingPosM?: number | null): void;
   reset(): void;
   step(prevPosM: number, nextPosM: number, speedKmh: number, dtSec: number): ISignalStepResult;
   getSignals(): readonly ISemaphoreState[];
@@ -150,23 +152,23 @@ export function applyLeadingTrainBlockOverrides(
   signals: readonly IMutableSemaphore[],
   leadPosM: number | null,
   trainLengthM: number,
+  trailingPosM: number | null = null,
 ): void {
   for (let i = 0; i < signals.length; i += 1) {
     const sig = signals[i];
     if (sig.blockOverride !== null) { sig.blockOverride = null; sig.aspect = sig.baseAspect; }
   }
-  if (leadPosM === null) return;
-  let occIdx = -1;
-  for (let i = 0; i < signals.length; i += 1) {
-    if (signals[i].distanceM <= leadPosM) occIdx = i;
-    else break;
+  if (leadPosM === null && trailingPosM === null) return;
+  const occ = evaluateSblAiBlockOccupancy({
+    signalDistancesM: signals.map((s) => s.distanceM),
+    leadingTrainPosM: leadPosM,
+    trailingTrainPosM: trailingPosM,
+    trainLengthM,
+  });
+  for (let i = 0; i < occ.occupiedRedIndices.length; i += 1) {
+    setBlockOverride(signals[occ.occupiedRedIndices[i]], 'red');
   }
-  if (occIdx < 0) return;
-  setBlockOverride(signals[occIdx], 'red');
-  if (leadPosM - trainLengthM < signals[occIdx].distanceM && occIdx - 1 >= 0) {
-    setBlockOverride(signals[occIdx - 1], 'red');
-    setBlockOverride(signals[occIdx - 2], 'yellow');
-  } else {
-    setBlockOverride(signals[occIdx - 1], 'yellow');
+  for (let i = 0; i < occ.cautionYellowIndices.length; i += 1) {
+    setBlockOverride(signals[occ.cautionYellowIndices[i]], 'yellow');
   }
 }

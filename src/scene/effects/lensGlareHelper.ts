@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { IArticulatedConsistPose } from '../../domain/articulatedConsistMath';
 import { computeLensGlareIntensity } from '../../domain/graphicsCalibration';
 import { enforceCrispTextureFiltering } from '../shared/textureSharpness';
 
@@ -78,3 +79,64 @@ export function attachTrainHeadlightGlareSprites(
     },
   };
 }
+
+export interface ITrainTailGlowRig {
+  updatePose(pose: IArticulatedConsistPose): void;
+  updateIntensity(intensity01: number): void;
+  dispose(): void;
+}
+
+export function attachTrainEo1TailGlowSprites(
+  parent: THREE.Group,
+  maxAnisotropy: number,
+  rearLocalZ = 9.85,
+): ITrainTailGlowRig {
+  const tex = createAnamorphicGlareTexture(maxAnisotropy);
+  const mat = new THREE.SpriteMaterial({
+    map: tex,
+    color: 0xff2a36,
+    transparent: true,
+    opacity: 0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    fog: false,
+  });
+  const anchor = new THREE.Group();
+  anchor.name = 'TrainEo1TailAnchor';
+  anchor.rotation.order = 'YXZ';
+  anchor.position.set(0, 0, 108.0);
+  const left = new THREE.Sprite(mat);
+  left.position.set(-0.88, 1.54, rearLocalZ);
+  const right = new THREE.Sprite(mat);
+  right.position.set(0.88, 1.54, rearLocalZ);
+  left.visible = false;
+  right.visible = false;
+  anchor.add(left, right);
+  parent.add(anchor);
+
+  return {
+    updatePose: (pose) => {
+      const rearCar = pose.cars[pose.cars.length - 1];
+      if (!rearCar) return;
+      anchor.position.set(rearCar.relX, rearCar.relY, rearCar.relZ);
+      anchor.rotation.set(rearCar.relPitchRad, rearCar.relYawRad, 0);
+    },
+    updateIntensity: (intensity01) => {
+      const clamped = Math.max(0, Math.min(1, intensity01));
+      const show = clamped > 0.02;
+      left.visible = show;
+      right.visible = show;
+      if (!show) return;
+      mat.opacity = 0.28 + clamped * 0.64;
+      const scale = 0.72 + clamped * 0.75;
+      left.scale.set(scale * 1.25, scale * 0.9, 1);
+      right.scale.set(scale * 1.25, scale * 0.9, 1);
+    },
+    dispose: () => {
+      parent.remove(anchor);
+      mat.dispose();
+      tex.dispose();
+    },
+  };
+}
+

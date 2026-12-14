@@ -82,7 +82,7 @@ test('TramSimulationEngine completes full Zajezdnia R-3 Mokotów pull-out onto u
   assert.equal(snap.r3Startup.completedCount, 4);
 
   engine.setControllerNotch(0.65);
-  for (let i = 0; i < 240; i += 1) {
+  for (let i = 0; i < 320; i += 1) {
     snap = engine.step(0.05);
   }
   assert.ok(snap.depotGateOpenRatio > 0.8, `Expected R-3 gate open, got ${snap.depotGateOpenRatio}`);

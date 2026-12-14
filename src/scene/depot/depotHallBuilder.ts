@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { DEPOT_HALL_BAY_LATERAL_X_M, DEPOT_TURNOUT_END_M, DEPOT_TURNOUT_START_M, evaluateDepotHallLateralX } from '../../domain/depotHallSystem';
 import { M1_SURFACE_ELEVATION_M } from '../../domain/trackAlignment';
 import type { DepotId } from '../../domain/types';
+import { addDepotHallEnhancements } from './depotHallEnhancements';
 import { addInspectionPitCraneAndServiceBoard } from './depotServicePitBuilder';
 import { addShowcaseHallEnhancements } from './depotShowcaseDecor';
 import {
@@ -198,6 +199,7 @@ export function addStablingHallAndParkedFleet(
   addHallTracksAndTurnout(root, surfY, disposables);
   addInspectionPitCraneAndServiceBoard(root, surfY, maxAniso, disposables);
   addShowcaseHallEnhancements(root, surfY, disposables);
+  addDepotHallEnhancements(enclosureGroup, surfY, maxAniso, disposables);
   addParkedTrainConsist(root, -9.8, 86, surfY, { body: 0xf1f5f9, stripe: 0xe11d48, lower: 0xfacc15, roof: 0x334155 }, disposables);
   addParkedTrainConsist(root, -14.4, 92, surfY, { body: 0xdbeafe, stripe: 0xdc2626, lower: 0xeab308, roof: 0x475569 }, disposables);
   addParkedTrainConsist(enclosureGroup, 6.4, 72, surfY, { body: 0x1d4ed8, stripe: 0xfacc15, lower: 0xb91c1c, roof: 0x334155 }, disposables);

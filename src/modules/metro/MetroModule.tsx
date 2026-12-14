@@ -75,6 +75,7 @@ function MetroTitleScreenLayer({
       onStartStationDutyPatrol={game.startStationDutyPatrol}
       onOpenSoundpackStudio={game.openSoundpackStudio}
       onStartQuickDriveVarsoviaM1={game.startQuickDriveVarsoviaM1}
+      onStartStpKabatyPullout={game.startStpKabatyPullout}
       onStartAcademy={game.startAcademy}
       onReturnToHub={onReturnToHub}
       onToggleHelp={game.toggleHelp} onStart={game.startGame}

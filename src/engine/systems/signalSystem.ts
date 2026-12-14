@@ -98,8 +98,19 @@ export class TunnelSignalSystem implements ISignalController {
     return true;
   }
 
-  public syncLeadingTrainBlocks(leadPosM: number | null, trainLengthM = 118): void {
-    applyLeadingTrainBlockOverrides(this.signals, leadPosM, trainLengthM);
+  public setShuntingExitAspect(aspect: SignalAspect): void {
+    for (let i = 0; i < this.signals.length; i += 1) {
+      const sig = this.signals[i];
+      if (!sig.profile.isShunting || sig.distanceM >= 0) continue;
+      sig.aspect = aspect;
+      sig.baseAspect = aspect;
+      sig.waitElapsedSec = 0;
+      sig.waitRequiredSec = aspect === 'red' ? 9999 : 6;
+    }
+  }
+
+  public syncLeadingTrainBlocks(leadPosM: number | null, trainLengthM = 118, trailingPosM: number | null = null): void {
+    applyLeadingTrainBlockOverrides(this.signals, leadPosM, trainLengthM, trailingPosM);
   }
 
   public reset(): void {

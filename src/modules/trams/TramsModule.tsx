@@ -46,7 +46,14 @@ export interface ITramsModuleProps {
   readonly onReturnToHub: () => void;
 }
 
-const CAMERA_CYCLE: readonly TramCameraMode[] = ['cab', 'exterior', 'pantograph', 'mirror', 'cinematic'];
+const CAMERA_CYCLE: readonly TramCameraMode[] = [
+  'cab',
+  'mirror_left',
+  'mirror_right',
+  'exterior',
+  'pantograph',
+  'cinematic',
+];
 
 export default function TramsModule({
   initialQuickDriveLine9 = false,
@@ -111,6 +118,7 @@ export default function TramsModule({
   );
   const [muted, setMuted] = useState<boolean>(false);
   const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
+  const [hudHidden, setHudHidden] = useState<boolean>(false);
   const [photoModeActive, setPhotoModeActive] = useState<boolean>(false);
   const [photoFovDeg, setPhotoFovDeg] = useState<number>(58);
   const [photoRollDeg, setPhotoRollDeg] = useState<number>(0);
@@ -330,11 +338,11 @@ export default function TramsModule({
             lineId: snap.selectedLine,
             lineNamePl:
               snap.selectedLine === '17'
-                ? 'Linia 17: Służewiec / R-3 ↔ Rondo ONZ'
+                ? 'Linia 17: Zajezdnia R-3 Mokotów ↔ PKP Służewiec'
                 : 'Linia 9: Pl. Narutowicza ↔ Wiatraczna',
             lineNameEn:
               snap.selectedLine === '17'
-                ? 'Line 17: Służewiec / R-3 ↔ Rondo ONZ'
+                ? 'Line 17: R-3 Mokotów Depot ↔ PKP Służewiec'
                 : 'Line 9: Narutowicz Sq. ↔ Wiatraczna',
             vehicleId: snap.selectedVehicle,
             vehicleLabel:
@@ -462,6 +470,7 @@ export default function TramsModule({
 
       if (e.key === 'Escape') {
         safeExitPointerLock();
+        setHudHidden(false);
         setPhotoModeActive(false);
         setPhotoFovDeg(58);
         setPhotoRollDeg(0);
@@ -518,15 +527,27 @@ export default function TramsModule({
       }
       if (code === 'KeyW' || code === 'ArrowUp') {
         e.preventDefault();
-        if (snap.walkAround.active) eng.moveWalkAround(0.8, 0, 0, 0);
-        else eng.adjustControllerNotch(0.15);
+        if (snap.walkAround.active) {
+          eng.moveWalkAround(0.8, 0, 0, 0);
+        } else if (snap.trackBrakeActive) {
+          eng.releaseEmergencyTrackBrake();
+        } else {
+          eng.stepControllerDetent(1);
+        }
       } else if (code === 'KeyS' || code === 'ArrowDown') {
         e.preventDefault();
         if (snap.walkAround.active) eng.moveWalkAround(-0.8, 0, 0, 0);
-        else eng.adjustControllerNotch(-0.15);
-      } else if (code === 'Space' || code === 'KeyB' || code === 'KeyH') {
+        else eng.stepControllerDetent(-1);
+      } else if (code === 'Space') {
+        e.preventDefault();
+        eng.triggerEmergencyTrackBrake();
+      } else if (code === 'KeyB') {
         e.preventDefault();
         eng.setBellActive(true);
+      } else if (code === 'KeyH') {
+        e.preventDefault();
+        setHudHidden((prev) => !prev);
+        return;
       } else if (code === 'KeyU') eng.toggleBatteryConverter();
       else if (code === 'KeyY') eng.acknowledgeCzuwak();
       else if (code === 'KeyT') eng.triggerEmergencyTrackBrake();
@@ -556,18 +577,21 @@ export default function TramsModule({
           webAudioRef.current?.setMuted(next);
           return next;
         });
-      } else if (code === 'Digit1') eng.setCameraMode('cab');
-      else if (code === 'Digit2') eng.setCameraMode('exterior');
-      else if (code === 'Digit3') eng.setCameraMode('pantograph');
-      else if (code === 'Digit4') eng.setCameraMode('mirror');
-      else if (code === 'Digit5') eng.setCameraMode('cinematic');
+      } else if (code === 'Digit1') {
+        eng.setCameraMode('cab');
+        rendererRef.current?.resetCameraLook();
+      } else if (code === 'Digit2') eng.setCameraMode('mirror_left');
+      else if (code === 'Digit3') eng.setCameraMode('mirror_right');
+      else if (code === 'Digit4') eng.setCameraMode('exterior');
+      else if (code === 'Digit5') eng.setCameraMode('pantograph');
+      else if (code === 'Digit6') eng.setCameraMode('cinematic');
       else if (code === 'KeyC') eng.toggleWalkAround();
       setSnapshot(eng.getSnapshot());
     };
 
     const onKeyUp = (e: KeyboardEvent): void => {
       if (isEditableElementTarget(e.target)) return;
-      if (e.code === 'Space' || e.code === 'KeyB' || e.code === 'KeyH') {
+      if (e.code === 'KeyB') {
         engineRef.current.setBellActive(false);
         setSnapshot(engineRef.current.getSnapshot());
       }
@@ -589,6 +613,12 @@ export default function TramsModule({
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>): void => {
     if (snapshot.phase !== 'playing') return;
+    // Right-mouse button (PPM) always enters smooth free-look without accidentally clicking switches
+    if (e.button === 2) {
+      e.preventDefault();
+      dragRef.current = { mode: 'look', lastX: e.clientX, lastY: e.clientY };
+      return;
+    }
     const hit = rendererRef.current?.raycastCabControl(e.clientX, e.clientY) ?? null;
     if (hit === 'controller_lever') {
       dragRef.current = { mode: 'lever', lastX: e.clientX, lastY: e.clientY };
@@ -613,7 +643,7 @@ export default function TramsModule({
       engineRef.current.adjustControllerNotch(-dy * 0.008);
       setSnapshot(engineRef.current.getSnapshot());
     } else if (st.mode === 'look') {
-      rendererRef.current?.adjustCameraLook(-dx * 0.004, -dy * 0.004);
+      rendererRef.current?.adjustCameraLook(-dx * 0.0042, -dy * 0.0036);
     }
   };
 
@@ -631,6 +661,9 @@ export default function TramsModule({
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
+        onPointerLeave={handlePointerUp}
+        onContextMenu={(e) => e.preventDefault()}
+        onDoubleClick={() => rendererRef.current?.resetCameraLook()}
         className="w-full h-full cursor-grab active:cursor-grabbing"
       />
 
@@ -662,9 +695,15 @@ export default function TramsModule({
           }}
           onSelectLine={(line) => {
             engineRef.current.setLine(line);
+            if (line === '9' && engineRef.current.getSnapshot().startMode === 'depot_r3_cold_dark') {
+              engineRef.current.setStartMode('loop_quick');
+            }
             setSnapshot(engineRef.current.getSnapshot());
           }}
           onSelectStartMode={(mode) => {
+            if (mode === 'depot_r3_cold_dark' && engineRef.current.getSnapshot().selectedLine !== '17') {
+              engineRef.current.setLine('17');
+            }
             engineRef.current.setStartMode(mode);
             setSnapshot(engineRef.current.getSnapshot());
           }}
@@ -684,13 +723,14 @@ export default function TramsModule({
         />
       )}
 
-      {snapshot.phase === 'playing' && !photoModeActive && (
+      {snapshot.phase === 'playing' && !photoModeActive && !hudHidden && (
         <TramPlayingHud
           snapshot={snapshot}
           locale={language}
           muted={muted}
           dockCollapsed={dockCollapsed}
           onToggleDock={() => setDockCollapsed((p) => !p)}
+          onHideHud={() => setHudHidden(true)}
           onToggleMute={() => {
             setMuted((p) => {
               const next = !p;
